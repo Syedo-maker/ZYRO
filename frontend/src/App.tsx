@@ -5,6 +5,7 @@ import { Navigate, Route, BrowserRouter, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext'
 import { LandingPage } from './pages/landing/LandingPage'
 import { ShopDirectoryPage } from './pages/shop/ShopDirectoryPage'
+import { ShortStoreLinkPage } from './pages/shop/ShortStoreLink'
 import { LoginPage } from './pages/Login'
 import { RegisterPage } from './pages/Register'
 import { ForgotPasswordPage } from './pages/ForgotPassword'
@@ -142,6 +143,8 @@ export default function App() {
                 role choice Issue 2 introduced; a signed-in visitor is redirected past it. */}
             <Route path="/" element={<LandingPage />} />
             <Route path="/shop" element={<ShopDirectoryPage />} />
+            {/* A store's short link, made from its address: opens /store/<id>. */}
+            <Route path="/s/:slug" element={<ShortStoreLinkPage />} />
             {StyleGuidePage && <Route path="/dev/styleguide" element={<StyleGuidePage />} />}
             {/* B2: an unknown address is a real 404 page (it used to send everyone to the home page). */}
             <Route path="*" element={<NotFoundPage />} />
