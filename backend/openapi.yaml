@@ -494,6 +494,57 @@ paths:
                 properties:
                   categories: { type: array, items: { type: string } }
 
+  /stores/slug-availability:
+    get:
+      tags: [stores]
+      operationId: stores_slug_availability
+      summary: Whether a store address is free, for the sign-up form
+      description: |
+        Public. Checks the format and reserved prefixes as registering does, then whether a store already
+        has the address. Registering checks again, so two owners racing for one address cannot both get it.
+      security: []
+      parameters:
+        - name: slug
+          in: query
+          required: true
+          schema: { type: string, maxLength: 100 }
+      responses:
+        "200":
+          description: Free or not, and why not
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [slug, available]
+                properties:
+                  slug: { type: string }
+                  available: { type: boolean }
+                  reason: { type: string, enum: [invalid, taken] }
+
+  /stores/by-slug/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [stores]
+      operationId: stores_by_slug
+      summary: The store behind a short link (/s/your-shop)
+      description: Public. The store's id, so the web app can open its page.
+      security: []
+      responses:
+        "200":
+          description: The store
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                properties:
+                  id: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /stores/{storeId}:
     parameters:
       - $ref: "#/components/parameters/StoreId"

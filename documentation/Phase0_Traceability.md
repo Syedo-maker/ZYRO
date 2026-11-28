@@ -65,6 +65,7 @@ These were added in later phases; the screen itself was designed in code.
 | Demo-only notice beside upload controls, on a host with a temporary disk | Deployment | site_info |
 | Upgrade to Pro by transfer: price, payment details, reference code, proof upload | Pro plan payments | plan_payments_overview, plan_payments_currency, plan_payments_request_start, plan_payments_proof_image, plan_payments_submit |
 | Approval queue, emailed review link, approve, reject, revoke, owner currency change | Pro plan payments | plan_requests_list, plan_requests_review_link, plan_requests_get, plan_requests_approve, plan_requests_reject, plan_requests_revoke, plan_requests_owner_currency |
+| Create your store: the store address, its availability as it is typed, and the short link /s/your-shop | Sign-up | stores_slug_availability, stores_by_slug |
 
 ## Not called by any screen
 
