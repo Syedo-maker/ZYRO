@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { saveExperience } from '../lib/experience'
@@ -8,14 +8,17 @@ import { AuthShell, AUTH_LINK, AUTH_TITLE } from '../components/ui/AuthShell'
 import { authErrorMessage } from '../lib/apiClient'
 import { DEFAULT_STORE_CURRENCY, STORE_CURRENCIES } from '../lib/currencies'
 import { usePageMeta } from '../lib/pageMeta'
+import { directoryApi } from '../lib/directoryApi'
+import { cleanSlugInput, isValidSlug, slugify, storeLink } from '../lib/storeSlug'
 
-function slugify(name: string): string {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .slice(0, 50)
+/** What the address field says about the address typed so far. */
+type SlugCheck = 'idle' | 'short' | 'checking' | 'available' | 'taken' | 'invalid'
+const SLUG_MESSAGES: Record<Exclude<SlugCheck, 'idle'>, { text: string; className: string }> = {
+  short: { text: 'Use at least 3 letters, numbers or dashes.', className: 'text-text-secondary' },
+  checking: { text: 'Checking…', className: 'text-text-secondary' },
+  available: { text: 'available', className: 'text-success' },
+  taken: { text: 'already taken', className: 'text-danger' },
+  invalid: { text: 'This address cannot be used. Try another.', className: 'text-danger' },
 }
 
 export function RegisterPage() {
@@ -27,6 +30,7 @@ export function RegisterPage() {
   const [storeName, setStoreName] = useState('')
   const [storeSlug, setStoreSlug] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
+  const [slugCheck, setSlugCheck] = useState<{ slug: string; state: SlugCheck }>({ slug: '', state: 'idle' })
   const [currency, setCurrency] = useState<string>(DEFAULT_STORE_CURRENCY)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -35,6 +39,24 @@ export function RegisterPage() {
     setStoreName(value)
     if (!slugTouched) setStoreSlug(slugify(value))
   }
+
+  // Availability, checked a moment after typing stops. Registering checks again on the server, so this
+  // is only a hint; an answer for an address the owner has since changed is ignored.
+  useEffect(() => {
+    if (!isValidSlug(storeSlug)) return
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      directoryApi.slugAvailability(storeSlug).then(
+        (r) => !cancelled && setSlugCheck({ slug: storeSlug, state: r.available ? 'available' : r.reason === 'taken' ? 'taken' : 'invalid' }),
+        () => !cancelled && setSlugCheck({ slug: storeSlug, state: 'idle' }),
+      )
+    }, 400)
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [storeSlug])
+  const slugState: SlugCheck = !storeSlug ? 'idle' : !isValidSlug(storeSlug) ? (storeSlug.length < 3 ? 'short' : 'invalid') : slugCheck.slug === storeSlug ? slugCheck.state : 'checking'
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -90,18 +112,32 @@ export function RegisterPage() {
             onChange={(e) => handleStoreNameChange(e.target.value)}
             autoComplete="organization"
           />
-          <Input
-            id="storeSlug"
-            label="Store URL"
-            required
-            pattern="[a-z0-9\-]{3,50}"
-            title="3-50 lowercase letters, digits, or hyphens"
-            value={storeSlug}
-            onChange={(e) => {
-              setSlugTouched(true)
-              setStoreSlug(e.target.value)
-            }}
-          />
+          <div className="flex flex-col gap-1.5">
+            <Input
+              id="storeSlug"
+              label="Store URL"
+              required
+              pattern="[a-z0-9\-]{3,50}"
+              title="3-50 lowercase letters, digits, or hyphens"
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-describedby="storeSlug-help storeSlug-link storeSlug-status"
+              value={storeSlug}
+              onChange={(e) => {
+                setSlugTouched(true)
+                setStoreSlug(cleanSlugInput(e.target.value))
+              }}
+            />
+            <span id="storeSlug-help" className="text-xs text-text-secondary">
+              This becomes your store's web address. Letters, numbers and dashes only.
+            </span>
+            <span id="storeSlug-link" className="break-all text-xs text-text-secondary" aria-label="Your store link">
+              {storeLink(window.location.origin, storeSlug || 'your-store')}
+            </span>
+            <span id="storeSlug-status" role="status" aria-live="polite" className={`text-xs font-semibold ${slugState === 'idle' ? '' : SLUG_MESSAGES[slugState].className}`}>
+              {slugState === 'idle' ? '' : SLUG_MESSAGES[slugState].text}
+            </span>
+          </div>
           <div className="flex flex-col gap-1.5">
             <label htmlFor="currency" className="text-xs font-semibold text-text-secondary">
               Currency your prices are in
@@ -123,7 +159,7 @@ export function RegisterPage() {
 
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
-          <Button type="submit" disabled={submitting}>
+          <Button type="submit" disabled={submitting || slugState === 'taken'}>
             {submitting ? 'Creating your store…' : 'Create store'}
           </Button>
           <p className="text-xs text-text-secondary">
