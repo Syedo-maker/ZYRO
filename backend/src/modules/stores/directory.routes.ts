@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import { Errors } from "../../errors/AppError";
+import { prismaUnscoped } from "../../lib/prisma";
+import { registerSchema } from "../auth/auth.validation";
 import { directoryService } from "./directory.service";
 
 /**
@@ -24,6 +26,36 @@ directoryRouter.get("/", async (req, res, next) => {
   if (!parsed.success) return next(Errors.validation(parsed.error.message));
   try {
     res.status(200).json(await directoryService.list(parsed.data));
+  } catch (err) {
+    next(err);
+  }
+});
+
+/**
+ * Whether a store address is free, for the sign-up form as the owner types. Checks the same rules as
+ * registering does (format and reserved prefixes) and answers only yes or no: a store's address is
+ * already public (its short link and the directory). Registering still checks again, so a race between
+ * two owners is caught there.
+ */
+directoryRouter.get("/slug-availability", async (req, res, next) => {
+  const slug = typeof req.query.slug === "string" ? req.query.slug : "";
+  const format = registerSchema.shape.storeSlug.safeParse(slug);
+  if (!format.success) return res.status(200).json({ slug, available: false, reason: "invalid" });
+  try {
+    const taken = await prismaUnscoped.tenant.findUnique({ where: { slug }, select: { id: true } });
+    res.status(200).json({ slug, available: !taken, ...(taken ? { reason: "taken" } : {}) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** A store's short link (/s/:slug on the web app) leads here, then to the store's own page by id. */
+directoryRouter.get("/by-slug/:slug", async (req, res, next) => {
+  if (!/^[a-z0-9-]{3,50}$/.test(req.params.slug)) return next(Errors.notFound("Store"));
+  try {
+    const store = await prismaUnscoped.tenant.findUnique({ where: { slug: req.params.slug }, select: { id: true } });
+    if (!store) return next(Errors.notFound("Store"));
+    res.status(200).json({ id: store.id });
   } catch (err) {
     next(err);
   }
