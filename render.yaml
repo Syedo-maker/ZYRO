@@ -1,21 +1,19 @@
-# The API on Render's free plan: one web service that also runs the background jobs, with Render
-# PostgreSQL and Key Value (Redis). MongoDB is an external database (MongoDB Atlas). The web app is on
-# Vercel (frontend/vercel.json) and forwards /api here, so sign-in cookies stay on the web app's site.
+# The API on Render's free plan: one web service that also runs the background jobs, with Render Key
+# Value (Redis), both in Frankfurt. PostgreSQL is on Neon and MongoDB on MongoDB Atlas (the owners'
+# decision of 2026-11-18: Render's free PostgreSQL expires after 30 days). The web app is on Vercel
+# (frontend/vercel.json) and forwards /api here, so sign-in cookies stay on the web app's site.
 #
 # No secret is in this file. `sync: false` values are entered once in the Render dashboard;
 # `generateValue` values are created by Render and never leave it.
 #
 # Free-plan limits to expect: the service sleeps after 15 idle minutes and takes about a minute to wake;
-# its disk is temporary; free PostgreSQL expires after 30 days; free Key Value is memory only.
-databases:
-  - name: zyro-postgres
-    plan: free
-    postgresMajorVersion: "17"
-
+# its disk is temporary; free Key Value is memory only (a restart loses queued jobs, carts and rate-limit
+# counters). Region cannot be changed after creation.
 services:
   - type: keyvalue
     name: zyro-redis
     plan: free
+    region: frankfurt
     # BullMQ needs its job data kept, so nothing may be evicted.
     maxmemoryPolicy: noeviction
     # Reachable only from services in this Render account.
@@ -25,6 +23,7 @@ services:
     name: zyro-api
     runtime: node
     plan: free
+    region: frankfurt
     rootDir: backend
     branch: main
     autoDeployTrigger: commit
@@ -60,10 +59,9 @@ services:
       - key: UPLOADS_DEMO_ONLY
         value: "true"
 
+      # Neon's direct (not pooled) connection string, so migrations work too.
       - key: DATABASE_URL
-        fromDatabase:
-          name: zyro-postgres
-          property: connectionString
+        sync: false
       - key: REDIS_URL
         fromService:
           type: keyvalue

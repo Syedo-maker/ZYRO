@@ -7,7 +7,7 @@ MongoDB on Atlas. The Azure setup for a real launch is in `Deployment_Runbook.md
 |---|---|---|
 | Web app | Vercel, Root Directory `frontend` | `frontend/vercel.json` |
 | API and background jobs | Render web service `zyro-api` | `render.yaml` |
-| PostgreSQL | Render Postgres `zyro-postgres` | `render.yaml` |
+| PostgreSQL | Neon free project, Frankfurt | `DATABASE_URL` |
 | Redis | Render Key Value `zyro-redis` | `render.yaml` |
 | MongoDB | MongoDB Atlas free cluster | `MONGODB_URI` |
 
@@ -30,10 +30,11 @@ Stores are addressed by path: `/store/<store id>`. There are no store subdomains
 ## Settings
 
 Render creates `JWT_ACCESS_SECRET`, `COD_PHONE_PEPPER` and `METRICS_TOKEN` itself, and fills in
-`DATABASE_URL` and `REDIS_URL`. Enter the rest once in the Render dashboard:
+`REDIS_URL`. Enter the rest once in the Render dashboard:
 
 | Name | Value comes from | Needed |
 |---|---|---|
+| `DATABASE_URL` | Neon, the direct (not pooled) connection string | Yes |
 | `MONGODB_URI` | Atlas connection string | Yes |
 | `PUBLIC_URL` | The Render service's `https://` address | Yes |
 | `CORS_ORIGIN` | The Vercel `https://` address, no trailing slash | Yes |
@@ -57,7 +58,9 @@ These are the limits Render published when this was written. Check them again be
 
 - The API sleeps after 15 idle minutes and takes about a minute to wake. Open the site before a demo.
 - Scheduled background jobs do not run while the API sleeps.
-- Free PostgreSQL expires after 30 days and has no backups.
+- PostgreSQL is on Neon's free plan (it never expires; 1 GB per project, compute sleeps after 5 idle
+  minutes and wakes on the next query). Render's own free PostgreSQL is not used because it expires
+  after 30 days.
 - Free Key Value is kept in memory only. A restart loses carts, queued jobs and rate-limit counters.
 - The disk is temporary. See Storage below.
 - There is no shell and no pre-deploy step, so migrations run in the start command.
@@ -130,8 +133,8 @@ The second command prints `false` once everything is gone. In the portal: Resour
 ## Demo data
 
 The free plan has no shell, so run the seed once from your own computer, in `backend/`, with
-`DATABASE_URL` set to Render's external database address, `MONGODB_URI` to Atlas, and `REDIS_URL` to any
-Redis you can reach (a local one is fine, nothing is kept there):
+`DATABASE_URL` set to Neon, `MONGODB_URI` to Atlas, and `REDIS_URL` to any Redis you can reach (a local
+one is fine, nothing is kept there):
 
 ```
 DEMO_IMAGE_BASE_URL=https://<vercel address>/demo-assets npm run seed:demo
