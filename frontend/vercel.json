@@ -5,9 +5,9 @@
   "buildCommand": "npm run build && node scripts/copy-demo-assets.mjs",
   "outputDirectory": "dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://zyro-api.onrender.com/api/:path*" },
-    { "source": "/robots.txt", "destination": "https://zyro-api.onrender.com/api/v1/seo/robots.txt" },
-    { "source": "/sitemap.xml", "destination": "https://zyro-api.onrender.com/api/v1/seo/sitemap.xml" },
+    { "source": "/api/:path*", "destination": "https://zyro-api-knul.onrender.com/api/:path*" },
+    { "source": "/robots.txt", "destination": "https://zyro-api-knul.onrender.com/api/v1/seo/robots.txt" },
+    { "source": "/sitemap.xml", "destination": "https://zyro-api-knul.onrender.com/api/v1/seo/sitemap.xml" },
     {
       "source": "/store/:path*",
       "has": [
@@ -17,7 +17,7 @@
           "value": ".*(facebookexternalhit|facebookcatalog|meta-externalagent|WhatsApp|Twitterbot|Slackbot|TelegramBot|LinkedInBot|Discordbot|Pinterestbot|SkypeUriPreview|redditbot|Embedly|Viber).*"
         }
       ],
-      "destination": "https://zyro-api.onrender.com/api/v1/seo/preview?path=/store/:path*"
+      "destination": "https://zyro-api-knul.onrender.com/api/v1/seo/preview?path=/store/:path*"
     },
     { "source": "/((?!assets/|demo-assets/).*)", "destination": "/index.html" }
   ],
