@@ -17,7 +17,7 @@ The browser only talks to the Vercel address. Vercel forwards `/api/*` to Render
 belongs to the web app's own site and stays `SameSite=Lax`. This also works in browsers that block
 third-party cookies. Leave `VITE_API_URL` unset on Vercel.
 
-`frontend/vercel.json` names `https://zyro-api.onrender.com`. If Render gives the service another
+`frontend/vercel.json` names `https://zyro-api-knul.onrender.com`. If Render gives the service another
 address, change it there (four places) before relying on the site.
 
 Direct calls from the web app to the API are also supported, but are not the recommended setup: set
