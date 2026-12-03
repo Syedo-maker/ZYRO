@@ -73,6 +73,10 @@ The other commands, all run the same way:
 They only ever touch the platform admin. For any other account they answer "There is no platform
 admin with this email. Nothing was changed."
 
+Each command saves its change and its security log entry together, in one transaction. If anything
+fails, for example a database copy that is missing the log table (an older Neon branch), nothing is
+kept: no half-made admin, and no change without its log entry.
+
 The old `npm run super-admin` can no longer make an admin. It can still list admins
 (`--list`) or take the role away (`<email> --remove`).
 

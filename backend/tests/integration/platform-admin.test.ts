@@ -43,6 +43,25 @@ const ip = () => `198.51.100.${next++}`;
 const now = () => stepAt(Date.now());
 
 const login = (email: string, password: string, from = ip()) => request(app).post("/api/v1/auth/login").set("X-Forwarded-For", from).send({ email, password });
+/**
+ * The same database, except that the security log cannot be written, as on an older copy of the
+ * database without the table (what happened once on a Neon backup branch). Every command must then
+ * keep nothing at all.
+ */
+const withBrokenLog = (real: PrismaClient): PrismaClient =>
+  new Proxy(real, {
+    get(target, prop) {
+      if (prop !== "$transaction") return Reflect.get(target, prop);
+      return (fn: (tx: unknown) => Promise<unknown>) =>
+        target.$transaction((tx) =>
+          fn(
+            new Proxy(tx, {
+              get: (t, p) => (p === "securityAuditEvent" ? { create: async () => Promise.reject(new Error('relation "SecurityAuditEvent" does not exist')) } : Reflect.get(t, p)),
+            })
+          )
+        );
+    },
+  });
 const as = (token: string) => ({
   get: (p: string) => request(app).get(`/api/v1${p}`).set("Authorization", `Bearer ${token}`).set("X-Forwarded-For", ip()),
   post: (p: string, body: object = {}) => request(app).post(`/api/v1${p}`).set("Authorization", `Bearer ${token}`).set("X-Forwarded-For", ip()).send(body),
@@ -124,6 +143,12 @@ describe("nobody can choose the platform admin role", () => {
 });
 
 describe("the admin command (create)", () => {
+  it("keeps nothing when its log entry cannot be written: no half-made admin", async () => {
+    await expect(adminAccounts.create(withBrokenLog(db), ADMIN_EMAIL, ADMIN_PASSWORD)).rejects.toThrow(/SecurityAuditEvent/);
+    expect(await db.user.count({ where: { email: ADMIN_EMAIL } })).toBe(0);
+    expect(await db.user.count({ where: { platformRole: "SUPER_ADMIN" } })).toBe(0);
+  });
+
   it("refuses weak passwords, the demo password, a used email and a demo address", async () => {
     for (const weak of ["short-pass1", "correcthorsebatterystaple", "Demo-Video-2026", DEMO_PASSWORD_FOR_TEST, "verify-admin-forever-123"]) {
       await expect(adminAccounts.create(db, ADMIN_EMAIL, weak)).rejects.toThrow();
@@ -348,6 +373,18 @@ describe("the terminal commands for getting back in", () => {
     await expect(adminAccounts.disableTwoFactor(db, owner.email)).rejects.toThrow(/no platform admin/);
     await expect(adminAccounts.remove(db, owner.email)).rejects.toThrow(/no platform admin/);
     expect((await db.user.findUniqueOrThrow({ where: { email: owner.email } })).platformRole).toBe("USER");
+  });
+
+  it("change nothing when the log entry cannot be written", async () => {
+    const before = await db.user.findUniqueOrThrow({ where: { id: adminId }, select: { passwordHash: true, platformRole: true } });
+    await db.refreshToken.create({ data: { userId: adminId, tokenHash: `keep-${suffix}`, expiresAt: new Date(Date.now() + 3600_000) } });
+    await expect(adminAccounts.resetPassword(withBrokenLog(db), ADMIN_EMAIL, "Some-Long-Unused-Passphrase-1")).rejects.toThrow(/SecurityAuditEvent/);
+    await expect(adminAccounts.remove(withBrokenLog(db), ADMIN_EMAIL)).rejects.toThrow(/SecurityAuditEvent/);
+    await expect(adminAccounts.disableTwoFactor(withBrokenLog(db), ADMIN_EMAIL)).rejects.toThrow(/SecurityAuditEvent/);
+    expect(await db.user.findUniqueOrThrow({ where: { id: adminId }, select: { passwordHash: true, platformRole: true } })).toEqual(before);
+    expect(await db.refreshToken.count({ where: { tokenHash: `keep-${suffix}` } })).toBe(1);
+    expect(await db.adminTwoFactor.count({ where: { userId: adminId, enabledAt: { not: null } } })).toBe(1);
+    await db.refreshToken.deleteMany({ where: { tokenHash: `keep-${suffix}` } });
   });
 
   it("reset the admin's password and end every session", async () => {
