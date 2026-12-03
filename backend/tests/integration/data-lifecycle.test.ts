@@ -58,9 +58,17 @@ beforeAll(async () => {
   const placed = await api("POST", `/stores/${A.storeId}/payments/orders`, { token: shopper.token, body: { name: "Ayesha Khan", phone: "03001234567", email: shopperEmail, address: { line1: "12 Mall Road", city: "Lahore", country: "PK" }, method: "cod" } });
   expect(placed.status).toBe(201);
   await ProductReview.create({ storeId: A.storeId, productId: A.product, customerId: shopper.userId, authorName: "Ayesha K.", rating: 5, comment: "Lovely cup" });
+  // Site feedback: once signed in, once anonymously with the same email, and one from someone else.
+  const fb = { rating: 4, type: "idea", pagePath: "/", appVersion: "test" };
+  await prismaUnscoped.feedback.create({ data: { ...fb, message: "Signed-in feedback text", userId: shopper.userId, adminNote: "internal only" } });
+  await prismaUnscoped.feedback.create({ data: { ...fb, message: "Anonymous feedback text", contactEmail: shopperEmail } });
+  otherFeedbackId = (await prismaUnscoped.feedback.create({ data: { ...fb, message: "Someone else's feedback" } })).id;
 }, 120_000);
 
+let otherFeedbackId = "";
+
 afterAll(async () => {
+  await prismaUnscoped.feedback.deleteMany({ where: { id: otherFeedbackId } });
   await Product.deleteMany({ storeId: { $in: created.tenantIds } });
   await ProductReview.deleteMany({ storeId: { $in: created.tenantIds } });
   for (const t of created.tenantIds) await prismaUnscoped.tenant.deleteMany({ where: { id: t } });
@@ -86,12 +94,14 @@ it("a person's export finds their account, orders and reviews", async () => {
   expect(data.account?.id).toBe(shopper.userId);
   expect(data.orders).toHaveLength(1);
   expect(data.reviews).toHaveLength(1);
-  expect(JSON.stringify(data)).not.toMatch(/passwordHash|tokenHash/);
+  expect(data.feedback.map((f) => f.message).sort()).toEqual(["Anonymous feedback text", "Signed-in feedback text"]);
+  expect(JSON.stringify(data)).not.toMatch(/passwordHash|tokenHash|internal only/);
 });
 
 it("erasing a person removes their personal data and keeps the store's sales record, anonymised", async () => {
   const result = await svc.eraseCustomer(shopperEmail);
-  expect(result).toMatchObject({ ordersAnonymised: 1, reviews: 1, account: "deleted" });
+  expect(result).toMatchObject({ ordersAnonymised: 1, reviews: 1, feedback: 2, account: "deleted" });
+  expect(await prismaUnscoped.feedback.count({ where: { id: otherFeedbackId } })).toBe(1);
   const order = await prismaUnscoped.order.findFirst({ where: { tenantId: A.storeId } });
   expect(order?.total.toString()).toBe("400");
   expect(order?.guestEmail).toBeNull();

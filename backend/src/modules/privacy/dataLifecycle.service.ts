@@ -132,13 +132,22 @@ async function personFor(email: string) {
   return { normalized, user, customers, orderWhere };
 }
 
+const feedbackOf = (email: string, userId: string | undefined): Prisma.FeedbackWhereInput => ({
+  OR: [{ contactEmail: email }, ...(userId ? [{ userId }] : [])],
+});
+
 export async function exportCustomer(email: string) {
   const { normalized, user, customers, orderWhere } = await personFor(email);
   const orders = await prismaUnscoped.order.findMany({ where: orderWhere, include: { items: true, payments: true, refunds: true, shipment: true } });
   const reviews = user ? await ProductReview.find({ storeId: EVERY_STORE, customerId: user.id }).lean() : [];
   const chats = user ? await ChatTranscript.find({ storeId: EVERY_STORE, customerId: user.id }).lean() : [];
   const recoveryEmails = await prismaUnscoped.cartRecoveryEvent.findMany({ where: { customerEmail: normalized }, select: { tenantId: true, status: true, sentAt: true } });
-  return { exportedAt: new Date().toISOString(), email: normalized, account: user, customerRecords: customers, orders, reviews, chats, recoveryEmails };
+  // Feedback they sent from the site (signed in, or with this contact email). Admin notes are internal.
+  const feedback = await prismaUnscoped.feedback.findMany({
+    where: feedbackOf(normalized, user?.id),
+    select: { createdAt: true, rating: true, type: true, message: true, contactEmail: true, pagePath: true },
+  });
+  return { exportedAt: new Date().toISOString(), email: normalized, account: user, customerRecords: customers, orders, reviews, chats, recoveryEmails, feedback };
 }
 
 export async function eraseCustomer(email: string) {
@@ -157,6 +166,7 @@ export async function eraseCustomer(email: string) {
     await tx.customer.updateMany({ where: { id: { in: customers.map((c) => c.id) } }, data: { name: null, email: null, phone: null } });
     await tx.cartRecoveryEvent.deleteMany({ where: { customerEmail: normalized } });
   });
+  const feedback = (await prismaUnscoped.feedback.deleteMany({ where: feedbackOf(normalized, user?.id) })).count;
   // Receipt images can show a name and an account number.
   for (const p of proofs) await getStorage().remove(p.imageUrl).catch(() => undefined);
 
@@ -176,5 +186,5 @@ export async function eraseCustomer(email: string) {
       account = "kept: owns or works in a store";
     }
   }
-  return { email: normalized, ordersAnonymised: orders.length, customerRecords: customers.length, receiptImages: proofs.length, reviews, chats, account };
+  return { email: normalized, ordersAnonymised: orders.length, customerRecords: customers.length, receiptImages: proofs.length, reviews, chats, feedback, account };
 }

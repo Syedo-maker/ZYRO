@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import type { Request, RequestHandler } from "express";
 import { ipKeyGenerator, rateLimit, type Options } from "express-rate-limit";
 import { RedisStore } from "rate-limit-redis";
@@ -125,4 +126,23 @@ export const planPaymentUserLimiter = limiter("plan-payment-user", 60 * 60 * 100
 /** And per store per hour, across everyone who can reach it: each request also costs AI quota. */
 export const themeAiStoreLimiter = limiter("theme-ai-store", 60 * 60 * 1000, env.rateLimit.themeAiStoreMax, {
   keyGenerator: (req) => `s:${req.params.storeId}`,
+});
+
+/**
+ * "Send feedback" (2026-12): no raw address is kept, not even in the rate-limit counter. The counter's
+ * key is a keyed hash of the address and the current UTC day, so it cannot be read back or matched
+ * across days, and it disappears with its one-hour window.
+ */
+const hashedAddress = (req: Request) =>
+  createHmac("sha256", env.jwt.accessSecret)
+    .update(`feedback|${new Date().toISOString().slice(0, 10)}|${ipKeyGenerator(req.ip ?? "unknown")}`)
+    .digest("hex")
+    .slice(0, 32);
+
+/** Feedback per address per hour. */
+export const feedbackIpLimiter = limiter("feedback-ip", 60 * 60 * 1000, env.rateLimit.feedbackIpMax, { keyGenerator: hashedAddress });
+/** Feedback per signed-in account per day (anonymous senders are covered by the address limit). */
+export const feedbackUserLimiter = limiter("feedback-user", 24 * 60 * 60 * 1000, env.rateLimit.feedbackUserMax, {
+  keyGenerator: (req) => `u:${req.userId}`,
+  skip: (req) => !req.userId,
 });

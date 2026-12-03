@@ -145,6 +145,10 @@ export const env = {
     themeAiStoreMax: num("RATE_LIMIT_THEME_AI_STORE_MAX", 40),
     /** Plan payment uploads and submissions, per store and per person per hour (Pro plan payments). */
     planPaymentMax: num("RATE_LIMIT_PLAN_PAYMENT_MAX", 10),
+    /** "Send feedback" messages per address per hour (the address is only ever kept as a salted hash). */
+    feedbackIpMax: num("RATE_LIMIT_FEEDBACK_IP_MAX", 5),
+    /** "Send feedback" messages per signed-in account per day. */
+    feedbackUserMax: num("RATE_LIMIT_FEEDBACK_USER_MAX", 10),
     /** All API requests per IP per minute. */
     apiMax: num("RATE_LIMIT_API_MAX", 600),
   },
