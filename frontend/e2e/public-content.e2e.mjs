@@ -4,6 +4,8 @@
 // targets), the title and the meta tags. Also the code that writes the platform's emails.
 //
 // Setup: the e2e server and Vite on their usual ports. Afterwards run scripts/cleanup-test-data.ts.
+// On the live site set PUBLIC_STORE_SLUG (the demo store): the shop pages are then checked on that store
+// and nothing is created. Without it, a test store is made, which happens only on this machine.
 import fs from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright'
@@ -24,10 +26,23 @@ async function api(method, p, { token, body } = {}) {
   return { status: res.status, json: t ? JSON.parse(t) : null }
 }
 
-const reg = await api('POST', '/auth/register', { body: { email: `e2e-pub-${suffix}@example.com`, password: 'password-for-e2e-1', storeName: `Clean Shop ${suffix}`, storeSlug: `e2e-pub-${suffix}`, currency: 'PKR' } })
-const token = reg.json.accessToken
-const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
-await api('POST', `/stores/${storeId}/products`, { token, body: { title: 'Clay Cup', price: 450, stock: 5, category: 'kitchen' } })
+async function testStore() {
+  if (process.env.PUBLIC_STORE_SLUG) {
+    const found = await api('GET', `/stores/by-slug/${encodeURIComponent(process.env.PUBLIC_STORE_SLUG)}`)
+    if (found.status !== 200) throw new Error(`no store at ${process.env.PUBLIC_STORE_SLUG}`)
+    return found.json.id
+  }
+  if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(WEB)) {
+    console.error(`public-content would create a test shop on ${WEB}. Set PUBLIC_STORE_SLUG to an existing store (the demo store) instead.`)
+    process.exit(2)
+  }
+  const reg = await api('POST', '/auth/register', { body: { email: `e2e-pub-${suffix}@example.com`, password: 'password-for-e2e-1', storeName: `Clean Shop ${suffix}`, storeSlug: `e2e-pub-${suffix}`, currency: 'PKR' } })
+  const token = reg.json.accessToken
+  const id = (await api('GET', '/users/me/stores', { token })).json[0].id
+  await api('POST', `/stores/${id}/products`, { token, body: { title: 'Clay Cup', price: 450, stock: 5, category: 'kitchen' } })
+  return id
+}
+const storeId = await testStore()
 
 const PAGES = [
   ['landing', '/'], ['shop directory', '/shop'], ['login', '/login'], ['register', '/register'],

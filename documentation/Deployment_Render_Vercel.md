@@ -91,7 +91,7 @@ by mistake, treat the password as known to others:
    saving). It is the only Render setting that holds it. Vercel, GitHub and CI hold no database
    string.
 4. **Update your private copy** of the string, if you keep one (for example your secrets file).
-5. **Verify:** `/health` and `/ready` (postgres, mongodb, redis and storage all "ok"), the live smoke
+5. **Verify:** `/health` and `/ready` (postgres, mongodb, redis and storage all "ok"), the read-only live
    test, and that the deploy log shows the start-up database step (`prisma migrate deploy`) finished.
    The data is not touched by any of this.
 
@@ -196,9 +196,31 @@ seed refuses a hosted database without it. See `Demo_Data.md` for what it create
 
 ## Checking a deployment
 
+The live site is checked **read-only**: no check may create, change or delete a shop, user, product,
+order, feedback or payment record, and no check sends email (owner's rule, 2026-12-03).
+
 ```
 cd frontend
-WEB=https://<vercel address> DEMO_PASSWORD=<set in your terminal> node e2e/production-smoke.e2e.mjs
+WEB=https://<vercel address> LIVE_CHECK_EMAIL=... LIVE_CHECK_PASSWORD=... DEMO_PASSWORD=... node e2e/live-readonly.e2e.mjs
+WEB=https://<vercel address> PUBLIC_STORE_SLUG=demo-scout-video-showcase node e2e/public-content.e2e.mjs
 ```
 
-It walks through the product on a desktop and a phone screen, and creates a few `e2e-` accounts.
+Set the values in your terminal, never in a file in the repository. `live-readonly` checks, on a
+desktop and a 390px phone screen:
+
+- **The hosts:** security headers, robots.txt, the sitemap, and no test routes.
+- **The sign-up form:** up to the form only, including the Store URL helper. It is never sent.
+- **The fixed live test account:** it signs in with a protected cookie, stays signed in after a
+  reload, then signs out.
+- **The shop pages:** the demo store, a product page, the cart page, and the checkout page with cash
+  on delivery and bank transfer and no card.
+- **The staff pages:** the demo owner's, Manager's and Cashier's pages load.
+
+The only things it touches are its own sign-in sessions and one item in a guest cart (temporary,
+never an order), so that checkout shows its payment choices.
+
+The live test account is a shopper account with a reserved `@example.com` address: no shop, no admin
+role, and it can never receive email. Its password is kept in the owner's private secrets folder.
+
+`e2e/production-smoke.e2e.mjs` creates accounts, stores, products and orders, so it refuses to run
+against anything but this machine (a local rehearsal).
