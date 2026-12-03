@@ -133,7 +133,6 @@ const POSITIVE_NUMBERS: Record<string, string> = {
 
 const NON_NEGATIVE_NUMBERS: Record<string, string> = {
   TRUST_PROXY: "client addresses behind a proxy (rate limits, logs)",
-  EDGE_PROXY_HOPS: "client addresses of requests the web host forwards (rate limits)",
   AI_CACHE_SECONDS: "the AI answer cache",
 };
 
