@@ -1,4 +1,4 @@
-import type { PrismaClient } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { password as passwordLib } from "../../lib/password";
 import { checkAdminPassword } from "./adminPassword";
 import { recordSecurityEvent, TERMINAL } from "./securityAudit";
@@ -9,6 +9,10 @@ import { recordSecurityEvent, TERMINAL } from "./securityAudit";
  * function takes the command's own database connection, so it works against any database the operator
  * points it at, and needs no other settings. Passwords arrive from hidden prompts, are checked, hashed
  * with the platform's usual bcrypt, and never stored, logged or returned.
+ *
+ * Each command's changes and its security log entry are written in one transaction: if any part fails
+ * (an unreachable database, a missing table on an older copy of it), nothing is kept, so a command
+ * can never leave a half-made admin or an unlogged change behind.
  */
 
 const DEMO_EMAIL_DOMAIN = "demo.zyro.local";
@@ -44,7 +48,7 @@ async function findAdmin(db: PrismaClient, email: string) {
 }
 
 /** Ends every session of the account: refresh tokens and unused reset links. */
-async function endSessions(db: PrismaClient, userId: string) {
+async function endSessions(db: Prisma.TransactionClient, userId: string) {
   await db.refreshToken.deleteMany({ where: { userId } });
   await db.passwordResetToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: new Date() } });
 }
@@ -66,8 +70,12 @@ export const adminAccounts = {
     if (admins > 0) throw new AdminCommandError("A platform admin already exists. There is only one: remove it first (npm run admin -- remove) if it must be replaced.");
     const verdict = await judgeAdminPassword(db, email, password);
     if (!verdict.ok) throw new AdminCommandError(verdict.problems.join(" "));
-    const user = await db.user.create({ data: { email, name: "Platform admin", passwordHash: await passwordLib.hash(password), platformRole: "SUPER_ADMIN" } });
-    await recordSecurityEvent(db, user.id, "admin.created", TERMINAL);
+    const passwordHash = await passwordLib.hash(password);
+    const user = await db.$transaction(async (tx) => {
+      const made = await tx.user.create({ data: { email, name: "Platform admin", passwordHash, platformRole: "SUPER_ADMIN" } });
+      await recordSecurityEvent(tx, made.id, "admin.created", TERMINAL);
+      return made;
+    });
     return { email: user.email };
   },
 
@@ -76,30 +84,38 @@ export const adminAccounts = {
     const admin = await findAdmin(db, emailInput);
     const verdict = await judgeAdminPassword(db, admin.email, password);
     if (!verdict.ok) throw new AdminCommandError(verdict.problems.join(" "));
-    await db.user.update({ where: { id: admin.id }, data: { passwordHash: await passwordLib.hash(password) } });
-    await endSessions(db, admin.id);
-    await recordSecurityEvent(db, admin.id, "admin.password_reset_terminal", TERMINAL);
+    const passwordHash = await passwordLib.hash(password);
+    await db.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: admin.id }, data: { passwordHash } });
+      await endSessions(tx, admin.id);
+      await recordSecurityEvent(tx, admin.id, "admin.password_reset_terminal", TERMINAL);
+    });
     return { email: admin.email };
   },
 
   /** Lost phone: two-step login off (secret and recovery codes deleted), every session ended. Set it up again after signing in. */
   async disableTwoFactor(db: PrismaClient, emailInput: string) {
     const admin = await findAdmin(db, emailInput);
-    await db.adminRecoveryCode.deleteMany({ where: { userId: admin.id } });
-    const { count } = await db.adminTwoFactor.deleteMany({ where: { userId: admin.id } });
-    await endSessions(db, admin.id);
-    await recordSecurityEvent(db, admin.id, "admin.two_factor_disabled_terminal", TERMINAL, { wasOn: count > 0 });
+    const count = await db.$transaction(async (tx) => {
+      await tx.adminRecoveryCode.deleteMany({ where: { userId: admin.id } });
+      const removed = (await tx.adminTwoFactor.deleteMany({ where: { userId: admin.id } })).count;
+      await endSessions(tx, admin.id);
+      await recordSecurityEvent(tx, admin.id, "admin.two_factor_disabled_terminal", TERMINAL, { wasOn: removed > 0 });
+      return removed;
+    });
     return { email: admin.email, wasOn: count > 0 };
   },
 
   /** Takes the platform admin role away (the account stays, as an ordinary account), and ends its sessions. */
   async remove(db: PrismaClient, emailInput: string) {
     const admin = await findAdmin(db, emailInput);
-    await db.user.update({ where: { id: admin.id }, data: { platformRole: "USER" } });
-    await db.adminRecoveryCode.deleteMany({ where: { userId: admin.id } });
-    await db.adminTwoFactor.deleteMany({ where: { userId: admin.id } });
-    await endSessions(db, admin.id);
-    await recordSecurityEvent(db, admin.id, "admin.removed", TERMINAL);
+    await db.$transaction(async (tx) => {
+      await tx.user.update({ where: { id: admin.id }, data: { platformRole: "USER" } });
+      await tx.adminRecoveryCode.deleteMany({ where: { userId: admin.id } });
+      await tx.adminTwoFactor.deleteMany({ where: { userId: admin.id } });
+      await endSessions(tx, admin.id);
+      await recordSecurityEvent(tx, admin.id, "admin.removed", TERMINAL);
+    });
     return { email: admin.email };
   },
 };
