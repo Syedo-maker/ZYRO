@@ -1,0 +1,11 @@
+# Only the web app and the demo product pictures it copies are uploaded to Vercel.
+/*
+!/frontend
+!/scripts
+/scripts/*
+!/scripts/demo-videos
+/scripts/demo-videos/*
+!/scripts/demo-videos/assets
+/frontend/node_modules
+/frontend/dist
+/frontend/e2e

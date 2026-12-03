@@ -314,7 +314,9 @@ async function run(name, viewport) {
     await page.goto(`${WEB}/store/${demoStore.id}`)
     const image = page.locator('main img').first()
     await image.waitFor()
-    check(label('the demo store shows its pictures from the site'), (await imageShown(image)) && (await image.getAttribute('src')).includes('/demo-assets/'))
+    // Seeded with DEMO_IMAGE_BASE_URL the pictures come from the web app; otherwise from file storage (Azure Blob).
+    const src = (await image.getAttribute('src')) ?? ''
+    check(label('the demo store shows its pictures'), (await imageShown(image)) && /\/demo-assets\/|\.blob\.core\.windows\.net\//.test(src), new URL(src, WEB).host)
     await page.context().close()
   })
 
