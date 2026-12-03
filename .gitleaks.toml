@@ -7,6 +7,7 @@
 #     against a local emulator (compose.yaml, the storage test)
 #   - two fixed test JWT secrets: the compose.yaml fallback (audit decision D3) and the strong
 #     secret the startup tests use
+#   - the test-only platform admin password, which must pass the strong admin password rule (2026-12)
 # Anything else that looks like a key fails the scan. Never allowlist a real key here: rotate it.
 
 title = "Zyro secret scanning"
@@ -28,4 +29,7 @@ regexes = [
   '''ZYRO_JWT_ACCESS_SECRET:-''',
   '''k9Tq2vL8xR4mZ7nB1cW6yH3sD5fG0jPa8uE2iO4tY6r''',
   '''k3J9vQ2mX8rT5wL1nB7cZ4yH6sD0fG9pA2uE5iO8tY1r''',
+  # The test-only platform admin password (2026-12): the throwaway account in
+  # tests/integration/platform-admin.test.ts and e2e/admin-security.e2e.mjs, on test databases only.
+  '''Copper-Kettle-Sings-At-Dawn-7''',
 ]
