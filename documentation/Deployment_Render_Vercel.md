@@ -57,11 +57,11 @@ Visitors reach the API two ways, and each visitor must get their own rate limits
   visitor cannot choose their address here: anything they type into `X-Forwarded-For` is ignored.
 - Through the site's `/api` address: Vercel forwards the request. Its `X-Forwarded-For` list cannot be
   counted: a live test (2026-12-03) showed Vercel keeps an address the visitor typed into that header,
-  in the visitor's own place. Vercel also sends the visitor's address alone in `X-Real-IP`, and marks
-  each forwarded request with the header `x-zyro-edge`, set from its `EDGE_PROXY_SECRET` setting
-  (`frontend/vercel.json`). Only when the API's own `EDGE_PROXY_SECRET` matches does it use
-  `X-Real-IP`. Without the secret the visitor would be counted as Vercel's server, and many visitors
-  would share limits.
+  in the visitor's own place. The web app marks each forwarded request with the header `x-zyro-edge`,
+  set from its `EDGE_PROXY_SECRET` setting (`frontend/vercel.json`). Only when the API's own
+  `EDGE_PROXY_SECRET` matches does it read the visitor from `X-Real-IP`. The same test showed that
+  `X-Real-IP` reaches the API as a Vercel server's address, not the visitor's, so this does not yet
+  give each visitor their own counter. See Known limits below.
 
 Set `EDGE_PROXY_SECRET` to the same random value (at least 32 characters) on Vercel (Production and
 Preview, type Sensitive) and on Render. Never commit it. To change it, set the new value on both and
@@ -71,6 +71,17 @@ To check it, send a few requests to `/api/v1/stores/slug-availability?slug=x` an
 `remaining=` count in the `RateLimit` response header. Through the site, one visitor's requests
 should count down one bucket, also when the request carries a made-up `X-Forwarded-For` or
 `X-Real-IP`. Straight at the Render address, made-up headers should not start a fresh bucket either.
+Test from a connection with one public address: some internet providers send one computer's traffic
+out through several addresses, which looks like several visitors. One `curl` command with several
+addresses reuses a single connection.
+
+## Known limits
+
+- Behind the Vercel proxy, the rate-limit counters follow Vercel's servers, not each visitor. One
+  visitor's requests can be spread over several counters, and visitors who reach the same Vercel
+  server can share one. Nobody can fake an address: a made-up `X-Forwarded-For` or `X-Real-IP` is
+  ignored on both paths, and the `x-zyro-edge` secret cannot be guessed. At demo traffic the effect
+  is small. This is planned to be revisited after the viva.
 
 ## Free-plan limits
 
