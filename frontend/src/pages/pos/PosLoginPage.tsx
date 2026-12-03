@@ -23,7 +23,11 @@ export function PosLoginPage() {
     setError(null)
     setSubmitting(true)
     try {
-      await login({ email, password })
+      // A platform admin with two-step login gets no session here: the code step is on /login only.
+      if ('twoFactorRequired' in (await login({ email, password }))) {
+        setError('A platform admin with two-step login signs in on the main sign-in page (/login).')
+        return
+      }
       navigate('/pos')
     } catch (err) {
       setError(authErrorMessage(err))

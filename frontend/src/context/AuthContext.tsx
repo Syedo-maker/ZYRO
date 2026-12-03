@@ -34,11 +34,19 @@ interface AuthContextValue {
   isAuthenticated: boolean
   /** Returns the signed-in user's shops, so the caller can route straight away (Issue 2): context
    *  state has not re-rendered yet at the moment login() resolves. */
-  login: (input: LoginInput) => Promise<{ user: User; stores: MyStore[] }>
+  login: (input: LoginInput) => Promise<{ user: User; stores: MyStore[] } | TwoFactorNeeded>
+  /** A platform admin's second step (2026-12): the challenge from login() and an app or recovery code. */
+  completeTwoFactor: (challenge: string, factor: { code: string } | { recoveryCode: string }) => Promise<{ user: User; stores: MyStore[] }>
   register: (input: RegisterInput) => Promise<void>
   /** A shopper's account: no store, works at every store. */
   registerCustomer: (input: CustomerRegisterInput) => Promise<void>
   logout: () => Promise<void>
+}
+
+/** A platform admin with two-step login on: the password was right, now a code is needed (valid 5 minutes). */
+export interface TwoFactorNeeded {
+  twoFactorRequired: true
+  challenge: string
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
@@ -86,8 +94,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function login(input: LoginInput) {
-    const session = await apiFetch<AuthSession>('/auth/login', { method: 'POST', body: input })
-    setAccessToken(session.accessToken)
+    const answer = await apiFetch<AuthSession | TwoFactorNeeded>('/auth/login', { method: 'POST', body: input })
+    if ('twoFactorRequired' in answer) return answer
+    return startSession(answer.accessToken)
+  }
+
+  async function completeTwoFactor(challenge: string, factor: { code: string } | { recoveryCode: string }) {
+    const session = await apiFetch<AuthSession>('/auth/login/two-factor', { method: 'POST', body: { challenge, ...factor } })
+    return startSession(session.accessToken)
+  }
+
+  async function startSession(token: string) {
+    setAccessToken(token)
     writeSessionHint(true)
     forgetConversation() // a different person may be signing in on this browser
     // The sign-in answer has no platformAdmin flag; /users/me does.
@@ -131,6 +149,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isLoading,
     isAuthenticated: user !== null,
     login,
+    completeTwoFactor,
     register,
     registerCustomer,
     logout,

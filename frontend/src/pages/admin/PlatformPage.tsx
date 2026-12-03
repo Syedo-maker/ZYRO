@@ -76,6 +76,9 @@ export function PlatformPage() {
         <Link to="/admin/platform/feedback" className="ml-5 mt-2 inline-block text-sm font-semibold underline underline-offset-4">
           Feedback inbox
         </Link>
+        <Link to="/admin/platform/security" className="ml-5 mt-2 inline-block text-sm font-semibold underline underline-offset-4">
+          Security
+        </Link>
       </div>
       {error && <Alert>{error}</Alert>}
       {!summary && !error && <Spinner label="Loading the platform summary" />}

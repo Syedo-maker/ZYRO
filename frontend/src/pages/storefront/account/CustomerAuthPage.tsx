@@ -38,7 +38,12 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true)
     try {
       if (register) await registerCustomer({ email, password, name: name.trim() || undefined })
-      else await login({ email, password })
+      // A platform admin with two-step login gets no session here: the code step is on /login only.
+      else if ('twoFactorRequired' in (await login({ email, password }))) {
+        setError('A platform admin with two-step login signs in on the main sign-in page (/login).')
+        setBusy(false)
+        return
+      }
       navigate(where)
     } catch (err) {
       setError(authErrorMessage(err))

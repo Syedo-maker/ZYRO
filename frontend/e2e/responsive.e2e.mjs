@@ -45,7 +45,8 @@ for (const [title, price, stock] of [['Ceramic Coffee Mug With A Long Name', 12.
 await api('POST', `/stores/${storeId}/discount-codes`, { token, body: { code: 'WELCOME10', type: 'percentage', value: 10 } })
 // The platform page is only for super admins: make this owner one for the run (removed at the end).
 const backend = path.resolve(import.meta.dirname, '../../backend')
-execSync(`npx tsx scripts/make-super-admin.ts ${ownerEmail}`, { cwd: backend, stdio: 'ignore' })
+// The e2e server's test-only helper: in real use only `npm run admin -- create` can make a platform admin.
+await fetch('http://localhost:5000/__e2e/make-admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ownerEmail }) })
 
 const browser = await chromium.launch()
 const errors = []

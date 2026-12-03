@@ -10,6 +10,7 @@ import { LoginPage } from './pages/Login'
 import { RegisterPage } from './pages/Register'
 import { ForgotPasswordPage } from './pages/ForgotPassword'
 import { ResetPasswordPage } from './pages/ResetPassword'
+import { PlatformAdminRecoverPage } from './pages/PlatformAdminRecover'
 import { NotFoundPage, RouteErrorBoundary } from './pages/ErrorPages'
 import { ToastProvider } from './components/ui/Toast'
 import { ThemeProvider } from './context/ThemeProvider'
@@ -40,6 +41,7 @@ const PlanReviewLinkPage = lazy(() => import('./pages/admin/PlanRequestsPage').t
 const PlanRequestDetailPage = lazy(() => import('./pages/admin/PlanRequestsPage').then((m) => ({ default: m.PlanRequestDetailPage })))
 const FeedbackInboxPage = lazy(() => import('./pages/admin/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })))
 const FeedbackDetailPage = lazy(() => import('./pages/admin/FeedbackInboxPage').then((m) => ({ default: m.FeedbackDetailPage })))
+const PlatformSecurityPage = lazy(() => import('./pages/admin/PlatformSecurityPage').then((m) => ({ default: m.PlatformSecurityPage })))
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const MarketingPage = lazy(() => import('./pages/admin/MarketingPage').then((m) => ({ default: m.MarketingPage })))
 const ReviewsAdminPage = lazy(() => import('./pages/admin/ReviewsAdminPage').then((m) => ({ default: m.ReviewsAdminPage })))
@@ -87,6 +89,7 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/platform-admin/recover" element={<PlatformAdminRecoverPage />} />
             <Route path="/unsubscribe" element={<UnsubscribePage />} />
             <Route path="/terms" element={<TermsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
@@ -113,6 +116,7 @@ export default function App() {
               <Route path="platform/plan-requests/:id" element={<PlanRequestDetailPage />} />
               <Route path="platform/feedback" element={<FeedbackInboxPage />} />
               <Route path="platform/feedback/:id" element={<FeedbackDetailPage />} />
+              <Route path="platform/security" element={<PlatformSecurityPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
 

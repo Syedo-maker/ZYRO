@@ -8,7 +8,6 @@
 // in the frontend, then: node e2e/partA-billing.e2e.mjs
 // Afterwards run backend/scripts/cleanup-test-data.ts (slugs and emails use the e2e- prefix).
 import { chromium } from 'playwright'
-import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -118,11 +117,12 @@ check('dashboard: a 90 day report on Free explains the limit, offers Pro, and fa
 await shot(pb, 'analytics-limit')
 
 // ---- platform view: only for a super admin ----
-check('platform: an ordinary owner has no Platform link', (await pa.getByRole('link', { name: 'Platform' }).count()) === 0)
-execSync(`npx tsx scripts/make-super-admin.ts ${A.email}`, { cwd: path.resolve(import.meta.dirname, '../../backend'), stdio: 'ignore' })
+check('platform: an ordinary owner has no Platform link', (await pa.getByRole('link', { name: 'Platform', exact: true }).count()) === 0)
+// The e2e server's test-only helper: in real use only `npm run admin -- create` can make a platform admin.
+await fetch(`${ROOT}/__e2e/make-admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: A.email }) })
 await pa.getByRole('button', { name: 'Log out' }).click()
 await login(pa, A.email)
-await pa.getByRole('link', { name: 'Platform' }).click()
+await pa.getByRole('link', { name: 'Platform', exact: true }).click()
 await pa.getByRole('heading', { name: 'Platform', exact: true }).waitFor()
 await pa.getByRole('region', { name: 'Platform totals' }).waitFor()
 await pa.getByRole('row', { name: new RegExp(`Plans a ${suffix}`) }).waitFor()
