@@ -52,6 +52,20 @@ export const loginAccountLimiter = limiter("login-account", windowMs, env.rateLi
   keyGenerator: (req) => `${clientIp(req)}|${String(req.body?.email ?? "").trim().toLowerCase()}`,
 });
 
+/**
+ * Failed logins per email from any address (2026-12): after RATE_LIMIT_LOGIN_EMAIL_MAX (10) in the
+ * window, that email is locked until the window ends. The same rule for every email, registered or
+ * not, so the answer never tells which emails exist or which are admins. Keyed on a hash of the email.
+ */
+export const loginEmailLimiter = limiter("login-email", windowMs, env.rateLimit.loginEmailMax, {
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) =>
+    createHmac("sha256", env.jwt.accessSecret)
+      .update(`login-email|${String(req.body?.email ?? "").trim().toLowerCase()}`)
+      .digest("hex")
+      .slice(0, 32),
+});
+
 /** Failed logins per IP across all emails: stops one address trying many accounts. */
 export const loginIpLimiter = limiter("login-ip", windowMs, env.rateLimit.loginIpMax, {
   skipSuccessfulRequests: true,

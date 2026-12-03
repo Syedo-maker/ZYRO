@@ -105,6 +105,8 @@ export const env = {
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
   /** Shared with the web host (Vercel), which sends it on every request it forwards (middleware/edgeProxy.middleware.ts). */
   edgeProxySecret: process.env.EDGE_PROXY_SECRET?.trim() ?? "",
+  /** Encrypts platform admins' two-step login secrets: 32 random bytes as base64 (modules/adminSecurity). Unset: two-step login cannot be turned on. */
+  twoFactorKey: process.env.TWO_FACTOR_KEY?.trim() ?? "",
   /** Redirect plain HTTP to https on PUBLIC_URL's host (middleware/httpsOnly.middleware.ts). Off by default. */
   forceHttps: process.env.FORCE_HTTPS === "true",
   /** Largest JSON (and Stripe webhook) body accepted. Express's own default, made explicit. */
@@ -120,6 +122,8 @@ export const env = {
     loginMax: num("RATE_LIMIT_LOGIN_MAX", 5),
     /** Failed logins allowed per IP across all emails per window (credential stuffing). */
     loginIpMax: num("RATE_LIMIT_LOGIN_IP_MAX", 30),
+    /** Failed logins per email per window from any address: the email is then locked until the window ends. */
+    loginEmailMax: num("RATE_LIMIT_LOGIN_EMAIL_MAX", 10),
     /** Registrations allowed per IP per hour. */
     registerMax: num("RATE_LIMIT_REGISTER_MAX", 20),
     /** Silent-login refresh calls per IP per window (one per page load). */

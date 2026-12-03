@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import { prisma } from "../../lib/prisma";
+import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { password as passwordLib } from "../../lib/password";
 import { accessToken } from "../../lib/jwt";
 import { refreshToken as refreshTokenLib } from "../../lib/refreshToken";
@@ -7,12 +7,21 @@ import { Errors } from "../../errors/AppError";
 import { tenantContext } from "../../lib/tenantContext";
 import { inventoryService } from "../inventory/inventory.service";
 import type { RegisterInput, RegisterCustomerInput, LoginInput } from "./auth.validation";
+import { twoFactorChallenge } from "../adminSecurity/challenge";
+import { recordSecurityEvent, type Origin } from "../adminSecurity/securityAudit";
+import { twoFactorService, type SecondFactor } from "../adminSecurity/twoFactor.service";
 
 interface Session {
   accessToken: string;
   refreshToken: string;
   refreshTokenExpiresAt: Date;
   user: { id: string; email: string; name: string | null };
+}
+
+/** A platform admin with two-step login on: the password was right, now a code is needed. */
+export interface TwoFactorNeeded {
+  twoFactorRequired: true;
+  challenge: string;
 }
 
 async function issueSession(userId: string, email: string, name: string | null): Promise<Session> {
@@ -69,7 +78,12 @@ export const authService = {
     }
   },
 
-  async login(input: LoginInput): Promise<Session> {
+  /**
+   * Checks the password. A platform admin's sign-ins, failures included, go into the security log;
+   * one with two-step login on gets a 5-minute challenge instead of a session (completeTwoFactor).
+   * Everyone else signs in exactly as before.
+   */
+  async login(input: LoginInput, origin: Origin = {}): Promise<Session | TwoFactorNeeded> {
     const user = await prisma.user.findUnique({ where: { email: input.email } });
     if (!user) {
       await passwordLib.burnTime(input.password);
@@ -77,8 +91,31 @@ export const authService = {
     }
 
     const valid = await passwordLib.verify(input.password, user.passwordHash);
-    if (!valid) throw Errors.invalidCredentials();
+    const admin = user.platformRole === "SUPER_ADMIN";
+    if (!valid) {
+      if (admin) await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in_failed", origin, { reason: "password" });
+      throw Errors.invalidCredentials();
+    }
 
+    if (admin) {
+      if (await twoFactorService.isEnabled(user.id)) return { twoFactorRequired: true, challenge: twoFactorChallenge.sign(user.id) };
+      await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in", origin, { twoFactor: false });
+    }
+    return issueSession(user.id, user.email, user.name);
+  },
+
+  /** The second step of a platform admin's sign-in: the challenge from login, and an app or recovery code. */
+  async completeTwoFactor(challenge: string, factor: SecondFactor, origin: Origin = {}): Promise<Session> {
+    const userId = twoFactorChallenge.verify(challenge);
+    if (!userId) throw Errors.unauthorized("This sign-in took too long or is not valid. Enter your email and password again.");
+    const user = await prismaUnscoped.user.findUnique({ where: { id: userId } });
+    if (!user || user.platformRole !== "SUPER_ADMIN") throw Errors.unauthorized("This sign-in is not valid. Enter your email and password again.");
+    const how = await twoFactorService.verify(user.id, factor, origin);
+    if (!how) {
+      await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in_failed", origin, { reason: "code" });
+      throw Errors.unauthorized("That code did not work. Use the newest code from your authenticator app, or a recovery code.");
+    }
+    await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in", origin, { twoFactor: true, with: how });
     return issueSession(user.id, user.email, user.name);
   },
 
@@ -111,9 +148,11 @@ export const authService = {
     return issueSession(existing.user.id, existing.user.email, existing.user.name);
   },
 
-  async logout(rawRefreshToken: string): Promise<void> {
+  async logout(rawRefreshToken: string, origin: Origin = {}): Promise<void> {
     const tokenHash = refreshTokenLib.hash(rawRefreshToken);
+    const session = await prisma.refreshToken.findUnique({ where: { tokenHash }, select: { userId: true, user: { select: { platformRole: true } } } });
     // Deletes silently if already gone (e.g. double logout): logout is idempotent.
-    await prisma.refreshToken.deleteMany({ where: { tokenHash } });
+    const { count } = await prisma.refreshToken.deleteMany({ where: { tokenHash } });
+    if (count > 0 && session?.user.platformRole === "SUPER_ADMIN") await recordSecurityEvent(prismaUnscoped, session.userId, "admin.sign_out", origin);
   },
 };

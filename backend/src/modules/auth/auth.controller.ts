@@ -1,6 +1,7 @@
 import { RequestHandler } from "express";
 import { authService } from "./auth.service";
-import { registerSchema, registerCustomerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "./auth.validation";
+import { registerSchema, registerCustomerSchema, loginSchema, loginTwoFactorSchema, forgotPasswordSchema, resetPasswordSchema } from "./auth.validation";
+import { originOf } from "../adminSecurity/securityAudit";
 import { passwordResetService, RESET_REQUESTED_MESSAGE } from "./passwordReset.service";
 import { Errors } from "../../errors/AppError";
 import { env } from "../../config/env";
@@ -27,7 +28,7 @@ export const authController = {
     const parsed = forgotPasswordSchema.safeParse(req.body);
     if (!parsed.success) return next(Errors.validation(parsed.error.message));
     try {
-      await passwordResetService.request(parsed.data.email, parsed.data.storeId);
+      await passwordResetService.request(parsed.data.email, parsed.data.storeId, originOf(req));
       res.status(202).json({ message: RESET_REQUESTED_MESSAGE });
     } catch (err) {
       next(err);
@@ -38,10 +39,22 @@ export const authController = {
     const parsed = resetPasswordSchema.safeParse(req.body);
     if (!parsed.success) return next(Errors.validation(parsed.error.message));
     try {
-      await passwordResetService.reset(parsed.data.token, parsed.data.password);
+      const { token, password, code, recoveryCode } = parsed.data;
+      await passwordResetService.reset(token, password, { code, recoveryCode }, originOf(req));
       // A reset also ends this browser's session, if it had one: sign in again with the new password.
       res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions());
       res.status(200).json({ message: "Your password has been changed. Log in with the new one." });
+    } catch (err) {
+      next(err);
+    }
+  }) satisfies RequestHandler,
+
+  /** What the reset page must also ask for (a platform admin's code, the admin password rule). Never more than the link's holder may know. */
+  resetRequirements: (async (req, res, next) => {
+    const token = typeof req.query.token === "string" ? req.query.token : "";
+    if (token.length < 20 || token.length > 200) return next(Errors.validation("token: a reset link token"));
+    try {
+      res.status(200).json(await passwordResetService.requirements(token));
     } catch (err) {
       next(err);
     }
@@ -78,7 +91,23 @@ export const authController = {
     if (!parsed.success) return next(Errors.validation(parsed.error.message));
 
     try {
-      const session = await authService.login(parsed.data);
+      const result = await authService.login(parsed.data, originOf(req));
+      // A platform admin with two-step login on: no session yet, only the challenge for the second step.
+      if ("twoFactorRequired" in result) return res.status(200).json({ twoFactorRequired: true, challenge: result.challenge });
+      setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
+      res.status(200).json({ accessToken: result.accessToken, user: result.user });
+    } catch (err) {
+      next(err);
+    }
+  }) satisfies RequestHandler,
+
+  /** A platform admin's second step: the challenge and a code from the app, or a recovery code. */
+  loginTwoFactor: (async (req, res, next) => {
+    const parsed = loginTwoFactorSchema.safeParse(req.body);
+    if (!parsed.success) return next(Errors.validation(parsed.error.issues.map((i) => i.message).join("; ")));
+    try {
+      const { challenge, code, recoveryCode } = parsed.data;
+      const session = await authService.completeTwoFactor(challenge, { code, recoveryCode }, originOf(req));
       setRefreshCookie(res, session.refreshToken, session.refreshTokenExpiresAt);
       res.status(200).json({ accessToken: session.accessToken, user: session.user });
     } catch (err) {
@@ -102,7 +131,7 @@ export const authController = {
   logout: (async (req, res, next) => {
     const raw = req.cookies?.[REFRESH_COOKIE_NAME];
     try {
-      if (raw) await authService.logout(raw);
+      if (raw) await authService.logout(raw, originOf(req));
       res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions());
       res.status(204).send();
     } catch (err) {

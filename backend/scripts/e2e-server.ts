@@ -18,6 +18,7 @@
  * to start in production (audit 2026-11).
  * Usage: npx tsx scripts/e2e-server.ts   (listens on localhost:PORT, default 5000)
  */
+import { randomBytes } from "node:crypto";
 if (process.env.NODE_ENV === "production") {
   console.error("The e2e server is for browser tests on a developer machine; it refuses to run with NODE_ENV=production.");
   process.exit(1);
@@ -25,6 +26,8 @@ if (process.env.NODE_ENV === "production") {
 // Off by default because the browser tests register many users quickly; start with
 // RATE_LIMIT_ENABLED=true (and a private RATE_LIMIT_PREFIX) to test the limits in the UI.
 process.env.RATE_LIMIT_ENABLED ??= "false";
+// Two-step login for the platform admin tests: a throwaway key, new on every start (never a real one).
+process.env.TWO_FACTOR_KEY ??= randomBytes(32).toString("base64");
 // E2E_NO_STRIPE=1 runs the platform as a store without Stripe would (frontend/e2e/payments-no-stripe.e2e.mjs).
 process.env.STRIPE_SECRET_KEY = process.env.E2E_NO_STRIPE === "1" ? "" : "sk_test_e2e";
 process.env.STRIPE_WEBHOOK_SECRET = process.env.E2E_NO_STRIPE === "1" ? "" : "whsec_e2e_secret";

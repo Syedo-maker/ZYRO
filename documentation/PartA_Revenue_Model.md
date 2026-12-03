@@ -76,7 +76,7 @@ Two packs, on any plan. Credits are spent **after** the plan's monthly allowance
 
 `GET /platform/summary` and `/platform/tenants`, and a Platform page in the admin, for super administrators only. It shows counts and sums per store (plan, paid-until, products, orders, sales in the store's own currency, this month's AI use) and the plan-economics table. It shows **no customer data and not even store owners' emails**. Orders are counted platform-wide but sales are not summed, because stores sell in different currencies.
 
-The role is `User.platformRole = SUPER_ADMIN`, read from the database on every request (removing it takes effect at once) and granted only by `npx tsx scripts/make-super-admin.ts <email>`; nothing in the API can grant it. Until Part B, order counts and sales come from aggregate queries over orders; Part B's counters will replace them.
+The role is `User.platformRole = SUPER_ADMIN`, read from the database on every request (removing it takes effect at once) and granted only by `npm run admin -- create` (since 2026-12, see `Platform_Admin.md`); nothing in the API can grant it. Until Part B, order counts and sales come from aggregate queries over orders; Part B's counters will replace them.
 
 ## The screens
 

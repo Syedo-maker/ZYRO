@@ -6,6 +6,7 @@ import { Errors } from "../../errors/AppError";
 import { platformService } from "./platform.service";
 import { platformTrendsRouter } from "../trends/trends.routes";
 import { platformScoutRouter } from "../scout/scout.routes";
+import { platformSecurityRouter } from "../adminSecurity/adminSecurity.routes";
 
 // Mounted at /platform (see app.ts). Super administrators only; per-store totals, no customer data.
 export const platformRouter = Router();
@@ -40,3 +41,5 @@ platformRouter.get("/tenants", tenants);
 // Part D: the Trend Scout's reports, Google Trends imports and "run now".
 platformRouter.use("/trends", platformTrendsRouter);
 platformRouter.use("/product-scout", platformScoutRouter);
+// Two-step login for the signed-in admin, and the security log (2026-12).
+platformRouter.use("/security", platformSecurityRouter);

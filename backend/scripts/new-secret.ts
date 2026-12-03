@@ -20,7 +20,11 @@ const SECRETS: Record<string, string> = {
     "Shared between the API and the recommendation service. Change it in both at the same time; in between, recommendations are empty (the store keeps working).",
   METRICS_TOKEN: "Lets the metrics collector read /metrics. Update the collector's configuration at the same time.",
   GATEWAY_MOCK_SECRET: "Signs the test payment gateway's callbacks (tests only).",
+  TWO_FACTOR_KEY:
+    "Encrypts platform admins' two-step login secrets (32 bytes). CAUTION: after a change, the stored secrets can no longer be read, so every admin's two-step login stops working: switch it off for each admin first (npm run admin -- disable-2fa) and set it up again after.",
 };
+/** Secrets that must be an exact number of bytes, written as base64. */
+const EXACT_BYTES: Record<string, number> = { TWO_FACTOR_KEY: 32 };
 
 const name = process.argv[2];
 if (!name || !SECRETS[name]) {
@@ -28,4 +32,4 @@ if (!name || !SECRETS[name]) {
   process.exit(1);
 }
 console.error(`${name}: ${SECRETS[name]}\n`);
-process.stdout.write(randomBytes(48).toString("base64url") + "\n");
+process.stdout.write((EXACT_BYTES[name] ? randomBytes(EXACT_BYTES[name]).toString("base64") : randomBytes(48).toString("base64url")) + "\n");

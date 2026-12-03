@@ -93,7 +93,7 @@ Go to **Platform**, then **Feedback inbox** (`/admin/platform/feedback`).
 - **Export CSV:** downloads the filtered messages (at most 5,000), UTF-8 with a byte order mark so
   spreadsheet programs read Urdu and emoji correctly.
 
-To make someone a platform admin: `npm run super-admin` in `backend/`.
+The platform admin account is made with `npm run admin -- create` in `backend/` (see `Platform_Admin.md`).
 
 ## API
 

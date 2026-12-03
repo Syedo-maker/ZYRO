@@ -67,6 +67,7 @@ These were added in later phases; the screen itself was designed in code.
 | Approval queue, emailed review link, approve, reject, revoke, owner currency change | Pro plan payments | plan_requests_list, plan_requests_review_link, plan_requests_get, plan_requests_approve, plan_requests_reject, plan_requests_revoke, plan_requests_owner_currency |
 | Create your store: the store address, its availability as it is typed, and the short link /s/your-shop | Sign-up | stores_slug_availability, stores_by_slug |
 | "Send feedback" on the landing page, the dashboard and demo stores; the feedback inbox in the platform area | Send feedback | platform_feedback_send, platform_feedback_list, platform_feedback_get, platform_feedback_update, platform_feedback_export |
+| Platform admin sign-in with two-step login, the admin security page (two-step login setup, recovery codes, security log), and the reset page's extra admin step | Platform admin security | auth_login_two_factor, auth_reset_password_requirements, platform_security_two_factor_status, platform_security_two_factor_setup, platform_security_two_factor_enable, platform_security_recovery_codes, platform_security_events |
 
 ## Not called by any screen
 

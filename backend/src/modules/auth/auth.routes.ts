@@ -5,6 +5,7 @@ import {
   forgotEmailLimiter,
   forgotIpLimiter,
   loginAccountLimiter,
+  loginEmailLimiter,
   loginIpLimiter,
   refreshLimiter,
   registerLimiter,
@@ -15,8 +16,11 @@ export const authRouter = Router();
 
 authRouter.post("/register", registerLimiter, authController.register);
 authRouter.post("/register-customer", registerLimiter, authController.registerCustomer);
-authRouter.post("/login", loginIpLimiter, loginAccountLimiter, authController.login);
+authRouter.post("/login", loginIpLimiter, loginEmailLimiter, loginAccountLimiter, authController.login);
+// A platform admin's second step (2026-12); wrong codes also lock the account for 15 minutes after 5.
+authRouter.post("/login/two-factor", loginIpLimiter, authController.loginTwoFactor);
 authRouter.post("/refresh", requireKnownOrigin, refreshLimiter, authController.refresh);
 authRouter.post("/logout", requireKnownOrigin, authController.logout);
 authRouter.post("/forgot-password", forgotIpLimiter, forgotEmailLimiter, authController.forgotPassword);
+authRouter.get("/reset-password/requirements", resetLimiter, authController.resetRequirements);
 authRouter.post("/reset-password", resetLimiter, authController.resetPassword);

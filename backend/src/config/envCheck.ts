@@ -46,6 +46,7 @@ export const SECRET_NAMES = [
   "SENTRY_DSN",
   "METRICS_TOKEN",
   "EDGE_PROXY_SECRET",
+  "TWO_FACTOR_KEY",
 ] as const;
 
 export interface EnvProblem {
@@ -93,6 +94,7 @@ const POSITIVE_NUMBERS: Record<string, string> = {
   RATE_LIMIT_WINDOW_MINUTES: "rate limits",
   RATE_LIMIT_LOGIN_MAX: "rate limits",
   RATE_LIMIT_LOGIN_IP_MAX: "rate limits",
+  RATE_LIMIT_LOGIN_EMAIL_MAX: "rate limits",
   RATE_LIMIT_REGISTER_MAX: "rate limits",
   RATE_LIMIT_REFRESH_MAX: "rate limits",
   RATE_LIMIT_DISCOUNT_MAX: "rate limits",
@@ -237,6 +239,11 @@ export function checkEnv(source: Source): EnvReport {
     if (driver === "azure" && !set(source.AZURE_STORAGE_CONNECTION_STRING) && !set(source.AZURE_STORAGE_ACCOUNT_URL)) {
       add("AZURE_STORAGE_ACCOUNT_URL", "missing (or set AZURE_STORAGE_CONNECTION_STRING)", "file uploads");
     }
+  }
+
+  const twoFactorKey = source.TWO_FACTOR_KEY?.trim();
+  if (twoFactorKey && Buffer.from(twoFactorKey, "base64").length !== 32) {
+    add("TWO_FACTOR_KEY", "must be 32 random bytes written as base64 (npm run new-secret -- TWO_FACTOR_KEY makes one)", "two-step login for platform admins");
   }
 
   for (const [name, { schemes, neededFor }] of Object.entries(URLS)) {

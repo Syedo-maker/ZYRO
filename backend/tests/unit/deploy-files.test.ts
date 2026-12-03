@@ -30,6 +30,7 @@ const placeholder = (name: string) =>
   : name === "PLAN_PRICES" ? '{"PRO":{"PKR":3000,"USD":12}}'
   : name === "PLAN_PAYMENT_METHODS" ? '{"PKR":[{"label":"Bank","accountTitle":"Owner","accountNumber":"1"}],"USD":[{"label":"Wise","accountTitle":"Owner","accountNumber":"2"}]}'
   : name === "PLAN_APPROVER_EMAILS" ? "approver@example.com"
+  : name === "TWO_FACTOR_KEY" ? Buffer.alloc(32, 7).toString("base64") // the right shape; the real one is generated
   : "generated-or-entered-in-the-render-dashboard";
 
 describe("render.yaml", () => {
