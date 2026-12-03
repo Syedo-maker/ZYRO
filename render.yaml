@@ -44,9 +44,13 @@ services:
         value: "true"
       - key: AI_WORKER_CONCURRENCY
         value: "4"
-      # Vercel, then Render's own proxy, stand between a visitor and the API.
+      # Render's own two proxies stand between a visitor and the API. Requests the web app forwards
+      # (vercel.json) pass Vercel too and carry EDGE_PROXY_SECRET, the same random value as the Vercel
+      # setting of that name, so those visitors are read one address further back.
       - key: TRUST_PROXY
         value: "2"
+      - key: EDGE_PROXY_SECRET
+        sync: false
       # Uploads: enter azure (with AZURE_STORAGE_CONNECTION_STRING) or local in the dashboard. With local
       # the disk is temporary, so the app marks uploads as demo-only. The two fixed values below apply
       # only to local. See "Storage" in documentation/Deployment_Render_Vercel.md.

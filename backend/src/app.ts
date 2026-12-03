@@ -49,12 +49,15 @@ import { registerQueueMetrics } from "./lib/queueMetrics";
 import { isDraining, readiness } from "./lib/lifecycle";
 import { requestTimeout } from "./middleware/timeout.middleware";
 import { httpsOnly } from "./middleware/httpsOnly.middleware";
+import { edgeProxy } from "./middleware/edgeProxy.middleware";
 
 export const app = express();
 
 
 // Behind a reverse proxy, req.ip would be the proxy's; this makes rate limits see each visitor.
 if (env.trustProxy > 0) app.set("trust proxy", env.trustProxy);
+// Requests the web host forwarded (it proves it with EDGE_PROXY_SECRET) passed one more proxy.
+app.use(edgeProxy(env.edgeProxySecret, env.edgeProxyHops));
 
 // Request counts and timings for /metrics (lib/metrics.ts), and the queue backlog read when scraped.
 app.use(recordHttpMetrics);

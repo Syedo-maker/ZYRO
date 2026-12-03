@@ -49,8 +49,26 @@ Render creates `JWT_ACCESS_SECRET`, `COD_PHONE_PEPPER` and `METRICS_TOKEN` itsel
 Leaving an optional group empty switches that feature off with a clear message. The API refuses to
 start only when a required setting is missing.
 
-`TRUST_PROXY=2` assumes two proxies in front of the API (Vercel, then Render). Check it after the first
-deployment: if the API sees a proxy's address as the visitor's, all visitors share one rate limit.
+### Visitor addresses (rate limits)
+
+Visitors reach the API two ways, and each visitor must get their own rate limits on both:
+
+- Straight at the Render address: Render's own two proxies stand in front, so `TRUST_PROXY=2`. A
+  visitor cannot choose their address here: anything they type into `X-Forwarded-For` is ignored.
+- Through the site's `/api` address: Vercel forwards the request, which adds one more proxy. Vercel
+  marks each forwarded request with the header `x-zyro-edge`, set from its `EDGE_PROXY_SECRET` setting
+  (`frontend/vercel.json`). When the API's own `EDGE_PROXY_SECRET` matches, it reads the visitor one
+  address further back (`EDGE_PROXY_HOPS`, default `TRUST_PROXY + 1`). Without the secret the
+  visitor would be counted as Vercel's server, and many visitors would share limits.
+
+Set `EDGE_PROXY_SECRET` to the same random value (at least 32 characters) on Vercel (Production and
+Preview, type Sensitive) and on Render. Never commit it. To change it, set the new value on both and
+redeploy both. If it is missing on either side, the API behaves as if the header were not sent.
+
+To check it, send a few requests to `/api/v1/stores/slug-availability?slug=x` and read the
+`remaining=` count in the `RateLimit` response header. Through the site, one visitor's requests
+should count down one bucket, also when the request carries a made-up `X-Forwarded-For`. Straight at
+the Render address, a made-up `X-Forwarded-For` should not start a fresh bucket either.
 
 ## Free-plan limits
 
