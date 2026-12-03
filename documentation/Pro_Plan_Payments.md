@@ -72,7 +72,7 @@ Example values only. Enter the real ones on the host, never in the repository.
 |---|---|---|
 | `PLAN_PRICES` | `{"PRO":{"PKR":3000,"USD":12}}` | Price per plan and currency, in whole units |
 | `PLAN_PAYMENT_METHODS` | `{"PKR":[{"label":"Bank transfer","accountTitle":"Your Name","accountNumber":"PK00BANK0000000000000000","bank":"Your Bank"},{"label":"JazzCash","accountTitle":"Your Name","accountNumber":"03000000000"}],"USD":[{"label":"Wise","accountTitle":"Your Name","accountNumber":"your-wise-details"}]}` | What the owner sees to pay you, per currency |
-| `PLAN_APPROVER_EMAILS` | `you@example.com, second@example.com` | Who is asked to approve. Each must also be a platform admin (`npm run super-admin`) |
+| `PLAN_APPROVER_EMAILS` | `you@example.com, second@example.com` | Who is asked to approve. Each must also be a platform admin (`npm run admin -- create`, see `Platform_Admin.md`) |
 | `PLAN_REFUND_INSTRUCTIONS` | `Your payment will be returned within 7 working days.` | Sent with a rejection or a revoke |
 | `PLAN_PERIOD_DAYS` | `30` | Length of a paid period |
 | `PLAN_PROOF_MAX_AGE_DAYS` | `7` | Older payment dates are flagged |

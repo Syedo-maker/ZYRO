@@ -160,7 +160,7 @@ Sentry-compatible service when `SENTRY_DSN` is set, without request bodies or pe
 | New error | a new issue in error tracking | warn |
 
 **Day-to-day scripts** in `backend/` (each asks for confirmation before changing anything that cannot be undone):
-`npm run super-admin`, `npm run queues` (list, retry or clean failed jobs), `npm run store-data`
+`npm run admin -- create` (the platform admin, see `documentation/Platform_Admin.md`), `npm run queues` (list, retry or clean failed jobs), `npm run store-data`
 (export, clear-cache or delete a store), `npm run customer-data` (export or erase one person's data),
 `npm run retention` (removes expired sessions and reset links; run daily), `npm run new-secret`,
 `npm run set-plan` (move a store to Pro or Business by hand, with an end date, while there is no Stripe Billing).
@@ -177,6 +177,7 @@ Sentry-compatible service when `SENTRY_DSN` is set, without request bodies or pe
 | `documentation/Operations_Runbook.md` | Running it: monitoring, alerts, incidents, rollback, secrets |
 | `documentation/Privacy_Notes.md` | The detail behind the Privacy Policy |
 | `documentation/Product_Scout.md` | Product Scout: trending products for owners, its privacy rules, and the demo stores |
+| `documentation/Platform_Admin.md` | The platform admin account: how it is made and recovered, two-step login, sign-in protections, the security log |
 | `documentation/Send_Feedback.md` | Send feedback: the button, what is stored and who reads it, the abuse protection, the admin inbox |
 | `documentation/Store_Themes.md` | Store Themes and the Theme Studio: the AI design assistant, the theme schema, contrast rules, endpoints, permissions, drafts and versions, tests |
 | `scripts/demo-videos/README.md` | The walkthrough videos (Owner, Manager, Cashier, Customer): how to film them again from the running app |

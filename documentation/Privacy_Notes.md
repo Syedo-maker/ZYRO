@@ -25,6 +25,14 @@ Anyone can send feedback from the landing page, the owner dashboard or a demo st
 - **Access and deletion:** a person's export (`npm run customer-data`) includes their feedback, and
   erasing them deletes it. That covers messages sent while signed in, and messages with the same email.
 
+## The platform admin's security log (2026-12)
+
+For the single platform admin account only (not shop owners, staff or shoppers), ZYRO keeps a
+security log: sign-ins, sign-outs, failed attempts, password resets and two-step login changes. Each
+entry has the time, the start of the address (for example `203.0.113.x`, never the full address) and
+the browser's name. It never holds a password, a code, a token or a secret. Only the platform admin
+can read it, under Platform, Security.
+
 ## Platform view (Part A)
 
 ZYRO's own operators can see per-store totals (plan, number of products and orders, sales and AI use) to run the service. They see no customer data and no store owner's email address on that view.
