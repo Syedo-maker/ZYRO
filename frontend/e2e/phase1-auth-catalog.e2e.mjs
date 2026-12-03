@@ -74,11 +74,47 @@ await step('register', async () => {
   await page.getByLabel('Password').fill(password)
   await page.getByLabel('Store name').fill(storeName)
   check('register: store URL is suggested from the store name', (await page.getByLabel('Store URL').inputValue()) === `aurora-${suffix}`)
-  await page.getByLabel('Store URL').fill('Bad Slug!')
+  // The address field tidies what is typed as it is typed (lower case, spaces as dashes, nothing else),
+  // so the owner sees the address they will really get. It is not sent: the store is made further down.
+  const slugField = page.getByLabel('Store URL')
+  const slugStatus = page.locator('#storeSlug-status')
+  await slugField.fill('Bad Slug!')
+  check('register: a typed store URL is tidied into a valid address', (await slugField.inputValue()) === 'bad-slug')
+  check('register: the store link shows the tidied address', (await page.getByLabel('Your store link').innerText()).endsWith('/s/bad-slug'))
+
+  // Still invalid after tidying: too short. The browser blocks it before any request.
+  const registerCalls = []
+  const countRegister = (r) => r.method() === 'POST' && r.url().includes('/auth/register') && registerCalls.push(r.url())
+  page.on('request', countRegister)
+  await slugField.fill('a!')
+  check('register: an address still too short after tidying is explained', (await slugField.inputValue()) === 'a' && (await slugStatus.innerText()) === 'Use at least 3 letters, numbers or dashes.')
   await page.getByRole('button', { name: 'Create store' }).click()
   await page.waitForTimeout(400)
-  check('register: an invalid store URL is blocked by the browser before any request', page.url().endsWith('/register'))
-  await page.getByLabel('Store URL').fill(`aurora-${suffix}`)
+  check('register: an invalid store URL is blocked by the browser before any request', page.url().endsWith('/register') && registerCalls.length === 0, `${registerCalls.length} register requests`)
+
+  // Still invalid after tidying: a reserved address. The page says so, and the server refuses it too.
+  await slugField.fill('Demo Scout Shop')
+  await page.getByText('This address cannot be used. Try another.').waitFor()
+  check('register: a reserved address is shown tidied and marked as unusable', (await slugField.inputValue()) === 'demo-scout-shop')
+  await page.getByRole('button', { name: 'Create store' }).click()
+  await page.getByRole('alert').waitFor()
+  check('register: the server refuses the reserved address and no store is made', page.url().endsWith('/register') && registerCalls.length === 1)
+  page.off('request', countRegister)
+
+  // An address another store already has: marked as taken, and the button waits for another one.
+  const takenSlug = `p1-taken-${suffix}`
+  const taken = await fetch(`${WEB}/api/v1/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: `p1e2e-taken-${suffix}@example.com`, password, storeName: 'Taken address', storeSlug: takenSlug }),
+  })
+  check('register: setup made a store with the address to collide with', taken.status === 201, String(taken.status))
+  await slugField.fill(takenSlug)
+  await page.getByText('already taken').waitFor()
+  check('register: an address already in use is marked as taken and cannot be submitted', await page.getByRole('button', { name: 'Create store' }).isDisabled())
+
+  await slugField.fill(`aurora-${suffix}`)
+  await page.getByText('available', { exact: true }).waitFor()
   // Sign-up starts on the rupee; this store sells in dollars, so the price checks below read $.
   check('register: the currency choice starts on the Pakistani rupee', (await page.getByLabel('Currency your prices are in').inputValue()) === 'PKR')
   await page.getByLabel('Currency your prices are in').selectOption('USD')
