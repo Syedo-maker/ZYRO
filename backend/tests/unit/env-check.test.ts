@@ -98,7 +98,6 @@ describe("the startup environment check", () => {
     expect(checkEnv(production()).errors).toEqual([]);
     expect(names(checkEnv({ ...production(), EDGE_PROXY_SECRET: "short" }))).toEqual(["EDGE_PROXY_SECRET"]);
     expect(checkEnv({ ...production(), EDGE_PROXY_SECRET: "x".repeat(32) }).errors).toEqual([]);
-    expect(names(checkEnv({ ...base(), EDGE_PROXY_HOPS: "-1" }))).toEqual(["EDGE_PROXY_HOPS"]);
   });
 });
 

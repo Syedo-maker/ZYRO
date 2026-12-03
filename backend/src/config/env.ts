@@ -105,8 +105,6 @@ export const env = {
   trustProxy: Number(process.env.TRUST_PROXY ?? 0),
   /** Shared with the web host (Vercel), which sends it on every request it forwards (middleware/edgeProxy.middleware.ts). */
   edgeProxySecret: process.env.EDGE_PROXY_SECRET?.trim() ?? "",
-  /** Proxies in front of a request that carries the secret (default one more than TRUST_PROXY). */
-  edgeProxyHops: Number(process.env.EDGE_PROXY_HOPS ?? Number(process.env.TRUST_PROXY ?? 0) + 1),
   /** Redirect plain HTTP to https on PUBLIC_URL's host (middleware/httpsOnly.middleware.ts). Off by default. */
   forceHttps: process.env.FORCE_HTTPS === "true",
   /** Largest JSON (and Stripe webhook) body accepted. Express's own default, made explicit. */

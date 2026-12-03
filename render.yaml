@@ -46,7 +46,7 @@ services:
         value: "4"
       # Render's own two proxies stand between a visitor and the API. Requests the web app forwards
       # (vercel.json) pass Vercel too and carry EDGE_PROXY_SECRET, the same random value as the Vercel
-      # setting of that name, so those visitors are read one address further back.
+      # setting of that name; only then is the visitor read from X-Real-IP, which Vercel sets.
       - key: TRUST_PROXY
         value: "2"
       - key: EDGE_PROXY_SECRET

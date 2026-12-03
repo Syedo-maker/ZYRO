@@ -55,11 +55,13 @@ Visitors reach the API two ways, and each visitor must get their own rate limits
 
 - Straight at the Render address: Render's own two proxies stand in front, so `TRUST_PROXY=2`. A
   visitor cannot choose their address here: anything they type into `X-Forwarded-For` is ignored.
-- Through the site's `/api` address: Vercel forwards the request, which adds one more proxy. Vercel
-  marks each forwarded request with the header `x-zyro-edge`, set from its `EDGE_PROXY_SECRET` setting
-  (`frontend/vercel.json`). When the API's own `EDGE_PROXY_SECRET` matches, it reads the visitor one
-  address further back (`EDGE_PROXY_HOPS`, default `TRUST_PROXY + 1`). Without the secret the
-  visitor would be counted as Vercel's server, and many visitors would share limits.
+- Through the site's `/api` address: Vercel forwards the request. Its `X-Forwarded-For` list cannot be
+  counted: a live test (2026-12-03) showed Vercel keeps an address the visitor typed into that header,
+  in the visitor's own place. Vercel also sends the visitor's address alone in `X-Real-IP`, and marks
+  each forwarded request with the header `x-zyro-edge`, set from its `EDGE_PROXY_SECRET` setting
+  (`frontend/vercel.json`). Only when the API's own `EDGE_PROXY_SECRET` matches does it use
+  `X-Real-IP`. Without the secret the visitor would be counted as Vercel's server, and many visitors
+  would share limits.
 
 Set `EDGE_PROXY_SECRET` to the same random value (at least 32 characters) on Vercel (Production and
 Preview, type Sensitive) and on Render. Never commit it. To change it, set the new value on both and
@@ -67,8 +69,8 @@ redeploy both. If it is missing on either side, the API behaves as if the header
 
 To check it, send a few requests to `/api/v1/stores/slug-availability?slug=x` and read the
 `remaining=` count in the `RateLimit` response header. Through the site, one visitor's requests
-should count down one bucket, also when the request carries a made-up `X-Forwarded-For`. Straight at
-the Render address, a made-up `X-Forwarded-For` should not start a fresh bucket either.
+should count down one bucket, also when the request carries a made-up `X-Forwarded-For` or
+`X-Real-IP`. Straight at the Render address, made-up headers should not start a fresh bucket either.
 
 ## Free-plan limits
 
