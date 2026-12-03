@@ -11,6 +11,20 @@ Once a week ZYRO runs automated checks on your store's own totals, such as sales
 - Your figures are never used to write another store's tips.
 - You can switch tips off at any time from the dashboard ("Turn off tips"). When they are off, the checks do not run for your store.
 
+## Feedback sent from the site (Send feedback, 2026-12)
+
+Anyone can send feedback from the landing page, the owner dashboard or a demo store.
+
+- **What is stored:** the rating, the type (bug, idea, confusing, praise), the message, an email only
+  if the sender gives one for a reply, the page's path (never a query string) and the app version. If
+  the sender is signed in, their account is linked.
+- **No IP address is stored.** The limit on how often one address may send uses a keyed hash of the
+  address and the day, kept in the rate limiter for one hour, then gone.
+- **Who reads it:** platform admins only. Feedback belongs to no store, and no store owner, staff
+  member or shopper can see it. Admins may add an internal note, which the sender never sees.
+- **Access and deletion:** a person's export (`npm run customer-data`) includes their feedback, and
+  erasing them deletes it. That covers messages sent while signed in, and messages with the same email.
+
 ## Platform view (Part A)
 
 ZYRO's own operators can see per-store totals (plan, number of products and orders, sales and AI use) to run the service. They see no customer data and no store owner's email address on that view.
