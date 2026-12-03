@@ -30,5 +30,5 @@ it.each([
 ])("with storage %s and UPLOADS_DEMO_ONLY=%s", async (driver, demoOnly, expected) => {
   const res = await ask(driver, demoOnly);
   expect(res.status).toBe(200);
-  expect(res.body).toEqual({ uploadsDemoOnly: expected });
+  expect(res.body).toEqual({ uploadsDemoOnly: expected, emailSetUp: expect.any(Boolean) });
 });

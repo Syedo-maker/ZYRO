@@ -154,6 +154,8 @@ model User {
   cashierOrders    Order[]        @relation("OrderCashier")
   planRequests     PlanPaymentRequest[] @relation("PlanRequestOwner")
   feedback         Feedback[]
+  adminTwoFactor   AdminTwoFactor?
+  recoveryCodes    AdminRecoveryCode[]
 
   /// The currency this owner pays Zyro in (Pro plan payments, 2026-11). Null until first set: it is
   /// then taken from their first store's currency (PKR stays PKR, anything else is USD). Locked once a
@@ -1322,4 +1324,49 @@ model Feedback {
   @@index([createdAt])
   @@index([status, createdAt])
   @@index([userId])
+}
+
+/// Two-step login for platform admins (2026-12). The authenticator app's secret is stored encrypted
+/// with TWO_FACTOR_KEY (AES-256-GCM), never in plain text. `enabledAt` is null while setup waits for the
+/// first code. `lastUsedStep` is the 30-second window of the last code accepted, so a code works once.
+model AdminTwoFactor {
+  userId       String    @id
+  secretEnc    String
+  enabledAt    DateTime?
+  lastUsedStep Int?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Single-use recovery codes for a platform admin who lost their phone. Only a SHA-256 hash is kept;
+/// the codes are shown once, when they are made.
+model AdminRecoveryCode {
+  id        String    @id @default(cuid())
+  userId    String
+  codeHash  String    @unique
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/// The security log for platform admin accounts: sign-ins, sign-outs, failed attempts, password
+/// resets and two-step login changes (2026-12). Never a password, code, token or secret. The address
+/// is kept only as a prefix (the first three parts of an IPv4 address, the first three of IPv6).
+/// Kept if the account is deleted (no foreign key), like PlanAuditEvent.
+model SecurityAuditEvent {
+  id        String   @id @default(cuid())
+  userId    String?
+  action    String
+  ipPrefix  String?
+  userAgent String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }

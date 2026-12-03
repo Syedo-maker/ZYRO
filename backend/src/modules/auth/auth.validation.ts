@@ -40,11 +40,26 @@ export const forgotPasswordSchema = z.object({
   storeId: z.string().max(40).optional(),
 });
 
-/** B1: choosing a new password with a link. The same password rules as signing up. */
+/** A code from an authenticator app (6 digits, spaces allowed) or a recovery code (XXXXX-XXXXX). */
+const appCode = z.string().trim().max(12).regex(/^[\d ]+$/, "code: 6 digits");
+const recoveryCode = z.string().trim().max(40);
+
+/**
+ * B1: choosing a new password with a link. The same password rules as signing up. A platform admin
+ * with two-step login on also sends a code (2026-12), and their password must meet the admin rule.
+ */
 export const resetPasswordSchema = z.object({
   token: z.string().min(20).max(200),
   password: registerSchema.shape.password,
+  code: appCode.optional(),
+  recoveryCode: recoveryCode.optional(),
 });
+
+/** A platform admin's second sign-in step (2026-12): the challenge from /auth/login and one code. */
+export const loginTwoFactorSchema = z
+  .object({ challenge: z.string().min(20).max(2000), code: appCode.optional(), recoveryCode: recoveryCode.optional() })
+  .strict()
+  .refine((v) => !!v.code !== !!v.recoveryCode, "send either code or recoveryCode");
 
 export const loginSchema = z.object({
   email: z.string().email().max(254),

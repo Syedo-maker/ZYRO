@@ -51,6 +51,9 @@ services:
         value: "2"
       - key: EDGE_PROXY_SECRET
         sync: false
+      # Encrypts the platform admin's two-step login secret (documentation/Platform_Admin.md).
+      - key: TWO_FACTOR_KEY
+        sync: false
       # Uploads: enter azure (with AZURE_STORAGE_CONNECTION_STRING) or local in the dashboard. With local
       # the disk is temporary, so the app marks uploads as demo-only. The two fixed values below apply
       # only to local. See "Storage" in documentation/Deployment_Render_Vercel.md.

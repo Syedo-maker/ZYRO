@@ -51,6 +51,7 @@ import { isDraining, readiness } from "./lib/lifecycle";
 import { requestTimeout } from "./middleware/timeout.middleware";
 import { httpsOnly } from "./middleware/httpsOnly.middleware";
 import { edgeProxy } from "./middleware/edgeProxy.middleware";
+import { emailStatus } from "./lib/email";
 
 export const app = express();
 
@@ -172,7 +173,8 @@ v1.use("/stores/:storeId", storeRouter);
 v1.use("/demo", demoRouter);
 v1.use("/plans", plansRouter);
 // What the web app needs to know about this deployment. Public, and holds nothing sensitive.
-v1.get("/site", (_req, res) => res.json({ uploadsDemoOnly: env.storage.demoOnly }));
+// emailSetUp lets the platform admin's "forgot password" page say honestly when no email can be sent.
+v1.get("/site", (_req, res) => res.json({ uploadsDemoOnly: env.storage.demoOnly, emailSetUp: emailStatus().configured }));
 v1.use("/files", filesRouter);
 // Plan payments: the approvers' queue and decisions (Pro plan payments, 2026-11).
 v1.use("/platform/plan-requests", planPaymentsAdminRouter);

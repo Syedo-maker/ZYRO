@@ -201,6 +201,13 @@ paths:
         address blocks that pair for 15 minutes (429, even for the correct password), and 30 failures
         from one address across any emails blocks the address. Unknown emails and wrong passwords
         give the same answer in the same time, so a caller cannot tell which emails are registered.
+        Ten failures for one email from any addresses lock that email for the rest of the 15 minutes,
+        the same for every email, registered or not.
+
+        A platform admin with two-step login on gets no session here: the answer is
+        `{ twoFactorRequired: true, challenge }`, and the challenge (valid 5 minutes) goes to
+        `auth_login_two_factor` with a code. A platform admin's sign-ins, including failures, are
+        written to the security log.
       security: []
       requestBody:
         required: true
@@ -214,10 +221,18 @@ paths:
                 password: { type: string }
       responses:
         "200":
-          description: Authenticated. A `Set-Cookie` header carries the httpOnly refresh token.
+          description: Authenticated (a `Set-Cookie` header carries the httpOnly refresh token), or, for a platform admin with two-step login on, the challenge for the second step.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/AuthSession" }
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/AuthSession"
+                  - type: object
+                    required: [twoFactorRequired, challenge]
+                    additionalProperties: false
+                    properties:
+                      twoFactorRequired: { type: boolean, enum: [true] }
+                      challenge: { type: string }
         "401":
           description: Invalid credentials
           content:
@@ -319,6 +334,74 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /auth/login/two-factor:
+    post:
+      tags: [auth]
+      operationId: auth_login_two_factor
+      security: []
+      summary: A platform admin's second sign-in step
+      description: |
+        The challenge from `auth_login` and either a 6-digit code from the authenticator app or a
+        single-use recovery code. Each app code works once. After 5 wrong codes the account refuses
+        codes for 15 minutes, from any address. Success and failure are written to the security log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [challenge]
+              additionalProperties: false
+              properties:
+                challenge: { type: string, minLength: 20, maxLength: 2000 }
+                code: { type: string, maxLength: 12, description: 6 digits from the app }
+                recoveryCode: { type: string, maxLength: 40, description: "A recovery code, such as ABCDE-FGHJK" }
+      responses:
+        "200":
+          description: Signed in. A `Set-Cookie` header carries the httpOnly refresh token.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AuthSession" }
+        "400":
+          description: Neither or both of code and recoveryCode, or a malformed body
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          description: The challenge expired or is not valid, or the code did not work
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /auth/reset-password/requirements:
+    get:
+      tags: [auth]
+      operationId: auth_reset_password_requirements
+      security: []
+      summary: What the reset page must also ask for
+      description: |
+        For the holder of a reset link: whether a two-step code is needed (a platform admin with it on)
+        and whether the stronger admin password rule applies (14 characters or more). An invalid, used
+        or expired link asks for nothing extra.
+      parameters:
+        - { name: token, in: query, required: true, schema: { type: string, minLength: 20, maxLength: 200 } }
+      responses:
+        "200":
+          description: The requirements
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secondFactor, adminPasswordRule]
+                properties:
+                  secondFactor: { type: boolean }
+                  adminPasswordRule: { type: boolean }
+        "400":
+          description: No token, or one of the wrong length
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /auth/reset-password:
     post:
       tags: [auth]
@@ -328,7 +411,9 @@ paths:
       description: |
         Sets the new password (the same rules as signing up) if the link's token is valid, unused and
         less than 30 minutes old, then ends every session of that account. A wrong, used or expired
-        link gets one and the same 400.
+        link gets one and the same 400. For a platform admin the password must meet the admin rule,
+        and with two-step login on a `code` or `recoveryCode` is needed too; the reset is written to
+        the security log and a "password changed" email is sent when email is set up.
       requestBody:
         required: true
         content:
@@ -340,6 +425,8 @@ paths:
               properties:
                 token: { type: string, minLength: 20, maxLength: 200 }
                 password: { type: string, minLength: 8 }
+                code: { type: string, maxLength: 12, description: "A platform admin's app code, when two-step login is on" }
+                recoveryCode: { type: string, maxLength: 40, description: "Or one of their recovery codes" }
       responses:
         "200":
           description: Password changed
@@ -3803,6 +3890,8 @@ paths:
       summary: What the web app needs to know about this deployment
       description: |
         `uploadsDemoOnly` is true when uploaded files are kept on a temporary disk and may disappear.
+        `emailSetUp` is false when no email can be sent (no provider configured), so a page that
+        would send one can say so honestly.
       security: []
       responses:
         "200":
@@ -3811,9 +3900,10 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [uploadsDemoOnly]
+                required: [uploadsDemoOnly, emailSetUp]
                 properties:
                   uploadsDemoOnly: { type: boolean }
+                  emailSetUp: { type: boolean }
 
   /plans:
     get:
@@ -4910,6 +5000,166 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /platform/security/two-factor:
+    get:
+      tags: [platform]
+      operationId: platform_security_two_factor_status
+      summary: Two-step login for the signed-in platform admin
+      description: Platform administrators only. Whether the server can do it (TWO_FACTOR_KEY), whether it is on, and how many recovery codes are left.
+      responses:
+        "200":
+          description: The status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available, enabled, enabledAt, recoveryCodesLeft]
+                properties:
+                  available: { type: boolean }
+                  enabled: { type: boolean }
+                  enabledAt: { type: string, format: date-time, nullable: true }
+                  recoveryCodesLeft: { type: integer }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /platform/security/two-factor/setup:
+    post:
+      tags: [platform]
+      operationId: platform_security_two_factor_setup
+      summary: Start setting up two-step login
+      description: |
+        Platform administrators only. A new secret for the authenticator app, as text and as an
+        otpauth link for a QR code. Stored encrypted; nothing is switched on until a code is confirmed.
+      responses:
+        "200":
+          description: The secret, shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, otpauthUri]
+                properties:
+                  secret: { type: string }
+                  otpauthUri: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Two-step login is already on
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: TWO_FACTOR_KEY is not set on the server
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /platform/security/two-factor/enable:
+    post:
+      tags: [platform]
+      operationId: platform_security_two_factor_enable
+      summary: Confirm the first code and switch two-step login on
+      description: Platform administrators only. Returns 10 single-use recovery codes, shown this once (only their hashes are kept).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code: { type: string, maxLength: 12 }
+      responses:
+        "200":
+          description: On, with the recovery codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recoveryCodes]
+                properties:
+                  recoveryCodes: { type: array, items: { type: string } }
+        "400":
+          description: The code did not match
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Setup not started, or already on
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /platform/security/two-factor/recovery-codes:
+    post:
+      tags: [platform]
+      operationId: platform_security_recovery_codes
+      summary: New recovery codes
+      description: Platform administrators only, with a code from the app. The old codes stop working; the new ones are shown this once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code: { type: string, maxLength: 12 }
+      responses:
+        "200":
+          description: The new recovery codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recoveryCodes]
+                properties:
+                  recoveryCodes: { type: array, items: { type: string } }
+        "400":
+          description: The code did not match
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /platform/security/events:
+    get:
+      tags: [platform]
+      operationId: platform_security_events
+      summary: The security log
+      description: |
+        Platform administrators only. Newest first: admin sign-ins, sign-outs and failed attempts,
+        password resets, two-step login changes and admin accounts made or removed. Holds the start of
+        the address and the browser, never a password, code, token or secret.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 50, minimum: 1, maximum: 200 } }
+      responses:
+        "200":
+          description: Entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, action, email, ipPrefix, userAgent, details, createdAt]
+                      properties:
+                        id: { type: string }
+                        action: { type: string }
+                        email: { type: string, nullable: true }
+                        ipPrefix: { type: string, nullable: true }
+                        userAgent: { type: string, nullable: true }
+                        details: { type: object, nullable: true }
+                        createdAt: { type: string, format: date-time }
+        "400":
+          description: A bad limit
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
   /platform/feedback:
     get:
       tags: [platform]
