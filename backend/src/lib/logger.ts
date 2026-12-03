@@ -28,6 +28,7 @@ export const logger = pino({
       "req.headers.authorization",
       "req.headers.cookie",
       'req.headers["x-guest-session-id"]',
+      'req.headers["x-zyro-edge"]',
       'res.headers["set-cookie"]',
       "*.password",
       "*.passwordHash",

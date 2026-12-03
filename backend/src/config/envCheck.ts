@@ -45,6 +45,7 @@ export const SECRET_NAMES = [
   "APPLICATIONINSIGHTS_CONNECTION_STRING",
   "SENTRY_DSN",
   "METRICS_TOKEN",
+  "EDGE_PROXY_SECRET",
 ] as const;
 
 export interface EnvProblem {
@@ -132,6 +133,7 @@ const POSITIVE_NUMBERS: Record<string, string> = {
 
 const NON_NEGATIVE_NUMBERS: Record<string, string> = {
   TRUST_PROXY: "client addresses behind a proxy (rate limits, logs)",
+  EDGE_PROXY_HOPS: "client addresses of requests the web host forwards (rate limits)",
   AI_CACHE_SECONDS: "the AI answer cache",
 };
 
@@ -222,6 +224,10 @@ export function checkEnv(source: Source): EnvReport {
     const jwt = source.JWT_ACCESS_SECRET ?? "";
     if (set(jwt) && (jwt.length < 32 || /replace-with|dev-only|changeme/i.test(jwt))) {
       add("JWT_ACCESS_SECRET", "must be a random string of at least 32 characters in production", "sign-in (signing session tokens)");
+    }
+    const edge = source.EDGE_PROXY_SECRET ?? "";
+    if (set(edge) && edge.trim().length < 32) {
+      add("EDGE_PROXY_SECRET", "must be a random string of at least 32 characters in production", "client addresses of requests the web host forwards (rate limits)");
     }
     const driver = source.STORAGE_DRIVER === "azure" ? "azure" : "local";
     if (driver === "local" && source.ALLOW_LOCAL_STORAGE_IN_PRODUCTION !== "true") {

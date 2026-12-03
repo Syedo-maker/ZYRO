@@ -93,6 +93,13 @@ describe("the startup environment check", () => {
     delete dev.COD_PHONE_PEPPER;
     expect(checkEnv(dev).errors).toEqual([]);
   });
+
+  it("the web host's forwarding secret is optional, but must be long in production", () => {
+    expect(checkEnv(production()).errors).toEqual([]);
+    expect(names(checkEnv({ ...production(), EDGE_PROXY_SECRET: "short" }))).toEqual(["EDGE_PROXY_SECRET"]);
+    expect(checkEnv({ ...production(), EDGE_PROXY_SECRET: "x".repeat(32) }).errors).toEqual([]);
+    expect(names(checkEnv({ ...base(), EDGE_PROXY_HOPS: "-1" }))).toEqual(["EDGE_PROXY_HOPS"]);
+  });
 });
 
 describe("secrets from files", () => {

@@ -1,6 +1,6 @@
 /**
  * render.yaml and frontend/vercel.json: they hold no secret, name settings the API accepts in
- * production, keep one Node version, and keep the rewrites in the order the site depends on.
+ * production, keep one Node version, and keep the routes in the order the site depends on.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -9,9 +9,9 @@ import { checkEnv, SECRET_NAMES } from "../../src/config/envCheck";
 const root = path.resolve(__dirname, "../../..");
 const read = (file: string) => readFileSync(path.join(root, file), "utf8").replace(/\r\n/g, "\n");
 const render = read("render.yaml");
+type Transform = { type: string; op: string; target: { key: string }; args: string; env?: string[] };
 const vercel = JSON.parse(read("frontend/vercel.json")) as {
-  rewrites: { source: string; destination: string }[];
-  headers: { source: string; headers: { key: string; value: string }[] }[];
+  routes: { src?: string; dest?: string; headers?: Record<string, string>; continue?: boolean; handle?: string; transforms?: Transform[] }[];
 };
 
 /** Every entry under envVars: its name, and its literal value if the file sets one. */
@@ -72,16 +72,29 @@ describe("render.yaml", () => {
 });
 
 describe("frontend/vercel.json", () => {
-  it("sends the API first and every other address to the app last", () => {
-    expect(vercel.rewrites[0].source).toBe("/api/:path*");
-    const last = vercel.rewrites[vercel.rewrites.length - 1];
-    expect(last.destination).toBe("/index.html");
-    expect(new RegExp(`^${last.source}$`).test("/store/abc/products/1")).toBe(true);
-    expect(new RegExp(`^${last.source}$`).test("/assets/index.js")).toBe(false);
+  const forwards = vercel.routes.filter((r) => r.dest !== undefined);
+
+  it("serves files first, then sends the API first and every other address to the app last", () => {
+    const filesystem = vercel.routes.findIndex((r) => r.handle === "filesystem");
+    expect(filesystem).toBeGreaterThan(0);
+    expect(vercel.routes.slice(0, filesystem).every((r) => r.continue === true && r.dest === undefined)).toBe(true);
+    expect(new RegExp(forwards[0].src!).test("/api/v1/stores/abc")).toBe(true);
+    const last = forwards[forwards.length - 1];
+    expect(last.dest).toBe("/index.html");
+    expect(new RegExp(last.src!).test("/store/abc/products/1")).toBe(true);
+    expect(new RegExp(last.src!).test("/assets/index.js")).toBe(false);
+  });
+
+  it("marks every request it forwards to the API with the secret from the EDGE_PROXY_SECRET setting", () => {
+    const toApi = forwards.filter((r) => r.dest!.startsWith("https://"));
+    expect(toApi.length).toBe(4);
+    for (const route of toApi) {
+      expect(route.transforms).toEqual([{ type: "request.headers", op: "set", target: { key: "x-zyro-edge" }, args: "$EDGE_PROXY_SECRET", env: ["EDGE_PROXY_SECRET"] }]);
+    }
   });
 
   it("keeps the site's security headers and holds no secret", () => {
-    const names = vercel.headers.flatMap((h) => h.headers.map((x) => x.key));
+    const names = vercel.routes.flatMap((r) => Object.keys(r.headers ?? {}));
     for (const name of ["Content-Security-Policy", "Strict-Transport-Security", "X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"]) expect(names).toContain(name);
     expect(read("frontend/vercel.json")).not.toMatch(/sk_(live|test)_|whsec_|mongodb|postgres|VITE_/);
   });
