@@ -38,6 +38,8 @@ const UpgradeProPage = lazy(() => import('./pages/admin/UpgradeProPage').then((m
 const PlanRequestsPage = lazy(() => import('./pages/admin/PlanRequestsPage').then((m) => ({ default: m.PlanRequestsPage })))
 const PlanReviewLinkPage = lazy(() => import('./pages/admin/PlanRequestsPage').then((m) => ({ default: m.PlanReviewLinkPage })))
 const PlanRequestDetailPage = lazy(() => import('./pages/admin/PlanRequestsPage').then((m) => ({ default: m.PlanRequestDetailPage })))
+const FeedbackInboxPage = lazy(() => import('./pages/admin/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })))
+const FeedbackDetailPage = lazy(() => import('./pages/admin/FeedbackInboxPage').then((m) => ({ default: m.FeedbackDetailPage })))
 const DashboardPage = lazy(() => import('./pages/admin/DashboardPage').then((m) => ({ default: m.DashboardPage })))
 const MarketingPage = lazy(() => import('./pages/admin/MarketingPage').then((m) => ({ default: m.MarketingPage })))
 const ReviewsAdminPage = lazy(() => import('./pages/admin/ReviewsAdminPage').then((m) => ({ default: m.ReviewsAdminPage })))
@@ -109,6 +111,8 @@ export default function App() {
               <Route path="platform/plan-requests" element={<PlanRequestsPage />} />
               <Route path="platform/plan-requests/review" element={<PlanReviewLinkPage />} />
               <Route path="platform/plan-requests/:id" element={<PlanRequestDetailPage />} />
+              <Route path="platform/feedback" element={<FeedbackInboxPage />} />
+              <Route path="platform/feedback/:id" element={<FeedbackDetailPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Route>
 

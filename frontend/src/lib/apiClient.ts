@@ -90,6 +90,17 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   return res.json() as Promise<T>
 }
 
+/** A file from the API (the feedback CSV export), signed in the same way as apiFetch, with one retry after a refresh. */
+export async function apiDownload(path: string, _isRetry = false): Promise<Blob> {
+  const res = await fetch(`${API_BASE_URL}${path}`, {
+    credentials: 'include',
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+  })
+  if (res.status === 401 && !_isRetry && (await refreshAccessToken())) return apiDownload(path, true)
+  if (!res.ok) throw await parseErrorBody(res)
+  return res.blob()
+}
+
 /** What to show on the login and register forms. Rate-limit answers say how long to wait. */
 export function authErrorMessage(err: unknown): string {
   if (err instanceof ApiError) {

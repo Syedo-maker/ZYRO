@@ -73,6 +73,9 @@ export function PlatformPage() {
         <Link to="/admin/platform/plan-requests" className="mt-2 inline-block text-sm font-semibold underline underline-offset-4">
           Plan payments waiting for approval
         </Link>
+        <Link to="/admin/platform/feedback" className="ml-5 mt-2 inline-block text-sm font-semibold underline underline-offset-4">
+          Feedback inbox
+        </Link>
       </div>
       {error && <Alert>{error}</Alert>}
       {!summary && !error && <Spinner label="Loading the platform summary" />}

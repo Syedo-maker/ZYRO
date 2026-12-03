@@ -23,6 +23,7 @@ import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { useAuth } from '../../context/AuthContext'
 import { can, type StorePermission } from '../../lib/permissions'
 import { usePageMeta } from '../../lib/pageMeta'
+import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 
 interface NavItem {
   label: string
@@ -172,6 +173,7 @@ export function AdminLayout() {
             <Link to="/shop" className={HEADER_LINK}>
               Browse shops
             </Link>
+            <FeedbackButton tone="header" />
             <ThemeToggle />
             <span className="text-sm text-text-muted">{user?.email}</span>
             <button onClick={() => void logout()} className={HEADER_LINK}>

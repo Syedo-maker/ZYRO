@@ -1,5 +1,6 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { execSync } from 'node:child_process'
 import { defineConfig } from 'vite'
 
 // Where the dev server forwards /api and /uploads: this machine's API by default; the API container in
@@ -7,9 +8,25 @@ import { defineConfig } from 'vite'
 // the dev server only; it never reaches the browser bundle.
 const apiTarget = process.env.VITE_DEV_API_TARGET || 'http://localhost:5000'
 
+// Which build a "Send feedback" message came from: the build day and the commit, such as
+// 20261203.ab12cd3 ("local" when the commit is not known, for example a deploy without git).
+function appVersion(): string {
+  const day = new Date().toISOString().slice(0, 10).replace(/-/g, '')
+  let commit = process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || ''
+  if (!commit) {
+    try {
+      commit = execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    } catch {
+      commit = ''
+    }
+  }
+  return `${day}.${/^[0-9a-f]{7,}$/i.test(commit) ? commit.slice(0, 7) : 'local'}`
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   server: {
     port: 5173,
     // In the Docker development setup file events do not cross the mount, so the dev server polls.

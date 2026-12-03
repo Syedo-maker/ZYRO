@@ -38,6 +38,8 @@ async function main() {
   const storage = getStorage();
   for (const id of ids) await storage.removeStore(id);
   const users = await p.user.deleteMany({ where: { OR: EMAIL_PREFIXES.map((e) => ({ email: { startsWith: e } })) } });
+  // Send feedback: the browser test's messages, signed in or not, all carry its marker.
+  const feedback = await p.feedback.deleteMany({ where: { message: { contains: "e2e-fb-" } } });
   // Part E: the platform-wide COD signals the browser tests leave behind. The table belongs to no
   // store, so it is cleaned by the test phone numbers the suites use, hashed the same way the app does.
   const { hashPhone } = await import("../src/modules/payments/payments.service");
@@ -50,7 +52,7 @@ async function main() {
 
   const left = { stores: await p.tenant.count(), users: await p.user.count() };
   console.log(
-    `Removed ${ids.length} test stores, ${users.count} test users, ${products.deletedCount} products, ${carts.length} carts, ${reports.count + imports.count} trend test rows, ${signals.count} COD signals. ` +
+    `Removed ${ids.length} test stores, ${users.count} test users, ${products.deletedCount} products, ${carts.length} carts, ${reports.count + imports.count} trend test rows, ${signals.count} COD signals, ${feedback.count} feedback messages. ` +
       `Remaining: ${left.stores} stores, ${left.users} users.`
   );
 

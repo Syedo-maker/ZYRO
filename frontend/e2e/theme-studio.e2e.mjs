@@ -115,7 +115,7 @@ try {
   // 3. Roman Urdu request: best guess applied, three cards, no reload.
   const before = await generations()
   await page.getByLabel('Describe the look you want').fill('Mujhe apni pottery shop ke liye warm handmade look chahiye')
-  await page.getByRole('button', { name: 'Send' }).click()
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
   await page.getByText('Maine aap ki shop').waitFor()
   check('the assistant answers in Roman Urdu', true)
   const cards = page.getByRole('list', { name: 'Recommended looks' }).last().getByRole('listitem')
@@ -213,7 +213,7 @@ try {
   await page.getByRole('tab', { name: 'Assistant' }).click()
   const beforeBroken = await generations()
   await page.getByLabel('Describe the look you want').fill('broken please')
-  await page.getByRole('button', { name: 'Send' }).click()
+  await page.getByRole('button', { name: 'Send', exact: true }).click()
   await page.getByText('could not come up with a usable design').waitFor()
   check('an unusable AI reply ends in a plain message', true)
   check('and costs nothing', (await generations()) === beforeBroken)

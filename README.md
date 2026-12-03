@@ -177,6 +177,7 @@ Sentry-compatible service when `SENTRY_DSN` is set, without request bodies or pe
 | `documentation/Operations_Runbook.md` | Running it: monitoring, alerts, incidents, rollback, secrets |
 | `documentation/Privacy_Notes.md` | The detail behind the Privacy Policy |
 | `documentation/Product_Scout.md` | Product Scout: trending products for owners, its privacy rules, and the demo stores |
+| `documentation/Send_Feedback.md` | Send feedback: the button, what is stored and who reads it, the abuse protection, the admin inbox |
 | `documentation/Store_Themes.md` | Store Themes and the Theme Studio: the AI design assistant, the theme schema, contrast rules, endpoints, permissions, drafts and versions, tests |
 | `scripts/demo-videos/README.md` | The walkthrough videos (Owner, Manager, Cashier, Customer): how to film them again from the running app |
 | `documentation/Implementation_Plan.md` | The original plan, and the record of what was built |

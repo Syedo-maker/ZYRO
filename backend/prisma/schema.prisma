@@ -153,6 +153,7 @@ model User {
   customerProfiles Customer[]
   cashierOrders    Order[]        @relation("OrderCashier")
   planRequests     PlanPaymentRequest[] @relation("PlanRequestOwner")
+  feedback         Feedback[]
 
   /// The currency this owner pays Zyro in (Pro plan payments, 2026-11). Null until first set: it is
   /// then taken from their first store's currency (PKR stays PKR, anything else is USD). Locked once a
@@ -1290,4 +1291,35 @@ model PlanAuditEvent {
 
   @@index([tenantId, createdAt])
   @@index([requestId])
+}
+
+/// Feedback sent from the in-site "Send feedback" form (2026-12). It belongs to the platform, never to a
+/// store: only platform admins read it (/platform/feedback). No IP address is stored. The page is a
+/// path only (no query string, which can hold a link token). The account is linked only when the
+/// person was signed in, and the link is cleared if the account is deleted.
+model Feedback {
+  id           String   @id @default(cuid())
+  /// 1 to 5 stars.
+  rating       Int
+  /// bug, idea, confusing or praise.
+  type         String
+  /// 10 to 1000 characters of untrusted text: shown as plain text only, escaped in the CSV export.
+  message      String
+  /// Optional, only if the sender wants a reply.
+  contactEmail String?
+  pagePath     String
+  appVersion   String
+  userId       String?
+  /// new, seen or done (set by a platform admin).
+  status       String   @default("new")
+  /// For platform admins only; never shown to the sender.
+  adminNote    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+  @@index([userId])
 }

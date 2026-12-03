@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CONTACT_LINES } from '../../lib/legal'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
+import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 
 /**
  * The footer. Zyro is in early access and says so; contact details are "coming soon" as plain text,
@@ -55,6 +56,7 @@ export function LandingFooter() {
                 <li key={line}>{line}</li>
               ))}
             </ul>
+            <FeedbackButton tone="inverse" className="mt-3" />
           </div>
 
           {COLUMNS.map((column) => (

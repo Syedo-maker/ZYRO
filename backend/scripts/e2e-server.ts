@@ -10,6 +10,7 @@
  *   GET  /__e2e/last-email?to=   the newest email the fake gateway "sent" to that address (B1's reset link)
  *   POST /__e2e/plan-provisional  { enabled }  switches provisional Pro on or off for the next requests
  *   POST /__e2e/plan-proof-reply  { reply }  what the stand-in AI reads from the next plan payment
+ *   POST /__e2e/make-demo-store  { storeId, suffix }  turns a test store into a demo store (Send feedback)
  *                                 screenshots: a reading object, or "fail" for an unavailable AI
  *
  * These routes exist only in this script, never in the real app. They need no login (make-admin
@@ -308,6 +309,13 @@ async function main() {
   outer.post("/__e2e/set-currency", express.json(), async (req, res) => {
     await prismaUnscoped.tenant.update({ where: { id: req.body.storeId }, data: { currency: String(req.body.currency) } });
     res.json({ ok: true });
+  });
+  // A demo store, as scripts/demo-product-scout.ts makes them, but from a test store: nobody can register a
+  // demo address, and "demo-scout-verify-" is one cleanup-test-data.ts removes.
+  outer.post("/__e2e/make-demo-store", express.json(), async (req, res) => {
+    const slug = `demo-scout-verify-${String(req.body.suffix).toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
+    await prismaUnscoped.tenant.update({ where: { id: String(req.body.storeId) }, data: { slug } });
+    res.json({ slug });
   });
   outer.post("/__e2e/make-admin", express.json(), async (req, res) => {
     await prismaUnscoped.user.update({ where: { email: String(req.body.email) }, data: { platformRole: "SUPER_ADMIN" } });

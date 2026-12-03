@@ -4867,6 +4867,161 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /feedback:
+    post:
+      tags: [platform]
+      operationId: platform_feedback_send
+      summary: Send feedback from the site
+      description: |
+        Anyone, signed in or not. The account is linked only when a valid bearer token is sent. No IP
+        address is stored: the limits per address (5 an hour) use a keyed hash that lives for the hour,
+        and a signed-in account may send 10 a day. A filled-in `website` field (the hidden honeypot)
+        gets the same answer and nothing is stored.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [rating, type, message, pagePath, appVersion]
+              properties:
+                rating: { type: integer, minimum: 1, maximum: 5 }
+                type: { type: string, enum: [bug, idea, confusing, praise] }
+                message: { type: string, minLength: 10, maxLength: 1000, description: Plain text; never shown as HTML. }
+                contactEmail: { type: string, maxLength: 254, description: "Optional, only if a reply is wanted. Empty means none." }
+                pagePath: { type: string, maxLength: 300, description: "The page's path only, such as /store/abc (no query string)." }
+                appVersion: { type: string, maxLength: 40 }
+                website: { type: string, maxLength: 500, description: Hidden honeypot. People leave it empty. }
+      responses:
+        "201":
+          description: Received (also answered when the honeypot is filled, without storing anything)
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [received]
+                properties:
+                  received: { type: boolean }
+        "400":
+          description: A field breaks the rules (rating, type, message length, email, page or version)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /platform/feedback:
+    get:
+      tags: [platform]
+      operationId: platform_feedback_list
+      summary: The feedback inbox
+      description: Platform administrators only. Newest first, filtered and searched, with totals across all feedback.
+      parameters:
+        - { name: type, in: query, schema: { type: string, enum: [bug, idea, confusing, praise] } }
+        - { name: rating, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: status, in: query, schema: { type: string, enum: [new, seen, done] } }
+        - { name: from, in: query, description: "First day (UTC), such as 2026-12-01", schema: { type: string, format: date } }
+        - { name: to, in: query, description: "Last day (UTC), included", schema: { type: string, format: date } }
+        - { name: q, in: query, description: Searches the message, contact email, page and admin note, schema: { type: string, maxLength: 100 } }
+        - { name: limit, in: query, schema: { type: integer, default: 25, minimum: 1, maximum: 100 } }
+        - { name: offset, in: query, schema: { type: integer, default: 0, minimum: 0 } }
+      responses:
+        "200":
+          description: One page of feedback, and the totals
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, total, limit, offset, summary]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: "#/components/schemas/Feedback" }
+                  total: { type: integer, description: Matching the filters }
+                  limit: { type: integer }
+                  offset: { type: integer }
+                  summary: { $ref: "#/components/schemas/FeedbackSummary" }
+        "400":
+          description: A filter breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /platform/feedback/export.csv:
+    get:
+      tags: [platform]
+      operationId: platform_feedback_export
+      summary: The filtered feedback as a CSV file
+      description: |
+        Platform administrators only. The same filters as the inbox, newest first, at most 5,000 rows.
+        A cell that a spreadsheet would run as a formula (starting with =, +, -, @, |, % or a tab) gets a
+        ' in front, so it opens as text.
+      parameters:
+        - { name: type, in: query, schema: { type: string, enum: [bug, idea, confusing, praise] } }
+        - { name: rating, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
+        - { name: status, in: query, schema: { type: string, enum: [new, seen, done] } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        "200":
+          description: A UTF-8 CSV file (with a byte order mark), sent as a download
+          content:
+            text/csv:
+              schema: { type: string }
+        "400":
+          description: A filter breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+  /platform/feedback/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string }
+    get:
+      tags: [platform]
+      operationId: platform_feedback_get
+      summary: One feedback message
+      description: Platform administrators only.
+      responses:
+        "200":
+          description: The feedback
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Feedback" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [platform]
+      operationId: platform_feedback_update
+      summary: Set the status or the internal note
+      description: Platform administrators only. An empty or null note clears it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                status: { type: string, enum: [new, seen, done] }
+                adminNote: { type: string, nullable: true, maxLength: 2000 }
+      responses:
+        "200":
+          description: The updated feedback
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Feedback" }
+        "400":
+          description: Neither a status nor a note, or one breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
   /platform/plan-requests:
     get:
       tags: [platform]
@@ -5327,6 +5482,45 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
 
   schemas:
+    Feedback:
+      description: One "Send feedback" message. All text is untrusted and shown as plain text only. No IP address is stored.
+      type: object
+      required: [id, rating, type, message, contactEmail, accountEmail, pagePath, appVersion, status, adminNote, createdAt, updatedAt]
+      properties:
+        id: { type: string }
+        rating: { type: integer, minimum: 1, maximum: 5 }
+        type: { type: string, enum: [bug, idea, confusing, praise] }
+        message: { type: string }
+        contactEmail: { type: string, nullable: true }
+        accountEmail: { type: string, nullable: true, description: The sender's account when they were signed in }
+        pagePath: { type: string }
+        appVersion: { type: string }
+        status: { type: string, enum: [new, seen, done] }
+        adminNote: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    FeedbackSummary:
+      description: Totals across all feedback, whatever the filters.
+      type: object
+      required: [total, averageRating, byStatus, byType]
+      properties:
+        total: { type: integer }
+        averageRating: { type: number, nullable: true, description: One decimal; null when there is no feedback }
+        byStatus:
+          type: object
+          required: [new, seen, done]
+          properties:
+            new: { type: integer }
+            seen: { type: integer }
+            done: { type: integer }
+        byType:
+          type: object
+          required: [bug, idea, confusing, praise]
+          properties:
+            bug: { type: integer }
+            idea: { type: integer }
+            confusing: { type: integer }
+            praise: { type: integer }
     PlanPaymentOwnerRequest:
       type: object
       required: [id, referenceCode, status, amountMinor, currency]

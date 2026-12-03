@@ -34,6 +34,7 @@ import { planPaymentsAdminRouter, planPaymentsRouter } from "./modules/planPayme
 import { advisorRouter } from "./modules/advisor/advisor.routes";
 import { paymentsRouter } from "./modules/payments/payments.routes";
 import { demoRouter } from "./modules/demo/demo.routes";
+import { feedbackAdminRouter, feedbackRouter } from "./modules/feedback/feedback.routes";
 import { directoryRouter } from "./modules/stores/directory.routes";
 import { ideasRouter } from "./modules/ideas/ideas.routes";
 import { voiceRouter } from "./modules/voice/voice.routes";
@@ -175,6 +176,9 @@ v1.get("/site", (_req, res) => res.json({ uploadsDemoOnly: env.storage.demoOnly 
 v1.use("/files", filesRouter);
 // Plan payments: the approvers' queue and decisions (Pro plan payments, 2026-11).
 v1.use("/platform/plan-requests", planPaymentsAdminRouter);
+// Send feedback (2026-12): anyone may send; only platform admins read it. Before /platform.
+v1.use("/feedback", feedbackRouter);
+v1.use("/platform/feedback", feedbackAdminRouter);
 v1.use("/platform", platformRouter);
 v1.use("/unsubscribe", unsubscribeRouter);
 v1.use("/seo", seoRouter);

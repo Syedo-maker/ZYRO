@@ -18,6 +18,8 @@ import type { PublishedTheme } from '../../lib/storeTheme'
 import { storefrontApi } from '../../lib/storefrontApi'
 import type { StoreProfile } from '../../types/commerce'
 import type { CategoryCount } from '../../types/shop'
+import { FeedbackButton } from '../../components/feedback/FeedbackButton'
+import { isDemoSlug } from '../../lib/demoStores'
 
 function CartLink({ storeId }: { storeId: string }) {
   const { itemCount } = useCart()
@@ -115,7 +117,7 @@ function useDocumentTheme(style: CSSProperties | undefined) {
 }
 
 /** The footer the owner chose: simple (the default), detailed (with links and their about text) or minimal. */
-function StoreFooter({ store, footer, themed }: { store: { id: string; name: string; description?: string | null; cardPayments?: boolean }; footer: StoreTheme['footerStyle']; themed: boolean }) {
+function StoreFooter({ store, footer, themed }: { store: { id: string; name: string; slug?: string; description?: string | null; cardPayments?: boolean }; footer: StoreTheme['footerStyle']; themed: boolean }) {
   const legal = (
     <span className="flex flex-wrap gap-x-4">
       {/* Only when card payment is really offered: a cash-on-delivery-only shop must not claim it. */}
@@ -123,6 +125,8 @@ function StoreFooter({ store, footer, themed }: { store: { id: string; name: str
       <Link to={`/store/${store.id}/policies`} className="underline underline-offset-2 hover:text-text">Shop policies</Link>
       <Link to="/privacy" className="underline underline-offset-2 hover:text-text">Privacy</Link>
       <Link to="/terms" className="underline underline-offset-2 hover:text-text">Terms</Link>
+      {/* Demo stores only: early testers tell Zyro what they think. A real merchant's shop stays the merchant's. */}
+      {isDemoSlug(store.slug) && <FeedbackButton tone="footer" />}
     </span>
   )
   if (footer === 'minimal') {
