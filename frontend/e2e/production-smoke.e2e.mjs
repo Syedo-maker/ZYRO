@@ -1,6 +1,8 @@
 // The whole product once, against a production build, on a computer-sized and a phone-sized screen.
-// Works on any address, so it can check a local rehearsal and a real deployment alike. It needs the
-// demo data (backend: npm run seed:demo) and creates a few e2e- accounts and one store per screen size.
+// It CREATES data: e2e- accounts, one store per screen size, products, orders and a receipt. So it runs
+// only against this machine (a local rehearsal). For the live site use live-readonly.e2e.mjs, which
+// changes nothing (owner's rule, 2026-12-03). SMOKE_ALLOW_WRITES=yes lifts the guard for a throwaway
+// copy that is not on this machine; never for the live site. It needs the demo data (npm run seed:demo).
 //
 //   WEB=https://<site> node e2e/production-smoke.e2e.mjs
 //
@@ -14,6 +16,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 const WEB = (process.env.WEB ?? 'http://localhost:5173').replace(/\/+$/, '')
+if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(WEB) && process.env.SMOKE_ALLOW_WRITES !== 'yes') {
+  console.error(`production-smoke creates shops, users and orders, so it does not run against ${WEB}. Use e2e/live-readonly.e2e.mjs for the live site.`)
+  process.exit(2)
+}
 const API = (process.env.API ?? `${WEB}/api/v1`).replace(/\/+$/, '')
 const SAME_SITE = process.env.EXPECT_SAME_SITE ?? 'Lax'
 const SHOTS = process.env.SMOKE_SHOTS
