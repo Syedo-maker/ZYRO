@@ -75,6 +75,26 @@ Test from a connection with one public address: some internet providers send one
 out through several addresses, which looks like several visitors. One `curl` command with several
 addresses reuses a single connection.
 
+## If a database string is ever exposed
+
+A connection string holds the database password. If one is ever pasted somewhere public or shared
+by mistake, treat the password as known to others:
+
+1. **Reset the password in Neon:** project zyro, branch main, Roles, `neondb_owner`, Reset password.
+   The live API cannot open new database connections from this moment, so do the next steps straight
+   away. Reset it on any other branch made from main too (each branch keeps its own copy of the role).
+2. **Copy the new connection string** from Neon (Connect: branch main, database `neondb`,
+   `neondb_owner`), the same kind as before. Render's `DATABASE_URL` uses the **direct** host:
+   connection pooling off, no `-pooler` in the host. Never paste it into a chat, a ticket or a file
+   in the repository.
+3. **Update Render:** zyro-api, Environment, `DATABASE_URL`, then Save and deploy (or deploy after
+   saving). It is the only Render setting that holds it. Vercel, GitHub and CI hold no database
+   string.
+4. **Update your private copy** of the string, if you keep one (for example your secrets file).
+5. **Verify:** `/health` and `/ready` (postgres, mongodb, redis and storage all "ok"), the live smoke
+   test, and that the deploy log shows the start-up database step (`prisma migrate deploy`) finished.
+   The data is not touched by any of this.
+
 ## Known limits
 
 - Behind the Vercel proxy, the rate-limit counters follow Vercel's servers, not each visitor. One
