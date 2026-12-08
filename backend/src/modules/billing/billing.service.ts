@@ -1,5 +1,6 @@
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { env } from "../../config/env";
+import { planPaymentsConfigured } from "../../config/planPayments";
 import { Errors } from "../../errors/AppError";
 import { getStripeGateway } from "../../lib/stripe";
 import { BILLING_CURRENCY, PLANS, PLAN_ORDER, TOP_UP_PACKS, findTopUpPack, planEconomics } from "../../lib/plans";
@@ -40,6 +41,9 @@ export const billingService = {
       plans: PLAN_ORDER.map((t) => publicPlan(PLANS[t])),
       topUpPacks: TOP_UP_PACKS.map((p) => ({ id: p.id, name: p.name, generations: p.generations, chatMessages: p.chatMessages, priceCents: p.priceCents })),
       billingConfigured: billingConfigured(),
+      // Paying for Pro by bank or wallet transfer, approved by a person (Pro plan payments). Public, so
+      // the landing page never claims a way to pay that does not exist (Prompt 9).
+      transferConfigured: planPaymentsConfigured(env.planPayments),
     };
   },
 

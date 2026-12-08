@@ -10,6 +10,7 @@ import { billingApi, formatPlanPrice } from '../../lib/billingApi'
 import { formatDate } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
 import { planPaymentsApi } from '../../lib/planPaymentsApi'
+import { packButton, planButton, type PlanButton } from '../../lib/planButtons'
 import type { BillingOverview, PlanInfo } from '../../types/billing'
 
 const POLL_MS = 2000
@@ -25,6 +26,45 @@ function features(p: PlanInfo): string[] {
     `Sales reports up to ${p.analyticsMaxDays} days`,
     p.customDomain ? 'Your own domain name' : 'No custom domain',
   ]
+}
+
+/** One plan's button: it works, or it is disabled with its reason right underneath (never silently dead). */
+function PlanAction({ action, name, tier, busy, onBuy }: { action: PlanButton; name: string; tier: string; busy: string | null; onBuy: () => void }) {
+  switch (action.kind) {
+    case 'current':
+      return (
+        <Button variant="secondary" disabled>
+          Your plan
+        </Button>
+      )
+    case 'none':
+      return null
+    case 'transfer':
+      return (
+        <Link to="/admin/upgrade" className={buttonStyles()}>
+          Upgrade to Pro
+        </Link>
+      )
+    case 'card':
+      return (
+        <Button disabled={busy !== null} onClick={onBuy}>
+          {busy === tier ? 'Opening...' : `Choose ${name}`}
+        </Button>
+      )
+    case 'change-subscription':
+      return <p className="text-xs text-text-secondary">To change plan, cancel in Manage subscription, then choose the new plan when the current one ends.</p>
+    case 'unavailable':
+      return (
+        <div className="flex flex-col gap-1.5">
+          <Button disabled aria-describedby={`plan-reason-${tier}`}>
+            Choose {name}
+          </Button>
+          <p id={`plan-reason-${tier}`} className="text-xs text-text-secondary">
+            {action.reason}
+          </p>
+        </div>
+      )
+  }
 }
 
 /**
@@ -126,11 +166,14 @@ export function BillingPage() {
   }
 
   if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
-  if (!isOwner) return <Alert tone="info">Only the store owner can see plans and billing.</Alert>
+  if (!isOwner) return <Alert tone="info">Only the store owner can change the plan or buy AI packs. Ask the owner if this store needs more.</Alert>
   if (!data) return error ? <Alert>{error}</Alert> : <Spinner label="Loading your plan" />
 
   const { plan, usage, plans, topUpPacks, topUp, currency, billingConfigured } = data
   const onFree = plan.tier === 'FREE'
+  // Which ways to pay exist decides every button below (lib/planButtons.ts): each one works, or says why not.
+  const payments = { card: billingConfigured, transfer }
+  const pack = packButton(payments)
 
   return (
     <div className="flex max-w-5xl flex-col gap-8">
@@ -146,7 +189,7 @@ export function BillingPage() {
           Card payments are not set up on this server, but you can pay for Pro by bank or wallet transfer. <Link to="/admin/upgrade" className="underline underline-offset-4">Upgrade to Pro</Link>
         </Alert>
       )}
-      {!billingConfigured && !transfer && <Alert tone="info">Payments are not set up on this server yet, so plans and packs cannot be bought. You can still see what each includes.</Alert>}
+      {!billingConfigured && !transfer && <Alert tone="info">Plan upgrades and AI packs will be available soon. Payments are not set up yet. You can still see what each plan includes.</Alert>}
 
       <section aria-label="Your plan" className="rounded-2xl border border-border bg-surface p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -208,21 +251,13 @@ export function BillingPage() {
                       <li key={f}>{f}</li>
                     ))}
                   </ul>
-                  {current ? (
-                    <Button variant="secondary" disabled>
-                      Your plan
-                    </Button>
-                  ) : p.tier === 'FREE' ? null : p.tier === 'PRO' && transfer && !billingConfigured ? (
-                    <Link to="/admin/upgrade" className={buttonStyles()}>
-                      Upgrade to Pro
-                    </Link>
-                  ) : onFree ? (
-                    <Button disabled={!billingConfigured || busy !== null} onClick={() => void go(p.tier, () => billingApi.subscribe(activeStore.id, p.tier as 'PRO' | 'BUSINESS'))}>
-                      {busy === p.tier ? 'Opening...' : `Choose ${p.name}`}
-                    </Button>
-                  ) : (
-                    <p className="text-xs text-text-secondary">To change plan, cancel in Manage subscription, then choose the new plan when the current one ends.</p>
-                  )}
+                  <PlanAction
+                    action={planButton(p.tier, plan.tier, payments)}
+                    name={p.name}
+                    busy={busy}
+                    tier={p.tier}
+                    onBuy={() => void go(p.tier, () => billingApi.subscribe(activeStore.id, p.tier as 'PRO' | 'BUSINESS'))}
+                  />
                 </section>
               </li>
             )
@@ -239,17 +274,29 @@ export function BillingPage() {
           </p>
         </div>
         <ul className="grid gap-4 sm:grid-cols-2">
-          {topUpPacks.map((pack) => (
-            <li key={pack.id} className="flex items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
+          {topUpPacks.map((item) => (
+            <li key={item.id} className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border bg-surface p-5">
               <div>
-                <h3 className="font-display text-base font-bold">{pack.name}</h3>
+                <h3 className="font-display text-base font-bold">{item.name}</h3>
                 <p className="mt-1 text-sm text-text-secondary">
-                  {pack.generations} generations and {pack.chatMessages} assistant replies
+                  {item.generations} generations and {item.chatMessages} assistant replies
                 </p>
               </div>
-              <Button variant="secondary" disabled={!billingConfigured || busy !== null} onClick={() => void go(pack.id, () => billingApi.topUp(activeStore.id, pack.id))}>
-                {busy === pack.id ? 'Opening...' : `Buy for ${formatPlanPrice(pack.priceCents, currency)}`}
-              </Button>
+              <div className="flex shrink-0 flex-col items-end gap-1.5">
+                <Button
+                  variant="secondary"
+                  disabled={!pack.enabled || busy !== null}
+                  aria-describedby={pack.enabled ? undefined : `pack-reason-${item.id}`}
+                  onClick={() => void go(item.id, () => billingApi.topUp(activeStore.id, item.id))}
+                >
+                  {busy === item.id ? 'Opening...' : `Buy for ${formatPlanPrice(item.priceCents, currency)}`}
+                </Button>
+                {!pack.enabled && (
+                  <p id={`pack-reason-${item.id}`} className="max-w-[16rem] text-right text-xs text-text-secondary">
+                    {pack.reason}
+                  </p>
+                )}
+              </div>
             </li>
           ))}
         </ul>

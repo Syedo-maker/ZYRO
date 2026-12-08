@@ -16,8 +16,19 @@ export const billingApi = {
  * people who have not signed up. Read from the server so the marketing page and the billing page
  * can never disagree about what a plan costs.
  */
+export interface PlanCatalog {
+  currency: string
+  plans: PlanInfo[]
+  topUpPacks: TopUpPackInfo[]
+  /** Card payments through Stripe are set up. */
+  billingConfigured: boolean
+  /** Pro by bank or wallet transfer is set up. */
+  transferConfigured: boolean
+}
+
 export const plansApi = {
-  list: async () => (await apiFetch<{ currency: string; plans: PlanInfo[]; topUpPacks: TopUpPackInfo[] }>('/plans')).plans,
+  catalog: () => apiFetch<PlanCatalog>('/plans'),
+  list: async () => (await plansApi.catalog()).plans,
 }
 
 /** Super administrators only: per-store totals, no customer data. */
