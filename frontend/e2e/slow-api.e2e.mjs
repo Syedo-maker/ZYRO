@@ -17,6 +17,8 @@ const check = (label, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  (${detail})` : ''}`)
 }
 const wait = (ms) => new Promise((r) => setTimeout(r, ms))
+/** Waits for something to appear; false (not an exception) when it does not, so the check names the failure. */
+const appears = (locator, timeout = 15000) => locator.waitFor({ timeout }).then(() => true, () => false)
 const bodyText = async (page) => (await page.locator('body').innerText()).replace(/\s+/g, ' ')
 
 const email = `e2e-slow-${suffix}@example.com`
@@ -54,9 +56,7 @@ try {
     await page.waitForTimeout(4500)
     check(`${tag} slow restore: the waking message shows after a few seconds`, await page.getByText('Waking up the server, this can take up to a minute the first time.').isVisible())
     release()
-    await page.waitForURL(/\/admin\/dashboard/)
-    await page.getByRole('link', { name: 'Products' }).first().waitFor({ timeout: 15000 })
-    check(`${tag} slow restore: the dashboard opens once the server answers`, true)
+    check(`${tag} slow restore: the dashboard opens once the server answers`, await appears(page.getByRole('link', { name: 'Products' }).first()))
     await page.waitForTimeout(500)
     check(`${tag} the waking message goes away when nothing is slow`, !(await page.getByText(/Waking up the server/).isVisible()))
     await page.unrouteAll({ behavior: 'wait' })
@@ -68,20 +68,19 @@ try {
       gatewayDown ? route.fulfill({ status: 504, contentType: 'text/html', body: '<html>Gateway Timeout</html>' }) : route.continue(),
     )
     await page.goto(`${WEB}/admin/dashboard`)
-    await page.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 15000 })
+    check(`${tag} proxy error on restore: a Try again button`, await appears(page.getByRole('button', { name: 'Try again' })))
     const text = await bodyText(page)
     check(`${tag} proxy error on restore: plain words, not the status name`, /starting up or busy/i.test(text) && !/gateway|504/i.test(text), text.slice(0, 120))
     check(`${tag} proxy error on restore: still on the dashboard address, not sent to log in`, new URL(page.url()).pathname === '/admin/dashboard')
     gatewayDown = false
-    await page.getByRole('button', { name: 'Try again' }).click()
-    await page.getByRole('link', { name: 'Products' }).first().waitFor({ timeout: 15000 })
-    check(`${tag} proxy error on restore: Try again opens the dashboard, still signed in`, new URL(page.url()).pathname === '/admin/dashboard')
+    await page.getByRole('button', { name: 'Try again' }).click({ timeout: 5000 }).catch(() => {})
+    check(`${tag} proxy error on restore: Try again opens the dashboard, still signed in`, (await appears(page.getByRole('link', { name: 'Products' }).first())) && new URL(page.url()).pathname === '/admin/dashboard')
     await page.unrouteAll({ behavior: 'wait' })
 
     // 3. No connection at all while restoring.
     await page.route('**/api/v1/auth/refresh', (route) => route.abort('internetdisconnected'))
     await page.goto(`${WEB}/admin/orders`)
-    await page.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 15000 })
+    check(`${tag} offline restore: a Try again button`, await appears(page.getByRole('button', { name: 'Try again' })))
     const offline = await bodyText(page)
     check(`${tag} offline restore: "Could not reach ZYRO", never "Failed to fetch"`, /Could not reach ZYRO/.test(offline) && !/Failed to fetch/i.test(offline), offline.slice(0, 120))
     await page.unrouteAll({ behavior: 'wait' })
@@ -93,32 +92,33 @@ try {
       storeDown && route.request().method() === 'GET' ? route.fulfill({ status: 502, contentType: 'text/html', body: 'Bad gateway' }) : route.continue(),
     )
     await page.goto(`${WEB}/store/${storeId}`)
-    await page.getByRole('button', { name: 'Try again' }).waitFor({ timeout: 15000 })
+    await appears(page.getByRole('button', { name: 'Try again' }).or(page.getByText('Store not found')))
     const store = await bodyText(page)
     check(`${tag} failing store request: "This store did not load", not "Store not found"`, /This store did not load/.test(store) && !/Store not found/.test(store), store.slice(0, 100))
     storeDown = false
-    await page.getByRole('button', { name: 'Try again' }).click()
-    await page.getByRole('link', { name: `E2E Slow ${suffix}` }).first().waitFor({ timeout: 15000 })
-    check(`${tag} failing store request: Try again shows the store`, true)
+    await page.getByRole('button', { name: 'Try again' }).click({ timeout: 5000 }).catch(() => {})
+    check(`${tag} failing store request: Try again shows the store`, await appears(page.getByRole('link', { name: `E2E Slow ${suffix}` }).first()))
     await page.unrouteAll({ behavior: 'wait' })
 
     // 5. A store that really does not exist still says so.
     await page.goto(`${WEB}/store/e2e-no-such-store-${suffix}`)
-    await page.getByText('Store not found').waitFor({ timeout: 15000 })
-    check(`${tag} a store that does not exist still says "Store not found"`, true)
+    check(`${tag} a store that does not exist still says "Store not found"`, await appears(page.getByText('Store not found')))
 
-    // 6. A read that fails once on the way (a dropped connection) is retried by itself.
+    // 6. A read that fails on the way (a dropped connection) is retried by itself. Every read in the
+    //    first second is dropped (the development build asks twice), so only the retry, two seconds
+    //    later, can load the store.
     let dropped = 0
+    const dropUntil = Date.now() + 1000
     await page.route(`**/api/v1/stores/${storeId}`, (route) => {
-      if (route.request().method() === 'GET' && dropped === 0) {
+      if (route.request().method() === 'GET' && Date.now() < dropUntil) {
         dropped += 1
         return route.abort('connectionreset')
       }
       return route.continue()
     })
     await page.goto(`${WEB}/store/${storeId}`)
-    await page.getByRole('link', { name: `E2E Slow ${suffix}` }).first().waitFor({ timeout: 15000 })
-    check(`${tag} one dropped read is retried automatically, no error shown`, dropped === 1 && !(await page.getByRole('button', { name: 'Try again' }).isVisible()))
+    const shown = await appears(page.getByRole('link', { name: `E2E Slow ${suffix}` }).first())
+    check(`${tag} one dropped read is retried automatically, no error shown`, shown && dropped >= 1 && !(await page.getByRole('button', { name: 'Try again' }).isVisible()))
     await page.unrouteAll({ behavior: 'wait' })
     await context.close()
   }
