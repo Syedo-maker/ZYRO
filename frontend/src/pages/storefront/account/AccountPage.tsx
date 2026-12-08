@@ -11,6 +11,7 @@ import { errorMessage } from '../../../lib/ordersApi'
 import { accountApi } from '../../../lib/shopApi'
 import type { Order } from '../../../types/commerce'
 import { usePageMeta } from '../../../lib/pageMeta'
+import { SessionPending } from '../../../components/ui/RequestStates'
 
 const PAGE = 10
 
@@ -18,7 +19,7 @@ const PAGE = 10
 export function AccountPage() {
   const store = useStore()
   usePageMeta({ title: `Your account | ${store.name}`, description: `Your account at ${store.name}.`, robots: 'noindex' })
-  const { user, isAuthenticated, isLoading, logout } = useAuth()
+  const { user, isAuthenticated, isLoading, sessionError, logout } = useAuth()
   const navigate = useNavigate()
   const [orders, setOrders] = useState<Order[] | null>(null)
   const [total, setTotal] = useState(0)
@@ -39,7 +40,7 @@ export function AccountPage() {
     load(0).catch((e) => setError(errorMessage(e)))
   }, [isAuthenticated, load])
 
-  if (isLoading) return null
+  if (isLoading || sessionError) return <SessionPending inline label="Loading your account" />
   if (!isAuthenticated) return <Navigate to={`/store/${store.id}/account/login?next=${encodeURIComponent(`/store/${store.id}/account`)}`} replace />
 
   async function showMore() {

@@ -11,6 +11,7 @@ import { formatDateTime, formatMoney } from '../../../lib/format'
 import { errorMessage, ordersApi } from '../../../lib/ordersApi'
 import type { Order } from '../../../types/commerce'
 import { usePageMeta } from '../../../lib/pageMeta'
+import { SessionPending } from '../../../components/ui/RequestStates'
 
 const SHIPMENT_LABEL = { pending: 'Preparing your parcel', shipped: 'On its way', delivered: 'Delivered', cancelled: 'Cancelled' } as const
 
@@ -28,7 +29,7 @@ export function AccountOrderPage() {
   const store = useStore()
   usePageMeta({ title: `Your order | ${store.name}`, description: `Your order at ${store.name}.`, robots: 'noindex' })
   const { orderId = '' } = useParams()
-  const { isAuthenticated, isLoading } = useAuth()
+  const { isAuthenticated, isLoading, sessionError } = useAuth()
   const [order, setOrder] = useState<Order | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [missing, setMissing] = useState(false)
@@ -41,7 +42,7 @@ export function AccountOrderPage() {
       .catch((e) => (e instanceof ApiError && e.status === 404 ? setMissing(true) : setError(errorMessage(e))))
   }, [store.id, orderId, isAuthenticated])
 
-  if (isLoading) return null
+  if (isLoading || sessionError) return <SessionPending inline label="Loading your order" />
   if (!isAuthenticated) return <Navigate to={`/store/${store.id}/account/login?next=${encodeURIComponent(`/store/${store.id}/account/orders/${orderId}`)}`} replace />
 
   const back = (

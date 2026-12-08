@@ -1,4 +1,5 @@
 import { CookieNotice } from './components/CookieNotice'
+import { WakingNotice } from './components/ui/RequestStates'
 import { StoreLoadingScreen } from './pages/storefront/StoreLoadingScreen'
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, BrowserRouter, Routes } from 'react-router-dom'
@@ -158,6 +159,7 @@ export default function App() {
             <Route path="*" element={<NotFoundPage />} />
           </Routes>
           <CookieNotice />
+          <WakingNotice />
         </Suspense>
         </RouteErrorBoundary>
         </ToastProvider>
