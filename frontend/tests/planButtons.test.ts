@@ -73,5 +73,5 @@ test('a signed-in owner goes to their own plans, everyone else to sign-up', () =
 
 test('no reason text uses an em dash', () => {
   const texts = [unavailableReason('PRO'), unavailableReason('BUSINESS'), PACK_UNAVAILABLE_REASON, landingPaymentsNote(NONE), landingPaymentsNote(CARD), landingPaymentsNote(TRANSFER)]
-  for (const t of texts) assert.ok(!t.includes('—'), t)
+  for (const t of texts) assert.ok(!t.includes(String.fromCharCode(0x2014)), t)
 })
