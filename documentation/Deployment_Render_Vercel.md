@@ -194,6 +194,65 @@ DEMO_IMAGE_BASE_URL=https://<vercel address>/demo-assets npm run seed:demo
 Set those values and a private `DEMO_PASSWORD` in your terminal, not in a file in the repository. The
 seed refuses a hosted database without it. See `Demo_Data.md` for what it creates.
 
+## Automatic deploys (active since 2026-12-08)
+
+Both sites deploy by themselves from the `main` branch of `Syedo-maker/ZYRO`. Nobody needs to start a
+deploy by hand. The Render and Vercel GitHub apps can see this one repository only.
+
+- **API on Render (`zyro-api`):** a merge to `main` starts a deploy once the commit's GitHub checks
+  (CI) have passed. In the dashboard this is "Auto-Deploy: After CI Checks Pass". A commit whose
+  checks fail is never deployed. Pull request previews are off.
+- **Web app on Vercel (`zyro-web`):** a merge to `main` starts a production deploy. Pull requests get
+  a preview deploy. Previews are behind Vercel's own login, and a pull request from a fork needs
+  approval before it builds.
+- Each site only deploys when its own folder changes: `backend/` for Render and `frontend/` for
+  Vercel. A change to the documentation alone deploys nothing.
+- The database is still updated before the server starts. Render's start command runs
+  `prisma migrate deploy` first. If a migration fails, the new server never starts.
+
+### If a deploy fails
+
+- **Render:** the old version keeps serving. A failed build, a failed migration or a failed
+  `/health` check marks the deploy as failed, and the previous successful deploy stays live with no
+  downtime.
+- **Vercel:** a failed build never becomes the live site. The previous production deploy keeps
+  serving.
+
+Either way, fix the problem in a new pull request. Its merge deploys again by itself.
+
+## Rolling back a release
+
+Prefer a revert pull request: in GitHub, open the merged pull request, click Revert, and merge the
+new pull request once CI is green. Both sites then deploy the reverted code by themselves.
+
+Use a rollback only when the live site is broken and you cannot wait for CI.
+
+**Render (API):**
+
+1. Dashboard, `zyro-api`, Events. Next to an earlier deploy marked live, click Rollback.
+2. A rollback from the dashboard **turns automatic deploys off** for the service, so that a new
+   merge cannot bring the broken code back.
+3. Fix or revert the code on `main`, then switch automatic deploys back on: Settings, Auto-Deploy,
+   "After CI Checks Pass".
+
+Know before you roll back:
+
+- The free plan keeps only the two most recent previous deploys for rollback.
+- A rollback also brings back that deploy's environment variables. Setting changes made since then
+  (a new key, for example) are lost until the next normal deploy.
+- A rollback does not undo database migrations. The older code must still work with the newer
+  database, so check the migrations added since that deploy first.
+
+**Vercel (web app):**
+
+1. Dashboard, `zyro-web`, Deployments. Filter by `main`, open the previous production deploy, then
+   click Instant Rollback. The free (Hobby) plan can roll back to the immediately previous
+   production deploy only.
+2. After a rollback, Vercel **stops putting new merges live**. Merges to `main` still build, but
+   they do not replace the rolled-back site.
+3. Once the fix is merged, open that new deploy and click Promote (or run `vercel promote <deploy
+   address>`). This puts it live and switches automatic go-live back on.
+
 ## Checking a deployment
 
 The live site is checked **read-only**: no check may create, change or delete a shop, user, product,

@@ -88,3 +88,8 @@ Then visit `http://localhost:5000/health` (or whatever `PORT` you set); you shou
 - See `documentation/Phase1_Module4_Store_Catalog_Management.md`, which includes two real bugs
   this module's implementation surfaced in the Phase 0 Mongoose schemas (ObjectId vs. string
   ID fields, and a gap in the tenant-scoping plugin's hook coverage).
+
+## Deployment
+
+The API deploys to Render by itself when a change to `backend/` is merged to `main` (automatic
+deploys active since 2026-12-08). See `documentation/Deployment_Render_Vercel.md`.

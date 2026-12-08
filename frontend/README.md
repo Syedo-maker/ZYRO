@@ -42,3 +42,8 @@ See `documentation/Phase1_Frontend_Auth_And_Admin_Catalog.md` for the full write
 including three real bugs (a session-persistence race condition, a cross-origin cookie
 issue, and an invalid regex) that only browser testing, not API-only testing, could
 have caught.
+
+## Deployment
+
+The web app deploys to Vercel by itself when a change to `frontend/` is merged to `main` (automatic
+deploys active since 2026-12-08). See `documentation/Deployment_Render_Vercel.md`.
