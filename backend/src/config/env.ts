@@ -2,6 +2,7 @@ import path from "node:path";
 import { config as loadDotenv } from "dotenv";
 import { checkEnv, EnvError, loadSecretFiles, parseOrigins } from "./envCheck";
 import { readPlanPaymentSettings } from "./planPayments";
+import { showcaseSlugFrom } from "../lib/demo";
 
 // Settings come from backend/.env, by path, whichever folder the process was started from (the repo
 // root, backend/, or a script's own folder). Variables already set in the environment win, which is
@@ -232,11 +233,11 @@ export const env = {
     maxTopTwoShare: Math.min(0.99, Math.max(0.5, Number(process.env.SCOUT_MAX_TOP_TWO_SHARE ?? 0.85) || 0.85)),
   },
   /**
-   * The walkthrough videos (scripts/demo-videos): one demo store, by slug, that the public shop
-   * directory may list, so the customer video can find it there. Demo stores are otherwise never
-   * listed. Development only: ignored when NODE_ENV is production, and only a demo slug counts.
+   * The one demo store the public shop directory lists, marked as a demo and after every real shop
+   * (lib/demo.ts showcaseSlugFrom): demo-scout-video-showcase unless DIRECTORY_SHOWCASE_DEMO_SLUG
+   * names another demo store or says "off". Other demo stores are never listed.
    */
-  directoryShowcaseSlug: isProduction ? null : process.env.DIRECTORY_SHOWCASE_DEMO_SLUG?.trim() || null,
+  directoryShowcaseSlug: showcaseSlugFrom(process.env.DIRECTORY_SHOWCASE_DEMO_SLUG),
   cartRecovery: {
     /** A cart with no activity for this long is "abandoned" (the plan's own example: 2 hours). */
     abandonedAfterHours: num("CART_RECOVERY_ABANDONED_AFTER_HOURS", 2),

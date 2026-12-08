@@ -1,7 +1,8 @@
 /**
- * The walkthrough videos' one exception to "demo stores are never in the shop directory": a
- * development machine may name one demo store in DIRECTORY_SHOWCASE_DEMO_SLUG, and only that store
- * is listed. Every other demo store stays out, as before.
+ * The one exception to "demo stores are never in the shop directory": the showcase demo store
+ * (DIRECTORY_SHOWCASE_DEMO_SLUG, by default demo-scout-video-showcase; lib/demo.ts). Only that store
+ * is listed, it is marked as a demo, and it always comes after every real shop. Every other demo
+ * store stays out, as before.
  */
 const suffix = Date.now().toString(36);
 const SHOWCASE = `demo-scout-verify-showcase-${suffix}`;
@@ -16,25 +17,28 @@ let prismaUnscoped: typeof import("../../src/lib/prisma").prismaUnscoped;
 let Product: typeof import("../../src/models/Product.model").Product;
 const created = { tenantIds: [] as string[], userIds: [] as string[] };
 
-async function demoStore(slug: string, name: string) {
-  const user = await prismaUnscoped.user.create({ data: { email: `${slug}@demo.zyro.local`, passwordHash: "x" } });
+async function demoStore(slug: string, name: string, products = ["Clay Cup", "Copper Kettle", "Steel Pot"], domain = "demo.zyro.local") {
+  const user = await prismaUnscoped.user.create({ data: { email: `${slug}@${domain}`, passwordHash: "x" } });
   const tenant = await prismaUnscoped.tenant.create({ data: { name, slug, ownerId: user.id, currency: "PKR", listedInDirectory: true } });
   created.userIds.push(user.id);
   created.tenantIds.push(tenant.id);
   // The directory lists a shop once it has three products.
-  for (const title of ["Clay Cup", "Copper Kettle", "Steel Pot"]) {
+  for (const title of products) {
     await new Product({ storeId: tenant.id, title, category: "Kitchen", actualPrice: 500, salePrice: 500 }).save();
   }
   return tenant;
 }
+const REAL = `e2e-verify-real-${suffix}`;
 
 beforeAll(async () => {
   ({ app } = await import("../../src/app"));
   ({ prismaUnscoped } = await import("../../src/lib/prisma"));
   ({ Product } = await import("../../src/models/Product.model"));
   await (await import("../../src/lib/mongo")).connectMongo();
-  await demoStore(SHOWCASE, `Demo showcase ${suffix}`);
+  // The showcase has more products than the real shop, and still comes after it.
+  await demoStore(SHOWCASE, `Demo showcase ${suffix}`, ["Clay Cup", "Copper Kettle", "Steel Pot", "Tea Tray", "Spice Box", "Jug"]);
   await demoStore(`demo-scout-verify-other-${suffix}`, `Demo other ${suffix}`);
+  await demoStore(REAL, `Real shop ${suffix}`, ["Clay Cup", "Copper Kettle", "Steel Pot"], "example.com");
 }, 60_000);
 
 afterAll(async () => {
@@ -60,6 +64,18 @@ describe("the shop directory and the walkthrough videos' showcase store", () => 
 
   it("never lists any other demo store", async () => {
     expect((await listed()).filter((s) => s.startsWith("demo-scout-") && s !== SHOWCASE)).toEqual([]);
+  });
+
+  it("marks the showcase as a demo, never a real shop, and lists it after every real shop", async () => {
+    const res = await request(app).get("/api/v1/stores?limit=60");
+    const stores = res.body.stores as { slug: string; demo: boolean }[];
+    const showcase = stores.findIndex((s) => s.slug === SHOWCASE);
+    const real = stores.findIndex((s) => s.slug === REAL);
+    expect(stores[showcase].demo).toBe(true);
+    expect(stores[real].demo).toBe(false);
+    expect(stores.filter((s) => s.demo).map((s) => s.slug)).toEqual([SHOWCASE]);
+    expect(real).toBeLessThan(showcase);
+    expect(stores.slice(showcase + 1).every((s) => s.demo)).toBe(true);
   });
 
   it("finds it by search like any shop, and the search still leaves other demo stores out", async () => {

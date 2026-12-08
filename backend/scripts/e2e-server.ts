@@ -10,7 +10,8 @@
  *   GET  /__e2e/last-email?to=   the newest email the fake gateway "sent" to that address (B1's reset link)
  *   POST /__e2e/plan-provisional  { enabled }  switches provisional Pro on or off for the next requests
  *   POST /__e2e/plan-proof-reply  { reply }  what the stand-in AI reads from the next plan payment
- *   POST /__e2e/make-demo-store  { storeId, suffix }  turns a test store into a demo store (Send feedback)
+ *   POST /__e2e/make-demo-store  { storeId, suffix }  turns a test store into a demo store (Send feedback,
+ *                                 and with suffix "showcase" the shop directory's showcase demo store)
  *                                 screenshots: a reading object, or "fail" for an unavailable AI
  *
  * These routes exist only in this script, never in the real app. They need no login (make-admin
@@ -33,6 +34,9 @@ process.env.STRIPE_SECRET_KEY = process.env.E2E_NO_STRIPE === "1" ? "" : "sk_tes
 process.env.STRIPE_WEBHOOK_SECRET = process.env.E2E_NO_STRIPE === "1" ? "" : "whsec_e2e_secret";
 // Plan payments by transfer (Pro plan payments): example settings only, and e2e- approvers the
 // browser test creates (cleanup-test-data.ts removes them).
+// The shop directory's showcase demo store (lib/demo.ts): a test store made into a demo store with
+// POST /__e2e/make-demo-store { suffix: "showcase" } (frontend/e2e/shop-directory.e2e.mjs).
+process.env.DIRECTORY_SHOWCASE_DEMO_SLUG ??= "demo-scout-verify-showcase";
 process.env.PLAN_PRICES ??= '{"PRO":{"PKR":3000,"USD":12}}';
 process.env.PLAN_PAYMENT_METHODS ??= JSON.stringify({
   PKR: [{ label: "Bank transfer", accountTitle: "Zyro Demo", accountNumber: "PK00TEST0001", bank: "Test Bank" }],
