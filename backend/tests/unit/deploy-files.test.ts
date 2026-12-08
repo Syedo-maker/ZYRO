@@ -58,7 +58,7 @@ describe("render.yaml", () => {
   it("checks /health, deploys main, applies migrations before the server starts", () => {
     expect(render).toMatch(/healthCheckPath: \/health\n/);
     expect(render).toMatch(/branch: main\n/);
-    expect(render).toMatch(/autoDeployTrigger: commit\n/);
+    expect(render).toMatch(/autoDeployTrigger: checksPass\n/);
     expect(render).toMatch(/startCommand: npx prisma migrate deploy && exec node /);
     expect(render).toMatch(/buildCommand: .*npx prisma generate && npm run build/);
   });

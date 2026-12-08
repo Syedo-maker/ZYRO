@@ -26,7 +26,7 @@ services:
     region: frankfurt
     rootDir: backend
     branch: main
-    autoDeployTrigger: commit
+    autoDeployTrigger: checksPass
     # Dev dependencies are needed to compile, and NODE_ENV is production during the build.
     buildCommand: npm ci --include=dev --ignore-scripts && npx prisma generate && npm run build
     # Pre-deploy commands are a paid feature, so migrations run here, before the server starts.
