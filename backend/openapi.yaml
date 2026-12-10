@@ -5898,12 +5898,13 @@ components:
 
     PlanCatalog:
       type: object
-      required: [currency, plans, topUpPacks, billingConfigured]
+      required: [currency, plans, topUpPacks, billingConfigured, transferConfigured]
       properties:
         currency: { type: string }
         plans: { type: array, items: { $ref: "#/components/schemas/PlanInfo" } }
         topUpPacks: { type: array, items: { $ref: "#/components/schemas/TopUpPack" } }
-        billingConfigured: { type: boolean }
+        billingConfigured: { type: boolean, description: "Card payments through Stripe are set up." }
+        transferConfigured: { type: boolean, description: "Paying for Pro by bank or wallet transfer, approved by a person, is set up." }
 
     UsageFigure:
       type: object
