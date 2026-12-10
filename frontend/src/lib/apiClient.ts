@@ -3,8 +3,36 @@
 // the httpOnly refresh-token cookie to be sent reliably. Override via VITE_API_URL for a
 // deployment where the frontend and backend aren't proxied together.
 import { readSessionHint, shouldTryRestore, writeSessionHint } from './sessionHint'
+import {
+  READ_TIMEOUT_MS,
+  RETRY_DELAY_MS,
+  createSlowTracker,
+  failureMessage,
+  isGatewayFailure,
+  restoreOutcome,
+  shouldRetry,
+  type FailureKind,
+} from './requestErrors'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1'
+
+// Whether any request has been waiting long enough to explain the wait (lib/requestErrors.ts).
+// The WakingNotice component listens, so every screen gets the same message.
+let slowNow = false
+const slowListeners = new Set<(slow: boolean) => void>()
+const slowTracker = createSlowTracker((slow) => {
+  slowNow = slow
+  for (const listen of slowListeners) listen(slow)
+})
+
+/** Hear when requests start or stop being slow. Returns the way to stop listening. */
+export function subscribeSlow(listen: (slow: boolean) => void): () => void {
+  slowListeners.add(listen)
+  listen(slowNow)
+  return () => {
+    slowListeners.delete(listen)
+  }
+}
 
 // Access token lives in memory only (not localStorage) so it isn't reachable by an
 // XSS payload reading browser storage; matches the backend's own httpOnly-cookie
@@ -47,9 +75,49 @@ interface ApiFetchOptions extends Omit<RequestInit, 'body'> {
   _isRetry?: boolean
 }
 
+/**
+ * One request, with the rules for a slow or sleeping server: a time limit on reads, one automatic
+ * retry of a read that never reached the API, and plain words instead of "Failed to fetch" when it
+ * still fails. Throws an ApiError (status 0 when there was no answer at all); returns the API's own
+ * answer, error or not, otherwise.
+ */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  const method = (init.method ?? 'GET').toUpperCase()
+  const done = slowTracker.start()
+  try {
+    for (let attempt = 0; ; attempt++) {
+      // Writes get no time limit: giving up on an order the server may still be saving would invite a second one.
+      const limit = method === 'GET' && !init.signal ? new AbortController() : null
+      const timer = limit ? setTimeout(() => limit.abort(), READ_TIMEOUT_MS) : null
+      let kind: FailureKind | null = null
+      let res: Response | null = null
+      try {
+        res = await fetch(url, limit ? { ...init, signal: limit.signal } : init)
+        if (isGatewayFailure(res.status, res.headers.get('content-type'))) kind = 'gateway'
+      } catch (err) {
+        if (init.signal?.aborted) throw err // the caller cancelled it on purpose
+        kind = limit?.signal.aborted ? 'timeout' : 'network'
+      } finally {
+        if (timer) clearTimeout(timer)
+      }
+      if (kind === null && res) return res
+      if (shouldRetry(method, kind, attempt)) {
+        await new Promise((r) => setTimeout(r, RETRY_DELAY_MS))
+        continue
+      }
+      throw new ApiError(res?.status ?? 0, `https://zyro.dev/errors/${kind}`, failureMessage(kind!))
+    }
+  } finally {
+    done()
+  }
+}
+
 async function refreshAccessToken(): Promise<boolean> {
-  const res = await fetch(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'include' })
+  const res = await send(`${API_BASE_URL}/auth/refresh`, { method: 'POST', credentials: 'include' })
   if (!res.ok) {
+    // Only the API saying "no session" signs this browser out. A sleeping or busy server says
+    // nothing about the session, so the visitor stays signed in and the caller offers a retry.
+    if (restoreOutcome(res.status) !== 'signed-out') throw await parseErrorBody(res)
     writeSessionHint(false)
     return false
   }
@@ -69,7 +137,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   const { body, _isRetry, headers, ...rest } = options
   const isFormData = body instanceof FormData
 
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await send(`${API_BASE_URL}${path}`, {
     ...rest,
     credentials: 'include', // always sent: the httpOnly refresh cookie rides along even on requests that don't need it
     headers: {
@@ -92,7 +160,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
 
 /** A file from the API (the feedback CSV export), signed in the same way as apiFetch, with one retry after a refresh. */
 export async function apiDownload(path: string, _isRetry = false): Promise<Blob> {
-  const res = await fetch(`${API_BASE_URL}${path}`, {
+  const res = await send(`${API_BASE_URL}${path}`, {
     credentials: 'include',
     headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
   })

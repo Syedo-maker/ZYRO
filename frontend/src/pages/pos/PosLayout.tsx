@@ -12,12 +12,13 @@ import { posApi } from '../../lib/posApi'
 import { formatDateTime } from '../../lib/format'
 import type { PosSession, PosShift } from '../../types/pos'
 import { CloseShiftDialog } from './ShiftPanels'
+import { SessionPending } from '../../components/ui/RequestStates'
 import { usePageMeta } from '../../lib/pageMeta'
 
 /** /pos: signed out goes to the till login; otherwise straight to the store's register. */
 export function PosEntry() {
-  const { isLoading, isAuthenticated, stores } = useAuth()
-  if (isLoading) return null
+  const { isLoading, isAuthenticated, sessionError, stores } = useAuth()
+  if (isLoading || sessionError) return <SessionPending label="Loading the register" />
   if (!isAuthenticated) return <Navigate to="/pos/login" replace />
   if (stores.length === 0) return <Centered>This account has no store. Ask the owner to add you as staff.</Centered>
   if (stores.length === 1) return <Navigate to={`/pos/${stores[0].id}`} replace />
@@ -49,7 +50,7 @@ function Centered({ children }: { children: React.ReactNode }) {
 export function PosLayout() {
   usePageMeta({ title: 'Register | ZYRO', description: 'The ZYRO point of sale.', robots: 'noindex' })
   const { storeId = '' } = useParams()
-  const { isLoading, isAuthenticated, logout } = useAuth()
+  const { isLoading, isAuthenticated, sessionError, logout } = useAuth()
   const [data, setData] = useState<{ session: PosSession; shift: PosShift | null } | null>(null)
   const [error, setError] = useState<{ status: number; message: string } | null>(null)
 
@@ -75,7 +76,7 @@ export function PosLayout() {
     }
   }, [storeId, isAuthenticated])
 
-  if (isLoading) return null
+  if (isLoading || sessionError) return <SessionPending label="Loading the register" />
   if (!isAuthenticated) return <Navigate to="/pos/login" replace />
   if (error) {
     return (

@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { AuthShell, AUTH_TITLE } from '../../components/ui/AuthShell'
 import { authErrorMessage } from '../../lib/apiClient'
+import { SessionPending } from '../../components/ui/RequestStates'
 
 /** Sign-in for the till. Same accounts as the admin, but it lands on the register. */
 export function PosLoginPage() {
@@ -15,7 +16,7 @@ export function PosLoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
-  if (isLoading) return null
+  if (isLoading) return <SessionPending label="Loading" />
   if (isAuthenticated) return <Navigate to="/pos" replace />
 
   async function handleSubmit(e: FormEvent) {

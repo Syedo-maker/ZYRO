@@ -214,6 +214,7 @@ jobs:
           node e2e/plan-payments.e2e.mjs
           node e2e/feedback.e2e.mjs
           node e2e/admin-security.e2e.mjs
+          node e2e/slow-api.e2e.mjs
           node e2e/plan-buttons.e2e.mjs
       - name: Server logs on failure
         if: failure()
