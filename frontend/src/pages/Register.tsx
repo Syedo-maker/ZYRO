@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Navigate, Link, useNavigate } from 'react-router-dom'
 import { homePath } from '../lib/navigation'
 import { useAuth } from '../context/AuthContext'
@@ -26,7 +26,7 @@ export function RegisterPage() {
   usePageMeta({ title: 'Start your free shop | ZYRO', description: 'Open a free online shop on ZYRO, with AI built in.' })
   const { register, isLoading, isAuthenticated, user, stores, activeStore } = useAuth()
   // Set once this page starts registering, so its own redirect below never races the navigate after it.
-  const registering = useRef(false)
+  const [registering, setRegistering] = useState(false)
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -65,14 +65,14 @@ export function RegisterPage() {
     e.preventDefault()
     setError(null)
     setSubmitting(true)
-    registering.current = true
+    setRegistering(true)
     try {
       await register({ email, password, storeName, storeSlug, currency })
       // Issue 2: they just opened a shop, so that is the experience they are in now.
       await saveExperience('owner', true)
       navigate('/admin/products')
     } catch (err) {
-      registering.current = false
+      setRegistering(false)
       setError(authErrorMessage(err))
     } finally {
       setSubmitting(false)
@@ -81,7 +81,7 @@ export function RegisterPage() {
 
   // Already signed in with a store, or a platform admin (Prompt 9): straight to their home instead of
   // the sign-up form. A signed-in shopper with no store may still open one here.
-  if (!isLoading && isAuthenticated && !registering.current && (stores.length > 0 || user?.platformAdmin)) {
+  if (!isLoading && isAuthenticated && !registering && (stores.length > 0 || user?.platformAdmin)) {
     return <Navigate to={homePath(user, stores, activeStore)} replace />
   }
 
