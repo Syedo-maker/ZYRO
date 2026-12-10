@@ -1,0 +1,126 @@
+// The public shop directory, /shop (Prompt 9, Issue 1), at 1280 px and 390 px:
+// - a customer sees every shop that qualifies (listed by its owner, at least 3 products) and not one
+//   with fewer products, with public information only;
+// - the one showcase demo store carries a "Demo store" badge and comes after every real shop;
+// - no shops at all reads as an honest empty state with a next step;
+// - a failing API reads as an error with Try again, never as an empty list; a slow one says so.
+//
+//   WEB=http://localhost:5173 node e2e/shop-directory.e2e.mjs
+// The e2e server names "demo-scout-verify-showcase" as the showcase; this spec makes it when missing.
+// API_ROOT is the e2e server's own address (default http://localhost:5000).
+// Creates e2e- shops; backend/scripts/cleanup-test-data.ts removes them.
+import { chromium } from 'playwright'
+
+const WEB = process.env.WEB ?? 'http://localhost:5173'
+const API = `${WEB}/api/v1`
+// The e2e server itself, for its test-only routes (as e2e/feedback.e2e.mjs).
+const ROOT = process.env.API_ROOT ?? 'http://localhost:5000'
+const suffix = Date.now().toString(36)
+let failures = 0
+const check = (label, ok, detail = '') => {
+  if (!ok) failures += 1
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${label}${detail ? `  (${detail})` : ''}`)
+}
+const appears = (locator, timeout = 15000) => locator.waitFor({ timeout }).then(() => true, () => false)
+async function api(method, path, { token, body } = {}) {
+  const res = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body === undefined ? undefined : JSON.stringify(body) })
+  const text = await res.text()
+  return { status: res.status, json: text ? JSON.parse(text) : null }
+}
+async function shop(tag, name, products) {
+  const email = `e2e-dir-${tag}-${suffix}@example.com`
+  const reg = await api('POST', '/auth/register', { body: { email, password: 'password123', storeName: name, storeSlug: `e2e-dir-${tag}-${suffix}`, currency: 'PKR' } })
+  const token = reg.json.accessToken
+  const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
+  for (const title of products) await api('POST', `/stores/${storeId}/products`, { token, body: { title, price: 900, stock: 5, category: 'kitchen' } })
+  return { storeId, email }
+}
+
+const full = await shop('full', `E2E Directory Full ${suffix}`, ['Clay Cup', 'Steel Pot', 'Tea Tray'])
+const few = await shop('few', `E2E Directory Few ${suffix}`, ['Clay Cup'])
+// The showcase demo store: made once per database, reused afterwards.
+let showcase = await api('GET', '/stores/by-slug/demo-scout-verify-showcase')
+if (showcase.status !== 200) {
+  const made = await shop('showcase', 'Demo: E2E Showcase', ['Clay Cup', 'Steel Pot', 'Tea Tray', 'Spice Box'])
+  await fetch(`${ROOT}/__e2e/make-demo-store`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ storeId: made.storeId, suffix: 'showcase' }) }).catch(() => null)
+  showcase = await api('GET', '/stores/by-slug/demo-scout-verify-showcase')
+}
+
+const browser = await chromium.launch()
+try {
+  for (const width of [1280, 390]) {
+    const tag = `[${width}]`
+    const page = await (await browser.newContext({ viewport: { width, height: width < 500 ? 844 : 900 } })).newPage()
+
+    // 1. A shop that qualifies is listed; one with too few products is not. Searched by this run's
+    //    suffix, so other shops in a busy local database do not matter.
+    await page.goto(`${WEB}/shop`)
+    await page.getByLabel('Search shops').fill(suffix)
+    await page.getByRole('button', { name: 'Search' }).click()
+    check(`${tag} a shop with 3 products is listed`, await appears(page.getByRole('heading', { name: `E2E Directory Full ${suffix}` })))
+    check(`${tag} a shop with 1 product is not`, !(await page.getByRole('heading', { name: `E2E Directory Few ${suffix}` }).isVisible()))
+    const card = page.locator('li', { has: page.getByRole('heading', { name: `E2E Directory Full ${suffix}` }) })
+    const cardText = await card.innerText()
+    check(`${tag} the card shows public information only`, !/@|example\.com|plan|revenue|order/i.test(cardText), cardText.replace(/\s+/g, ' '))
+    check(`${tag} the card is not marked as a demo`, !/Demo store/.test(cardText))
+    check(`${tag} Visit shop opens that shop`, (await card.getByRole('link', { name: 'Visit shop' }).getAttribute('href')) === `/store/${full.storeId}`)
+
+    // 2. The showcase demo store: badge, and after every real shop.
+    if (showcase.status === 200) {
+      await page.goto(`${WEB}/shop`)
+      await appears(page.getByRole('list').first())
+      const cards = page.getByRole('list').first().locator(':scope > li')
+      const texts = await cards.allInnerTexts()
+      const demoAt = texts.findIndex((t) => /Demo store/.test(t))
+      check(`${tag} the showcase demo store is listed with a "Demo store" badge`, demoAt >= 0 && /A sample shop for trying ZYRO\./.test(texts[demoAt] ?? ''))
+      check(`${tag} it comes after every real shop`, demoAt >= 0 && texts.slice(demoAt).every((t) => /Demo store/.test(t)), `at ${demoAt + 1} of ${texts.length}`)
+      check(`${tag} only one shop carries the badge`, texts.filter((t) => /Demo store/.test(t)).length === 1)
+    } else {
+      check(`${tag} the showcase demo store could be set up for this check`, false, `by-slug answered ${showcase.status}`)
+    }
+
+    // 3. No shops at all: an honest empty state with a next step.
+    await page.route(/\/api\/v1\/stores(\?|$)/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stores: [], total: 0, limit: 24, offset: 0 }) }))
+    await page.goto(`${WEB}/shop`)
+    check(`${tag} empty: "No stores are listed yet"`, await appears(page.getByRole('heading', { name: 'No stores are listed yet' })))
+    check(`${tag} empty: says what it takes to be listed`, await page.getByText('A shop appears here once its owner has added at least 3 products.').isVisible())
+    check(`${tag} empty: a next step`, await page.getByRole('main').getByRole('link', { name: 'Open your own store' }).isVisible())
+    await page.unrouteAll({ behavior: 'wait' })
+
+    // 4. A failing API is an error with Try again, never an empty list; Try again then loads.
+    let down = true
+    await page.route(/\/api\/v1\/stores(\?|$)/, (route) =>
+      down ? route.fulfill({ status: 500, contentType: 'application/problem+json', body: JSON.stringify({ type: 'about:blank', title: 'Something went wrong on our side', status: 500 }) }) : route.continue(),
+    )
+    await page.goto(`${WEB}/shop`)
+    check(`${tag} failing API: an error with Try again`, await appears(page.getByRole('button', { name: 'Try again' })))
+    check(`${tag} failing API: never "No stores are listed yet"`, !(await page.getByText(/No stores are listed yet|No shops matched/).isVisible()))
+    down = false
+    await page.getByRole('button', { name: 'Try again' }).click({ timeout: 5000 }).catch(() => {})
+    check(`${tag} failing API: Try again loads the shops`, await appears(page.getByRole('link', { name: 'Visit shop' }).first()))
+    await page.unrouteAll({ behavior: 'wait' })
+
+    // 5. A slow API (the server waking up): a labelled spinner, then the waking message.
+    let release
+    const held = new Promise((r) => (release = r))
+    await page.route(/\/api\/v1\/stores(\?|$)/, async (route) => {
+      await held
+      await route.continue().catch(() => {})
+    })
+    await page.goto(`${WEB}/shop`)
+    check(`${tag} slow API: "Loading shops"`, await appears(page.getByText('Loading shops'), 3000))
+    check(`${tag} slow API: the waking message after a few seconds`, await appears(page.getByText('Waking up the server, this can take up to a minute the first time.'), 8000))
+    release()
+    check(`${tag} slow API: the shops appear once it answers`, await appears(page.getByRole('link', { name: 'Visit shop' }).first()))
+    await page.unrouteAll({ behavior: 'wait' })
+    await page.context().close()
+  }
+} catch (err) {
+  failures += 1
+  console.log(`FAIL  unexpected error: ${err.message.split('\n')[0]}`)
+} finally {
+  await browser.close()
+}
+
+console.log(failures === 0 ? 'All shop directory checks passed.' : `${failures} shop directory check(s) failed.`)
+process.exit(failures === 0 ? 0 : 1)

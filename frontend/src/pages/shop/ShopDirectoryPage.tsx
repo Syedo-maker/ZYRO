@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert } from '../../components/ui/Alert'
+import { Badge } from '../../components/ui/Badge'
+import { LoadError } from '../../components/ui/RequestStates'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
@@ -11,6 +12,10 @@ import { directoryApi } from '../../lib/directoryApi'
 import { errorMessage } from '../../lib/ordersApi'
 import type { DirectoryStore } from '../../types/directory'
 import { usePageMeta } from '../../lib/pageMeta'
+import { useAuth } from '../../context/AuthContext'
+import { AccountMenu } from '../../components/nav/AccountMenu'
+import { homePath } from '../../lib/navigation'
+import { Wordmark } from '../../components/ui/Wordmark'
 
 /**
  * The shopper's front page (Issue 2): every shop that has opted in and has a real catalogue.
@@ -22,6 +27,8 @@ import { usePageMeta } from '../../lib/pageMeta'
  * reason a trolley does not move between two different shops on a high street.
  */
 export function ShopDirectoryPage() {
+  const { isLoading, isAuthenticated, user, stores: myStores, activeStore } = useAuth()
+  const signedIn = !isLoading && isAuthenticated
   usePageMeta({ title: 'Browse shops | ZYRO', description: 'Find small businesses selling online on ZYRO, and buy from them directly.' })
   const { theme } = useTheme()
   const [stores, setStores] = useState<DirectoryStore[] | null>(null)
@@ -30,6 +37,8 @@ export function ShopDirectoryPage() {
   const [query, setQuery] = useState('')
   const [submitted, setSubmitted] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
+  // Try again after a failed load: the same search, asked again.
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     directoryApi
@@ -49,7 +58,7 @@ export function ShopDirectoryPage() {
     return () => {
       cancelled = true
     }
-  }, [submitted, category])
+  }, [submitted, category, attempt])
 
   function search(e: FormEvent) {
     e.preventDefault()
@@ -60,14 +69,19 @@ export function ShopDirectoryPage() {
     <div className="min-h-screen bg-bg">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 lg:px-8">
-          <Link to="/" className="font-display text-xl font-bold">
-            ZYRO
+          {/* Signed in, the logo goes to the person's own home (dashboard, register or Platform). */}
+          <Link to={signedIn ? homePath(user, myStores, activeStore) : '/'} aria-label={signedIn ? 'ZYRO, go to your home page' : 'ZYRO home'} className="text-xl">
+            <Wordmark />
           </Link>
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            <Link to="/register" className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
-              Open your own store
-            </Link>
+            {/* An owner already has a store, so "Open your own store" would only send them to sign-up again. */}
+            {!signedIn || myStores.length === 0 ? (
+              <Link to="/register" className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
+                Open your own store
+              </Link>
+            ) : null}
+            {signedIn && <AccountMenu />}
           </div>
         </div>
       </header>
@@ -107,22 +121,31 @@ export function ShopDirectoryPage() {
           </form>
         </section>
 
-        {loadError && <Alert>{loadError}</Alert>}
+        {/* A failed load is said as one, with Try again: never shown as an empty list (Prompt 9). */}
+        {loadError && <LoadError message={loadError} onRetry={() => setAttempt((n) => n + 1)} />}
 
         {stores === null && !loadError && (
           <div className="flex justify-center py-12">
-            <Spinner />
+            <Spinner label="Loading shops" />
           </div>
         )}
 
         {stores !== null && stores.length === 0 && (
           <div role="status" className="rounded-2xl border border-border bg-surface px-6 py-12 text-center">
-            <h2 className="font-display text-lg font-semibold">No shops to show yet</h2>
-            <p className="mt-2 text-sm text-text-secondary">
-              {submitted || category
-                ? 'Nothing matched that. Try a different name or category.'
-                : 'Shops appear here once they have a few products on sale.'}
-            </p>
+            {submitted || category ? (
+              <>
+                <h2 className="font-display text-lg font-semibold">No shops matched</h2>
+                <p className="mt-2 text-sm text-text-secondary">Try a different name or category.</p>
+              </>
+            ) : (
+              <>
+                <h2 className="font-display text-lg font-semibold">No stores are listed yet</h2>
+                <p className="mt-2 text-sm text-text-secondary">A shop appears here once its owner has added at least 3 products.</p>
+                <Link to="/register" className="mt-4 inline-block text-sm font-semibold text-brand-ink underline underline-offset-4 hover:text-brand-ink-hover">
+                  Open your own store
+                </Link>
+              </>
+            )}
           </div>
         )}
 
@@ -146,7 +169,13 @@ export function ShopDirectoryPage() {
                     <h2 className="truncate font-semibold">{store.name}</h2>
                     {store.category && <p className="truncate text-xs text-text-secondary">{store.category}</p>}
                   </div>
+                  {store.demo && (
+                    <span className="ml-auto shrink-0">
+                      <Badge tone="neutral">Demo store</Badge>
+                    </span>
+                  )}
                 </div>
+                {store.demo && <p className="text-sm text-text-secondary">A sample shop for trying ZYRO.</p>}
 
                 {store.description && <p className="line-clamp-3 flex-1 text-sm text-text-secondary">{store.description}</p>}
 

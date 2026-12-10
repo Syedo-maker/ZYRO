@@ -5898,12 +5898,13 @@ components:
 
     PlanCatalog:
       type: object
-      required: [currency, plans, topUpPacks, billingConfigured]
+      required: [currency, plans, topUpPacks, billingConfigured, transferConfigured]
       properties:
         currency: { type: string }
         plans: { type: array, items: { $ref: "#/components/schemas/PlanInfo" } }
         topUpPacks: { type: array, items: { $ref: "#/components/schemas/TopUpPack" } }
-        billingConfigured: { type: boolean }
+        billingConfigured: { type: boolean, description: "Card payments through Stripe are set up." }
+        transferConfigured: { type: boolean, description: "Paying for Pro by bank or wallet transfer, approved by a person, is set up." }
 
     UsageFigure:
       type: object
@@ -6622,7 +6623,7 @@ components:
     DirectoryStore:
       type: object
       description: "A shop as the public directory shows it. Public information only."
-      required: [id, name, slug, currency, productCount]
+      required: [id, name, slug, currency, productCount, demo]
       properties:
         id: { type: string }
         name: { type: string }
@@ -6633,6 +6634,7 @@ components:
         description: { type: [string, "null"], description: "The one line the owner wrote about the shop." }
         category: { type: [string, "null"], description: "The category most of the shop's products are in; null when it sells a bit of everything." }
         productCount: { type: integer }
+        demo: { type: boolean, description: "The one showcase demo store, listed after every real shop and shown with a \"Demo store\" badge." }
 
     StoreCurrency:
       type: string

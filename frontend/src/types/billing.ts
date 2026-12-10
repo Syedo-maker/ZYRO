@@ -35,6 +35,8 @@ export interface BillingOverview {
   topUpPacks: TopUpPackInfo[]
   /** False when the server has no Stripe keys: buying is switched off, viewing still works. */
   billingConfigured: boolean
+  /** True when Pro can be paid by bank or wallet transfer (approved by a person). */
+  transferConfigured: boolean
   plan: {
     tier: PlanTier
     name: string

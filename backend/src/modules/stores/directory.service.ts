@@ -39,6 +39,8 @@ export interface DirectoryStore {
   /** The category most of this shop's products are in, or null when it sells a bit of everything. */
   category: string | null;
   productCount: number;
+  /** The one showcase demo store (lib/demo.ts): shown with a "Demo store" badge, after every real shop. */
+  demo: boolean;
 }
 
 interface Counted {
@@ -103,7 +105,7 @@ export const directoryService = {
       where: {
         listedInDirectory: true,
         AND: [
-          // Never a demo store, except the one a development machine names for the walkthrough videos.
+          // Never a demo store, except the one showcase store (lib/demo.ts showcaseSlugFrom).
           isDemoSlug(env.directoryShowcaseSlug) ? { OR: [notDemoTenant, { slug: env.directoryShowcaseSlug! }] } : notDemoTenant,
           ...(q ? [{ OR: [{ name: { contains: q, mode: "insensitive" as const } }, { description: { contains: q, mode: "insensitive" as const } }] }] : []),
         ],
@@ -119,10 +121,11 @@ export const directoryService = {
       const counted = counts.get(shop.id);
       if (!counted || counted.count < MIN_PRODUCTS) continue;
       if (options.category && counted.category !== options.category) continue;
-      listed.push({ ...shop, category: counted.category, productCount: counted.count });
+      listed.push({ ...shop, category: counted.category, productCount: counted.count, demo: isDemoSlug(shop.slug) });
     }
 
-    listed.sort((a, b) => b.productCount - a.productCount || a.name.localeCompare(b.name));
+    // Real shops first, biggest catalogue first; the showcase demo store always comes after them.
+    listed.sort((a, b) => Number(a.demo) - Number(b.demo) || b.productCount - a.productCount || a.name.localeCompare(b.name));
     return { stores: listed.slice(offset, offset + limit), total: listed.length, limit, offset };
   },
 

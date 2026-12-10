@@ -1,5 +1,5 @@
 import { ShoppingBag } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, Suspense } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { CartProvider, useCart } from '../../context/CartContext'
 import { useAuth } from '../../context/AuthContext'
@@ -23,6 +23,8 @@ import { LoadError } from '../../components/ui/RequestStates'
 import { ApiError } from '../../lib/apiClient'
 import { errorMessage } from '../../lib/ordersApi'
 import { isDemoSlug } from '../../lib/demoStores'
+import { AccountMenu } from '../../components/nav/AccountMenu'
+import { dashboardPathFor, ownStore } from '../../lib/navigation'
 
 function CartLink({ storeId }: { storeId: string }) {
   const { itemCount } = useCart()
@@ -42,8 +44,11 @@ function CartLink({ storeId }: { storeId: string }) {
 }
 
 function AccountLink({ storeId }: { storeId: string }) {
-  const { isAuthenticated, isLoading, user } = useAuth()
+  const { isAuthenticated, isLoading, user, stores } = useAuth()
   if (isLoading) return null
+  // The owner or staff of this store is not one of its shoppers: their name opens the account menu
+  // (dashboard, settings, sign out) instead of the shopper account page, which would ask them to sign in.
+  if (ownStore(stores, storeId)) return <AccountMenu />
   return isAuthenticated ? (
     <Link to={`/store/${storeId}/account`} className="rounded-control px-3 py-2 text-sm font-semibold text-text hover:bg-bg">
       {user?.name?.split(' ')[0] ?? 'Account'}
@@ -52,6 +57,29 @@ function AccountLink({ storeId }: { storeId: string }) {
     <Link to={`/store/${storeId}/account/login`} className="rounded-control px-3 py-2 text-sm font-semibold text-text hover:bg-bg">
       Sign in
     </Link>
+  )
+}
+
+/**
+ * "Back to dashboard", only for the owner or staff of this exact store (Prompt 9, Issue 3), on every
+ * page of it (home, products, cart, checkout). The check is against the signed-in user's own store
+ * list from the server, so a visitor, a shopper, or the owner of another store never sees it, and the
+ * dashboard checks every request again anyway. Hidden inside the Theme Studio preview.
+ */
+function BackToDashboard({ storeId }: { storeId: string }) {
+  const { stores, isLoading } = useAuth()
+  const mine = isLoading ? null : ownStore(stores, storeId)
+  if (!mine || isStudioPreview()) return null
+  const to = dashboardPathFor(mine)
+  return (
+    <div role="region" aria-label="Your store" className="border-b border-border bg-surface-2 text-sm">
+      <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-10">
+        <p className="text-text-secondary">You are viewing your store as shoppers see it.</p>
+        <Link to={to} className="inline-flex min-h-11 items-center font-semibold text-text underline underline-offset-4 hover:text-brand-ink">
+          {to.startsWith('/pos/') ? 'Back to the register' : 'Back to dashboard'}
+        </Link>
+      </div>
+    </div>
   )
 }
 
@@ -279,6 +307,7 @@ export function StorefrontLayout() {
         {/* A published store theme (lib/storeTheme.ts) when there is one: the shop's own colours, fonts
             and shapes, through the same tokens. */}
         <div className="flex min-h-screen flex-col bg-bg text-text" style={rootStyle}>
+          <BackToDashboard storeId={store.id} />
           <header className="border-b border-border bg-surface">
             <div className="mx-auto flex max-w-[1120px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-10">
               <Link to={`/store/${store.id}`} className="flex items-center gap-3 font-display text-xl font-bold text-text">
@@ -303,7 +332,10 @@ export function StorefrontLayout() {
             {categories.length > 0 && <CategoryNav storeId={store.id} categories={categories} />}
           </header>
           <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 py-8 sm:px-10">
-            <Outlet context={{ categories }} />
+            {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
+            <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>
+              <Outlet context={{ categories }} />
+            </Suspense>
           </main>
           <StoreFooter store={store} footer={published?.theme.footerStyle ?? 'simple'} themed={!!published} />
           <AssistantWidget storeId={store.id} currency={store.currency} />

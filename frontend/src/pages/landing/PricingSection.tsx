@@ -3,14 +3,17 @@ import { Link } from 'react-router-dom'
 import { buttonStyles } from '../../components/ui/Button'
 import { Reveal } from './Reveal'
 import { plansApi } from '../../lib/billingApi'
+import { landingPaymentsNote, landingPlanLink, type PaymentsAvailable } from '../../lib/planButtons'
+import { useAuth } from '../../context/AuthContext'
 import type { PlanInfo } from '../../types/billing'
 
 /**
  * Pricing, read from the same `/plans` endpoint the billing page uses, so this section cannot drift
  * from what a merchant is actually charged. Nothing here is typed in by hand.
  *
- * On currency: plans are charged in **US dollars** through Stripe, so the dollar figure is the
- * price. The rupee figure beside it is an approximate conversion at the stated rate, clearly
+ * On currency: card payments are charged in **US dollars** through Stripe, so the dollar figure is the
+ * price. How paid plans can be paid today comes from the same answer (landingPaymentsNote), so the
+ * page never claims a way to pay that is not set up. The rupee figure beside it is an approximate conversion at the stated rate, clearly
  * labelled as such, because quoting a rupee price we do not charge would be a lie about the product.
  * If plans are ever genuinely priced in rupees, that is a change in the backend and in Stripe, not
  * a change to this file.
@@ -40,7 +43,7 @@ function planPoints(plan: PlanInfo): string[] {
   ]
 }
 
-function PricingCard({ plan, featured }: { plan: PlanInfo; featured: boolean }) {
+function PricingCard({ plan, featured, href }: { plan: PlanInfo; featured: boolean; href: string }) {
   const free = plan.priceCents === 0
   return (
     <div
@@ -84,10 +87,10 @@ function PricingCard({ plan, featured }: { plan: PlanInfo; featured: boolean }) 
       </ul>
 
       <Link
-        to="/register"
+        to={href}
         className={buttonStyles({ variant: featured ? 'accent' : 'secondary', className: 'w-full' })}
       >
-        {free ? 'Start free' : `Choose ${plan.name}`}
+        {free ? (href === '/register' ? 'Start free' : 'Open your plans') : `Choose ${plan.name}`}
       </Link>
     </div>
   )
@@ -95,11 +98,18 @@ function PricingCard({ plan, featured }: { plan: PlanInfo; featured: boolean }) 
 
 export function PricingSection() {
   const [plans, setPlans] = useState<PlanInfo[] | null>(null)
+  const [payments, setPayments] = useState<PaymentsAvailable | null>(null)
+  const { stores } = useAuth()
+  // A signed-in owner already has a store: their plan buttons go to their own plans, not to sign-up.
+  const signedInOwner = stores.some((s) => s.role === 'owner')
 
   useEffect(() => {
     plansApi
-      .list()
-      .then((list) => setPlans(list))
+      .catalog()
+      .then((c) => {
+        setPlans(c.plans)
+        setPayments({ card: c.billingConfigured, transfer: c.transferConfigured })
+      })
       .catch(() => setPlans(null))
   }, [])
 
@@ -111,16 +121,16 @@ export function PricingSection() {
             Start free. Pay only when it is <em className="italic text-accent-ink">worth it</em>.
           </h2>
           <p className="mt-4 max-w-2xl text-base text-text-secondary">
-            Every plan includes the AI, the counter sales and everything in the list above. Paid plans raise the limits. Plans are billed
-            in US dollars through Stripe; the rupee figures are an approximation at the rate shown.
+            Every plan includes the AI, the counter sales and everything in the list above. Paid plans raise the limits.
+            {payments && ` ${landingPaymentsNote(payments)}`}
           </p>
         </Reveal>
 
         {plans === null ? (
           <p className="mt-10 text-sm text-text-muted">
             Plan prices are loading. If they do not appear,{' '}
-            <Link to="/register" className="font-semibold underline">
-              start free
+            <Link to={landingPlanLink(signedInOwner)} className="font-semibold underline">
+              {signedInOwner ? 'open your plans' : 'start free'}
             </Link>{' '}
             and see them in your dashboard.
           </p>
@@ -129,7 +139,7 @@ export function PricingSection() {
             {plans.map((plan, i) => (
               <li key={plan.tier}>
                 <Reveal delayMs={i * 90} className="h-full">
-                  <PricingCard plan={plan} featured={plan.tier === 'PRO'} />
+                  <PricingCard plan={plan} featured={plan.tier === 'PRO'} href={landingPlanLink(signedInOwner)} />
                 </Reveal>
               </li>
             ))}

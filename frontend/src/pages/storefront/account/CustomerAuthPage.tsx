@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { endSentence } from '../../../lib/text'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
@@ -58,7 +59,7 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
       <p className="mt-1 text-sm text-text-secondary">
         {register
           ? `Track your orders and review what you buy at ${store.name}. You can also check out as a guest without an account.`
-          : `Welcome back to ${store.name}.`}
+          : `Welcome back to ${endSentence(store.name)}`}
       </p>
       <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
         {register && <Input id="name" label="Name (optional)" autoComplete="name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}

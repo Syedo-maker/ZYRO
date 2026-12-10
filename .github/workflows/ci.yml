@@ -214,7 +214,10 @@ jobs:
           node e2e/plan-payments.e2e.mjs
           node e2e/feedback.e2e.mjs
           node e2e/admin-security.e2e.mjs
+          node e2e/plan-buttons.e2e.mjs
           node e2e/slow-api.e2e.mjs
+          node e2e/shop-directory.e2e.mjs
+          node e2e/navigation.e2e.mjs
       - name: Server logs on failure
         if: failure()
         run: tail -n 100 e2e-server.log vite.log
