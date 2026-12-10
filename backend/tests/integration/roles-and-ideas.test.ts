@@ -140,7 +140,7 @@ beforeAll(async () => {
     const card = find(listed.storeId) as Record<string, unknown>;
     check(
       "a directory card carries only public information",
-      Object.keys(card).sort().join(",") === "category,currency,description,id,logoUrl,name,productCount,slug,themeColor",
+      Object.keys(card).sort().join(",") === "category,currency,demo,description,id,logoUrl,name,productCount,slug,themeColor",
       Object.keys(card).sort().join(",")
     );
     check("and nothing about the shop's trade or its owner", !JSON.stringify(card).match(/ownerId|plan|revenue|email|stripe|orderCounter/i));

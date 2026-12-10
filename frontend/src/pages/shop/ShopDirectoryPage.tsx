@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Alert } from '../../components/ui/Alert'
+import { Badge } from '../../components/ui/Badge'
+import { LoadError } from '../../components/ui/RequestStates'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
@@ -30,6 +31,8 @@ export function ShopDirectoryPage() {
   const [query, setQuery] = useState('')
   const [submitted, setSubmitted] = useState('')
   const [loadError, setLoadError] = useState<string | null>(null)
+  // Try again after a failed load: the same search, asked again.
+  const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
     directoryApi
@@ -49,7 +52,7 @@ export function ShopDirectoryPage() {
     return () => {
       cancelled = true
     }
-  }, [submitted, category])
+  }, [submitted, category, attempt])
 
   function search(e: FormEvent) {
     e.preventDefault()
@@ -107,22 +110,31 @@ export function ShopDirectoryPage() {
           </form>
         </section>
 
-        {loadError && <Alert>{loadError}</Alert>}
+        {/* A failed load is said as one, with Try again: never shown as an empty list (Prompt 9). */}
+        {loadError && <LoadError message={loadError} onRetry={() => setAttempt((n) => n + 1)} />}
 
         {stores === null && !loadError && (
           <div className="flex justify-center py-12">
-            <Spinner />
+            <Spinner label="Loading shops" />
           </div>
         )}
 
         {stores !== null && stores.length === 0 && (
           <div role="status" className="rounded-2xl border border-border bg-surface px-6 py-12 text-center">
-            <h2 className="font-display text-lg font-semibold">No shops to show yet</h2>
-            <p className="mt-2 text-sm text-text-secondary">
-              {submitted || category
-                ? 'Nothing matched that. Try a different name or category.'
-                : 'Shops appear here once they have a few products on sale.'}
-            </p>
+            {submitted || category ? (
+              <>
+                <h2 className="font-display text-lg font-semibold">No shops matched</h2>
+                <p className="mt-2 text-sm text-text-secondary">Try a different name or category.</p>
+              </>
+            ) : (
+              <>
+                <h2 className="font-display text-lg font-semibold">No stores are listed yet</h2>
+                <p className="mt-2 text-sm text-text-secondary">A shop appears here once its owner has added at least 3 products.</p>
+                <Link to="/register" className="mt-4 inline-block text-sm font-semibold text-brand-ink underline underline-offset-4 hover:text-brand-ink-hover">
+                  Open your own store
+                </Link>
+              </>
+            )}
           </div>
         )}
 
@@ -146,7 +158,13 @@ export function ShopDirectoryPage() {
                     <h2 className="truncate font-semibold">{store.name}</h2>
                     {store.category && <p className="truncate text-xs text-text-secondary">{store.category}</p>}
                   </div>
+                  {store.demo && (
+                    <span className="ml-auto shrink-0">
+                      <Badge tone="neutral">Demo store</Badge>
+                    </span>
+                  )}
                 </div>
+                {store.demo && <p className="text-sm text-text-secondary">A sample shop for trying ZYRO.</p>}
 
                 {store.description && <p className="line-clamp-3 flex-1 text-sm text-text-secondary">{store.description}</p>}
 

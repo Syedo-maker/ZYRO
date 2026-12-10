@@ -24,7 +24,8 @@ export function StoreDirectoryPreview() {
   useEffect(() => {
     directoryApi
       .list({ limit: 6 })
-      .then((r) => setStores(r.stores))
+      // Real shops only: the showcase demo store is not proof that anyone sells on ZYRO.
+      .then((r) => setStores(r.stores.filter((store) => !store.demo)))
       .catch(() => setStores([]))
   }, [])
 
