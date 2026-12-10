@@ -1,4 +1,4 @@
-import { Schema, Query, CallbackWithoutResultAndOptionalError } from "mongoose";
+import { Schema, Query } from "mongoose";
 
 /**
  * Mongoose equivalent of the Prisma tenant-scoping middleware (Implementation_Plan.md,
@@ -28,13 +28,12 @@ const SCOPED_QUERY_HOOKS = [
   "deleteMany",
 ] as const;
 
-function guardFilter(this: Query<unknown, unknown>, next: CallbackWithoutResultAndOptionalError) {
+// Mongoose 9 pre hooks get no next(): throwing rejects the query, returning lets it run.
+function guardFilter(this: Query<unknown, unknown>) {
   const filter = this.getFilter();
   if (!("storeId" in filter)) {
-    next(new Error("Tenant-scoped query is missing a required storeId filter."));
-    return;
+    throw new Error("Tenant-scoped query is missing a required storeId filter.");
   }
-  next();
 }
 
 export function tenantScopePlugin(schema: Schema): void {

@@ -72,7 +72,7 @@ async function main() {
       (await Category.findOneAndUpdate(
         { storeId: g.storeId, normalizedName: g.normalizedName },
         { $setOnInsert: { storeId: g.storeId, name, normalizedName: g.normalizedName, active: true } },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       ).lean());
 
     const spellings = [...g.spellings.keys()];
