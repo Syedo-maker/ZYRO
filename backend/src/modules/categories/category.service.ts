@@ -86,7 +86,7 @@ export const categoryService = {
 
     let updated: CategoryRow | null;
     try {
-      updated = await Category.findOneAndUpdate({ _id: current._id, storeId }, { $set: set }, { new: true }).lean<CategoryRow>();
+      updated = await Category.findOneAndUpdate({ _id: current._id, storeId }, { $set: set }, { returnDocument: "after" }).lean<CategoryRow>();
     } catch (err) {
       if (isDuplicateKey(err)) throw await duplicate(storeId, set.name!);
       throw err;
@@ -132,7 +132,7 @@ export const categoryService = {
       Category.findOneAndUpdate(
         { storeId, normalizedName },
         { $setOnInsert: { storeId, name, normalizedName, active: true } },
-        { upsert: true, new: true }
+        { upsert: true, returnDocument: "after" }
       ).lean<CategoryRow>();
     let category: CategoryRow | null;
     try {

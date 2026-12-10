@@ -319,7 +319,7 @@ export const productService = {
     // filter, not assumed; the same discipline as the Prisma tenant-scoping middleware.
     let doc;
     try {
-      doc = await Product.findOneAndUpdate({ _id: productId, storeId }, { $set: catalog, $unset: unset }, { new: true });
+      doc = await Product.findOneAndUpdate({ _id: productId, storeId }, { $set: catalog, $unset: unset }, { returnDocument: "after" });
     } catch (err) {
       if (isDuplicateKey(err)) throw Errors.validation("That SKU is already used by another product");
       throw err;
