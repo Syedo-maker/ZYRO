@@ -6,6 +6,7 @@ import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
 import { authErrorMessage } from '../../../lib/apiClient'
 import { usePageMeta } from '../../../lib/pageMeta'
+import { SessionPending } from '../../../components/ui/RequestStates'
 
 /** Only ever send the shopper back to a page of this store, never to an address taken from the link. */
 function safeNext(next: string | null, storeId: string): string | null {
@@ -29,7 +30,7 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
   const where = next ?? `/store/${store.id}/account`
   const suffix = next ? `?next=${encodeURIComponent(next)}` : ''
 
-  if (isLoading) return null
+  if (isLoading) return <SessionPending inline label="Loading" />
   if (isAuthenticated) return <Navigate to={where} replace />
 
   async function submit(e: FormEvent) {

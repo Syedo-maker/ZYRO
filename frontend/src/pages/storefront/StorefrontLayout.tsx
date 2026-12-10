@@ -19,6 +19,9 @@ import { storefrontApi } from '../../lib/storefrontApi'
 import type { StoreProfile } from '../../types/commerce'
 import type { CategoryCount } from '../../types/shop'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
+import { LoadError } from '../../components/ui/RequestStates'
+import { ApiError } from '../../lib/apiClient'
+import { errorMessage } from '../../lib/ordersApi'
 import { isDemoSlug } from '../../lib/demoStores'
 
 function CartLink({ storeId }: { storeId: string }) {
@@ -183,6 +186,9 @@ export function StorefrontLayout() {
   const [store, setStore] = useState<StoreProfile | null>(null)
   const [categories, setCategories] = useState<CategoryCount[]>([])
   const [notFound, setNotFound] = useState(false)
+  // A store that failed to load is not a store that does not exist: only the API's 404 says that.
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
   // The colours this browser last saw this shop in, so the loading screen does not flash Zyro's.
   const [cachedStyle] = useState(() => {
     const tokens = readCachedTokens(storeId)
@@ -211,6 +217,7 @@ export function StorefrontLayout() {
     let cancelled = false
     setStore(null)
     setNotFound(false)
+    setLoadError(null)
     storefrontApi
       .getStore(storeId)
       .then((s) => {
@@ -219,7 +226,11 @@ export function StorefrontLayout() {
         loadThemeFont(s.theme?.theme.font)
         setStore(s)
       })
-      .catch(() => !cancelled && setNotFound(true))
+      .catch((err) => {
+        if (cancelled) return
+        if (err instanceof ApiError && err.status === 404) setNotFound(true)
+        else setLoadError(errorMessage(err))
+      })
     catalogApi
       .categories(storeId)
       .then((c) => !cancelled && setCategories(c))
@@ -227,7 +238,7 @@ export function StorefrontLayout() {
     return () => {
       cancelled = true
     }
-  }, [storeId, inPreview])
+  }, [storeId, inPreview, attempt])
 
   const published = previewTheme ?? store?.theme ?? null
   const shownStore = useMemo(() => (store && previewTheme ? { ...store, theme: previewTheme } : store), [store, previewTheme])
@@ -240,6 +251,15 @@ export function StorefrontLayout() {
       <main className="mx-auto max-w-md px-4 py-24 text-center">
         <h1 className="font-display text-xl font-bold">Store not found</h1>
         <p className="mt-2 text-sm text-text-secondary">Check the link you were given and try again.</p>
+      </main>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <main className="mx-auto max-w-md px-4 py-24">
+        <h1 className="mb-4 font-display text-xl font-bold">This store did not load</h1>
+        <LoadError message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
       </main>
     )
   }

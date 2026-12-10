@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { apiFetch, restoreSession, setAccessToken } from '../lib/apiClient'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ApiError, apiFetch, restoreSession, setAccessToken } from '../lib/apiClient'
+import { MESSAGES } from '../lib/requestErrors'
 import { writeSessionHint } from '../lib/sessionHint'
 import { forgetConversation } from '../lib/assistantId'
 import type { AuthSession, User } from '../types/api'
@@ -32,6 +33,10 @@ interface AuthContextValue {
   activeStore: MyStore | null
   isLoading: boolean
   isAuthenticated: boolean
+  /** Set when the page-load restore could not reach the server (asleep, busy, offline): the visitor
+   *  may well be signed in, so protected pages offer retrySession instead of the login form. */
+  sessionError: string | null
+  retrySession: () => void
   /** Returns the signed-in user's shops, so the caller can route straight away (Issue 2): context
    *  state has not re-rendered yet at the moment login() resolves. */
   login: (input: LoginInput) => Promise<{ user: User; stores: MyStore[] } | TwoFactorNeeded>
@@ -51,6 +56,15 @@ export interface TwoFactorNeeded {
 
 const AuthContext = createContext<AuthContextValue | null>(null)
 
+/** No answer from the server at all, or the proxy's "asleep or busy" answer: not a statement about the session. */
+function unreachable(err: unknown): boolean {
+  return err instanceof ApiError && (err.status === 0 || err.status >= 500 || err.status === 429)
+}
+
+function errorText(err: unknown): string {
+  return err instanceof ApiError ? err.message : MESSAGES.unreachable
+}
+
 async function loadSessionData(): Promise<{ user: User; stores: MyStore[] }> {
   const [user, stores] = await Promise.all([
     apiFetch<User>('/users/me'),
@@ -63,6 +77,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [stores, setStores] = useState<MyStore[]>([])
   const [isLoading, setIsLoading] = useState(true)
+  const [sessionError, setSessionError] = useState<string | null>(null)
 
   // On first load, a returning user has no in-memory access token but may still have a
   // valid httpOnly refresh cookie; try to restore the session silently before rendering
@@ -73,25 +88,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // firing it twice concurrently is a real race, not just a wasted duplicate request; the
   // backend now handles that race safely (auth.service.ts), but there's no reason to fire
   // it twice on every single mount regardless.
-  const hasAttemptedRestore = useRef(false)
-  useEffect(() => {
-    if (hasAttemptedRestore.current) return
-    hasAttemptedRestore.current = true
-
-    void (async () => {
+  //
+  // A restore that cannot reach the server (asleep, busy, offline) ends in sessionError rather than
+  // "signed out", and never leaves the page waiting forever (Prompt 9).
+  const runRestore = useCallback(async () => {
+    setIsLoading(true)
+    setSessionError(null)
+    try {
       const refreshed = await restoreSession()
       if (refreshed) {
         try {
           const session = await loadSessionData()
           setUser(session.user)
           setStores(session.stores)
-        } catch {
+        } catch (err) {
           setAccessToken(null)
+          if (unreachable(err)) setSessionError(errorText(err))
         }
       }
+    } catch (err) {
+      setSessionError(errorText(err))
+    } finally {
       setIsLoading(false)
-    })()
+    }
   }, [])
+
+  const hasAttemptedRestore = useRef(false)
+  useEffect(() => {
+    if (hasAttemptedRestore.current) return
+    hasAttemptedRestore.current = true
+    void runRestore()
+  }, [runRestore])
+
+  const retrySession = useCallback(() => void runRestore(), [runRestore])
 
   async function login(input: LoginInput) {
     const answer = await apiFetch<AuthSession | TwoFactorNeeded>('/auth/login', { method: 'POST', body: input })
@@ -148,6 +177,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     activeStore: stores[0] ?? null,
     isLoading,
     isAuthenticated: user !== null,
+    sessionError,
+    retrySession,
     login,
     completeTwoFactor,
     register,

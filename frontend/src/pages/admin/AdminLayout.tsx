@@ -24,6 +24,7 @@ import { useAuth } from '../../context/AuthContext'
 import { can, type StorePermission } from '../../lib/permissions'
 import { usePageMeta } from '../../lib/pageMeta'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
+import { SessionPending } from '../../components/ui/RequestStates'
 
 interface NavItem {
   label: string
@@ -63,7 +64,7 @@ const HEADER_LINK = 'text-sm font-semibold text-text-secondary transition-colors
 
 export function AdminLayout() {
   usePageMeta({ title: 'Dashboard | ZYRO', description: 'Your ZYRO dashboard.', robots: 'noindex' })
-  const { isLoading, isAuthenticated, stores, activeStore, user, logout } = useAuth()
+  const { isLoading, isAuthenticated, sessionError, stores, activeStore, user, logout } = useAuth()
   // On a phone or tablet the sidebar is a drawer; it closes on every navigation and on Escape.
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
@@ -76,7 +77,7 @@ export function AdminLayout() {
     return () => window.removeEventListener('keydown', onKey)
   }, [menuOpen])
 
-  if (isLoading) return null
+  if (isLoading || sessionError) return <SessionPending label="Loading your dashboard" />
   // Back to the same page after signing in: an approver opening an emailed review link lands on it.
   if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />
   // Issue 2: being signed in is not the same as having a shop. A shopper has no shop to manage, and
