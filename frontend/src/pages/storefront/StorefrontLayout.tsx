@@ -1,5 +1,5 @@
 import { ShoppingBag } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, Suspense } from 'react'
 import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
 import { CartProvider, useCart } from '../../context/CartContext'
 import { useAuth } from '../../context/AuthContext'
@@ -332,7 +332,10 @@ export function StorefrontLayout() {
             {categories.length > 0 && <CategoryNav storeId={store.id} categories={categories} />}
           </header>
           <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 py-8 sm:px-10">
-            <Outlet context={{ categories }} />
+            {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
+            <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>
+              <Outlet context={{ categories }} />
+            </Suspense>
           </main>
           <StoreFooter store={store} footer={published?.theme.footerStyle ?? 'simple'} themed={!!published} />
           <AssistantWidget storeId={store.id} currency={store.currency} />

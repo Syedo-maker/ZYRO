@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import {
   CreditCard,
@@ -27,6 +27,7 @@ import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 import { SessionPending } from '../../components/ui/RequestStates'
 import { AccountMenu } from '../../components/nav/AccountMenu'
 import { homePath } from '../../lib/navigation'
+import { Spinner } from '../../components/ui/Spinner'
 
 interface NavItem {
   label: string
@@ -166,7 +167,7 @@ export function AdminLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-[var(--z-sticky)] flex min-h-[68px] flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border bg-bg/85 px-4 py-3 backdrop-blur-md lg:px-8">
+        <header className="sticky top-0 z-[var(--z-sticky)] flex min-h-[68px] items-center justify-between gap-x-3 border-b border-border bg-bg/85 px-4 py-3 backdrop-blur-md lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -180,7 +181,7 @@ export function AdminLayout() {
             </button>
             <div className="truncate text-[17px] font-semibold">{activeStore?.name ?? 'No store yet'}</div>
           </div>
-          <div className="flex items-center gap-x-5 gap-y-1">
+          <div className="flex shrink-0 items-center gap-x-2 sm:gap-x-5">
             {/* On a phone these live in the account menu and the sidebar, so the sticky header stays one row. */}
             {activeStore && (
               <a href={`/pos/${activeStore.id}`} target="_blank" rel="noreferrer" className={`${HEADER_LINK} hidden md:inline`}>
@@ -203,7 +204,10 @@ export function AdminLayout() {
           </div>
         </header>
         <main className="min-w-0 flex-1 p-4 lg:p-8">
-          <Outlet />
+          {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
+          <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
