@@ -200,7 +200,9 @@ await step('edit and delete', async () => {
 })
 
 await step('logout and login', async () => {
-  await page.getByRole('button', { name: 'Log out' }).click()
+  // Sign out lives in the account menu (Prompt 9).
+  await page.getByRole('button', { name: /^Account menu for / }).click()
+  await page.getByRole('button', { name: 'Sign out' }).click()
   await page.getByRole('heading', { name: 'Log in' }).waitFor()
   check('logout: returns to the login page', true)
   await page.goto(`${WEB}/admin/products`)

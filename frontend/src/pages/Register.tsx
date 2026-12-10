@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useRef, useEffect, useState, type FormEvent } from 'react'
+import { Navigate, Link, useNavigate } from 'react-router-dom'
+import { homePath } from '../lib/navigation'
 import { useAuth } from '../context/AuthContext'
 import { saveExperience } from '../lib/experience'
 import { Button } from '../components/ui/Button'
@@ -23,7 +24,9 @@ const SLUG_MESSAGES: Record<Exclude<SlugCheck, 'idle'>, { text: string; classNam
 
 export function RegisterPage() {
   usePageMeta({ title: 'Start your free shop | ZYRO', description: 'Open a free online shop on ZYRO, with AI built in.' })
-  const { register } = useAuth()
+  const { register, isLoading, isAuthenticated, user, stores, activeStore } = useAuth()
+  // Set once this page starts registering, so its own redirect below never races the navigate after it.
+  const registering = useRef(false)
   const navigate = useNavigate()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -62,16 +65,24 @@ export function RegisterPage() {
     e.preventDefault()
     setError(null)
     setSubmitting(true)
+    registering.current = true
     try {
       await register({ email, password, storeName, storeSlug, currency })
       // Issue 2: they just opened a shop, so that is the experience they are in now.
       await saveExperience('owner', true)
       navigate('/admin/products')
     } catch (err) {
+      registering.current = false
       setError(authErrorMessage(err))
     } finally {
       setSubmitting(false)
     }
+  }
+
+  // Already signed in with a store, or a platform admin (Prompt 9): straight to their home instead of
+  // the sign-up form. A signed-in shopper with no store may still open one here.
+  if (!isLoading && isAuthenticated && !registering.current && (stores.length > 0 || user?.platformAdmin)) {
+    return <Navigate to={homePath(user, stores, activeStore)} replace />
   }
 
   return (

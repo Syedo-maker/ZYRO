@@ -4,7 +4,7 @@ import { ArrowRight } from 'lucide-react'
 import { buttonStyles } from '../components/ui/Button'
 import { Wordmark } from '../components/ui/Wordmark'
 import { useAuth } from '../context/AuthContext'
-import { landingPathFor, rememberedExperience } from '../lib/experience'
+import { homeLabel, homePath } from '../lib/navigation'
 
 /**
  * The 404 page and the general error page (B2). Both send the visitor back to the right home: inside a
@@ -15,14 +15,14 @@ import { landingPathFor, rememberedExperience } from '../lib/experience'
 
 function useHome(): { to: string; label: string } {
   const { pathname } = useLocation()
-  const { isAuthenticated, stores, user } = useAuth()
+  const { isAuthenticated, stores, activeStore, user } = useAuth()
   const store = matchPath('/store/:storeId/*', pathname)?.params.storeId
   if (store) return { to: `/store/${store}`, label: 'Back to the shop' }
   const register = matchPath('/pos/:storeId/*', pathname)?.params.storeId
   if (register && register !== 'login') return { to: `/pos/${register}`, label: 'Back to the register' }
   if (isAuthenticated) {
-    const to = landingPathFor({ hasStore: stores.length > 0, preference: user?.preferredExperience ?? rememberedExperience() })
-    return { to, label: to.startsWith('/admin') ? 'Go to your dashboard' : 'Go to the shops' }
+    const to = homePath(user, stores, activeStore)
+    return { to, label: homeLabel(to) }
   }
   return { to: '/', label: 'Go to the home page' }
 }

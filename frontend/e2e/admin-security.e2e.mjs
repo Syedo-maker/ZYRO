@@ -97,7 +97,9 @@ async function password(p, email, pw) {
   await p.getByRole('button', { name: 'Log in' }).click()
 }
 async function signOut(p) {
-  await p.getByRole('button', { name: 'Log out' }).click()
+  // Sign out lives in the account menu (Prompt 9).
+  await p.getByRole('button', { name: /^Account menu for / }).click()
+  await p.getByRole('button', { name: 'Sign out' }).click()
   await p.waitForURL(/\/(login|$)|\/shop/)
 }
 

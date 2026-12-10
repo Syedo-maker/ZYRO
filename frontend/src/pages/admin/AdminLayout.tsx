@@ -25,6 +25,8 @@ import { can, type StorePermission } from '../../lib/permissions'
 import { usePageMeta } from '../../lib/pageMeta'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 import { SessionPending } from '../../components/ui/RequestStates'
+import { AccountMenu } from '../../components/nav/AccountMenu'
+import { homePath } from '../../lib/navigation'
 
 interface NavItem {
   label: string
@@ -64,7 +66,7 @@ const HEADER_LINK = 'text-sm font-semibold text-text-secondary transition-colors
 
 export function AdminLayout() {
   usePageMeta({ title: 'Dashboard | ZYRO', description: 'Your ZYRO dashboard.', robots: 'noindex' })
-  const { isLoading, isAuthenticated, sessionError, stores, activeStore, user, logout } = useAuth()
+  const { isLoading, isAuthenticated, sessionError, stores, activeStore, user } = useAuth()
   // On a phone or tablet the sidebar is a drawer; it closes on every navigation and on Escape.
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
@@ -106,7 +108,10 @@ export function AdminLayout() {
         }`}
       >
         <div className="flex items-center justify-between px-3 pb-6 pt-1">
-          <Wordmark className="text-xl text-on-inverse" />
+          {/* The logo goes to this person's home: the dashboard, the register for a Cashier, or Platform. */}
+          <Link to={homePath(user, stores, activeStore)} aria-label="ZYRO, go to your home page" className="rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+            <Wordmark className="text-xl text-on-inverse" />
+          </Link>
           <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="grid h-11 w-11 place-items-center rounded-full text-on-inverse-secondary hover:bg-on-inverse/5 hover:text-on-inverse lg:hidden">
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
@@ -142,6 +147,22 @@ export function AdminLayout() {
             </span>
           )
         )}
+        {/* On a phone the header keeps only the essentials; these links live here instead. */}
+        <div className="mt-4 flex flex-col gap-1 border-t border-on-inverse/10 pt-4 lg:hidden">
+          {activeStore && (
+            <Link to={`/store/${activeStore.id}`} className="flex min-h-11 items-center rounded-control px-3 text-sm font-medium text-on-inverse-secondary hover:bg-on-inverse/5 hover:text-on-inverse">
+              View storefront
+            </Link>
+          )}
+          {activeStore && (
+            <a href={`/pos/${activeStore.id}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-control px-3 text-sm font-medium text-on-inverse-secondary hover:bg-on-inverse/5 hover:text-on-inverse">
+              Open register<span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          )}
+          <Link to="/shop" className="flex min-h-11 items-center rounded-control px-3 text-sm font-medium text-on-inverse-secondary hover:bg-on-inverse/5 hover:text-on-inverse">
+            Browse shops
+          </Link>
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -159,27 +180,26 @@ export function AdminLayout() {
             </button>
             <div className="truncate text-[17px] font-semibold">{activeStore?.name ?? 'No store yet'}</div>
           </div>
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+          <div className="flex items-center gap-x-5 gap-y-1">
+            {/* On a phone these live in the account menu and the sidebar, so the sticky header stays one row. */}
             {activeStore && (
-              <a href={`/pos/${activeStore.id}`} target="_blank" rel="noreferrer" className={HEADER_LINK}>
-                Open register
+              <a href={`/pos/${activeStore.id}`} target="_blank" rel="noreferrer" className={`${HEADER_LINK} hidden md:inline`}>
+                Open register<span className="sr-only"> (opens in a new tab)</span>
               </a>
             )}
+            {/* Same tab, so the browser's back button and the bar on the storefront both lead back here. */}
             {activeStore && (
-              <a href={`/store/${activeStore.id}`} target="_blank" rel="noreferrer" className={HEADER_LINK}>
+              <Link to={`/store/${activeStore.id}`} className={`${HEADER_LINK} hidden md:inline`}>
                 View storefront
-              </a>
+              </Link>
             )}
             {/* Issue 2: one way across to the shopper side, for an owner who also buys things. */}
-            <Link to="/shop" className={HEADER_LINK}>
+            <Link to="/shop" className={`${HEADER_LINK} hidden lg:inline`}>
               Browse shops
             </Link>
             <FeedbackButton tone="header" />
             <ThemeToggle />
-            <span className="text-sm text-text-muted">{user?.email}</span>
-            <button onClick={() => void logout()} className={HEADER_LINK}>
-              Log out
-            </button>
+            <AccountMenu />
           </div>
         </header>
         <main className="min-w-0 flex-1 p-4 lg:p-8">

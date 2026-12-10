@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useRef, useState, type FormEvent } from 'react'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
@@ -8,12 +8,15 @@ import { ApiError, authErrorMessage } from '../lib/apiClient'
 import { cleanAppCode } from '../lib/adminSecurityApi'
 import { landingPathFor, rememberedExperience } from '../lib/experience'
 import { usePageMeta } from '../lib/pageMeta'
+import { homePath } from '../lib/navigation'
 import type { User } from '../types/api'
 import type { MyStore } from '../types/store'
 
 export function LoginPage() {
   usePageMeta({ title: 'Log in | ZYRO', description: 'Log in to your ZYRO shop.' })
-  const { login, completeTwoFactor } = useAuth()
+  const { login, completeTwoFactor, isLoading, isAuthenticated, user, stores, activeStore } = useAuth()
+  // Set once this page starts a sign-in, so its own redirect below never races land().
+  const signingIn = useRef(false)
   const navigate = useNavigate()
   // Where to go after signing in, when a dashboard page sent the visitor here. Only a path inside the
   // dashboard is followed, never another site.
@@ -39,6 +42,7 @@ export function LoginPage() {
     e.preventDefault()
     setError(null)
     setSubmitting(true)
+    signingIn.current = true
     try {
       const result = await login({ email, password })
       if ('twoFactorRequired' in result) {
@@ -57,6 +61,7 @@ export function LoginPage() {
     if (!challenge) return
     setError(null)
     setSubmitting(true)
+    signingIn.current = true
     try {
       land(await completeTwoFactor(challenge, useRecovery ? { recoveryCode: code.trim() } : { code: cleanAppCode(code) }))
     } catch (err) {
@@ -70,6 +75,9 @@ export function LoginPage() {
       setSubmitting(false)
     }
   }
+
+  // Already signed in (Prompt 9): no second login form, straight to where they belong.
+  if (!isLoading && isAuthenticated && !signingIn.current) return <Navigate to={returnTo ?? homePath(user, stores, activeStore)} replace />
 
   if (challenge) {
     return (
