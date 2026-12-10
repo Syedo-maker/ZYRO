@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
 import { formatDate, formatMoney } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
+import { unavailableReason } from '../../lib/planButtons'
 import { planPaymentsApi, priceLabel, type OwnerPlanRequest, type PlanPaymentOverview } from '../../lib/planPaymentsApi'
 
 const STATUS: Record<OwnerPlanRequest['status'], { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
@@ -77,7 +78,7 @@ export function UpgradeProPage() {
   }
 
   if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
-  if (activeStore.role !== 'owner') return <Alert tone="info">Only the store owner can upgrade the plan.</Alert>
+  if (activeStore.role !== 'owner') return <Alert tone="info">Only the store owner can change the plan.</Alert>
   if (!data) return error ? <Alert>{error}</Alert> : <Spinner label="Loading the upgrade page" />
 
   const open = data.openRequest
@@ -92,7 +93,7 @@ export function UpgradeProPage() {
       </div>
 
       {error && <Alert>{error}</Alert>}
-      {!data.configured && <Alert tone="info">Paying for a plan by transfer is not set up on this server yet.</Alert>}
+      {!data.configured && <Alert tone="info">{unavailableReason('PRO')}</Alert>}
 
       {onPro && (
         <section aria-label="Your plan" className="rounded-2xl border border-border bg-surface p-5">

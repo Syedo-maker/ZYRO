@@ -89,6 +89,10 @@ async function main() {
     // ---- catalog and overview ----
     const plans = await api("GET", "/plans");
     check("plans: public catalog lists Free, Pro, Business and top-up packs", plans.status === 200 && plans.json.plans.length === 3 && plans.json.topUpPacks.length === 2 && plans.json.plans[1].priceCents === 1200);
+    check(
+      "plans: the catalog says which ways to pay exist, as true or false",
+      typeof plans.json.billingConfigured === "boolean" && typeof plans.json.transferConfigured === "boolean",
+    );
     const ov = await api("GET", `/stores/${A.storeId}/billing`, { token: A.token });
     check("billing: a new store is on Free with usage figures", ov.status === 200 && ov.json.plan.tier === "FREE" && ov.json.plan.status === "free" && ov.json.usage.products.limit === 50 && ov.json.usage.staff.limit === 2 && ov.json.usage.aiGenerations.limit === 15);
     check("billing: no token is 401, another store's owner is 403", (await api("GET", `/stores/${A.storeId}/billing`)).status === 401 && (await api("GET", `/stores/${A.storeId}/billing`, { token: B.token })).status === 403);
@@ -231,6 +235,7 @@ afterAll(() => restoreEnv());
 
 declare([
   "plans: public catalog lists Free, Pro, Business and top-up packs",
+  "plans: the catalog says which ways to pay exist, as true or false",
   "billing: a new store is on Free with usage figures",
   "billing: no token is 401, another store's owner is 403",
   "staff: first two staff are allowed on Free",

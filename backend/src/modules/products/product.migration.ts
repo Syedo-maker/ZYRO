@@ -1,3 +1,4 @@
+import { Types } from "mongoose";
 import { Product } from "../../models/Product.model";
 
 /**
@@ -24,13 +25,14 @@ export async function migrateProductPrices(opts: { apply: boolean; storeIds?: st
   const counts = {
     singlePrice: await Product.countDocuments(singlePrice),
     /** Single-price products priced at 0, which the product form now refuses; their owners should set a price. */
-    singlePriceAtZero: await Product.countDocuments({ ...singlePrice, price: { $lte: 0 } }),
+    // `price` is a Decimal128; Mongoose would cast a plain 0 the same way, but its types (since 9) want the real type.
+    singlePriceAtZero: await Product.countDocuments({ ...singlePrice, price: { $lte: Types.Decimal128.fromString("0") } }),
     discountedPrice: 0,
     leftovers: 0,
   };
   if (opts.apply && counts.singlePrice) {
     // An update pipeline, so each product's own price is copied in one statement.
-    await Product.updateMany(singlePrice, [{ $set: { actualPrice: "$price", salePrice: "$price" } }, { $unset: ["price"] }]);
+    await Product.updateMany(singlePrice, [{ $set: { actualPrice: "$price", salePrice: "$price" } }, { $unset: ["price"] }], { updatePipeline: true });
   }
 
   // After step 1, so a single-price product that somehow also had a discounted price is handled here too.
@@ -45,7 +47,7 @@ export async function migrateProductPrices(opts: { apply: boolean; storeIds?: st
         },
       },
       { $unset: ["discountPrice"] },
-    ]);
+    ], { updatePipeline: true });
   }
 
   const leftover = { ...scope, actualPrice: { $exists: true }, $or: [{ price: { $exists: true } }, { discountPrice: { $exists: true }, discountType: { $exists: true } }] };
