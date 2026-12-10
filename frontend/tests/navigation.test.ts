@@ -1,0 +1,76 @@
+// Where the logo, the account menu and "Back to dashboard" lead (src/lib/navigation.ts, Prompt 9, Issue 3),
+// and that they can only ever point at the signed-in user's own stores.
+//
+// Run: npm test
+
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { dashboardPathFor, homeLabel, homePath, isCashierOnly, menuLabel, ownStore, pickActiveStore, type NavStore } from '../src/lib/navigation.ts'
+import { endSentence } from '../src/lib/text.ts'
+
+const OWNED: NavStore = { id: 'store-a', name: 'Chai & Clay Co.', role: 'owner', permissions: ['products_write', 'orders_write', 'analytics_read', 'pos_sell'] }
+const MANAGED: NavStore = { id: 'store-b', name: 'Lahore Lamps', role: 'staff', permissions: ['pos_sell', 'refunds', 'discounts_write', 'analytics_read', 'orders_write', 'products_write'] }
+const CASHIER: NavStore = { id: 'store-c', name: 'Corner Shop', role: 'staff', permissions: ['pos_sell'] }
+
+test('signed out, the logo goes to the landing page', () => {
+  assert.equal(homePath(null, []), '/')
+})
+
+test('the owner and a Manager go to the dashboard, a Cashier to their register', () => {
+  assert.equal(homePath({}, [OWNED]), '/admin/dashboard')
+  assert.equal(homePath({}, [MANAGED]), '/admin/dashboard')
+  assert.equal(homePath({}, [CASHIER]), '/pos/store-c')
+  assert.equal(isCashierOnly(CASHIER), true)
+  assert.equal(isCashierOnly(MANAGED), false)
+  assert.equal(isCashierOnly(OWNED), false)
+})
+
+test('a platform admin with no store goes to Platform; with a store, to that store', () => {
+  assert.equal(homePath({ platformAdmin: true }, []), '/admin/platform')
+  assert.equal(homePath({ platformAdmin: true }, [OWNED]), '/admin/dashboard')
+})
+
+test('a shopper with no store goes to the shop directory', () => {
+  assert.equal(homePath({}, []), '/shop')
+})
+
+test('the active store decides the home when the user has several', () => {
+  assert.equal(homePath({}, [OWNED, CASHIER], CASHIER), '/pos/store-c')
+  assert.equal(dashboardPathFor(OWNED), '/admin/dashboard')
+})
+
+test('labels say where each link goes', () => {
+  assert.equal(homeLabel('/admin/dashboard'), 'Go to dashboard')
+  assert.equal(homeLabel('/admin/platform'), 'Go to Platform')
+  assert.equal(homeLabel('/pos/store-c'), 'Go to the register')
+  assert.equal(homeLabel('/shop'), 'Browse shops')
+  assert.equal(menuLabel('/admin/dashboard'), 'Dashboard')
+  assert.equal(menuLabel('/pos/store-c'), 'Register')
+})
+
+test('tenant isolation: "Back to dashboard" only appears on the user\'s own store', () => {
+  // The owner of store A looking at store B (someone else's shop) gets nothing.
+  assert.equal(ownStore([OWNED], 'store-b'), null)
+  assert.equal(ownStore([OWNED], 'store-a'), OWNED)
+  // A shopper or a visitor never does.
+  assert.equal(ownStore([], 'store-a'), null)
+  assert.equal(ownStore([OWNED], undefined), null)
+  assert.equal(ownStore([OWNED], ''), null)
+  // Staff only for the store they work at.
+  assert.equal(ownStore([CASHIER], 'store-c'), CASHIER)
+  assert.equal(ownStore([CASHIER], 'store-a'), null)
+})
+
+test('tenant isolation: the store switcher can only pick one of the user\'s own stores', () => {
+  // A remembered id from another account on this browser, or someone else's store, falls back to the first own store.
+  assert.equal(pickActiveStore([OWNED, MANAGED], 'store-c'), OWNED)
+  assert.equal(pickActiveStore([OWNED, MANAGED], 'store-b'), MANAGED)
+  assert.equal(pickActiveStore([OWNED], null), OWNED)
+  assert.equal(pickActiveStore([], 'store-a'), null)
+})
+
+test('a shop name that ends in a full stop does not get a second one', () => {
+  assert.equal(`Welcome back to ${endSentence('Chai & Clay Co.')}`, 'Welcome back to Chai & Clay Co.')
+  assert.equal(`Welcome back to ${endSentence('Lahore Lamps')}`, 'Welcome back to Lahore Lamps.')
+  assert.equal(endSentence('Wow!'), 'Wow!')
+})

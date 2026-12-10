@@ -3,6 +3,7 @@ import { ApiError, apiFetch, restoreSession, setAccessToken } from '../lib/apiCl
 import { MESSAGES } from '../lib/requestErrors'
 import { writeSessionHint } from '../lib/sessionHint'
 import { forgetConversation } from '../lib/assistantId'
+import { pickActiveStore } from '../lib/navigation'
 import type { AuthSession, User } from '../types/api'
 import type { MyStore } from '../types/store'
 
@@ -31,6 +32,8 @@ interface AuthContextValue {
   stores: MyStore[]
   /** The store the admin UI currently operates on: defaults to the first store the user has. */
   activeStore: MyStore | null
+  /** Switch the dashboard to another of the user's own stores. An id that is not theirs is ignored. */
+  chooseStore: (storeId: string) => void
   isLoading: boolean
   isAuthenticated: boolean
   /** Set when the page-load restore could not reach the server (asleep, busy, offline): the visitor
@@ -49,6 +52,8 @@ interface AuthContextValue {
 }
 
 /** A platform admin with two-step login on: the password was right, now a code is needed (valid 5 minutes). */
+const ACTIVE_STORE_KEY = 'zyro.activeStore'
+
 export interface TwoFactorNeeded {
   twoFactorRequired: true
   challenge: string
@@ -122,6 +127,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const retrySession = useCallback(() => void runRestore(), [runRestore])
 
+  // Which of the user's stores the dashboard shows (Prompt 9). Remembered on this browser only, and only
+  // ever one of the stores the server listed for this user: pickActiveStore falls back to the first.
+  const [pickedStoreId, setPickedStoreId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(ACTIVE_STORE_KEY)
+    } catch {
+      return null
+    }
+  })
+  function choosePicked(storeId: string | null) {
+    setPickedStoreId(storeId)
+    try {
+      if (storeId) localStorage.setItem(ACTIVE_STORE_KEY, storeId)
+      else localStorage.removeItem(ACTIVE_STORE_KEY)
+    } catch {
+      // Storage switched off: the choice still holds for this visit.
+    }
+  }
+
   async function login(input: LoginInput) {
     const answer = await apiFetch<AuthSession | TwoFactorNeeded>('/auth/login', { method: 'POST', body: input })
     if ('twoFactorRequired' in answer) return answer
@@ -163,6 +187,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function logout() {
+    choosePicked(null)
     forgetConversation() // the next person on this browser starts their own chat, even if the request below fails
     await apiFetch('/auth/logout', { method: 'POST' })
     setAccessToken(null)
@@ -174,7 +199,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const value: AuthContextValue = {
     user,
     stores,
-    activeStore: stores[0] ?? null,
+    activeStore: pickActiveStore(stores, pickedStoreId),
+    chooseStore: (storeId: string) => {
+      if (stores.some((s) => s.id === storeId)) choosePicked(storeId)
+    },
     isLoading,
     isAuthenticated: user !== null,
     sessionError,

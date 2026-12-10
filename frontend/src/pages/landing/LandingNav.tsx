@@ -3,7 +3,7 @@ import { Menu, X } from 'lucide-react'
 import { Wordmark } from '../../components/ui/Wordmark'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
-import { landingPathFor, rememberedExperience } from '../../lib/experience'
+import { homeLabel as labelFor, homePath } from '../../lib/navigation'
 
 const LINKS = [
   { label: 'Features', href: '#features' },
@@ -24,12 +24,13 @@ const LINKS = [
 export function LandingNav() {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
-  const { isLoading, isAuthenticated, stores, user } = useAuth()
-  // Signed in: one way back to where they belong, instead of "Log in" and "Start free". Having a
-  // shop decides which (lib/experience.ts); the stated preference only breaks the tie.
+  const { isLoading, isAuthenticated, stores, activeStore, user } = useAuth()
+  // Signed in: one way back to where they belong, instead of "Log in" and "Start free" (Prompt 9):
+  // the dashboard for an owner or Manager, the register for a Cashier, Platform for a platform admin
+  // with no store, and the shop directory for a shopper (lib/navigation.ts).
   const signedIn = !isLoading && isAuthenticated
-  const home = signedIn ? landingPathFor({ hasStore: stores.length > 0, preference: user?.preferredExperience ?? rememberedExperience() }) : null
-  const homeLabel = home?.startsWith('/admin') ? 'Go to dashboard' : 'Browse shops'
+  const home = signedIn ? homePath(user, stores, activeStore) : null
+  const homeLabel = home ? labelFor(home) : ''
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)

@@ -61,8 +61,8 @@ try {
   await owner.goto(`${WEB}/admin/no-such-page`)
   await owner.getByRole('heading', { name: 'Page not found' }).waitFor({ timeout: 15000 })
   check('an unknown admin address shows the 404 inside the dashboard', (await owner.locator('aside a', { hasText: 'Products' }).count()) === 1)
-  await owner.getByRole('link', { name: 'Go to your dashboard' }).click()
-  await owner.waitForURL('**/admin/products', { timeout: 15000 })
+  await owner.getByRole('main').getByRole('link', { name: 'Go to dashboard' }).click()
+  await owner.waitForURL('**/admin/dashboard', { timeout: 15000 })
   check("a signed-in owner's button goes to their dashboard", true)
 
   // ---- A page that fails to load: its code is blocked, so the page throws while loading

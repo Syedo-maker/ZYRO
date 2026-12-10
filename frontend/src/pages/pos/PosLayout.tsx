@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Suspense } from 'react'
 import { Wordmark } from '../../components/ui/Wordmark'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { Link, NavLink, Navigate, Outlet, useNavigate, useParams } from 'react-router-dom'
@@ -163,7 +163,10 @@ function PosFrame() {
       </header>
 
       <main className="flex-1 min-h-0">
-        <Outlet />
+        {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
+        <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>
+          <Outlet />
+        </Suspense>
       </main>
 
       {closing && <CloseShiftDialog onClose={() => setClosing(false)} />}

@@ -120,7 +120,9 @@ await shot(pb, 'analytics-limit')
 check('platform: an ordinary owner has no Platform link', (await pa.getByRole('link', { name: 'Platform', exact: true }).count()) === 0)
 // The e2e server's test-only helper: in real use only `npm run admin -- create` can make a platform admin.
 await fetch(`${ROOT}/__e2e/make-admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: A.email }) })
-await pa.getByRole('button', { name: 'Log out' }).click()
+// Sign out lives in the account menu (Prompt 9).
+await pa.getByRole('button', { name: /^Account menu for / }).click()
+await pa.getByRole('button', { name: 'Sign out' }).click()
 await login(pa, A.email)
 await pa.getByRole('link', { name: 'Platform', exact: true }).click()
 await pa.getByRole('heading', { name: 'Platform', exact: true }).waitFor()

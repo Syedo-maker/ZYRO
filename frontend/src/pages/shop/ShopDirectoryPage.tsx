@@ -12,6 +12,10 @@ import { directoryApi } from '../../lib/directoryApi'
 import { errorMessage } from '../../lib/ordersApi'
 import type { DirectoryStore } from '../../types/directory'
 import { usePageMeta } from '../../lib/pageMeta'
+import { useAuth } from '../../context/AuthContext'
+import { AccountMenu } from '../../components/nav/AccountMenu'
+import { homePath } from '../../lib/navigation'
+import { Wordmark } from '../../components/ui/Wordmark'
 
 /**
  * The shopper's front page (Issue 2): every shop that has opted in and has a real catalogue.
@@ -23,6 +27,8 @@ import { usePageMeta } from '../../lib/pageMeta'
  * reason a trolley does not move between two different shops on a high street.
  */
 export function ShopDirectoryPage() {
+  const { isLoading, isAuthenticated, user, stores: myStores, activeStore } = useAuth()
+  const signedIn = !isLoading && isAuthenticated
   usePageMeta({ title: 'Browse shops | ZYRO', description: 'Find small businesses selling online on ZYRO, and buy from them directly.' })
   const { theme } = useTheme()
   const [stores, setStores] = useState<DirectoryStore[] | null>(null)
@@ -63,14 +69,19 @@ export function ShopDirectoryPage() {
     <div className="min-h-screen bg-bg">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 lg:px-8">
-          <Link to="/" className="font-display text-xl font-bold">
-            ZYRO
+          {/* Signed in, the logo goes to the person's own home (dashboard, register or Platform). */}
+          <Link to={signedIn ? homePath(user, myStores, activeStore) : '/'} aria-label={signedIn ? 'ZYRO, go to your home page' : 'ZYRO home'} className="text-xl">
+            <Wordmark />
           </Link>
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            <Link to="/register" className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
-              Open your own store
-            </Link>
+            {/* An owner already has a store, so "Open your own store" would only send them to sign-up again. */}
+            {!signedIn || myStores.length === 0 ? (
+              <Link to="/register" className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
+                Open your own store
+              </Link>
+            ) : null}
+            {signedIn && <AccountMenu />}
           </div>
         </div>
       </header>
