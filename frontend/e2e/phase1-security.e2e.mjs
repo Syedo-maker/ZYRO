@@ -5,8 +5,9 @@
 //   frontend:  node e2e/phase1-security.e2e.mjs
 import { chromium } from 'playwright'
 
-const WEB = 'http://localhost:5173'
-const API = 'http://localhost:5000/api/v1'
+// WEB and API_ROOT let it run against servers on other ports; the defaults are the usual ones.
+const WEB = process.env.WEB ?? 'http://localhost:5173'
+const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
 let failures = 0
 const check = (name, ok, extra = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${extra ? '  ' + extra : ''}`)
