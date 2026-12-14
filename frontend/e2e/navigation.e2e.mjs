@@ -94,6 +94,27 @@ try {
     await page.keyboard.press('Escape')
     check(`${vw}: Escape closes the menu and returns focus`, (await menuButton.getAttribute('aria-expanded')) === 'false' && (await menuButton.evaluate((el) => el === document.activeElement)))
 
+    // ---- While a page's code is still loading, the header and the account menu stay put.
+    //      The dashboard page's code is held back until the menu has been opened, so this does not
+    //      depend on how fast the page loads (only the page area may wait, not the whole layout).
+    let held = 0
+    let releasePage = () => {}
+    const pageGate = new Promise((resolve) => { releasePage = resolve })
+    await page.route('**/src/pages/admin/DashboardPage.tsx*', async (route) => {
+      held += 1
+      await pageGate
+      await route.continue()
+    })
+    await page.goto(`${WEB}/admin/dashboard`)
+    const shellUp = await appears(`${vw}: header while the page loads`, menuButton, 10000)
+    check(`${vw}: the header shows while the page's code is still loading`, shellUp && held >= 1, `held ${held}`)
+    if (shellUp) await menuButton.click()
+    releasePage()
+    await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor({ timeout: 15000 }).catch(() => undefined)
+    check(`${vw}: the account menu stays open once the page has loaded`, (await menuButton.getAttribute('aria-expanded').catch(() => null)) === 'true')
+    await page.keyboard.press('Escape')
+    await page.unrouteAll({ behavior: 'wait' })
+
     // ---- View storefront opens in the same tab, with the way back
     if (vw === '1280') {
       await page.getByRole('link', { name: 'View storefront' }).click()
@@ -144,6 +165,14 @@ try {
     await page.goto(`${WEB}/shop`)
     check(`${vw}: /shop offers the account menu`, await appears(`${vw}: /shop account menu`, page.getByRole('button', { name: /^Account menu for / })))
     check(`${vw}: /shop does not ask an owner to open a store again`, (await page.getByRole('link', { name: 'Open your own store' }).count()) === 0)
+    // The empty state too (no shops listed), which has its own "Open your own store" for visitors.
+    await page.route(/\/api\/v1\/stores(\?|$)/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stores: [], total: 0, limit: 24, offset: 0 }) }))
+    await page.goto(`${WEB}/shop`)
+    const emptyShown = await appears(`${vw}: /shop empty state`, page.getByRole('heading', { name: 'No stores are listed yet' }))
+    await page.getByRole('button', { name: /^Account menu for / }).waitFor({ timeout: 10000 }).catch(() => undefined)
+    check(`${vw}: an empty /shop does not ask an owner to open a store`, emptyShown && (await page.getByRole('link', { name: 'Open your own store' }).count()) === 0)
+    await page.unrouteAll({ behavior: 'wait' })
+    await page.goto(`${WEB}/shop`)
     await page.getByRole('link', { name: 'ZYRO, go to your home page' }).click()
     await page.waitForURL('**/admin/dashboard', { timeout: 15000 }).catch(() => undefined)
     check(`${vw}: the ZYRO logo on /shop goes to the dashboard`, page.url().endsWith('/admin/dashboard'), page.url())

@@ -29,6 +29,8 @@ import { Wordmark } from '../../components/ui/Wordmark'
 export function ShopDirectoryPage() {
   const { isLoading, isAuthenticated, user, stores: myStores, activeStore } = useAuth()
   const signedIn = !isLoading && isAuthenticated
+  // An owner or staff member already has a store, so "Open your own store" would only send them to sign-up again.
+  const offerNewStore = !signedIn || myStores.length === 0
   usePageMeta({ title: 'Browse shops | ZYRO', description: 'Find small businesses selling online on ZYRO, and buy from them directly.' })
   const { theme } = useTheme()
   const [stores, setStores] = useState<DirectoryStore[] | null>(null)
@@ -75,8 +77,7 @@ export function ShopDirectoryPage() {
           </Link>
           <div className="flex items-center gap-4">
             <ThemeToggle />
-            {/* An owner already has a store, so "Open your own store" would only send them to sign-up again. */}
-            {!signedIn || myStores.length === 0 ? (
+            {offerNewStore ? (
               <Link to="/register" className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
                 Open your own store
               </Link>
@@ -141,9 +142,11 @@ export function ShopDirectoryPage() {
               <>
                 <h2 className="font-display text-lg font-semibold">No stores are listed yet</h2>
                 <p className="mt-2 text-sm text-text-secondary">A shop appears here once its owner has added at least 3 products.</p>
-                <Link to="/register" className="mt-4 inline-block text-sm font-semibold text-brand-ink underline underline-offset-4 hover:text-brand-ink-hover">
-                  Open your own store
-                </Link>
+                {offerNewStore && (
+                  <Link to="/register" className="mt-4 inline-block text-sm font-semibold text-brand-ink underline underline-offset-4 hover:text-brand-ink-hover">
+                    Open your own store
+                  </Link>
+                )}
               </>
             )}
           </div>
