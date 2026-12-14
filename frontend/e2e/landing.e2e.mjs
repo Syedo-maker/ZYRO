@@ -204,21 +204,24 @@ await step('a signed-in owner sees the landing page, with a way to their dashboa
   check('"Go to dashboard" opens their dashboard', page.url().includes('/admin'), page.url())
 })
 
-await step('a signed-in shopper sees the landing page, with a way to the shops', page, async () => {
+// Its own session: the page above is still signed in as the owner, and /login sends a signed-in
+// person straight to their home (Prompt 9), so the login form would never show.
+const sp = await session('shopper')
+await step('a signed-in shopper sees the landing page, with a way to the shops', sp, async () => {
   const email = `e2e-landing-shopper-${suffix}@example.com`
   await api('POST', '/auth/register-customer', { body: { email, password } })
-  await page.goto(`${WEB}/login`)
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Log in' }).click()
-  await page.waitForURL('**/shop')
-  await page.goto(WEB)
-  await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 })
-  check('a shopper opening "/" sees the landing page', new URL(page.url()).pathname === '/', page.url())
-  const nav = page.getByRole('navigation', { name: 'Main' })
+  await sp.goto(`${WEB}/login`)
+  await sp.getByLabel('Email').fill(email)
+  await sp.getByLabel('Password').fill(password)
+  await sp.getByRole('button', { name: 'Log in' }).click()
+  await sp.waitForURL('**/shop')
+  await sp.goto(WEB)
+  await sp.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 })
+  check('a shopper opening "/" sees the landing page', new URL(sp.url()).pathname === '/', sp.url())
+  const nav = sp.getByRole('navigation', { name: 'Main' })
   await nav.getByRole('link', { name: 'Browse shops' }).click()
-  await page.waitForURL('**/shop', { timeout: 15000 })
-  check('"Browse shops" opens the shop directory', page.url().endsWith('/shop'))
+  await sp.waitForURL('**/shop', { timeout: 15000 })
+  check('"Browse shops" opens the shop directory', sp.url().endsWith('/shop'))
 })
 
 // ---- Sizes ----------------------------------------------------------------------------------------
