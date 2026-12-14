@@ -64,7 +64,7 @@ export function TermsPage() {
           heading: 'Payments',
           body: (
             <ul>
-              <li>Card payments are processed by Stripe, under Stripe's own terms. Cash on delivery and bank transfers are paid to the merchant directly.</li>
+              <li>Card payments are not switched on yet. Cash on delivery and bank transfers are paid to the merchant directly.</li>
               <li>Money from a sale belongs to the merchant. Refunds and disputes are between the merchant and the customer.</li>
             </ul>
           ),
@@ -74,9 +74,9 @@ export function TermsPage() {
           heading: 'Plans and billing',
           body: (
             <ul>
-              <li>The Free plan costs nothing. Paid plans are billed monthly in advance through Stripe, at the prices on the pricing page when you subscribe.</li>
-              <li>You can cancel a paid plan at any time; it runs to the end of the month you have paid for, then the shop moves to the Free plan. We do not refund part of a month.</li>
-              <li>Each plan includes a monthly allowance of AI use; extra AI packs can be bought and are not refundable once used.</li>
+              <li>The Free plan costs nothing. Paid plans are not available to buy online yet. When they are, we will show the accepted payment methods and the price in your currency before you pay.</li>
+              <li>Once paid plans are on sale, you can cancel one at any time; it runs to the end of the month you have paid for, then the shop moves to the Free plan. We do not refund part of a month.</li>
+              <li>Each plan includes a monthly allowance of AI use; extra AI packs, once they are on sale, are not refundable once used.</li>
               <li>We tell paying merchants before a price change takes effect, and it applies from their next billing month.</li>
             </ul>
           ),

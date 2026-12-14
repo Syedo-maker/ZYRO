@@ -10,10 +10,11 @@ A merchant runs an online store and a shop-floor register from one catalogue, on
 set of orders, with AI built in: product descriptions, tags and SEO text, marketing copy, review
 summaries, a shopping assistant, "products like this one", abandoned-cart emails, business insights,
 a weekly growth tip, and title suggestions built on what shoppers really search for. Shoppers pay by
-card, cash on delivery or bank transfer, and a receipt for a transfer is read by AI and accepted by a
+cash on delivery or bank transfer (card payments through Stripe are built but switched off on the
+hosted demo), and a receipt for a transfer is read by AI and accepted by a
 person. Each store can have its own look, designed in the Theme Studio by hand or with an AI design
-assistant, and published only when the owner is ready. Each store is isolated from every other store. Stores start free and can move to Pro or
-Business (billed through Stripe); AI is capped per plan so its cost is known in advance.
+assistant, and published only when the owner is ready. Each store is isolated from every other store. Stores start free. Pro and
+Business exist, but paid plans are not on sale online yet; AI is capped per plan so its cost is known in advance.
 
 Everything the AI writes is shown to the merchant first, AI never handles money, and every price and
 plan comes from the server.

@@ -13,6 +13,11 @@ export const BANNED = [
   // Card payments stated as already working. Cards depend on settings that may be off (they are off on the
   // live demo), so public copy says "once card payments are switched on" instead (Prompt 9, 2026-12).
   /card payments go through stripe/i, /take card payments/i, /alongside card payments/i,
+  // Plans billed through Stripe, in the Terms, Privacy and FAQ wording used until 2026-12-14. Paid plans are
+  // not on sale online yet; the wording changes again once Pro plan payments are built.
+  /billed monthly in advance through stripe/i, /card payments are processed by stripe/i,
+  /card payments for a plan are taken by stripe/i, /card payments for orders and plans/i,
+  /card details are handled by stripe/i, /billed through stripe/i,
 ]
 
 /** The subset safe to look for in minified JavaScript, where libraries bring their own words. */

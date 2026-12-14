@@ -31,7 +31,7 @@ export function PrivacyPage() {
           heading: 'What we collect',
           body: (
             <>
-              <p><strong>Merchants and their staff:</strong> email address, name (if given), a password (stored only as a one-way hash), the shop's details, products, prices and stock, and the plan you are on. Card payments for a plan are taken by Stripe; we never see the card number.</p>
+              <p><strong>Merchants and their staff:</strong> email address, name (if given), a password (stored only as a one-way hash), the shop's details, products, prices and stock, and the plan you are on. Paid plans are not available to buy online yet, so we hold no card details for them.</p>
               <p><strong>Shoppers:</strong> what you need to receive an order: name, phone number, email and delivery address, and what you ordered. An account, if you make one, adds a password (hashed). Reviews you write show the name you choose.</p>
               <p><strong>Bank-transfer receipts:</strong> a screenshot of a transfer you send in. It can show names and account details, so it is kept privately: only the shop's staff can open it, through a link that stops working after an hour.</p>
               <p><strong>Voice notes:</strong> a merchant's spoken instruction about their catalogue, and its transcript.</p>
@@ -87,11 +87,11 @@ export function PrivacyPage() {
               <ul>
                 <li><strong>Microsoft Azure</strong>: hosting, databases, file storage and logs.</li>
                 <li><strong>MongoDB Atlas</strong>: the product catalogue database, hosted on Azure.</li>
-                <li><strong>Stripe</strong>: card payments for orders and plans.</li>
                 <li><strong>Anthropic</strong>: the AI features described above.</li>
                 <li><strong>Brevo</strong> or <strong>SendGrid</strong> (whichever the platform is set up with): sending email, such as cart reminders.</li>
                 <li>A local payment gateway, when a shop and a shopper choose one, for that payment only.</li>
               </ul>
+              <p>Card payments are not switched on yet. If that changes, the card processor will be added to this list before it is used.</p>
               <p>We share data with nobody else unless the law requires it.</p>
             </>
           ),

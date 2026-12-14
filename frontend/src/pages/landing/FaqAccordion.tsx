@@ -40,7 +40,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Is my data safe?',
-    a: 'Each shop is isolated at the database layer rather than by convention, card details are handled by Stripe and never reach us, and passwords are hashed so nobody here can read them. We store what the shop needs to run and nothing else.',
+    a: 'Each shop is isolated at the database layer rather than by convention, card payments are not switched on yet, so no card details are stored here, and passwords are hashed so nobody here can read them. We store what the shop needs to run and nothing else.',
   },
 ]
 
