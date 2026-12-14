@@ -52,7 +52,7 @@ async function signIn(email, password) {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: /log in|sign in/i }).click()
-  await page.waitForURL('**/admin/**')
+  await page.waitForURL(/\/(admin|pos)\//) // a Cashier starts at the register
   return { page, problems }
 }
 const panelOf = (page) => page.getByRole('complementary', { name: 'Trending products' })
@@ -162,6 +162,7 @@ try {
   await m.page.getByText("Only the store owner can change the store's settings.").waitFor({ timeout: 15000 })
   check('a Manager cannot reach the trend sharing switch', (await m.page.getByLabel("Include my shop's sales in shared platform trends").count()) === 0)
   const c = await signIn(`e2e-scout-${suffix}-cashier@example.com`, 'staff-pass-123')
+  check('a Cashier lands on the register after logging in', c.page.url().endsWith(`/pos/${newStoreId}`))
   await c.page.goto(`${WEB}/admin/products`)
   await c.page.getByRole('heading', { name: 'Products' }).waitFor()
   await c.page.waitForTimeout(1500)

@@ -58,7 +58,7 @@ async function login(page, email) {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Log in' }).click()
-  await page.waitForURL('**/admin/**')
+  await page.waitForURL(/\/(admin|pos)\//) // a Cashier starts at the register
 }
 async function step(name, page, fn) {
   try {
@@ -189,6 +189,7 @@ await step('a cashier', stp, async () => {
   const staffEmail = `e2e-pe-staff-${suffix}@example.com`
   await api('POST', `/stores/${storeId}/staff`, { token, body: { email: staffEmail, password, permissions: ['pos_sell'] } })
   await login(stp, staffEmail)
+  check('staff: a cashier lands on the register after logging in', stp.url().endsWith(`/pos/${storeId}`))
   await stp.goto(`${WEB}/admin/payments`)
   await stp.waitForTimeout(800)
   check('staff: a cashier without orders_write cannot work the payments queue', !/Cash collected|Accept payment/.test(await stp.locator('body').innerText()))
