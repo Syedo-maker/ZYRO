@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { LegalLayout } from './LegalLayout'
 import { CONTACT_LINES } from '../../lib/legal'
 import { usePageMeta } from '../../lib/pageMeta'
+import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 
 const LINK = 'text-text underline underline-offset-4'
 
@@ -20,6 +21,8 @@ export function ContactPage() {
               <li key={line}>{line}</li>
             ))}
           </ul>
+          <p>Something not working, or an idea? Tell us here and a person reads it.</p>
+          <FeedbackButton tone="plain" />
         </>
       }
       sections={[
