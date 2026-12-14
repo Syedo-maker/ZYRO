@@ -93,7 +93,7 @@ The brief forbade invented numbers, and a few things had to be settled rather th
 
 | Thing | What we found | What the page says |
 |---|---|---|
-| **Prices in rupees** | Plans are charged in **US dollars** through Stripe: Free $0, Pro $12, Business $39 (`lib/plans.ts`, `BILLING_CURRENCY = "usd"`). | The dollar price, which is what is charged, with "about Rs X a month, at Rs 280 to the dollar" beside it. The rate is a stated constant in `PricingSection.tsx`, so the figure can be checked rather than trusted. Quoting a rupee price we do not charge would have been a lie about the product. |
+| **Prices in rupees** | Plans are priced in **US dollars** (charged through Stripe once card billing is switched on; it is off on the hosted demo): Free $0, Pro $12, Business $39 (`lib/plans.ts`, `BILLING_CURRENCY = "usd"`). | The dollar price, which is what is charged, with "about Rs X a month, at Rs 280 to the dollar" beside it. The rate is a stated constant in `PricingSection.tsx`, so the figure can be checked rather than trusted. Quoting a rupee price we do not charge would have been a lie about the product. |
 | **WhatsApp** | Nothing in the codebase. Grepped both halves. | Nothing. The Pakistan angle is carried by rupees, cash on delivery, bank transfer with receipt checking, and Roman Urdu, all of which are real. |
 | **Custom domains** | Stored and plan-gated, but serving a storefront on one was never built. | "Your own domain (coming soon)" on the Business plan, and the FAQ says so outright. |
 | **Testimonials, user counts, ratings** | We have none. | None shown. The store directory preview uses **real** listed shops and hides itself entirely below three, rather than padding the page with placeholders. |

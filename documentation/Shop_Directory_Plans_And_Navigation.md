@@ -183,6 +183,16 @@ without loosening them:
 
 After these, the 11 browser tests in CI passed three full runs in a row locally (578 checks a run).
 
+### Terms, Privacy and the FAQ (2026-12-14)
+
+The Terms said paid plans "are billed monthly in advance through Stripe", the Privacy page listed Stripe
+for "card payments for orders and plans", and the FAQ said card details "are handled by Stripe". Card
+billing is off on the hosted site, so these now say that paid plans are not available to buy online yet,
+and that the accepted payment methods and the price in the shopper's currency will be shown before
+anyone pays. The pages stay marked as templates. The old phrases are on the banned list, so the
+built-site scan and the public-content test fail if they come back. The wording changes again once Pro
+plan payments are built.
+
 ### Small follow-ups
 
 - The register opens in the same tab and has "Back to dashboard" (owner and Manager).
