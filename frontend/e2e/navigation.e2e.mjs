@@ -149,8 +149,12 @@ try {
     check(`${vw}: the ZYRO logo on /shop goes to the dashboard`, page.url().endsWith('/admin/dashboard'), page.url())
 
     // ---- Sign out from the menu, opened straight away: the menu must stay open while the page loads.
+    // The URL changes before the dashboard shell replaces /shop (the router keeps the old page on
+    // screen while the lazy layout loads), so wait for the shell, not the page inside it.
+    await page.locator('aside button[aria-label="Close menu"]').waitFor({ state: 'attached', timeout: 15000 }).catch(() => undefined)
     await page.getByRole('button', { name: /^Account menu for / }).click()
-    await page.getByRole('button', { name: 'Sign out' }).click()
+    const signedOut = await page.getByRole('button', { name: 'Sign out' }).click({ timeout: 10000 }).then(() => true, () => false)
+    check(`${vw}: the account menu stays open and offers Sign out`, signedOut)
     await page.waitForURL('**/login', { timeout: 15000 }).catch(() => undefined)
     check(`${vw}: Sign out from the dashboard returns to the login page`, page.url().endsWith('/login'), page.url())
     check(`${vw}: owner pages had no script errors`, problems.length === 0, problems.join(' | '))
