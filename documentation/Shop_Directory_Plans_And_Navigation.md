@@ -2,6 +2,8 @@
 
 Three fixes to problems found on the live site, and the rules they follow. The pull requests are
 #104 (slow or sleeping server), #105 (plan buttons), #106 (shop directory) and #107 (navigation).
+Follow-ups: #110 and #111 (two browser tests made independent of timing), #112 (the empty /shop and a
+stronger layout check) and #113 (landing page payment wording).
 
 ## The shop directory (/shop)
 
@@ -32,7 +34,7 @@ shops leaves the demo store out.
 |---|---|
 | Loading | "Loading shops" |
 | The server did not answer | The reason, and a "Try again" button. Never an empty list. |
-| No shop listed yet | "No stores are listed yet", "A shop appears here once its owner has added at least 3 products.", and a link to open a store |
+| No shop listed yet | "No stores are listed yet", "A shop appears here once its owner has added at least 3 products.", and a link to open a store (not shown to someone who already has a store, the same rule as the header) |
 | A search found nothing | "No shops matched" and "Try a different name or category." |
 
 Only public details are shown: name, logo, description, category, product count. Nothing private
@@ -68,6 +70,13 @@ The landing page's prices follow the same answer:
 - It mentions Stripe only when card payments are really set up. Today it says paid plans are not on
   sale yet.
 - A signed-in owner's plan buttons there go to their own plans, not to sign-up.
+
+The rest of the landing page talks about card payments in a way that is true either way: cards are
+mentioned as available "once card payments are switched on" (the trust section, "How it works" and
+the FAQ, #113). The old present-tense phrases ("Card payments go through Stripe", "Take card
+payments", "alongside card payments") are on the banned list in `frontend/e2e/banned-public-terms.mjs`,
+so the built-site scan in CI and the public-content test fail if they come back. The Terms and
+Privacy pages still name Stripe as the card processor; changing legal text is the owner's call.
 
 ## Navigation
 
@@ -139,6 +148,11 @@ out.
 Each layout (dashboard, storefront, register) has its own loading boundary around the page area. The
 header, menu and sidebar stay in place while a page's code loads.
 
+One thing to know: when a link leads to a different layout (for example the ZYRO logo on /shop leads
+to the dashboard), the address changes first and the old page stays on screen until the new layout's
+code has loaded. A click in that short moment lands on the old page. Tests therefore wait for the new
+layout before using it.
+
 ## Tests
 
 | Area | Unit tests | Browser test |
@@ -150,3 +164,15 @@ header, menu and sidebar stay in place while a page's code loads.
 
 All four browser tests run in CI, at 1280 px and 390 px wide. Each test was shown to catch a
 regression: the app was broken on purpose, the test failed, and the code was restored.
+
+Two checks failed now and then for timing reasons, not because the app was wrong, and were fixed
+without loosening them:
+- Navigation (#110, #112): the account menu was clicked while /shop was still on screen (see "Pages
+  load inside the layout"). The test now waits for the dashboard layout. A separate check holds the
+  dashboard page's code back on purpose: the header and the menu must show while it waits, and the
+  menu must stay open once the page arrives. Removing the per-layout loading boundary fails it.
+- Slow server (#111): the window in which store reads are dropped now starts at the first read, not
+  before the page loads, so the automatic retry is always what loads the store. Switching the retry
+  off fails it.
+
+After these, the 11 browser tests in CI passed three full runs in a row locally (578 checks a run).

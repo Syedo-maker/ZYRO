@@ -42,6 +42,17 @@ After 4 seconds a notice says the server is waking up, which can take up to a mi
 retried once, and errors show "Try again". No page goes blank, and nobody is signed out because the
 server was slow.
 
+**Why does the landing page say "once card payments are switched on"?**
+Because on the live site they are not. A read-only check of the live site found the page saying card
+payments go through Stripe while the server reported card payments as off. The wording is now true
+either way, and the old phrases are on the banned list, so a test fails if they come back.
+
+**How do you know the browser tests are not flaky?**
+They were run three full times in a row on the final code, one suite at a time. Two checks had
+failed now and then because of timing in the test, not the app. Both were fixed by waiting for the
+right moment instead of a fixed time, and neither was loosened: breaking the app on purpose still
+makes each of them fail.
+
 ## Dependency security (2026-12)
 
 **Why move to Mongoose 9 in December?**
