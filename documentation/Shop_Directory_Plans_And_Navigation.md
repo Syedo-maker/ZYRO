@@ -115,8 +115,14 @@ viewing your store as shoppers see it." with "Back to dashboard" ("Back to the r
 Cashier). Visitors, shoppers and the owners of other stores never see it. It is hidden inside the
 Theme Studio preview.
 
-"View storefront" opens in the same tab, so the browser's back button returns to the dashboard.
-"Open register" still opens a new tab, because the register is meant to run on its own screen.
+"View storefront" and "Open register" open in the same tab, so the browser's back button returns
+to the dashboard. The register's header also has "Back to dashboard" for an owner or a Manager. A
+Cashier does not see it, because the register is their home.
+
+### After logging in
+
+A Cashier starts at the register of their store. Everyone else starts at their usual home (see the
+table above). A link that sent the person to the login page still wins.
 
 ### Signed in already
 
@@ -176,3 +182,15 @@ without loosening them:
   off fails it.
 
 After these, the 11 browser tests in CI passed three full runs in a row locally (578 checks a run).
+
+### Small follow-ups
+
+- The register opens in the same tab and has "Back to dashboard" (owner and Manager).
+- A Cashier lands on the register after logging in.
+- /shop and /contact have a "Send feedback" button.
+- On a phone, the storefront's shop name and category links are at least 44 px tall.
+- The older browser tests (error pages, phase 1) take the web and API addresses from the
+  environment, like the newer ones.
+
+The navigation and feedback browser tests check each of these. Undoing the four app changes made
+them fail (9 failed checks), and they passed again once the code was restored.
