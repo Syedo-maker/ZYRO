@@ -208,6 +208,17 @@ try {
     await page.goto(`${WEB}/`)
     check('visitor: landing still shows Log in', (await page.getByRole('link', { name: 'Log in' }).count()) >= 1)
     await page.context().close()
+
+    // On a phone the storefront header's links are easy to tap: the shop name and each category, 44px tall.
+    const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
+    await phone.goto(`${WEB}/store/${A.storeId}`)
+    const categories = phone.getByRole('navigation', { name: 'Categories' }).getByRole('link')
+    await categories.first().waitFor({ timeout: 15000 }).catch(() => undefined)
+    const heights = await categories.evaluateAll((links) => links.map((a) => Math.round(a.getBoundingClientRect().height)))
+    check('390: every category link is at least 44px tall', heights.length >= 2 && heights.every((h) => h >= 44), JSON.stringify(heights))
+    const nameBox = await phone.getByRole('banner').getByRole('link', { name: 'E2E Nav A Co.' }).first().boundingBox().catch(() => null)
+    check('390: the shop name link is at least 44px tall', !!nameBox && nameBox.height >= 43.5, nameBox ? `${Math.round(nameBox.height)}px` : 'missing')
+    await phone.context().close()
   }
 
   // ---- The owner of B never sees a way into A's dashboard

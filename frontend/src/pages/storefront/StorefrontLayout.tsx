@@ -90,10 +90,11 @@ function CategoryNav({ storeId, categories }: { storeId: string; categories: Cat
   const current = onCatalog ? new URLSearchParams(search).get('category') : null
   const isAll = onCatalog && !current && !new URLSearchParams(search).get('q')
   const link = (active: boolean) =>
-    `whitespace-nowrap rounded-control px-3 py-1.5 text-sm font-medium ${active ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`
+    // 44px tall so each is easy to tap on a phone (it was about 29px).
+    `inline-flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-sm font-medium ${active ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`
   return (
     <nav aria-label="Categories" className="border-t border-border">
-      <ul className="mx-auto flex max-w-[1120px] gap-1 overflow-x-auto px-4 py-2 sm:px-10">
+      <ul className="mx-auto flex max-w-[1120px] gap-1 overflow-x-auto px-4 py-1 sm:px-10">
         <li>
           <Link to={`/store/${storeId}/products`} aria-current={isAll ? 'page' : undefined} className={link(isAll)}>
             All products
@@ -310,7 +311,7 @@ export function StorefrontLayout() {
           <BackToDashboard storeId={store.id} />
           <header className="border-b border-border bg-surface">
             <div className="mx-auto flex max-w-[1120px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-10">
-              <Link to={`/store/${store.id}`} className="flex items-center gap-3 font-display text-xl font-bold text-text">
+              <Link to={`/store/${store.id}`} className="flex min-h-11 items-center gap-3 font-display text-xl font-bold text-text">
                 {(published?.theme.logoUrl ?? store.logoUrl) && (
                   <img src={published?.theme.logoUrl ?? store.logoUrl ?? undefined} alt="" className="h-9 w-9 rounded-md object-cover" />
                 )}
