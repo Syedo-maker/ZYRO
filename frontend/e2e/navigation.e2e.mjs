@@ -115,6 +115,11 @@ try {
     await page.keyboard.press('Escape')
     await page.unrouteAll({ behavior: 'wait' })
 
+    // ---- Open register opens in the same tab too (the register has its own way back)
+    const registerLinks = page.locator(`a[href="/pos/${A.storeId}"]`)
+    const registerTargets = await registerLinks.evaluateAll((links) => links.map((a) => a.getAttribute('target')))
+    check(`${vw}: Open register stays in the same tab`, registerTargets.length >= 1 && registerTargets.every((t) => t === null), JSON.stringify(registerTargets))
+
     // ---- View storefront opens in the same tab, with the way back
     if (vw === '1280') {
       await page.getByRole('link', { name: 'View storefront' }).click()
@@ -226,6 +231,23 @@ try {
   // ---- Manager and Cashier homes
   for (const [role, home] of [['manager', '/admin/dashboard'], ['cashier', `/pos/${A.storeId}`]]) {
     const { page } = await signedIn(`e2e-nav-${role}-${suffix}@example.com`, 'staff-pass-123')
+    // Logging in: a Cashier starts at the register, a Manager where everyone with a dashboard starts.
+    const landing = role === 'cashier' ? `/pos/${A.storeId}` : '/admin/products'
+    await page.waitForURL(`**${landing}`, { timeout: 15000 }).catch(() => undefined)
+    check(`${role}: logging in lands on ${role === 'cashier' ? 'the register' : 'the dashboard'}`, new URL(page.url()).pathname === landing, new URL(page.url()).pathname)
+
+    // The register opens in the same tab; whoever also runs the dashboard gets a way back to it.
+    await page.goto(`${WEB}/pos/${A.storeId}`)
+    await page.getByRole('navigation', { name: 'Register sections' }).waitFor({ timeout: 20000 }).catch(() => undefined)
+    const registerBack = page.getByRole('link', { name: 'Back to dashboard' })
+    if (role === 'cashier') {
+      check('cashier: the register has no Back to dashboard (it is their home)', (await registerBack.count()) === 0)
+    } else {
+      check('manager: the register offers Back to dashboard', await appears('manager: register way back', registerBack, 10000))
+      await registerBack.click().catch(() => undefined)
+      await page.waitForURL('**/admin/dashboard', { timeout: 15000 }).catch(() => undefined)
+      check('manager: Back to dashboard leads to the dashboard', page.url().endsWith('/admin/dashboard'), page.url())
+    }
     await page.goto(`${WEB}/admin/orders`)
     await page.getByRole('link', { name: 'ZYRO, go to your home page' }).click()
     await page.waitForURL(`**${home}`, { timeout: 15000 }).catch(() => undefined)
