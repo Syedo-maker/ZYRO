@@ -106,11 +106,14 @@ try {
 
     // 6. A read that fails on the way (a dropped connection) is retried by itself. Every read in the
     //    first second is dropped (the development build asks twice), so only the retry, two seconds
-    //    later, can load the store.
+    //    later, can load the store. The second starts at the first read, not at page.goto, so a slow
+    //    page load cannot let the first read through.
     let dropped = 0
-    const dropUntil = Date.now() + 1000
+    let dropUntil = 0
     await page.route(`**/api/v1/stores/${storeId}`, (route) => {
-      if (route.request().method() === 'GET' && Date.now() < dropUntil) {
+      if (route.request().method() !== 'GET') return route.continue()
+      if (!dropUntil) dropUntil = Date.now() + 1000
+      if (Date.now() < dropUntil) {
         dropped += 1
         return route.abort('connectionreset')
       }
@@ -118,7 +121,8 @@ try {
     })
     await page.goto(`${WEB}/store/${storeId}`)
     const shown = await appears(page.getByRole('link', { name: `E2E Slow ${suffix}` }).first())
-    check(`${tag} one dropped read is retried automatically, no error shown`, shown && dropped >= 1 && !(await page.getByRole('button', { name: 'Try again' }).isVisible()))
+    const errorShown = await page.getByRole('button', { name: 'Try again' }).isVisible()
+    check(`${tag} one dropped read is retried automatically, no error shown`, shown && dropped >= 1 && !errorShown, `dropped ${dropped}, shown ${shown}, error ${errorShown}`)
     await page.unrouteAll({ behavior: 'wait' })
     await context.close()
   }
