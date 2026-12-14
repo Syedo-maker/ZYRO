@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dashboardPathFor, homeLabel, homePath, isCashierOnly, menuLabel, ownStore, pickActiveStore, type NavStore } from '../src/lib/navigation.ts'
+import { dashboardPathFor, homeLabel, homePath, isCashierOnly, menuLabel, ownStore, pickActiveStore, registerAfterLogin, type NavStore } from '../src/lib/navigation.ts'
 import { endSentence } from '../src/lib/text.ts'
 
 const OWNED: NavStore = { id: 'store-a', name: 'Chai & Clay Co.', role: 'owner', permissions: ['products_write', 'orders_write', 'analytics_read', 'pos_sell'] }
@@ -73,4 +73,17 @@ test('a shop name that ends in a full stop does not get a second one', () => {
   assert.equal(`Welcome back to ${endSentence('Chai & Clay Co.')}`, 'Welcome back to Chai & Clay Co.')
   assert.equal(`Welcome back to ${endSentence('Lahore Lamps')}`, 'Welcome back to Lahore Lamps.')
   assert.equal(endSentence('Wow!'), 'Wow!')
+})
+
+test('after logging in, a Cashier starts at their register; nobody else is sent there', () => {
+  assert.equal(registerAfterLogin([CASHIER], null), '/pos/store-c')
+  assert.equal(registerAfterLogin([OWNED], null), null)
+  assert.equal(registerAfterLogin([MANAGED], null), null)
+  assert.equal(registerAfterLogin([], null), null)
+  // The store they would be shown decides: an owner who also works a till elsewhere keeps the dashboard.
+  assert.equal(registerAfterLogin([OWNED, CASHIER], null), null)
+  assert.equal(registerAfterLogin([OWNED, CASHIER], 'store-c'), '/pos/store-c')
+  // A remembered id that is not one of their stores never leads to someone else's register.
+  assert.equal(registerAfterLogin([CASHIER], 'store-x'), '/pos/store-c')
+  assert.equal(registerAfterLogin([OWNED], 'store-c'), null)
 })
