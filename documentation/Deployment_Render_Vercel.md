@@ -205,8 +205,12 @@ deploy by hand. The Render and Vercel GitHub apps can see this one repository on
 - **Web app on Vercel (`zyro-web`):** a merge to `main` starts a production deploy. Pull requests get
   a preview deploy. Previews are behind Vercel's own login, and a pull request from a fork needs
   approval before it builds.
-- Each site only deploys when its own folder changes: `backend/` for Render and `frontend/` for
-  Vercel. A change to the documentation alone deploys nothing.
+- Render only deploys when something in `backend/` changes. A merge that touches only the web app or
+  the documentation leaves the API as it is (checked 2026-12-10: #104 changed only `frontend/` and
+  Render did not deploy).
+- Vercel builds every merge to `main`, whatever it changes, because no folder filter is set (seen
+  2026-12-08: #103 changed only `render.yaml` and a backend test, and Vercel still deployed). The
+  site's content is the same; it only costs a build.
 - The database is still updated before the server starts. Render's start command runs
   `prisma migrate deploy` first. If a migration fails, the new server never starts.
 
