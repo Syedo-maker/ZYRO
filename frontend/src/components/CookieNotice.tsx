@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 const KEY = 'zyro:cookie-notice'
@@ -21,7 +21,27 @@ function seen(): boolean {
 export function CookieNotice() {
   const { pathname } = useLocation()
   const [hidden, setHidden] = useState(seen)
-  if (hidden || pathname.startsWith('/admin') || pathname.startsWith('/pos')) return null
+  const ref = useRef<HTMLElement>(null)
+  const shown = !hidden && !pathname.startsWith('/admin') && !pathname.startsWith('/pos')
+
+  // The notice floats over the bottom of the page. While it shows, the page gets the same space at
+  // its end, so the last thing on a page (a footer button, say) can always be scrolled above it.
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!shown || !el) return
+    const body = document.body
+    const before = body.style.paddingBottom
+    const reserve = () => { body.style.paddingBottom = `${el.getBoundingClientRect().height + 24}px` }
+    reserve()
+    const watcher = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(reserve)
+    watcher?.observe(el)
+    return () => {
+      watcher?.disconnect()
+      body.style.paddingBottom = before
+    }
+  }, [shown])
+
+  if (!shown) return null
 
   function dismiss() {
     try {
@@ -34,6 +54,7 @@ export function CookieNotice() {
 
   return (
     <aside
+      ref={ref}
       aria-label="Cookies"
       className="fixed bottom-4 left-4 right-20 z-40 flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-xs text-text-secondary shadow-[var(--shadow-depth-md)] sm:right-auto sm:max-w-sm"
     >

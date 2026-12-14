@@ -143,6 +143,31 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   }
 }
 
+// 1c. On a phone the cookie notice floats over the bottom of the page. With a long shop list (answered
+//     in the browser, so this does not depend on what earlier tests left), the button at the very
+//     bottom of /shop must still scroll clear of the notice and work. It used to sit under it.
+{
+  const p = await page({ width: 390, height: 844 })
+  const many = Array.from({ length: 12 }, (_, i) => ({ id: `fake-${i}`, name: `Sample shop ${i + 1}`, slug: `sample-${i}`, logoUrl: null, themeColor: null, currency: 'PKR', description: 'A shop', category: null, productCount: 5, demo: false }))
+  await p.route(/\/api\/v1\/stores(\?|$)/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stores: many, total: many.length, limit: 24, offset: 0 }) }))
+  await p.goto(`${WEB}/shop`)
+  await p.getByText('Sample shop 12').waitFor({ timeout: 15000 }).catch(() => undefined)
+  const notice = p.getByRole('complementary', { name: 'Cookies' })
+  check('390px /shop: the cookie notice is showing for this check', await visible(notice))
+  await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+  await p.waitForTimeout(300)
+  const button = p.getByRole('button', { name: 'Send feedback' }).first()
+  const uncovered = await button.evaluate((el) => {
+    const r = el.getBoundingClientRect()
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+    return !!hit && el.contains(hit)
+  }).catch(() => false)
+  check('390px /shop: at the bottom of a long list, the button is not under the cookie notice', uncovered)
+  const opened = await button.click({ timeout: 5000 }).then(() => visible(p.getByRole('dialog', { name: 'Send feedback' })), () => false)
+  check('390px /shop: and it opens the form', opened)
+  await p.context().close()
+}
+
 // 2. The owner dashboard, signed in.
 {
   const p = await page()
