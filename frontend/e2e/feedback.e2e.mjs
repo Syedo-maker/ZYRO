@@ -128,6 +128,21 @@ async function fillAndSend(p, { stars, type, message, email }) {
   await phone.context().close()
 }
 
+// 1b. The shop directory and the contact page offer it too (Prompt 9 follow-up), at 1280 and 390 px.
+for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }]) {
+  for (const path of ['/shop', '/contact']) {
+    const p = await page(viewport)
+    await p.goto(`${WEB}${path}`)
+    const open = p.getByRole('button', { name: 'Send feedback' })
+    const shown = await visible(open)
+    const box = shown ? await open.first().boundingBox() : null
+    check(`${viewport.width}px ${path}: a Send feedback button, at least 44px tall`, shown && !!box && box.height >= 43.5, box ? `${Math.round(box.height)}px` : 'missing')
+    if (shown) await open.first().click()
+    check(`${viewport.width}px ${path}: it opens the feedback form`, shown && (await visible(p.getByRole('dialog', { name: 'Send feedback' }))))
+    await p.context().close()
+  }
+}
+
 // 2. The owner dashboard, signed in.
 {
   const p = await page()

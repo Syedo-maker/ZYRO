@@ -9,6 +9,8 @@ const TONES = {
   header: 'min-h-11 min-w-11 justify-center text-sm font-semibold text-text-secondary hover:text-text',
   // In a demo shop's footer, beside its small legal links.
   footer: 'min-h-6 text-xs underline underline-offset-2 hover:text-text',
+  // On a light page, as a link-like action (the shop directory, the contact page).
+  plain: 'min-h-11 text-sm font-semibold text-brand-ink hover:text-brand-ink-hover',
 } as const
 
 /** "Send feedback": opens the feedback form (2026-12). A real button, so it works from the keyboard. */

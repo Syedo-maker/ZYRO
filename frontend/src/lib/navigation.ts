@@ -67,3 +67,15 @@ export function ownStore(stores: readonly NavStore[], storeId: string | undefine
 export function pickActiveStore<T extends NavStore>(stores: readonly T[], pickedId: string | null): T | null {
   return stores.find((s) => s.id === pickedId) ?? stores[0] ?? null
 }
+
+/** Where the picked store is remembered on this browser (AuthContext reads and writes it). */
+export const ACTIVE_STORE_KEY = 'zyro.activeStore'
+
+/**
+ * After logging in: the register, when the store they would be shown is one where they only sell at
+ * the counter. Null otherwise, and the usual landing rule applies (lib/experience.ts).
+ */
+export function registerAfterLogin(stores: readonly NavStore[], pickedId: string | null): string | null {
+  const store = pickActiveStore(stores, pickedId)
+  return store && isCashierOnly(store) ? `/pos/${store.id}` : null
+}

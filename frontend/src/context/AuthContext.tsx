@@ -3,7 +3,7 @@ import { ApiError, apiFetch, restoreSession, setAccessToken } from '../lib/apiCl
 import { MESSAGES } from '../lib/requestErrors'
 import { writeSessionHint } from '../lib/sessionHint'
 import { forgetConversation } from '../lib/assistantId'
-import { pickActiveStore } from '../lib/navigation'
+import { ACTIVE_STORE_KEY, pickActiveStore } from '../lib/navigation'
 import type { AuthSession, User } from '../types/api'
 import type { MyStore } from '../types/store'
 
@@ -52,8 +52,6 @@ interface AuthContextValue {
 }
 
 /** A platform admin with two-step login on: the password was right, now a code is needed (valid 5 minutes). */
-const ACTIVE_STORE_KEY = 'zyro.activeStore'
-
 export interface TwoFactorNeeded {
   twoFactorRequired: true
   challenge: string

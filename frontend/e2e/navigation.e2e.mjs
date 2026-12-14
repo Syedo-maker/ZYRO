@@ -115,6 +115,11 @@ try {
     await page.keyboard.press('Escape')
     await page.unrouteAll({ behavior: 'wait' })
 
+    // ---- Open register opens in the same tab too (the register has its own way back)
+    const registerLinks = page.locator(`a[href="/pos/${A.storeId}"]`)
+    const registerTargets = await registerLinks.evaluateAll((links) => links.map((a) => a.getAttribute('target')))
+    check(`${vw}: Open register stays in the same tab`, registerTargets.length >= 1 && registerTargets.every((t) => t === null), JSON.stringify(registerTargets))
+
     // ---- View storefront opens in the same tab, with the way back
     if (vw === '1280') {
       await page.getByRole('link', { name: 'View storefront' }).click()
@@ -203,6 +208,17 @@ try {
     await page.goto(`${WEB}/`)
     check('visitor: landing still shows Log in', (await page.getByRole('link', { name: 'Log in' }).count()) >= 1)
     await page.context().close()
+
+    // On a phone the storefront header's links are easy to tap: the shop name and each category, 44px tall.
+    const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
+    await phone.goto(`${WEB}/store/${A.storeId}`)
+    const categories = phone.getByRole('navigation', { name: 'Categories' }).getByRole('link')
+    await categories.first().waitFor({ timeout: 15000 }).catch(() => undefined)
+    const heights = await categories.evaluateAll((links) => links.map((a) => Math.round(a.getBoundingClientRect().height)))
+    check('390: every category link is at least 44px tall', heights.length >= 2 && heights.every((h) => h >= 44), JSON.stringify(heights))
+    const nameBox = await phone.getByRole('banner').getByRole('link', { name: 'E2E Nav A Co.' }).first().boundingBox().catch(() => null)
+    check('390: the shop name link is at least 44px tall', !!nameBox && nameBox.height >= 43.5, nameBox ? `${Math.round(nameBox.height)}px` : 'missing')
+    await phone.context().close()
   }
 
   // ---- The owner of B never sees a way into A's dashboard
@@ -226,6 +242,23 @@ try {
   // ---- Manager and Cashier homes
   for (const [role, home] of [['manager', '/admin/dashboard'], ['cashier', `/pos/${A.storeId}`]]) {
     const { page } = await signedIn(`e2e-nav-${role}-${suffix}@example.com`, 'staff-pass-123')
+    // Logging in: a Cashier starts at the register, a Manager where everyone with a dashboard starts.
+    const landing = role === 'cashier' ? `/pos/${A.storeId}` : '/admin/products'
+    await page.waitForURL(`**${landing}`, { timeout: 15000 }).catch(() => undefined)
+    check(`${role}: logging in lands on ${role === 'cashier' ? 'the register' : 'the dashboard'}`, new URL(page.url()).pathname === landing, new URL(page.url()).pathname)
+
+    // The register opens in the same tab; whoever also runs the dashboard gets a way back to it.
+    await page.goto(`${WEB}/pos/${A.storeId}`)
+    await page.getByRole('navigation', { name: 'Register sections' }).waitFor({ timeout: 20000 }).catch(() => undefined)
+    const registerBack = page.getByRole('link', { name: 'Back to dashboard' })
+    if (role === 'cashier') {
+      check('cashier: the register has no Back to dashboard (it is their home)', (await registerBack.count()) === 0)
+    } else {
+      check('manager: the register offers Back to dashboard', await appears('manager: register way back', registerBack, 10000))
+      await registerBack.click().catch(() => undefined)
+      await page.waitForURL('**/admin/dashboard', { timeout: 15000 }).catch(() => undefined)
+      check('manager: Back to dashboard leads to the dashboard', page.url().endsWith('/admin/dashboard'), page.url())
+    }
     await page.goto(`${WEB}/admin/orders`)
     await page.getByRole('link', { name: 'ZYRO, go to your home page' }).click()
     await page.waitForURL(`**${home}`, { timeout: 15000 }).catch(() => undefined)

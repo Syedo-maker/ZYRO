@@ -59,7 +59,7 @@ async function login(page, email) {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Log in' }).click()
-  await page.waitForURL('**/admin/**')
+  await page.waitForURL(/\/(admin|pos)\//) // a Cashier starts at the register
 }
 async function step(name, page, fn) {
   try {
@@ -113,6 +113,7 @@ await step('switching tips off and on', op, async () => {
 const sp = await session('staff')
 await step('staff without the analytics permission', sp, async () => {
   await login(sp, staffEmail)
+  check('staff: a cashier lands on the register after logging in', sp.url().endsWith(`/pos/${storeId}`))
   await sp.goto(`${WEB}/admin/dashboard`)
   await sp.getByRole('heading', { name: 'Dashboard' }).waitFor()
   await sp.waitForTimeout(800)

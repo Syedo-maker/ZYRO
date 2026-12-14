@@ -52,13 +52,14 @@ async function signIn(email, password) {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: /log in|sign in/i }).click()
-  await page.waitForURL('**/admin/**')
+  await page.waitForURL(/\/(admin|pos)\//) // a Cashier starts at the register
   return { page, refused, problems }
 }
 
 try {
   // ---- The manager
   const m = await signIn(managerEmail, 'manager-pass-1')
+  check('cashier: lands on the register after logging in', m.page.url().endsWith(`/pos/${storeId}`))
   await m.page.goto(`${WEB}/admin/products`)
   await m.page.getByRole('row').filter({ hasText: 'Brass Lamp' }).waitFor({ timeout: 15000 })
   check('cashier: the products list is shown', true)

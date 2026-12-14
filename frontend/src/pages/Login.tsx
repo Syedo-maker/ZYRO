@@ -8,7 +8,7 @@ import { ApiError, authErrorMessage } from '../lib/apiClient'
 import { cleanAppCode } from '../lib/adminSecurityApi'
 import { landingPathFor, rememberedExperience } from '../lib/experience'
 import { usePageMeta } from '../lib/pageMeta'
-import { homePath } from '../lib/navigation'
+import { ACTIVE_STORE_KEY, homePath, registerAfterLogin } from '../lib/navigation'
 import type { User } from '../types/api'
 import type { MyStore } from '../types/store'
 
@@ -35,7 +35,16 @@ export function LoginPage() {
     // A platform admin with no shop of their own starts in the platform area.
     if (session.user.platformAdmin && session.stores.length === 0) return navigate(returnTo ?? '/admin/platform')
     // Issue 2: a shopper logging in has no shop, so the dashboard is the wrong place to land.
-    navigate(returnTo ?? landingPathFor({ hasStore: session.stores.length > 0, preference: session.user.preferredExperience ?? rememberedExperience() }))
+    const preference = session.user.preferredExperience ?? rememberedExperience()
+    // A Cashier only sells at the counter, so they start at the register (unless they came to shop).
+    let picked: string | null = null
+    try {
+      picked = localStorage.getItem(ACTIVE_STORE_KEY)
+    } catch {
+      // Storage switched off: the first store is used.
+    }
+    const register = preference === 'shopper' ? null : registerAfterLogin(session.stores, picked)
+    navigate(returnTo ?? register ?? landingPathFor({ hasStore: session.stores.length > 0, preference }))
   }
 
   async function handleSubmit(e: FormEvent) {

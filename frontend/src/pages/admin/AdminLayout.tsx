@@ -156,9 +156,9 @@ export function AdminLayout() {
             </Link>
           )}
           {activeStore && (
-            <a href={`/pos/${activeStore.id}`} target="_blank" rel="noreferrer" className="flex min-h-11 items-center rounded-control px-3 text-sm font-medium text-on-inverse-secondary hover:bg-on-inverse/5 hover:text-on-inverse">
-              Open register<span className="sr-only"> (opens in a new tab)</span>
-            </a>
+            <Link to={`/pos/${activeStore.id}`} className="flex min-h-11 items-center rounded-control px-3 text-sm font-medium text-on-inverse-secondary hover:bg-on-inverse/5 hover:text-on-inverse">
+              Open register
+            </Link>
           )}
           <Link to="/shop" className="flex min-h-11 items-center rounded-control px-3 text-sm font-medium text-on-inverse-secondary hover:bg-on-inverse/5 hover:text-on-inverse">
             Browse shops
@@ -183,10 +183,11 @@ export function AdminLayout() {
           </div>
           <div className="flex shrink-0 items-center gap-x-2 sm:gap-x-5">
             {/* On a phone these live in the account menu and the sidebar, so the sticky header stays one row. */}
+            {/* Same tab, like View storefront: the register has its own Back to dashboard link. */}
             {activeStore && (
-              <a href={`/pos/${activeStore.id}`} target="_blank" rel="noreferrer" className={`${HEADER_LINK} hidden md:inline`}>
-                Open register<span className="sr-only"> (opens in a new tab)</span>
-              </a>
+              <Link to={`/pos/${activeStore.id}`} className={`${HEADER_LINK} hidden md:inline`}>
+                Open register
+              </Link>
             )}
             {/* Same tab, so the browser's back button and the bar on the storefront both lead back here. */}
             {activeStore && (

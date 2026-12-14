@@ -14,6 +14,7 @@ import type { PosSession, PosShift } from '../../types/pos'
 import { CloseShiftDialog } from './ShiftPanels'
 import { SessionPending } from '../../components/ui/RequestStates'
 import { usePageMeta } from '../../lib/pageMeta'
+import { dashboardPathFor, isCashierOnly, ownStore } from '../../lib/navigation'
 
 /** /pos: signed out goes to the till login; otherwise straight to the store's register. */
 export function PosEntry() {
@@ -110,7 +111,11 @@ export function PosLayout() {
 
 function PosFrame() {
   const { session, shift, storeId } = usePos()
-  const { logout } = useAuth()
+  const { logout, stores, chooseStore } = useAuth()
+  // The register opens in the same tab, so anyone who also runs the dashboard gets a way back to it.
+  // A Cashier's home is the register, so they get none. Built from the user's own stores only.
+  const mine = ownStore(stores, storeId)
+  const dashboard = mine && !isCashierOnly(mine) ? dashboardPathFor(mine) : null
   const navigate = useNavigate()
   const [closing, setClosing] = useState(false)
 
@@ -141,6 +146,15 @@ function PosFrame() {
           )}
         </nav>
         <div className="ml-auto flex flex-wrap items-center gap-4 text-sm">
+          {dashboard && (
+            <Link
+              to={dashboard}
+              onClick={() => chooseStore(storeId)}
+              className="inline-flex min-h-11 items-center font-semibold text-on-inverse hover:underline"
+            >
+              Back to dashboard
+            </Link>
+          )}
           <ThemeToggle touch />
           {shift ? (
             <>

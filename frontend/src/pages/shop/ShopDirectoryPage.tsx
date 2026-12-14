@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext'
 import { AccountMenu } from '../../components/nav/AccountMenu'
 import { homePath } from '../../lib/navigation'
 import { Wordmark } from '../../components/ui/Wordmark'
+import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 
 /**
  * The shopper's front page (Issue 2): every shop that has opted in and has a real catalogue.
@@ -195,6 +196,9 @@ export function ShopDirectoryPage() {
           </ul>
         )}
       </main>
+      <footer className="mx-auto w-full max-w-5xl border-t border-border px-4 py-6 lg:px-8">
+        <FeedbackButton tone="plain" />
+      </footer>
     </div>
   )
 }

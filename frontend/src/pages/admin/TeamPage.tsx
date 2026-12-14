@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -139,9 +140,9 @@ export function TeamPage() {
         <h1 className="font-display text-xl font-bold">Team and register</h1>
         <p className="text-sm text-text-secondary mt-1">
           People who work the register sign in at{' '}
-          <a href="/pos" target="_blank" rel="noreferrer" className="font-semibold text-brand-ink">
+          <Link to="/pos" className="font-semibold text-brand-ink">
             /pos
-          </a>{' '}
+          </Link>{' '}
           with the email and password you set here.
         </p>
       </div>
