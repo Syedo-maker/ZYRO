@@ -28,7 +28,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Do you support cash on delivery?',
-    a: 'Yes. You can take cash on delivery and bank transfers alongside card payments. For a transfer, the shopper sends a photo of the receipt and the AI reads it to help you check it, but you confirm every payment yourself. Cash-on-delivery orders get a risk assessment you can act on or ignore.',
+    a: 'Yes. You can take cash on delivery and bank transfers, and card payments too once they are switched on. For a transfer, the shopper sends a photo of the receipt and the AI reads it to help you check it, but you confirm every payment yourself. Cash-on-delivery orders get a risk assessment you can act on or ignore.',
   },
   {
     q: 'Can I use my own domain name?',

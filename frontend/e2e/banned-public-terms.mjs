@@ -10,6 +10,9 @@ export const BANNED = [
   /registered company/i, /\bbuilt as\b/i,
   // Demo logins and internal notes
   /demo (password|credential|account|login)/i, /test account/i, /password123/i, /internal note/i,
+  // Card payments stated as already working. Cards depend on settings that may be off (they are off on the
+  // live demo), so public copy says "once card payments are switched on" instead (Prompt 9, 2026-12).
+  /card payments go through stripe/i, /take card payments/i, /alongside card payments/i,
 ]
 
 /** The subset safe to look for in minified JavaScript, where libraries bring their own words. */

@@ -41,7 +41,7 @@ const STEPS = [
   },
   {
     title: 'Share your link and start selling',
-    body: 'Your shop is live on its own link. Take card payments, cash on delivery or a bank transfer, and sell at the counter from the same stock.',
+    body: 'Your shop is live on its own link. Take cash on delivery or a bank transfer, cards too once card payments are switched on, and sell at the counter from the same stock.',
     visual: (
       <div className="flex flex-col gap-2">
         <div className="rounded-lg bg-surface p-2.5">

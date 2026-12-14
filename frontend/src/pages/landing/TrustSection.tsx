@@ -5,7 +5,8 @@ import { Reveal } from './Reveal'
  * Trust, in plain language, and only things that are actually true of the running system.
  *
  * Each claim here maps to something real: tenant scoping enforced in the data layer rather than
- * remembered by each query, Stripe Checkout so card numbers never touch our servers, bcrypt-hashed
+ * remembered by each query, Stripe Checkout (when card payments are switched on) so card numbers never
+ * touch our servers, bcrypt-hashed
  * passwords, and the AI never being given authority over money or stock.
  */
 const POINTS = [
@@ -16,7 +17,7 @@ const POINTS = [
   },
   {
     title: 'We never see your customers’ card numbers',
-    body: 'Card payments go through Stripe’s own checkout page. The card details are typed on Stripe, not on us, and a plan only ever changes after Stripe confirms the money moved.',
+    body: 'When card payments are switched on, they go through Stripe’s own checkout page, so card details are typed on Stripe and never on ZYRO. A plan only changes once its payment is confirmed.',
     icon: CreditCard,
   },
   {
