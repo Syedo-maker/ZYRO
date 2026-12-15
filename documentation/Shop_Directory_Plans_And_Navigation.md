@@ -12,7 +12,9 @@ stronger layout check) and #113 (landing page payment wording).
 A shop is listed when all of these are true:
 
 1. Its owner has left "Show my shop in the directory" on (`listedInDirectory`, on by default).
-2. It has at least **3 products**. A shop with fewer would look empty to a shopper.
+2. It has at least **1 product**. A shop with no product stays hidden. A shop with fewer than 3
+   products is listed with a **"New store"** badge. (Owner's decision, 2026-12-15. Before that a shop
+   needed 3 products.)
 3. It is not a demo store (its address does not start with `demo-scout-`).
 
 The one exception is the **showcase demo store**, `demo-scout-video-showcase`. It is always listed
@@ -24,7 +26,9 @@ The setting `DIRECTORY_SHOWCASE_DEMO_SLUG` chooses it:
 
 An address that is not a demo address is ignored, so a real shop can never be given the badge.
 
-The rule lives in `backend/src/modules/stores/directory.service.ts`. The directory answer has a `demo`
+The rule lives in `backend/src/modules/stores/directory.service.ts`. `MIN_PRODUCTS` (1) and `NEW_STORE_BELOW` (3) are
+the two numbers. The directory answer has a `newStore` field, and the owner's Settings page says
+"Add at least 1 product to appear in the shop list." until the shop has one. The directory answer has a `demo`
 field (true or false) so the page knows which shop gets the badge. The landing page's preview of
 shops leaves the demo store out.
 
@@ -34,7 +38,7 @@ shops leaves the demo store out.
 |---|---|
 | Loading | "Loading shops" |
 | The server did not answer | The reason, and a "Try again" button. Never an empty list. |
-| No shop listed yet | "No stores are listed yet", "A shop appears here once its owner has added at least 3 products.", and a link to open a store (not shown to someone who already has a store, the same rule as the header) |
+| No shop listed yet | "No stores are listed yet", "A shop appears here once its owner has added at least 1 product.", and a link to open a store (not shown to someone who already has a store, the same rule as the header) |
 | A search found nothing | "No shops matched" and "Try a different name or category." |
 
 Only public details are shown: name, logo, description, category, product count. Nothing private

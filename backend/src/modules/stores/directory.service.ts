@@ -13,17 +13,20 @@ import { Product } from "../../models/Product.model";
  * 1. **The owner can opt out.** `Tenant.listedInDirectory` is on by default and one switch in the
  *    shop's settings turns it off; an unlisted shop still works perfectly, it is simply not
  *    advertised here.
- * 2. **Empty and test shops are left out**, however the switch is set. This codebase has no
- *    "publish the shop" step and no draft products: a shop is as real as its catalogue, so having
- *    at least `MIN_PRODUCTS` products is what "published" means here. It keeps a half-finished shop
- *    off the front page without asking the owner to remember a checkbox.
+ * 2. **Empty shops are left out**, however the switch is set. This codebase has no "publish the
+ *    shop" step and no draft products: a shop is as real as its catalogue, so having at least
+ *    `MIN_PRODUCTS` product is what "published" means here. A shop with fewer than
+ *    `NEW_STORE_BELOW` products is listed with a "New store" badge, so shoppers know it is just
+ *    starting (owner's decision, 2026-12-15; it was 3 products before).
  * 3. **Only public information leaves this module.** Name, slug, logo, theme colour, currency, the
  *    owner's own one-line description, and a category worked out from the shop's own products.
  *    Nothing about revenue, orders, plan, staff or the owner.
  */
 
-/** Below this a shop reads as unfinished, so it is not advertised. Three is "a few" without being strict. */
-export const MIN_PRODUCTS = 3;
+/** A shop with no product has nothing to show, so it is not advertised. One product is enough. */
+export const MIN_PRODUCTS = 1;
+/** Below this many products a listed shop carries a "New store" badge. */
+export const NEW_STORE_BELOW = 3;
 /** One page of the directory. */
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 60;
@@ -41,6 +44,8 @@ export interface DirectoryStore {
   productCount: number;
   /** The one showcase demo store (lib/demo.ts): shown with a "Demo store" badge, after every real shop. */
   demo: boolean;
+  /** Fewer than NEW_STORE_BELOW products: shown with a "New store" badge. Never true for the demo store. */
+  newStore: boolean;
 }
 
 interface Counted {
@@ -121,7 +126,8 @@ export const directoryService = {
       const counted = counts.get(shop.id);
       if (!counted || counted.count < MIN_PRODUCTS) continue;
       if (options.category && counted.category !== options.category) continue;
-      listed.push({ ...shop, category: counted.category, productCount: counted.count, demo: isDemoSlug(shop.slug) });
+      const demo = isDemoSlug(shop.slug);
+      listed.push({ ...shop, category: counted.category, productCount: counted.count, demo, newStore: !demo && counted.count < NEW_STORE_BELOW });
     }
 
     // Real shops first, biggest catalogue first; the showcase demo store always comes after them.

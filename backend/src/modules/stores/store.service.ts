@@ -2,7 +2,7 @@ import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
 import { planService } from "../billing/plan.service";
 import { Product } from "../../models/Product.model";
-import { MIN_PRODUCTS } from "./directory.service";
+import { MIN_PRODUCTS, NEW_STORE_BELOW } from "./directory.service";
 import { themeService } from "../themes/theme.service";
 import { env } from "../../config/env";
 import type { UpdateBrandingInput, UpdateCurrencyInput, UpdateDomainInput, UpdateTrendSharingInput } from "./store.validation";
@@ -81,9 +81,9 @@ export const storeService = {
     let reason: string | null = null;
     if (!tenant.listedInDirectory) reason = "Your shop is not listed because you have turned the directory listing off.";
     else if (products < MIN_PRODUCTS)
-      reason = `Your shop will be listed once it has ${MIN_PRODUCTS} products; it has ${products} so far.`;
+      reason = `Add at least ${MIN_PRODUCTS} ${MIN_PRODUCTS === 1 ? "product" : "products"} to appear in the shop list.`;
 
-    return { listedInDirectory: tenant.listedInDirectory, description: tenant.description, listed, productCount: products, minimumProducts: MIN_PRODUCTS, reason };
+    return { listedInDirectory: tenant.listedInDirectory, description: tenant.description, listed, productCount: products, minimumProducts: MIN_PRODUCTS, newStoreBelow: NEW_STORE_BELOW, reason };
   },
 
   /**

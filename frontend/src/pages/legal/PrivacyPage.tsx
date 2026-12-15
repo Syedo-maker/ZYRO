@@ -127,7 +127,7 @@ export function PrivacyPage() {
           heading: 'The public shop directory',
           body: (
             <p>
-              A shop with at least three products may appear in the public list of shops, showing its name, logo, colour, currency, category and
+              A shop with at least one product may appear in the public list of shops, showing its name, logo, colour, currency, category and
               one line written by its owner. Nothing about its sales, orders, plan or staff. A merchant can switch this off in Settings at any time.
             </p>
           ),

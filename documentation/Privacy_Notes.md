@@ -69,7 +69,8 @@ Shoppers arriving at ZYRO without a shop in mind see a list of shops.
 - The category shown is worked out from what your own products are in; you do not enter it.
 - Listing is on by default and you can turn it off at any time from Settings ("List my store in the
   public directory"). An unlisted shop still works normally for anyone who has its link.
-- A shop with fewer than three products is not listed, so half-finished shops are not advertised.
+- A shop with no product is not listed, so empty shops are not advertised. A shop with fewer than three
+  products is listed with a "New store" badge.
 
 ## Sales trends across shops (Product Scout, 2026-10-22)
 

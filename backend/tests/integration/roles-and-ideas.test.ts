@@ -124,9 +124,10 @@ beforeAll(async () => {
     // ---- Issue 2: the public directory ---------------------------------------------------------
 
     const empty = await merchant("empty");
+    const fresh = await merchant("fresh");
     const listed = await merchant("listed");
     await Promise.all([addProduct(listed, "Lawn Suit Three Piece"), addProduct(listed, "Summer Lawn Kurta"), addProduct(listed, "Cotton Shalwar")]);
-    await addProduct(empty, "Only One Thing");
+    await addProduct(fresh, "Only One Thing");
     await api("PATCH", `/stores/${listed.storeId}/branding`, { token: listed.token, body: { description: "Lawn and cotton stitched in Faisalabad." } });
 
     // Searched by this run's own suffix: the directory is paged, and a local database with many
@@ -135,12 +136,15 @@ beforeAll(async () => {
     const find = (id: string) => (directory.json.stores as { id: string }[]).find((s) => s.id === id);
     check("the directory needs no login: a shopper with no account can read it", directory.status === 200 && Array.isArray(directory.json.stores));
     check("a shop with a real catalogue is listed", Boolean(find(listed.storeId)));
-    check("a shop with too few products is left out, so empty and test shops never show", !find(empty.storeId));
+    check("a shop with no product is left out, so empty shops never show", !find(empty.storeId));
+    check("a shop with 1 product is listed (owner's rule from 2026-12-15)", Boolean(find(fresh.storeId)));
+    check("a shop with fewer than 3 products is marked as a new store", (find(fresh.storeId) as { newStore?: boolean } | undefined)?.newStore === true);
+    check("a shop with 3 products is not marked as new", (find(listed.storeId) as { newStore?: boolean } | undefined)?.newStore === false);
 
     const card = find(listed.storeId) as Record<string, unknown>;
     check(
       "a directory card carries only public information",
-      Object.keys(card).sort().join(",") === "category,currency,demo,description,id,logoUrl,name,productCount,slug,themeColor",
+      Object.keys(card).sort().join(",") === "category,currency,demo,description,id,logoUrl,name,newStore,productCount,slug,themeColor",
       Object.keys(card).sort().join(",")
     );
     check("and nothing about the shop's trade or its owner", !JSON.stringify(card).match(/ownerId|plan|revenue|email|stripe|orderCounter/i));
@@ -161,7 +165,9 @@ beforeAll(async () => {
     check("the owner is told plainly that their shop is not listed, and why", status.status === 200 && status.json.listed === false && /turned the directory listing off/i.test(status.json.reason));
 
     const emptyStatus = await api("GET", `/stores/${empty.storeId}/directory-listing`, { token: empty.token });
-    check("a shop held back for having too few products is told how many it needs", emptyStatus.json.listed === false && /3 products/.test(emptyStatus.json.reason), emptyStatus.json.reason);
+    check("a shop with no product is told what it needs", emptyStatus.json.listed === false && emptyStatus.json.reason === "Add at least 1 product to appear in the shop list.", emptyStatus.json.reason);
+    const freshStatus = await api("GET", `/stores/${fresh.storeId}/directory-listing`, { token: fresh.token });
+    check("a shop with 1 product is told it is listed", freshStatus.json.listed === true && freshStatus.json.reason === null && freshStatus.json.newStoreBelow === 3, JSON.stringify(freshStatus.json));
 
     await api("PATCH", `/stores/${listed.storeId}/branding`, { token: listed.token, body: { listedInDirectory: true } });
 
@@ -308,7 +314,10 @@ declare([
 declare([
     "the directory needs no login: a shopper with no account can read it",
     "a shop with a real catalogue is listed",
-    "a shop with too few products is left out, so empty and test shops never show",
+    "a shop with no product is left out, so empty shops never show",
+    "a shop with 1 product is listed (owner's rule from 2026-12-15)",
+    "a shop with fewer than 3 products is marked as a new store",
+    "a shop with 3 products is not marked as new",
     "a directory card carries only public information",
     "and nothing about the shop's trade or its owner",
     "the shop's own line about itself is shown",
@@ -318,7 +327,8 @@ declare([
     "while the shop itself keeps working for anyone with its link",
     "the public shop profile does not leak the directory setting to shoppers",
     "the owner is told plainly that their shop is not listed, and why",
-    "a shop held back for having too few products is told how many it needs",
+    "a shop with no product is told what it needs",
+    "a shop with 1 product is told it is listed",
 ]);
 
 declare([
