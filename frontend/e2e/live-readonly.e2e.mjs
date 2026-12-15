@@ -69,6 +69,11 @@ const demoStore = (await get(`/stores/by-slug/${DEMO_STORE_SLUG}`)).json
 const demoProducts = (await get(`/stores/${demoStore?.id}/products?limit=5`)).json
 const demoProduct = (demoProducts?.data ?? demoProducts?.items ?? demoProducts ?? [])[0]
 check('the demo store has products', Boolean(demoStore?.id && demoProduct?.title))
+// The shop directory rule (owner, 2026-12-15): listed from 1 product, "New store" under 3, demo last.
+const directory = (await get('/stores?limit=60')).json?.stores ?? []
+check('directory: every listed shop has at least 1 product', directory.length > 0 && directory.every((s) => s.productCount >= 1), directory.map((s) => `${s.slug}:${s.productCount}`).join(' '))
+check('directory: "New store" marks exactly the real shops with fewer than 3 products', directory.every((s) => s.newStore === (!s.demo && s.productCount < 3)))
+check('directory: the demo store comes after every real shop', directory.findIndex((s) => s.demo) === -1 || directory.slice(directory.findIndex((s) => s.demo)).every((s) => s.demo))
 const preview = await (await fetch(`${WEB}/store/${demoStore?.id}/products/${demoProduct?.id}`, { headers: { 'User-Agent': 'WhatsApp/2.24.8.78 A' } })).text()
 check('a link shared on WhatsApp gets a preview', preview.includes('og:title') && preview.includes('og:image'))
 
@@ -132,6 +137,18 @@ async function run(name, viewport) {
     await visitor.getByRole('button', { name: 'Dark theme' }).first().click()
     await visitor.waitForFunction((was) => getComputedStyle(document.body).backgroundColor === was, dark)
     check(label('dark mode comes back'), true)
+  })
+
+  await step('shop directory', visitor, async () => {
+    await visitor.goto(`${WEB}/shop`)
+    const cards = visitor.getByRole('list').first().locator(':scope > li')
+    await cards.first().waitFor()
+    const texts = await cards.allInnerTexts()
+    const shown = directory.slice(0, texts.length)
+    check(label('/shop shows the listed shops'), texts.length === Math.min(directory.length, 24), `${texts.length} cards`)
+    check(label('each new store carries the "New store" badge, and no other shop does'), shown.every((s, i) => /New store/.test(texts[i] ?? '') === s.newStore))
+    check(label('the demo store carries the "Demo store" badge'), shown.every((s, i) => /Demo store/.test(texts[i] ?? '') === s.demo))
+    check(label('/shop fits'), await fits(visitor))
   })
 
   await step('sign-up form (never submitted)', visitor, async () => {
