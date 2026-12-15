@@ -72,10 +72,11 @@ export function pickActiveStore<T extends NavStore>(stores: readonly T[], picked
 export const ACTIVE_STORE_KEY = 'zyro.activeStore'
 
 /**
- * After logging in: the register, when the store they would be shown is one where they only sell at
- * the counter. Null otherwise, and the usual landing rule applies (lib/experience.ts).
+ * After logging in: the same home as the logo, for the store they would be shown. Owner and Manager
+ * go to the dashboard, a Cashier to the register. Null when they have no store, and the shopper
+ * landing rule applies (lib/experience.ts).
  */
-export function registerAfterLogin(stores: readonly NavStore[], pickedId: string | null): string | null {
+export function homeAfterLogin(stores: readonly NavStore[], pickedId: string | null): string | null {
   const store = pickActiveStore(stores, pickedId)
-  return store && isCashierOnly(store) ? `/pos/${store.id}` : null
+  return store ? dashboardPathFor(store) : null
 }
