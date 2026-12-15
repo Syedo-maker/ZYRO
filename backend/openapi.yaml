@@ -1018,13 +1018,14 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [listedInDirectory, listed, productCount, minimumProducts]
+                required: [listedInDirectory, listed, productCount, minimumProducts, newStoreBelow]
                 properties:
                   listedInDirectory: { type: boolean, description: "The owner's setting." }
                   description: { type: [string, "null"] }
                   listed: { type: boolean, description: "Whether it is actually appearing right now." }
                   productCount: { type: integer }
-                  minimumProducts: { type: integer }
+                  minimumProducts: { type: integer, description: "Products a shop needs before it is listed (1)." }
+                  newStoreBelow: { type: integer, description: "A listed shop with fewer products than this shows a \"New store\" badge (3)." }
                   reason: { type: [string, "null"], description: "Why it is not listed, in words for the merchant; null when it is." }
         "403": { $ref: "#/components/responses/Forbidden" }
 
@@ -6623,7 +6624,7 @@ components:
     DirectoryStore:
       type: object
       description: "A shop as the public directory shows it. Public information only."
-      required: [id, name, slug, currency, productCount, demo]
+      required: [id, name, slug, currency, productCount, demo, newStore]
       properties:
         id: { type: string }
         name: { type: string }
@@ -6635,6 +6636,7 @@ components:
         category: { type: [string, "null"], description: "The category most of the shop's products are in; null when it sells a bit of everything." }
         productCount: { type: integer }
         demo: { type: boolean, description: "The one showcase demo store, listed after every real shop and shown with a \"Demo store\" badge." }
+        newStore: { type: boolean, description: "A real shop with fewer than 3 products, shown with a \"New store\" badge. Always false for the demo store." }
 
     StoreCurrency:
       type: string
