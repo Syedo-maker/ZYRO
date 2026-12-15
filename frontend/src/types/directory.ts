@@ -14,6 +14,8 @@ export interface DirectoryStore {
   productCount: number
   /** The one showcase demo store: shown with a "Demo store" badge, after every real shop. */
   demo: boolean
+  /** A real shop with fewer than 3 products: shown with a "New store" badge. */
+  newStore: boolean
 }
 
 export interface DirectoryPage {
@@ -37,5 +39,7 @@ export interface DirectoryListing {
   listed: boolean
   productCount: number
   minimumProducts: number
+  /** A listed shop with fewer products than this carries the "New store" badge. */
+  newStoreBelow: number
   reason: string | null
 }

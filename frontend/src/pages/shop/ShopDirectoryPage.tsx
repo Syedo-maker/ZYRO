@@ -142,7 +142,7 @@ export function ShopDirectoryPage() {
             ) : (
               <>
                 <h2 className="font-display text-lg font-semibold">No stores are listed yet</h2>
-                <p className="mt-2 text-sm text-text-secondary">A shop appears here once its owner has added at least 3 products.</p>
+                <p className="mt-2 text-sm text-text-secondary">A shop appears here once its owner has added at least 1 product.</p>
                 {offerNewStore && (
                   <Link to="/register" className="mt-4 inline-block text-sm font-semibold text-brand-ink underline underline-offset-4 hover:text-brand-ink-hover">
                     Open your own store
@@ -154,7 +154,7 @@ export function ShopDirectoryPage() {
         )}
 
         {stores !== null && stores.length > 0 && (
-          <ul role="list" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul role="list" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {stores.map((store) => (
               <li key={store.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
                 <div className="flex items-center gap-3">
@@ -176,6 +176,11 @@ export function ShopDirectoryPage() {
                   {store.demo && (
                     <span className="ml-auto shrink-0">
                       <Badge tone="neutral">Demo store</Badge>
+                    </span>
+                  )}
+                  {store.newStore && !store.demo && (
+                    <span className="ml-auto shrink-0">
+                      <Badge tone="success">New store</Badge>
                     </span>
                   )}
                 </div>

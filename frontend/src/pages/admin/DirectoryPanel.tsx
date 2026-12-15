@@ -96,7 +96,9 @@ export function DirectoryPanel({ storeId }: { storeId: string }) {
 
         <p className="text-sm text-text-secondary">
           {listing.listed
-            ? `Your shop is listed now, with ${listing.productCount} ${listing.productCount === 1 ? 'product' : 'products'}.`
+            ? `Your shop is listed now, with ${listing.productCount} ${listing.productCount === 1 ? 'product' : 'products'}.${
+                listing.productCount < listing.newStoreBelow ? ` It shows a "New store" badge until it has ${listing.newStoreBelow} products.` : ''
+              }`
             : listing.reason}
         </p>
 
