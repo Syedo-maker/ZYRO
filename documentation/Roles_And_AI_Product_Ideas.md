@@ -30,7 +30,7 @@ find one. Three rules decide what is listed:
 | Rule | Why |
 |---|---|
 | The owner can opt out (`Tenant.listedInDirectory`, on by default, one switch in Settings) | It is their shop. A shop that is not listed still works perfectly for anyone with its link. |
-| A shop needs at least 3 products | This codebase has no "publish the shop" step and no draft products, so a shop is as real as its catalogue. It keeps half-finished and test shops off the front page without asking the owner to remember a checkbox. |
+| A shop needs at least 1 product (3 until 2026-12-15); under 3 it shows a "New store" badge | This codebase has no "publish the shop" step and no draft products, so a shop is as real as its catalogue. It keeps empty shops off the front page without asking the owner to remember a checkbox, and tells shoppers when a shop is just starting. |
 | Only public fields leave the server | Name, slug, logo, theme colour, currency, the owner's own one-line description, and a category worked out from the shop's own products. Nothing about orders, revenue, plan, staff or the owner. |
 
 The owner is also told, in Settings, whether their shop is appearing right now and why not, because a

@@ -8,10 +8,11 @@ add to it as the project changes.
 Details: [Shop_Directory_Plans_And_Navigation.md](Shop_Directory_Plans_And_Navigation.md).
 
 **Why was /shop empty on the live site?**
-Nothing was broken. A shop needs at least 3 products to be listed, and none of the 12 real shops
+Nothing was broken. A shop needed at least 3 products to be listed, and none of the 12 real shops
 had 3 (two had 1, ten had none). The page also failed to tell "nothing listed yet" from "could not
-load". Now it says which one it is, explains the 3-product rule, and lists one clearly labelled demo
-store last.
+load". Now it says which one it is, explains the rule, and lists one clearly labelled demo store
+last. On 2026-12-15 the owner lowered the rule to 1 product: a shop with fewer than 3 products is
+listed with a "New store" badge, and a shop with no product stays hidden.
 
 **Why a demo store in the directory? Is that honest?**
 It carries a "Demo store" badge and says it is a sample shop, and it always comes after real shops.
