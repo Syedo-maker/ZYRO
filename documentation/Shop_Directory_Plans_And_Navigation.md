@@ -121,8 +121,11 @@ Cashier does not see it, because the register is their home.
 
 ### After logging in
 
-A Cashier starts at the register of their store. Everyone else starts at their usual home (see the
-table above). A link that sent the person to the login page still wins.
+Everyone starts at the same home as the ZYRO logo (see the table above): owner and Manager at the
+dashboard, a Cashier at the register of their store, a shopper at /shop. Staff who only look after
+products start at Products. A link that sent the person to the login page still wins. (Until
+2026-12-15 owners and Managers landed on Products after logging in.) A brand-new store still opens on
+Products right after sign-up, so the owner can add their first product.
 
 ### Signed in already
 
