@@ -18,6 +18,10 @@ export const BANNED = [
   /billed monthly in advance through stripe/i, /card payments are processed by stripe/i,
   /card payments for a plan are taken by stripe/i, /card payments for orders and plans/i,
   /card details are handled by stripe/i, /billed through stripe/i,
+  // The Privacy page's hosting list from the Azure plan (until 2026-12-15). The live site runs on Vercel,
+  // Render, Neon, MongoDB Atlas and Azure Blob Storage, and uses no managed identities.
+  /hosting, databases, file storage and logs/i, /product catalogue database, hosted on azure/i,
+  /with managed identities rather than shared passwords/i,
 ]
 
 /** The subset safe to look for in minified JavaScript, where libraries bring their own words. */

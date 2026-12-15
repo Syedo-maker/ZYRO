@@ -49,7 +49,7 @@ export function PrivacyPage() {
               <ul>
                 <li>To run each shop: show products, take orders, record payments, stock and refunds.</li>
                 <li>To sign you in and keep your account secure, including limits on repeated wrong passwords.</li>
-                <li>To send the emails ZYRO sends for a shop, such as a reminder about items left in a cart. Every reminder has a link to stop them from that shop, and email apps show their own unsubscribe button.</li>
+                <li>Once email is switched on, to send the emails ZYRO sends for a shop, such as a reminder about items left in a cart. Every reminder has a link to stop them from that shop, and email apps show their own unsubscribe button.</li>
                 <li>For cash on delivery, to estimate whether an order is likely to be refused, so a shop can ask for advance payment. This uses a scrambled form of the phone number and counts of past deliveries and refusals; never the number itself, and never a name.</li>
                 <li>To show a merchant their own figures and a weekly tip worked out from their own totals only.</li>
               </ul>
@@ -85,13 +85,14 @@ export function PrivacyPage() {
             <>
               <p>Only the services ZYRO is built on, each for its own part, under its own obligations to protect the data:</p>
               <ul>
-                <li><strong>Microsoft Azure</strong>: hosting, databases, file storage and logs.</li>
-                <li><strong>MongoDB Atlas</strong>: the product catalogue database, hosted on Azure.</li>
+                <li><strong>Vercel</strong>: serves the website and passes its requests on to our server.</li>
+                <li><strong>Render</strong>: runs our server, its background jobs and their logs, and a short-term store (Render Key Value) for things like job queues and limits on sign-in attempts.</li>
+                <li><strong>Neon</strong>: the main database, with things such as accounts, shops, orders and plans.</li>
+                <li><strong>MongoDB Atlas</strong>: the product catalogue database, with products, reviews, shopping assistant chats and AI drafts.</li>
+                <li><strong>Microsoft Azure Blob Storage</strong>: uploaded files, such as product images, transfer receipts and voice notes.</li>
                 <li><strong>Anthropic</strong>: the AI features described above.</li>
-                <li><strong>Brevo</strong> or <strong>SendGrid</strong> (whichever the platform is set up with): sending email, such as cart reminders.</li>
-                <li>A local payment gateway, when a shop and a shopper choose one, for that payment only.</li>
               </ul>
-              <p>Card payments are not switched on yet. If that changes, the card processor will be added to this list before it is used.</p>
+              <p>Card payments, a local payment gateway and email are not switched on yet. If that changes, the service used will be added to this list before it is used.</p>
               <p>We share data with nobody else unless the law requires it.</p>
             </>
           ),
@@ -136,11 +137,11 @@ export function PrivacyPage() {
           heading: 'How it is protected',
           body: (
             <ul>
-              <li>Everything travels encrypted (HTTPS), and the databases accept only encrypted connections.</li>
+              <li>Everything travels encrypted (HTTPS), and the main database and the catalogue database accept only encrypted connections.</li>
               <li>Passwords are stored only as one-way hashes.</li>
               <li>Each shop's data is kept apart from every other shop's, and checked on every request.</li>
               <li>Receipts and voice notes are private files, opened only through links that expire.</li>
-              <li>Our servers sign in to the database, storage and secrets with managed identities rather than shared passwords.</li>
+              <li>The keys our server uses to reach the databases and file storage are kept in the hosting settings, never in the code.</li>
             </ul>
           ),
         },
