@@ -98,7 +98,7 @@ await step('owner: team, limit and product setup', owner.page, async () => {
   await page.getByLabel('Email').fill(ownerEmail)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Log in' }).click()
-  await page.waitForURL('**/admin/products')
+  await page.waitForURL('**/admin/dashboard') // logging in starts at the dashboard
 
   await page.getByRole('link', { name: 'Team & register' }).click()
   await page.getByRole('heading', { name: 'Team and register' }).waitFor()

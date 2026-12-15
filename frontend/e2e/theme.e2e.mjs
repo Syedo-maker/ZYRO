@@ -141,7 +141,7 @@ try {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('password123')
   await page.getByRole('button', { name: /^log in$/i }).click()
-  await page.waitForURL('**/admin/products', { timeout: 20000 })
+  await page.waitForURL('**/admin/dashboard', { timeout: 20000 }) // logging in starts at the dashboard
   for (const [label, url] of [
     ['landing', `${WEB}/`],
     ['dashboard', `${WEB}/admin/dashboard`],
@@ -192,7 +192,7 @@ try {
           await sp.getByLabel('Email').fill(email)
           await sp.getByLabel('Password').fill('password123')
           await sp.getByRole('button', { name: /^log in$/i }).click()
-          await sp.waitForURL('**/admin/products', { timeout: 20000 })
+          await sp.waitForURL('**/admin/dashboard', { timeout: 20000 }) // logging in starts at the dashboard
           continue
         }
         await sp.goto(url)

@@ -97,7 +97,7 @@ await step('merchant login and empty orders page', async () => {
   await admin.getByLabel('Email').fill(email)
   await admin.getByLabel('Password').fill('password123')
   await admin.getByRole('button', { name: 'Log in' }).click()
-  await admin.waitForURL('**/admin/products')
+  await admin.waitForURL('**/admin/dashboard') // logging in starts at the dashboard
   await admin.getByRole('link', { name: 'Orders' }).click()
   await admin.waitForURL('**/admin/orders')
   await admin.getByText('No orders yet').waitFor()
