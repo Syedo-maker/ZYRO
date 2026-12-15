@@ -48,7 +48,7 @@ async function login(page, email) {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Log in' }).click()
-  await page.waitForURL('**/admin/products')
+  await page.waitForURL('**/admin/dashboard') // logging in starts at the dashboard
 }
 const shot = (p, n) => p.screenshot({ path: path.join(SHOTS, `pa-${n}.png`) })
 const fake = (body) => fetch(`${ROOT}/__e2e/billing`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then((r) => r.json())

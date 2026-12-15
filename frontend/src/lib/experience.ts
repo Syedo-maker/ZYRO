@@ -59,5 +59,5 @@ export async function saveExperience(experience: Experience, signedIn: boolean):
  */
 export function landingPathFor(options: { hasStore: boolean; preference: Experience | null }): string {
   if (!options.hasStore) return '/shop'
-  return options.preference === 'shopper' ? '/shop' : '/admin/products'
+  return options.preference === 'shopper' ? '/shop' : '/admin/dashboard'
 }

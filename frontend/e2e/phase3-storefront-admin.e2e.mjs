@@ -384,7 +384,7 @@ await step('dashboard', op, async () => {
   await op.getByLabel('Email').fill(ownerEmail)
   await op.getByLabel('Password').fill(password)
   await op.getByRole('button', { name: 'Log in' }).click()
-  await op.waitForURL('**/admin/products')
+  await op.waitForURL('**/admin/dashboard') // logging in starts at the dashboard
   await op.getByRole('link', { name: 'Dashboard' }).click()
   await op.getByRole('heading', { level: 1, name: 'Dashboard' }).waitFor()
   await op.getByRole('region', { name: 'Key figures' }).waitFor()
@@ -525,7 +525,7 @@ await step('phone layouts', pp, async () => {
   await admin.page.getByLabel('Email').fill(ownerEmail)
   await admin.page.getByLabel('Password').fill(password)
   await admin.page.getByRole('button', { name: 'Log in' }).click()
-  await admin.page.waitForURL('**/admin/products')
+  await admin.page.waitForURL('**/admin/dashboard') // logging in starts at the dashboard
   await admin.page.goto(`${WEB}/admin/dashboard`)
   await admin.page.getByRole('heading', { level: 1, name: 'Dashboard' }).waitFor()
   await admin.page.getByRole('region', { name: 'Key figures' }).waitFor()

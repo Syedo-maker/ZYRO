@@ -30,7 +30,7 @@ Three ways:
 - the browser's back button, because "View storefront" and "Open register" open in the same tab;
 - "Back to dashboard" in the register's header, for an owner or a Manager.
 
-The ZYRO logo goes to each role's home: the dashboard, the register for a Cashier, or Platform. A Cashier also lands on the register right after logging in.
+The ZYRO logo goes to each role's home: the dashboard, the register for a Cashier, or Platform. Logging in lands on that same home, so a Cashier starts at the register and an owner at the dashboard.
 
 **Could this let one store's owner reach another store's dashboard?**
 No. The server checks every dashboard request per store and per permission; that is what keeps data

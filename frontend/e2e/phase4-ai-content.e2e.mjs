@@ -79,7 +79,7 @@ await step('sign in and open the product', op, async () => {
   await op.getByLabel('Email').fill(ownerEmail)
   await op.getByLabel('Password').fill(password)
   await op.getByRole('button', { name: 'Log in' }).click()
-  await op.waitForURL('**/admin/products')
+  await op.waitForURL('**/admin/dashboard') // logging in starts at the dashboard
   // The dashboard's AI usage meter, before anything has been generated
   await op.goto(`${WEB}/admin/dashboard`)
   const meter = op.getByRole('region', { name: 'AI usage this month' })

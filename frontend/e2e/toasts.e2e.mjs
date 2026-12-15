@@ -35,7 +35,8 @@ async function signIn(context) {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('password123')
   await page.getByRole('button', { name: /^log in$/i }).click()
-  await page.waitForURL('**/admin/products', { timeout: 20000 })
+  await page.waitForURL('**/admin/dashboard', { timeout: 20000 }) // logging in starts at the dashboard
+  await page.goto(`${WEB}/admin/products`)
   await page.getByRole('button', { name: 'Edit Toast Mug' }).first().waitFor({ timeout: 15000 })
   return page
 }

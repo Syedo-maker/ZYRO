@@ -217,6 +217,7 @@ await step('logout and login', async () => {
   check('login: a wrong password shows an error and stays on the page', page.url().endsWith('/login'))
   await page.getByLabel('Password').fill(password)
   await page.getByRole('button', { name: 'Log in' }).click()
+  // Products asked for the login above, so logging in goes back there (not to the dashboard).
   await page.waitForURL('**/admin/products')
   await page.getByText('Trail Mug').first().waitFor()
   check('login: correct password works and the saved product is still there', true)

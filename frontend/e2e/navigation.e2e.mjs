@@ -68,6 +68,8 @@ const backBar = (page) => page.getByRole('region', { name: 'Your store' }).getBy
 try {
   for (const [vw, viewport] of [['1280', { width: 1280, height: 900 }], ['390', { width: 390, height: 844 }]]) {
     const { page, problems } = await signedIn(A.email, 'password123', viewport)
+    await page.waitForURL('**/admin/dashboard', { timeout: 15000 }).catch(() => undefined)
+    check(`${vw}: logging in lands the owner on the dashboard`, new URL(page.url()).pathname === '/admin/dashboard', new URL(page.url()).pathname)
 
     // ---- The logo goes to the owner's dashboard
     await page.goto(`${WEB}/admin/products`)
@@ -243,7 +245,7 @@ try {
   for (const [role, home] of [['manager', '/admin/dashboard'], ['cashier', `/pos/${A.storeId}`]]) {
     const { page } = await signedIn(`e2e-nav-${role}-${suffix}@example.com`, 'staff-pass-123')
     // Logging in: a Cashier starts at the register, a Manager where everyone with a dashboard starts.
-    const landing = role === 'cashier' ? `/pos/${A.storeId}` : '/admin/products'
+    const landing = role === 'cashier' ? `/pos/${A.storeId}` : '/admin/dashboard'
     await page.waitForURL(`**${landing}`, { timeout: 15000 }).catch(() => undefined)
     check(`${role}: logging in lands on ${role === 'cashier' ? 'the register' : 'the dashboard'}`, new URL(page.url()).pathname === landing, new URL(page.url()).pathname)
 
