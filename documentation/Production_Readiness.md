@@ -105,9 +105,9 @@ of the repository as review material.
 link-preview tags and image, the footer, the landing browser test, the README, and header comments in
 the database schema and row-level security script, so the codebase uses one name.
 
-"ShopMind AI" was deliberately kept in two places. The implementation plan is the academic project's
-own document and carries its academic title; the scope document names the real file that was
-submitted, `ShopMind_AI_Scope_Document.docx`.
+"ShopMind AI" now appears only where it names the real file that was submitted,
+`ShopMind_AI_Scope_Document.docx`, and in the README sentence about the university registration.
+The implementation plan was renamed to Zyro on 16 December 2026.
 
 The README now leads with the product, and its Project section records that ZYRO is registered at the
 university under the academic title ShopMind AI.

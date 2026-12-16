@@ -1,4 +1,4 @@
-# ShopMind AI: Implementation Plan
+# Zyro: Implementation Plan
 
 **Companion to:** ShopMind_AI_Scope_Document.docx
 **Purpose:** Translate the approved scope into a phase-by-phase build plan, mapping every module from Section 7 (Modules) to a concrete technical solution (data model, APIs, libraries, and sequencing) so development can proceed without re-deriving design decisions later.
@@ -245,7 +245,7 @@ Added by the Commerce + POS amendment. The POS is a second sales channel over th
 
 ## Phase 4: AI Feature 1: Orchestrator, Quota, Content Generation (Weeks 17-20)
 
-This is the phase that differentiates ShopMind AI from a plain e-commerce clone; treat it as the most architecturally important phase.
+This is the phase that differentiates Zyro from a plain e-commerce clone; treat it as the most architecturally important phase.
 
 ### AI Orchestrator (supporting infrastructure for Modules 3 and 6)
 - **Solution:** A single internal service (`ai-orchestrator`) wraps all LLM calls behind one interface (`generate(promptType, context)`), with a provider adapter (`OpenAIAdapter` / `AnthropicAdapter`) selected by config: satisfies "OpenAI / Anthropic API" being listed together in Section 10 without hardcoding to one vendor.
