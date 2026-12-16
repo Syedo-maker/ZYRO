@@ -3,8 +3,8 @@ import { DISCOUNT_TYPES, priceProblem, type Discount } from "../../lib/prices";
 
 // Mirrors ProductInput in backend/openapi.yaml.
 export const productInputSchema = z.object({
-  title: z.string().min(1).max(200),
-  description: z.string().max(5000).optional().default(""),
+  title: z.string().min(1, "Give the product a title").max(200, "The title can be at most 200 characters"),
+  description: z.string().max(5000, "The description can be at most 5000 characters").optional().default(""),
   /**
    * Prices (the supervisor's product-listing change). The owner sets the actual price (the MRP) and,
    * optionally, a discount: an amount off or a percentage off. The selling price the customer pays is
@@ -20,24 +20,24 @@ export const productInputSchema = z.object({
   /** The single price of the API before the three; read as the actual price. Kept for older callers. */
   price: z.number().positive("The price must be more than zero").max(10_000_000).optional(),
   /** Target on-hand quantity at the store's default location; stored in inventory, not on the product. */
-  stock: z.number().int().min(0),
-  sku: z.string().trim().min(1).max(100).optional(),
+  stock: z.number().int("Stock is a whole number").min(0, "Stock cannot be below zero"),
+  sku: z.string().trim().min(1).max(100, "The SKU can be at most 100 characters").optional(),
   taxable: z.boolean().optional().default(true),
   costPrice: z.number().min(0).optional(),
   /** The store's category (the product form always sends this). */
-  categoryId: z.string().trim().min(1).optional(),
+  categoryId: z.string().trim().min(1, "Choose a category").optional(),
   /**
    * A category by name, for API callers written before categories existed (voice notes among them).
    * It is matched to the store's category with the same normalized name, which is created if the
    * store has none; the product still ends up referencing that category by id.
    */
   category: z.string().trim().min(1).max(60).optional(),
-  images: z.array(z.string().url()).max(10).optional().default([]),
+  images: z.array(z.string().url("An image address is not a full web address")).max(10, "Use at most 10 images").optional().default([]),
   /** Often filled from an AI auto-tag suggestion (Phase 4, Module 6), but only once the
    *  merchant saves the form; the suggestion endpoint itself never writes to the product. */
-  tags: z.array(z.string().trim().min(1).max(30)).max(10).optional().default([]),
-  seoTitle: z.string().trim().max(70).optional(),
-  seoDescription: z.string().trim().max(160).optional(),
+  tags: z.array(z.string().trim().min(1, "A tag cannot be empty").max(30, "Each tag can be at most 30 characters")).max(10, "Use at most 10 tags").optional().default([]),
+  seoTitle: z.string().trim().max(70, "The meta title can be at most 70 characters").optional(),
+  seoDescription: z.string().trim().max(160, "The meta description can be at most 160 characters").optional(),
 }).refine((v) => v.actualPrice !== undefined || v.price !== undefined, {
   message: "The price is required",
   path: ["actualPrice"],
@@ -61,6 +61,15 @@ export const productInputSchema = z.object({
   path: ["categoryId"],
 });
 export type ProductInput = z.infer<typeof productInputSchema>;
+
+/**
+ * One plain sentence for the shop owner from a refused product: the field rules above carry their own
+ * messages, so the form can show them as they are instead of a vague "could not save".
+ */
+export function productProblem(error: z.ZodError): string {
+  const lines = error.issues.map((i) => (i.code === "invalid_type" ? `${i.path.join(".") || "The product"}: ${i.message}` : i.message));
+  return [...new Set(lines)].join("; ");
+}
 
 /**
  * The discount a request asks for: its type and value, or an older caller's discounted price read as

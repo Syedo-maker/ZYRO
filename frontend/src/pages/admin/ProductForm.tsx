@@ -126,6 +126,15 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
       setError(`${priceProblem}.`)
       return
     }
+    // With no categories the list is replaced by a link, so nothing stops the save: say what is missing.
+    if (!categoryId) {
+      setError(
+        categories?.some((c) => c.active)
+          ? 'Choose a category for this product.'
+          : 'Your shop has no categories yet. Create a category first, then save the product.'
+      )
+      return
+    }
     setSubmitting(true)
     try {
       await onSubmit({
@@ -153,13 +162,12 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
         // The plan's product limit: show what to do about it instead of a vague "could not save".
         setLimitError(err)
       } else {
-        const detail = (err as { detail?: string }).detail ?? ''
+        // A refused field (status 400) comes with a plain sentence naming it and what is wrong: show it.
+        const { status, detail = '' } = err as { status?: number; detail?: string }
         setError(
-          /SKU/.test(detail)
-            ? 'That SKU is already used by another product.'
-            : /price/i.test(detail)
-              ? detail
-              : 'Could not save this product. Please check the fields and try again.'
+          status === 400 && detail
+            ? /[.!?]$/.test(detail) ? detail : `${detail}.`
+            : 'Could not save this product. Please check the fields and try again.'
         )
       }
     } finally {

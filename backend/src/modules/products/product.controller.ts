@@ -1,6 +1,6 @@
 import { RequestHandler } from "express";
 import { productService } from "./product.service";
-import { productInputSchema, listProductsQuerySchema, suggestQuerySchema, stockUpdateSchema } from "./product.validation";
+import { productInputSchema, productProblem, listProductsQuerySchema, suggestQuerySchema, stockUpdateSchema } from "./product.validation";
 import { Errors } from "../../errors/AppError";
 
 export const productController = {
@@ -36,7 +36,7 @@ export const productController = {
 
   create: (async (req, res, next) => {
     const parsed = productInputSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(productProblem(parsed.error)));
 
     try {
       const product = await productService.create(req.params.storeId, parsed.data, req.userId);
@@ -57,7 +57,7 @@ export const productController = {
 
   update: (async (req, res, next) => {
     const parsed = productInputSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(productProblem(parsed.error)));
 
     try {
       const product = await productService.update(req.params.storeId, req.params.productId, parsed.data, req.userId);
