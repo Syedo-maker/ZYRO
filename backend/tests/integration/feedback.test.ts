@@ -13,6 +13,7 @@ process.env.TRUST_PROXY = "1";
 
 import request from "supertest";
 import type { Express } from "express";
+import { createHmac } from "node:crypto";
 
 let app: Express;
 let prismaUnscoped: typeof import("../../src/lib/prisma").prismaUnscoped;
@@ -26,8 +27,30 @@ let owner = "";
 let admin = "";
 let shopper = { token: "", id: "" };
 let nextAddress = 1;
+/** Every address a request in this file came from, so the rate-limit keys can be checked against them. */
+const usedAddresses = ["127.0.0.1", "::1"];
 /** A fresh made-up address for each visitor (TEST-NET-3, never routed). */
-const address = () => `203.0.113.${nextAddress++}`;
+const address = () => {
+  const a = `203.0.113.${nextAddress++}`;
+  usedAddresses.push(a);
+  return a;
+};
+
+/** Every way an address can be written: IPv4 as is, and IPv4-mapped IPv6 as Node reports it. */
+const addressForms = (a: string) => (/^\d+\.\d+\.\d+\.\d+$/.test(a) ? [a, `::ffff:${a}`, `::FFFF:${a}`] : [a, a.toLowerCase(), a.toUpperCase()]);
+const escapeRegExp = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/**
+ * What is wrong with a feedback rate-limit key, or null when it is right: it must end in the
+ * 32-character hex hash and hold no raw address in any written form. The whole key is checked, so a
+ * hash that happens to contain "ffff" (or any other hex) is never mistaken for an address.
+ */
+function keyProblem(key: string, prefix: string, addresses: readonly string[]): string | null {
+  if (!new RegExp(`^${escapeRegExp(prefix)}feedback-ip:[0-9a-f]{32}$`).test(key)) return `not prefix + "feedback-ip:" + a 32-character hex hash: ${key}`;
+  for (const a of addresses) for (const form of addressForms(a)) if (key.includes(form)) return `holds the address ${form}`;
+  return null;
+}
+/** The key the app makes (src/middleware/rateLimit.middleware.ts, hashedAddress), rebuilt here for fixed inputs. */
+const hashed = (secret: string, day: string, ip: string) => createHmac("sha256", secret).update(`feedback|${day}|${ip}`).digest("hex").slice(0, 32);
 
 const valid = (extra: Record<string, unknown> = {}) => ({
   rating: 4,
@@ -158,10 +181,55 @@ describe("rate limits", () => {
   });
 
   it("keeps no raw address in the rate-limit counters", async () => {
+    // One visitor from an IPv6 address too, so both forms are in the counters.
+    const v6 = "2001:db8::42";
+    usedAddresses.push(v6);
+    expect((await send(valid({ message: `${marker} from IPv6` }), { ip: v6 })).status).toBe(201);
     const redis = (await import("../../src/lib/redis")).getRedis();
-    const keys = await redis.keys(`${process.env.RATE_LIMIT_PREFIX}feedback-ip:*`);
-    expect(keys.length).toBeGreaterThan(0);
-    for (const key of keys) expect(key).not.toMatch(/\d+\.\d+\.\d+\.\d+|:{2}|ffff/);
+    const prefix = process.env.RATE_LIMIT_PREFIX!;
+    const keys = await redis.keys(`${prefix}feedback-ip:*`);
+    expect(keys.length).toBeGreaterThan(1);
+    for (const key of keys) expect(keyProblem(key, prefix, usedAddresses)).toBeNull();
+  });
+
+  describe("the key check itself", () => {
+    const prefix = "rl-test:";
+    const ip = "203.0.113.9";
+
+    it("passes for any hash, including ones that contain ffff", () => {
+      const cases: [string, string, string][] = [
+        // The case that broke CI on 2026-12-17: the CI secret, that day, and the 20th test address.
+        ["ci-only-not-a-real-secret-0123456789abcdef", "2026-12-17", "203.0.113.20"],
+        ["test-secret-852", "2026-12-17", ip],
+        ["test-secret-3323", "2026-12-17", ip],
+        ["ci-only-not-a-real-secret-0123456789abcdef", "2026-12-16", ip],
+        ["ci-only-not-a-real-secret-0123456789abcdef", "2026-12-18", ip],
+        ["another-secret", "2027-01-01", "2001:db8::42"],
+      ];
+      const hashes = cases.map(([secret, day, from]) => hashed(secret, day, from));
+      // The first three really do contain "ffff", which the old check took for an IPv6 address.
+      expect(hashes.slice(0, 3).every((h) => h.includes("ffff"))).toBe(true);
+      expect(hashes[0]).toBe("ffff46824b70d97383267f0f72f5c430");
+      for (const h of hashes) expect(keyProblem(`${prefix}feedback-ip:${h}`, prefix, [ip, "203.0.113.20", "2001:db8::42"])).toBeNull();
+    });
+
+    it("fails when a raw address is in the key, IPv4 or IPv6", () => {
+      const h = hashed("test-secret-852", "2026-12-17", ip);
+      const bad = [
+        `${prefix}feedback-ip:${ip}`,
+        `${prefix}feedback-ip:::ffff:${ip}`,
+        `${prefix}feedback-ip:2001:db8::42`,
+        `${prefix}feedback-ip:${h}${ip}`,
+        `${prefix}feedback-ip:${ip}:${h}`,
+        `${prefix}feedback-ip:${h.slice(0, 20)}`,
+        `${prefix}feedback-ip:${h.toUpperCase()}`,
+      ];
+      for (const key of bad) expect(keyProblem(key, prefix, [ip, "2001:db8::42"])).not.toBeNull();
+      // The address check on its own: the key has the right shape, but an address sits in its prefix.
+      expect(keyProblem(`rl-${ip}:feedback-ip:${h}`, `rl-${ip}:`, [ip])).toBe(`holds the address ${ip}`);
+      expect(keyProblem(`rl-::ffff:${ip}:feedback-ip:${h}`, `rl-::ffff:${ip}:`, [ip])).toBe(`holds the address ${ip}`);
+      expect(keyProblem(`rl-2001:db8::42:feedback-ip:${h}`, "rl-2001:db8::42:", ["2001:db8::42"])).toBe("holds the address 2001:db8::42");
+    });
   });
 
   it("limits a signed-in account across addresses", async () => {
