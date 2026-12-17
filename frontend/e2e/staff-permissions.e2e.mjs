@@ -98,8 +98,11 @@ try {
     m.page.off('request', onRequest)
     const main = m.page.locator('main')
     let controls = 0
-    for (const role of ['button', 'tab', 'table', 'textbox', 'combobox', 'link']) controls += await main.getByRole(role).count()
+    // The one link allowed is the way back to the Cashier's home, the register (December 2026).
+    for (const role of ['button', 'tab', 'table', 'textbox', 'combobox']) controls += await main.getByRole(role).count()
+    controls += await main.getByRole('link').filter({ hasNotText: /^Back to the register$/ }).count()
     check(`cashier: ${path} shows only its title and why`, controls === 0, `${controls} controls`)
+    check(`cashier: ${path} offers a way back to the register`, (await main.getByRole('link', { name: 'Back to the register', exact: true }).getAttribute('href')) === `/pos/${storeId}`)
     check(`cashier: ${path} asks the server for none of its data`, asked.length === 0, asked.join(', '))
   }
   check('cashier: Orders shows no shipping zones', (await m.page.goto(`${WEB}/admin/orders`), await m.page.waitForTimeout(1000), await m.page.getByText('Lahore').count()) === 0)
