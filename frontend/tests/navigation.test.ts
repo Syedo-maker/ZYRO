@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { backLabel, browsingHome, browsingMessage, dashboardPathFor, homeLabel, homePath, isCashierOnly, menuLabel, ownStore, pickActiveStore, homeAfterLogin, PLATFORM_LINKS, type NavStore } from '../src/lib/navigation.ts'
+import { adminParent, backLabel, browsingHome, browsingMessage, dashboardPathFor, homeLabel, homePath, isCashierOnly, menuLabel, ownStore, pickActiveStore, homeAfterLogin, PLATFORM_LINKS, type NavStore } from '../src/lib/navigation.ts'
 import { endSentence } from '../src/lib/text.ts'
 
 const OWNED: NavStore = { id: 'store-a', name: 'Chai & Clay Co.', role: 'owner', permissions: ['products_write', 'orders_write', 'analytics_read', 'pos_sell'] }
@@ -115,4 +115,27 @@ test('the platform admin menu: Platform, Feedback inbox and Security, all inside
   assert.deepEqual(PLATFORM_LINKS.map((l) => l.label), ['Platform', 'Feedback inbox', 'Security'])
   assert.ok(PLATFORM_LINKS.every((l) => l.to.startsWith('/admin/platform')))
   assert.ok(PLATFORM_LINKS.every((l) => !/[\u2013\u2014]/.test(l.label)))
+})
+
+test('every dashboard page has a fixed parent; a home page has none', () => {
+  const dash = '/admin/dashboard'
+  assert.equal(adminParent('/admin/dashboard', dash), null)
+  assert.deepEqual(adminParent('/admin/products', dash), { to: dash, label: 'Back to dashboard' })
+  assert.deepEqual(adminParent('/admin/orders/', dash), { to: dash, label: 'Back to dashboard' })
+  assert.deepEqual(adminParent('/admin/upgrade', dash), { to: '/admin/billing', label: 'Back to plan and billing' })
+  // A staff member whose home is the products page, and a Cashier whose home is the register.
+  assert.equal(adminParent('/admin/products', '/admin/products'), null)
+  assert.deepEqual(adminParent('/admin/orders', '/admin/products'), { to: '/admin/products', label: 'Back to products' })
+  assert.deepEqual(adminParent('/admin/orders', '/pos/store-c'), { to: '/pos/store-c', label: 'Back to the register' })
+})
+
+test('platform pages lead back up the platform pages, never into a store', () => {
+  assert.equal(adminParent('/admin/platform', null), null)
+  assert.equal(adminParent('/admin/platform', '/admin/dashboard'), null)
+  for (const p of ['/admin/platform/feedback', '/admin/platform/security', '/admin/platform/plan-requests']) {
+    assert.deepEqual(adminParent(p, '/admin/dashboard'), { to: '/admin/platform', label: 'Back to Platform' })
+  }
+  assert.deepEqual(adminParent('/admin/platform/feedback/abc', null), { to: '/admin/platform/feedback', label: 'Back to Feedback inbox' })
+  assert.deepEqual(adminParent('/admin/platform/plan-requests/abc', null), { to: '/admin/platform/plan-requests', label: 'Back to plan payments' })
+  assert.deepEqual(adminParent('/admin/platform/plan-requests/review', null), { to: '/admin/platform/plan-requests', label: 'Back to plan payments' })
 })

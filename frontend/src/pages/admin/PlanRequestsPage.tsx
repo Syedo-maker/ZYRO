@@ -168,10 +168,8 @@ function PlanRequestDetail({ id, token }: { id: string; token?: string }) {
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       <div>
-        <Link to="/admin/platform/plan-requests" className="text-sm text-text-secondary underline underline-offset-4">
-          Approval queue
-        </Link>
-        <h1 className="mt-1 font-display text-2xl font-bold">{r.storeName}</h1>
+        {/* The way back to the queue is the "Back to plan payments" link above the page (AdminLayout). */}
+        <h1 className="font-display text-2xl font-bold">{r.storeName}</h1>
         <p className="mt-1 text-sm text-text-secondary">{r.ownerEmail}</p>
       </div>
       {error && <Alert>{error}</Alert>}

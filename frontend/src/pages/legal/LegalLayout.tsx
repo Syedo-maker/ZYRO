@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom'
 import { Wordmark } from '../../components/ui/Wordmark'
 import { LEGAL } from '../../lib/legal'
 import { useAuth } from '../../context/AuthContext'
-import { homePath } from '../../lib/navigation'
+import { backLabel, homePath } from '../../lib/navigation'
+import { BackLink } from '../../components/nav/BackLink'
 import { AccountMenu } from '../../components/nav/AccountMenu'
 
 /**
@@ -13,13 +14,14 @@ import { AccountMenu } from '../../components/nav/AccountMenu'
 export function LegalLayout({ title, intro, sections, template = true }: { title: string; intro: ReactNode; sections: { id: string; heading: string; body: ReactNode }[]; template?: boolean }) {
   const { isLoading, isAuthenticated, user, stores, activeStore } = useAuth()
   const signedIn = !isLoading && isAuthenticated
+  const home = signedIn ? homePath(user, stores, activeStore) : '/'
   return (
     <div className="min-h-screen bg-bg">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-3 sm:px-6">
           {/* Signed in, the logo goes to the person's own home (Platform, dashboard, register or the shops). */}
           <Link
-            to={signedIn ? homePath(user, stores, activeStore) : '/'}
+            to={home}
             aria-label={signedIn ? 'ZYRO, go to your home page' : 'ZYRO home'}
             className="inline-flex min-h-11 items-center rounded-control text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
@@ -36,6 +38,7 @@ export function LegalLayout({ title, intro, sections, template = true }: { title
         </div>
       </header>
       <main id="main" className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+        <BackLink to={home} label={backLabel(home)} className="-mt-4 mb-3" />
         <h1 className="font-display text-3xl font-extrabold tracking-tight text-text">{title}</h1>
         <p className="mt-2 text-sm text-text-muted">Last updated {LEGAL.updated}</p>
         {template && !LEGAL.reviewedByLawyer && (

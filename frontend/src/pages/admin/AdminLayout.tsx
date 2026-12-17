@@ -26,7 +26,8 @@ import { usePageMeta } from '../../lib/pageMeta'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 import { SessionPending } from '../../components/ui/RequestStates'
 import { AccountMenu } from '../../components/nav/AccountMenu'
-import { homePath } from '../../lib/navigation'
+import { adminParent, dashboardPathFor, homePath } from '../../lib/navigation'
+import { BackLink } from '../../components/nav/BackLink'
 import { Spinner } from '../../components/ui/Spinner'
 
 interface NavItem {
@@ -89,6 +90,9 @@ export function AdminLayout() {
   // is what actually keeps a shop's data safe (requireOwner / requirePermission, per request).
   // A platform admin without a shop of their own (a second approver) may still use the platform pages.
   if (stores.length === 0 && !(user?.platformAdmin && location.pathname.startsWith('/admin/platform'))) return <Navigate to="/shop" replace />
+
+  // The way back from an inner page to its fixed parent (Platform, the dashboard, plan payments...).
+  const parent = adminParent(location.pathname, activeStore ? dashboardPathFor(activeStore) : null)
 
   const items = [
     ...NAV_ITEMS.filter((i) => i.enabled && (!i.needs || can(activeStore, i.needs))),
@@ -205,6 +209,7 @@ export function AdminLayout() {
           </div>
         </header>
         <main className="min-w-0 flex-1 p-4 lg:p-8">
+          {parent && <BackLink to={parent.to} label={parent.label} className="-mt-2 mb-2 lg:-mt-4" />}
           {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
           <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>
             <Outlet />
