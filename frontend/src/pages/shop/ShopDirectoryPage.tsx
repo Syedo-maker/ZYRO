@@ -74,7 +74,7 @@ export function ShopDirectoryPage() {
 
   return (
     <div className="min-h-screen bg-bg">
-      {home && <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} to={home} label={backLabel(home)} inner="max-w-5xl px-4 lg:px-8" />}
+      {home && <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} links={[{ to: home, label: backLabel(home) }]} inner="max-w-5xl px-4 lg:px-8" />}
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 lg:px-8">
           {/* Signed in, the logo goes to the person's own home (dashboard, register or Platform). */}

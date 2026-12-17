@@ -75,12 +75,13 @@ function BackToDashboard({ storeId }: { storeId: string }) {
   const mine = ownStore(stores, storeId)
   if (mine) {
     const to = dashboardPathFor(mine)
-    return <HomeBar name="Your store" message="You are viewing your store as shoppers see it." to={to} label={to.startsWith('/pos/') ? 'Back to the register' : 'Back to dashboard'} />
+    return <HomeBar name="Your store" message="You are viewing your store as shoppers see it." links={[{ to, label: to.startsWith('/pos/') ? 'Back to the register' : 'Back to dashboard' }]} />
   }
-  // Someone else's shop: a platform admin, or the owner or staff of another store, gets a way back
-  // to their own home. A visitor or a shopper (whose home is the shop directory) gets nothing.
+  // Someone else's shop: a platform admin, or the owner or staff of another store, gets the way back
+  // to the shop list (where they most likely came from) and to their own home. A visitor or a
+  // shopper (whose home is the shop list) gets nothing: they have "All shops" in the header.
   const home = browsingHome(user, stores, activeStore)
-  return home ? <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} to={home} label={backLabel(home)} /> : null
+  return home ? <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} links={[{ to: '/shop', label: backLabel('/shop') }, { to: home, label: backLabel(home) }]} /> : null
 }
 
 /** Category links: the one being browsed (from the address) is marked as the current page. */
