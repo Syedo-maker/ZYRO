@@ -10,10 +10,10 @@ export function BackLink({ to, label, className = '' }: { to: string; label: str
   return (
     <Link
       to={to}
-      className={`inline-flex min-h-11 items-center gap-1.5 self-start rounded-control text-sm font-semibold text-text-secondary transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${className}`}
+      className={`inline-flex min-h-11 max-w-full items-center gap-1.5 self-start rounded-control text-sm font-semibold text-text-secondary transition-colors hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${className}`}
     >
       <ArrowLeft aria-hidden="true" className="h-4 w-4 shrink-0" strokeWidth={2} />
-      {label}
+      <span className="min-w-0 break-words">{label}</span>
     </Link>
   )
 }
