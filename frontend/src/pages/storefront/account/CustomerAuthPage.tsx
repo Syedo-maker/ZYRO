@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { endSentence } from '../../../lib/text'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { BackLink } from '../../../components/nav/BackLink'
+import { ShopBackLink } from '../../../components/nav/ShopBackLink'
 import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
 import { Button } from '../../../components/ui/Button'
@@ -56,7 +56,7 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
 
   return (
     <div className="mx-auto w-full max-w-md rounded-3xl border border-border bg-surface p-8 shadow-lg sm:p-10">
-      <BackLink to={`/store/${store.id}`} label="Back to the shop" className="mb-3" />
+      <ShopBackLink className="mb-3" />
       <h1 className="font-serif text-h2 font-normal italic leading-tight">{register ? 'Create your account' : 'Sign in'}</h1>
       <p className="mt-1 text-sm text-text-secondary">
         {register

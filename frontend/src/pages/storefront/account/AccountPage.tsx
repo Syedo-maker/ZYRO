@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { BackLink } from '../../../components/nav/BackLink'
+import { ShopBackLink } from '../../../components/nav/ShopBackLink'
 import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
 import { OrderStatusBadge } from '../../../components/OrderStatusBadge'
@@ -57,7 +57,7 @@ export function AccountPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-      <BackLink to={`/store/${store.id}`} label="Back to the shop" className="-mb-6" />
+      <ShopBackLink className="-mb-6" />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="font-display text-2xl font-bold">{user?.name ? `Hello, ${user.name}` : 'Your account'}</h1>

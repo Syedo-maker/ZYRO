@@ -143,14 +143,14 @@ try {
       const shop = `/store/${storeId}`
       await wayBack(page, tag, `${shop}/products/${productId}`, 'Shop home', shop, { follow: true })
       await wayBack(page, tag, `${shop}/products`, 'Shop home', shop)
-      await wayBack(page, tag, `${shop}/cart`, 'Back to the shop', shop)
-      await wayBack(page, tag, `${shop}/policies`, 'Back to the shop', shop)
-      await wayBack(page, tag, who === 'visitor' ? `${shop}/account/login` : `${shop}/account`, 'Back to the shop', shop)
+      await wayBack(page, tag, `${shop}/cart`, 'Back to E2E Way Back Pages', shop)
+      await wayBack(page, tag, `${shop}/policies`, 'Back to E2E Way Back Pages', shop)
+      await wayBack(page, tag, who === 'visitor' ? `${shop}/account/login` : `${shop}/account`, 'Back to E2E Way Back Pages', shop)
       // A filled cart, then checkout: back to the cart.
       await page.goto(`${WEB}${shop}/products/${productId}`)
       await page.getByRole('button', { name: /add to cart/i }).first().click()
       await page.getByRole('link', { name: /^Cart, 1 item/ }).first().waitFor({ timeout: 15000 }).catch(() => undefined)
-      await wayBack(page, tag, `${shop}/cart`, 'Back to the shop', shop)
+      await wayBack(page, tag, `${shop}/cart`, 'Back to E2E Way Back Pages', shop)
       await wayBack(page, tag, `${shop}/checkout`, 'Back to cart', `${shop}/cart`, { follow: true })
       check(`${tag}: the storefront pages have no link into a dashboard or register`, (await privateLinks(page)) === 0)
       if (who === 'visitor') {

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { BackLink } from '../../components/nav/BackLink'
+import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { buttonStyles } from '../../components/ui/Button'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
@@ -35,7 +35,7 @@ export function CartPage() {
   if (!cart || cart.items.length === 0) {
     return (
       <div className="flex flex-col gap-4">
-      <BackLink to={`/store/${store.id}`} label="Back to the shop" />
+      <ShopBackLink />
       <div className="rounded-2xl border border-border bg-surface px-6 py-16 text-center">
         <h1 className="font-display text-xl font-bold">Your cart is empty</h1>
         <p className="mt-2 text-sm text-text-secondary">Add something you like and it will show up here.</p>
@@ -54,7 +54,7 @@ export function CartPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink to={`/store/${store.id}`} label="Back to the shop" className="-mb-3" />
+      <ShopBackLink className="-mb-3" />
       <h1 className="font-display text-2xl font-bold">Your cart</h1>
       {error && <Alert>{error}</Alert>}
 

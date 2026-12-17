@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
@@ -83,6 +84,7 @@ export function ProductPage() {
 
   return (
     <div className="flex flex-col gap-10">
+      <ShopBackLink className="-mb-8" />
       {/* The way back: each step is a real link, tall enough for a thumb. */}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-secondary">
         <Link to={`/store/${store.id}`} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
