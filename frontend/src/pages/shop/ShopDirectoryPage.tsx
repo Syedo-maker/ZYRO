@@ -14,7 +14,8 @@ import type { DirectoryStore } from '../../types/directory'
 import { usePageMeta } from '../../lib/pageMeta'
 import { useAuth } from '../../context/AuthContext'
 import { AccountMenu } from '../../components/nav/AccountMenu'
-import { homePath } from '../../lib/navigation'
+import { backLabel, browsingHome, browsingMessage, homePath } from '../../lib/navigation'
+import { HomeBar } from '../../components/nav/HomeBar'
 import { Wordmark } from '../../components/ui/Wordmark'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 
@@ -32,6 +33,8 @@ export function ShopDirectoryPage() {
   const signedIn = !isLoading && isAuthenticated
   // An owner or staff member already has a store, so "Open your own store" would only send them to sign-up again.
   const offerNewStore = !signedIn || myStores.length === 0
+  // A platform admin, owner or staff member gets a plain way back to their own home; a shopper is home here.
+  const home = signedIn ? browsingHome(user, myStores, activeStore) : null
   usePageMeta({ title: 'Browse shops | ZYRO', description: 'Find small businesses selling online on ZYRO, and buy from them directly.' })
   const { theme } = useTheme()
   const [stores, setStores] = useState<DirectoryStore[] | null>(null)
@@ -70,6 +73,7 @@ export function ShopDirectoryPage() {
 
   return (
     <div className="min-h-screen bg-bg">
+      {home && <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} to={home} label={backLabel(home)} inner="max-w-5xl px-4 lg:px-8" />}
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 lg:px-8">
           {/* Signed in, the logo goes to the person's own home (dashboard, register or Platform). */}

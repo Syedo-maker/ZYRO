@@ -5,7 +5,7 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dashboardPathFor, homeLabel, homePath, isCashierOnly, menuLabel, ownStore, pickActiveStore, homeAfterLogin, type NavStore } from '../src/lib/navigation.ts'
+import { backLabel, browsingHome, browsingMessage, dashboardPathFor, homeLabel, homePath, isCashierOnly, menuLabel, ownStore, pickActiveStore, homeAfterLogin, PLATFORM_LINKS, type NavStore } from '../src/lib/navigation.ts'
 import { endSentence } from '../src/lib/text.ts'
 
 const OWNED: NavStore = { id: 'store-a', name: 'Chai & Clay Co.', role: 'owner', permissions: ['products_write', 'orders_write', 'analytics_read', 'pos_sell'] }
@@ -88,4 +88,31 @@ test('after logging in, owner and Manager start at the dashboard and a Cashier a
   // A remembered id that is not one of their stores never leads to someone else's store.
   assert.equal(homeAfterLogin([CASHIER], 'store-x'), '/pos/store-c')
   assert.equal(homeAfterLogin([OWNED], 'store-c'), '/admin/dashboard')
+})
+
+// The way back (December 2026): plain "Back to ..." words, fixed addresses, and only for the right people.
+test('every "Back to" label says where it goes', () => {
+  assert.equal(backLabel('/'), 'Back to the home page')
+  assert.equal(backLabel('/shop'), 'Back to all shops')
+  assert.equal(backLabel('/admin/platform'), 'Back to Platform')
+  assert.equal(backLabel('/pos/store-c'), 'Back to the register')
+  assert.equal(backLabel('/admin/dashboard'), 'Back to dashboard')
+  assert.equal(backLabel('/admin/products'), 'Back to products')
+})
+
+test('the browsing bar: Platform for a platform admin, the dashboard or register for staff, nothing for a visitor or shopper', () => {
+  assert.equal(browsingHome(null, []), null)
+  assert.equal(browsingHome({}, []), null)
+  assert.equal(browsingHome({ platformAdmin: true }, []), '/admin/platform')
+  assert.equal(browsingHome({}, [OWNED]), '/admin/dashboard')
+  assert.equal(browsingHome({}, [MANAGED]), '/admin/dashboard')
+  assert.equal(browsingHome({}, [CASHIER]), '/pos/store-c')
+  assert.match(browsingMessage(true), /platform admin/)
+  assert.doesNotMatch(browsingMessage(false), /admin/)
+})
+
+test('the platform admin menu: Platform, Feedback inbox and Security, all inside /admin/platform', () => {
+  assert.deepEqual(PLATFORM_LINKS.map((l) => l.label), ['Platform', 'Feedback inbox', 'Security'])
+  assert.ok(PLATFORM_LINKS.every((l) => l.to.startsWith('/admin/platform')))
+  assert.ok(PLATFORM_LINKS.every((l) => !/[\u2013\u2014]/.test(l.label)))
 })

@@ -80,3 +80,39 @@ export function homeAfterLogin(stores: readonly NavStore[], pickedId: string | n
   const store = pickActiveStore(stores, pickedId)
   return store ? dashboardPathFor(store) : null
 }
+
+/**
+ * "Back to ..." for a fixed parent page, in plain words (the way-back rule, December 2026). Always a
+ * fixed address, never the browser history, so it also works after a refresh or in a new tab.
+ */
+export function backLabel(path: string): string {
+  if (path === '/') return 'Back to the home page'
+  if (path === '/shop') return 'Back to all shops'
+  if (path === '/admin/platform') return 'Back to Platform'
+  if (path.startsWith('/pos/')) return 'Back to the register'
+  if (path === '/admin/products') return 'Back to products'
+  return 'Back to dashboard'
+}
+
+/**
+ * Where the bar on the shop directory and on other people's storefronts leads: the signed-in
+ * person's own home, when that home is somewhere else (Platform, a dashboard, a register). Null for
+ * a visitor or a shopper, whose home is the shop directory itself, so they never see the bar.
+ */
+export function browsingHome(user: NavUser | null, stores: readonly NavStore[], active: NavStore | null = null): string | null {
+  if (!user) return null
+  const home = homePath(user, stores, active)
+  return home === '/shop' ? null : home
+}
+
+/** The platform admin's own pages, in the account menu on every page that has it. */
+export const PLATFORM_LINKS: readonly { to: string; label: string }[] = [
+  { to: '/admin/platform', label: 'Platform' },
+  { to: '/admin/platform/feedback', label: 'Feedback inbox' },
+  { to: '/admin/platform/security', label: 'Security' },
+]
+
+/** The message on that bar, by role. */
+export function browsingMessage(platformAdmin: boolean | undefined): string {
+  return platformAdmin ? 'You are browsing the shops as a platform admin.' : 'You are browsing the shops.'
+}

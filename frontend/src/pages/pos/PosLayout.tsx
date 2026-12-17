@@ -130,7 +130,15 @@ function PosFrame() {
   return (
     <div className="min-h-screen flex flex-col bg-bg print:bg-surface">
       <header className="bg-inverse text-on-inverse flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 print:hidden">
-        <Wordmark className="text-lg" />
+        {/* The logo goes to this person's home: the dashboard for an owner or Manager, the register for a Cashier. */}
+        <Link
+          to={dashboard ?? `/pos/${storeId}`}
+          onClick={() => dashboard && chooseStore(storeId)}
+          aria-label="ZYRO, go to your home page"
+          className="inline-flex min-h-11 items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        >
+          <Wordmark className="text-lg" />
+        </Link>
         <div className="text-sm text-on-inverse/75">{session.store.name}</div>
         <nav aria-label="Register sections" className="flex gap-1">
           <NavLink to={`/pos/${storeId}`} end className={link}>
