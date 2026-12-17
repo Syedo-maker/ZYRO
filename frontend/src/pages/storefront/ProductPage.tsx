@@ -83,12 +83,13 @@ export function ProductPage() {
 
   return (
     <div className="flex flex-col gap-10">
-      <nav aria-label="Breadcrumb" className="text-xs text-text-secondary">
-        <Link to={`/store/${store.id}`} className="hover:text-text">
-          Home
+      {/* The way back: each step is a real link, tall enough for a thumb. */}
+      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-secondary">
+        <Link to={`/store/${store.id}`} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
+          Shop home
         </Link>
         <span aria-hidden="true"> / </span>
-        <Link to={`/store/${store.id}/products?category=${encodeURIComponent(product.category)}`} className="hover:text-text">
+        <Link to={`/store/${store.id}/products?category=${encodeURIComponent(product.category)}`} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
           {product.category}
         </Link>
         <span aria-hidden="true"> / </span>

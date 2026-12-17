@@ -259,7 +259,7 @@ await api('POST', '/feedback', { body: { rating: 2, type: 'confusing', message: 
   const saved = (await mine('&status=done')).items
   check('the API shows it Done with the note', saved.length === 1 && saved[0].adminNote === 'Fixed the slow query')
 
-  await p.getByRole('link', { name: 'Back to all feedback' }).click()
+  await p.getByRole('link', { name: 'Back to Feedback inbox' }).click()
   await p.getByLabel('Search feedback').fill(marker)
   await p.getByRole('button', { name: 'Search' }).click()
   await p.waitForURL(new RegExp(`q=${marker}`))

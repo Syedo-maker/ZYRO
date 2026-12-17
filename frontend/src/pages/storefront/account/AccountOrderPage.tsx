@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
+import { BackLink } from '../../../components/nav/BackLink'
 import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
 import { OrderStatusBadge } from '../../../components/OrderStatusBadge'
@@ -45,11 +46,7 @@ export function AccountOrderPage() {
   if (isLoading || sessionError) return <SessionPending inline label="Loading your order" />
   if (!isAuthenticated) return <Navigate to={`/store/${store.id}/account/login?next=${encodeURIComponent(`/store/${store.id}/account/orders/${orderId}`)}`} replace />
 
-  const back = (
-    <Link to={`/store/${store.id}/account`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
-      Back to your orders
-    </Link>
-  )
+  const back = <BackLink to={`/store/${store.id}/account`} label="Back to your orders" />
   if (missing) {
     return (
       <div className="flex flex-col items-start gap-3">

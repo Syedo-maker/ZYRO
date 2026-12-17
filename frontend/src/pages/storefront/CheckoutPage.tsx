@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { BackLink } from '../../components/nav/BackLink'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
@@ -116,6 +117,7 @@ export function CheckoutPage() {
 
   return (
     <div className="flex flex-col gap-6">
+      <BackLink to={`/store/${store.id}/cart`} label="Back to cart" className="-mb-3" />
       <h1 className="font-display text-2xl font-bold">Checkout</h1>
       {error && (
         <Alert>

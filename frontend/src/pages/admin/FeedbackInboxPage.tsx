@@ -302,9 +302,7 @@ export function FeedbackDetailPage() {
   if (!user?.platformAdmin) return <Alert tone="info">Platform administrators only.</Alert>
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      <Link to="/admin/platform/feedback" className="text-sm font-semibold underline underline-offset-4">
-        Back to all feedback
-      </Link>
+      {/* The way back to the inbox is the "Back to Feedback inbox" link above the page (AdminLayout). */}
       {error && <Alert>{error}</Alert>}
       {!item ? (
         !error && <Spinner label="Loading the feedback" />

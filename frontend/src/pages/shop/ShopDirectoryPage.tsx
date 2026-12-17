@@ -16,6 +16,7 @@ import { useAuth } from '../../context/AuthContext'
 import { AccountMenu } from '../../components/nav/AccountMenu'
 import { backLabel, browsingHome, browsingMessage, homePath } from '../../lib/navigation'
 import { HomeBar } from '../../components/nav/HomeBar'
+import { BackLink } from '../../components/nav/BackLink'
 import { Wordmark } from '../../components/ui/Wordmark'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 
@@ -93,6 +94,8 @@ export function ShopDirectoryPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-10 lg:px-8">
+        {/* A visitor's way back to the landing page. A shopper is home here; everyone else has the bar above. */}
+        {!isLoading && !isAuthenticated && <BackLink to="/" label="Back to the home page" className="-my-6" />}
         <section className="flex flex-col gap-4">
           <h1 className="font-display text-3xl font-bold">Shops on ZYRO</h1>
           <p className="max-w-xl text-sm text-text-secondary">

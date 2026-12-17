@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { BackLink } from '../../components/nav/BackLink'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
 import { Spinner } from '../../components/ui/Spinner'
@@ -28,6 +29,7 @@ export function PoliciesPage() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-10">
+      <BackLink to={`/store/${store.id}`} label="Back to the shop" className="mb-3" />
       <h1 className="font-display text-3xl font-extrabold tracking-tight text-text">Shop policies</h1>
       <p className="mt-2 text-sm text-text-secondary">How {store.name} handles orders, delivery, returns and your details.</p>
 

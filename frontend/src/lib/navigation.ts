@@ -116,3 +116,19 @@ export const PLATFORM_LINKS: readonly { to: string; label: string }[] = [
 export function browsingMessage(platformAdmin: boolean | undefined): string {
   return platformAdmin ? 'You are browsing the shops as a platform admin.' : 'You are browsing the shops.'
 }
+
+/**
+ * The fixed parent of a dashboard page, for its "Back to ..." link. Platform pages lead back up the
+ * platform pages; store pages lead to the store's home for this person (the dashboard, or the
+ * register for a Cashier). Null on a home page itself, which needs no way back.
+ */
+export function adminParent(pathname: string, storeHome: string | null): { to: string; label: string } | null {
+  const p = pathname.replace(/\/+$/, '')
+  if (/^\/admin\/platform\/plan-requests\/.+/.test(p)) return { to: '/admin/platform/plan-requests', label: 'Back to plan payments' }
+  if (/^\/admin\/platform\/feedback\/.+/.test(p)) return { to: '/admin/platform/feedback', label: 'Back to Feedback inbox' }
+  if (/^\/admin\/platform\/.+/.test(p)) return { to: '/admin/platform', label: 'Back to Platform' }
+  if (p === '/admin/platform') return null
+  if (p === '/admin/upgrade') return { to: '/admin/billing', label: 'Back to plan and billing' }
+  if (!storeHome || p === storeHome) return null
+  return { to: storeHome, label: backLabel(storeHome) }
+}
