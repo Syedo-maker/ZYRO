@@ -47,7 +47,7 @@ const reg = await api('POST', '/auth/register', { body: { email: ownerEmail, pas
 if (reg.status !== 201) throw new Error(`owner: ${reg.status}`)
 const ownerToken = reg.json.accessToken
 const storeId = (await api('GET', '/users/me/stores', { token: ownerToken })).json[0].id
-const productId = (await api('POST', `/stores/${storeId}/products`, { token: ownerToken, body: { title: 'Clay Chai Cup', price: 450, stock: 10, category: 'kitchen' } })).json.id
+await api('POST', `/stores/${storeId}/products`, { token: ownerToken, body: { title: 'Clay Chai Cup', price: 450, stock: 10, category: 'kitchen' } })
 await api('PATCH', `/stores/${storeId}/payments/settings`, { token: ownerToken, body: { codEnabled: true } })
 const staff = {}
 for (const role of ['manager', 'cashier']) {
