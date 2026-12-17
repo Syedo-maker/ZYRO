@@ -24,7 +24,8 @@ import { ApiError } from '../../lib/apiClient'
 import { errorMessage } from '../../lib/ordersApi'
 import { isDemoSlug } from '../../lib/demoStores'
 import { AccountMenu } from '../../components/nav/AccountMenu'
-import { dashboardPathFor, ownStore } from '../../lib/navigation'
+import { backLabel, browsingHome, browsingMessage, dashboardPathFor, ownStore } from '../../lib/navigation'
+import { HomeBar } from '../../components/nav/HomeBar'
 
 function CartLink({ storeId }: { storeId: string }) {
   const { itemCount } = useCart()
@@ -32,7 +33,7 @@ function CartLink({ storeId }: { storeId: string }) {
     <Link
       to={`/store/${storeId}/cart`}
       aria-label={`Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
-      className="relative inline-flex items-center gap-2 rounded-control px-3 py-2 text-sm font-semibold text-text hover:bg-bg"
+      className="relative inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-text hover:bg-bg"
     >
       <ShoppingBag aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
       Cart
@@ -48,13 +49,14 @@ function AccountLink({ storeId }: { storeId: string }) {
   if (isLoading) return null
   // The owner or staff of this store is not one of its shoppers: their name opens the account menu
   // (dashboard, settings, sign out) instead of the shopper account page, which would ask them to sign in.
-  if (ownStore(stores, storeId)) return <AccountMenu />
+  // A platform admin gets the same menu (Platform, Feedback inbox, Security); "My account" stays in the footer.
+  if (ownStore(stores, storeId) || user?.platformAdmin) return <AccountMenu />
   return isAuthenticated ? (
-    <Link to={`/store/${storeId}/account`} className="rounded-control px-3 py-2 text-sm font-semibold text-text hover:bg-bg">
+    <Link to={`/store/${storeId}/account`} className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
       {user?.name?.split(' ')[0] ?? 'Account'}
     </Link>
   ) : (
-    <Link to={`/store/${storeId}/account/login`} className="rounded-control px-3 py-2 text-sm font-semibold text-text hover:bg-bg">
+    <Link to={`/store/${storeId}/account/login`} className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
       Sign in
     </Link>
   )
@@ -64,23 +66,21 @@ function AccountLink({ storeId }: { storeId: string }) {
  * "Back to dashboard", only for the owner or staff of this exact store (Prompt 9, Issue 3), on every
  * page of it (home, products, cart, checkout). The check is against the signed-in user's own store
  * list from the server, so a visitor, a shopper, or the owner of another store never sees it, and the
- * dashboard checks every request again anyway. Hidden inside the Theme Studio preview.
+ * dashboard checks every request again anyway. Hidden inside the Theme Studio preview. On another
+ * store, a platform admin, owner or staff member gets "Back to Platform" or "Back to dashboard" instead.
  */
 function BackToDashboard({ storeId }: { storeId: string }) {
-  const { stores, isLoading } = useAuth()
-  const mine = isLoading ? null : ownStore(stores, storeId)
-  if (!mine || isStudioPreview()) return null
-  const to = dashboardPathFor(mine)
-  return (
-    <div role="region" aria-label="Your store" className="border-b border-border bg-surface-2 text-sm">
-      <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-10">
-        <p className="text-text-secondary">You are viewing your store as shoppers see it.</p>
-        <Link to={to} className="inline-flex min-h-11 items-center font-semibold text-text underline underline-offset-4 hover:text-brand-ink">
-          {to.startsWith('/pos/') ? 'Back to the register' : 'Back to dashboard'}
-        </Link>
-      </div>
-    </div>
-  )
+  const { stores, activeStore, isLoading, user } = useAuth()
+  if (isLoading || isStudioPreview()) return null
+  const mine = ownStore(stores, storeId)
+  if (mine) {
+    const to = dashboardPathFor(mine)
+    return <HomeBar name="Your store" message="You are viewing your store as shoppers see it." to={to} label={to.startsWith('/pos/') ? 'Back to the register' : 'Back to dashboard'} />
+  }
+  // Someone else's shop: a platform admin, or the owner or staff of another store, gets a way back
+  // to their own home. A visitor or a shopper (whose home is the shop directory) gets nothing.
+  const home = browsingHome(user, stores, activeStore)
+  return home ? <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} to={home} label={backLabel(home)} /> : null
 }
 
 /** Category links: the one being browsed (from the address) is marked as the current page. */
@@ -323,7 +323,7 @@ export function StorefrontLayout() {
               <div className="ml-auto flex items-center gap-1">
                 {/* Issue 2: the way back out of this shop. Each shop is its own tenant with its own
                     basket, so this leaves the shop rather than carrying anything across. */}
-                <Link to="/shop" className="rounded-control px-3 py-2 text-sm font-semibold text-text hover:bg-bg">
+                <Link to="/shop" className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
                   All shops
                 </Link>
                 <AccountLink storeId={store.id} />

@@ -2,12 +2,13 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
-import { dashboardPathFor, homePath, menuLabel } from '../../lib/navigation'
+import { dashboardPathFor, homePath, menuLabel, PLATFORM_LINKS } from '../../lib/navigation'
 
 /**
  * The signed-in person's name, which opens a short menu (Prompt 9, Issue 3): their dashboard, their
- * store as shoppers see it, Settings (owner), Platform (platform admin), their other stores, and Sign
- * out. Everything listed comes from the user's own store list, so it can never lead to another
+ * store as shoppers see it, Settings (owner), their other stores, and Sign out. A platform admin also
+ * gets Platform, Feedback inbox and Security. Everything listed comes from the user's own store list,
+ * so it can never lead to another
  * store's dashboard; the server checks every page again anyway.
  *
  * A disclosure, not an ARIA menu: a real button with aria-expanded, and plain links inside, so Tab,
@@ -99,13 +100,15 @@ export function AccountMenu({ tone = 'default' }: { tone?: 'default' | 'inverse'
                 </Link>
               </li>
             )}
-            {user.platformAdmin && !home.startsWith('/admin/platform') && (
-              <li>
-                <Link to="/admin/platform" onClick={close} className={item}>
-                  Platform
-                </Link>
-              </li>
-            )}
+            {/* A platform admin always has their own pages here, on every page with this menu. */}
+            {user.platformAdmin &&
+              PLATFORM_LINKS.filter((l) => l.to !== home).map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to} onClick={close} className={item}>
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
             {others.length > 0 && (
               <li className="mt-1 border-t border-border pt-1">
                 <p className="px-3 pb-1 pt-1.5 text-xs font-semibold text-text-muted">Switch store</p>

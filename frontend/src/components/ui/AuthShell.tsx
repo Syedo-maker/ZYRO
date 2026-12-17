@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { ThemeToggle } from './ThemeToggle'
 import { Wordmark } from './Wordmark'
 
@@ -16,7 +17,10 @@ export function AuthShell({ children }: { children: ReactNode }) {
       />
       <ThemeToggle className="absolute right-4 top-4" />
       <div className="relative flex w-full max-w-md flex-col gap-6 rounded-3xl border border-border bg-surface/90 p-8 shadow-lg backdrop-blur sm:p-10">
-        <Wordmark className="text-2xl text-text" />
+        {/* The logo goes to the landing page: the sign-in pages are for people not signed in yet. */}
+        <Link to="/" aria-label="ZYRO home" className="inline-flex min-h-11 items-center self-start rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+          <Wordmark className="text-2xl text-text" />
+        </Link>
         {children}
       </div>
     </div>
