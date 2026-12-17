@@ -1,0 +1,147 @@
+# Route map and way back (December 2026)
+
+This is every page of the ZYRO web app, the part of the app it belongs to, and how a person gets back from it. The tables below are made from the shared route table in code, `frontend/src/lib/routeMap.ts`, so this page and the app say the same thing.
+
+## The rule
+
+- Every inner page has one plain "Back to ..." link to a fixed parent page. It is a real link with a fixed address, never the browser history, so it works after a refresh, in a new tab and from the keyboard. It is at least 44 px tall on a 390 px phone.
+- A home page needs no way back: the landing page, all shops (for a shopper), a shop's home, the dashboard (owner, Manager), the register (Cashier) and Platform (platform admin).
+- In a shop, every page whose parent is the shop's home says "Back to <shop name>", for every role.
+- On someone else's shop, staff and the platform admin also get a bar with "Back to all shops" and their own home link. On their own shop the bar has one link back to the dashboard or register. Visitors and shoppers get no bar, only "All shops" in the shop header.
+
+## Where the table is used
+
+| Part | What it does |
+|---|---|
+| `frontend/src/lib/routeMap.ts` | The table: one row per page, with its area and its way back. |
+| `adminParent` in `frontend/src/lib/navigation.ts` | The "Back to ..." link above every dashboard and Platform page now comes from the table. |
+| `frontend/tests/routeMap.test.ts` | Checks that every `<Route>` in `App.tsx` has exactly one row and no row is left over, that every fixed parent is a real page, and that following the way back always ends at a home page. |
+| `frontend/e2e/route-map.e2e.mjs` | Opens the pages as a visitor, shopper, owner, Cashier and platform admin, at 1280 px and 390 px, and checks the link on screen matches the row. |
+
+When a page is added to `App.tsx`, the unit test fails until the page has a row in the table.
+
+## The pages
+
+### Public
+
+| Address | Page | Way back |
+|---|---|---|
+| `/` | Landing page | None needed: the home page for visitors. |
+| `/shop` | All shops | None needed: home for shoppers; visitors get "Back to the home page", staff and admin the "Your home" bar. |
+| `/s/:slug` | Short shop link | None needed: opens the shop at once. |
+| `/dev/styleguide` | Style guide (development only) | None needed: not in the production build. |
+
+### Sign-in pages
+
+| Address | Page | Way back |
+|---|---|---|
+| `/login` | Log in | "Back to the home page" to / |
+| `/register` | Start your free shop | "Back to the home page" to / |
+| `/forgot-password` | Forgot password | "Back to the home page" to / |
+| `/reset-password` | Reset password | "Back to the home page" to / |
+| `/platform-admin/recover` | Platform admin recovery | "Back to the home page" to / |
+| `/unsubscribe` | Unsubscribe | "Back to the home page" to / |
+| `/pos/login` | Register log in | "Back to the home page" to / |
+
+### Legal pages
+
+| Address | Page | Way back |
+|---|---|---|
+| `/terms` | Terms of Service | Back to the person's own home: "Back to the home page" (visitor), "Back to all shops" (shopper), "Back to dashboard" (owner, Manager), "Back to the register" (Cashier), "Back to Platform" (platform admin) |
+| `/privacy` | Privacy Policy | Back to the person's own home: "Back to the home page" (visitor), "Back to all shops" (shopper), "Back to dashboard" (owner, Manager), "Back to the register" (Cashier), "Back to Platform" (platform admin) |
+| `/contact` | Contact | Back to the person's own home: "Back to the home page" (visitor), "Back to all shops" (shopper), "Back to dashboard" (owner, Manager), "Back to the register" (Cashier), "Back to Platform" (platform admin) |
+
+### Store dashboard
+
+| Address | Page | Way back |
+|---|---|---|
+| `/admin` | Dashboard (opens Products) | None needed: opens Products at once. |
+| `/admin/dashboard` | Dashboard | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/products` | Products | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/categories` | Categories | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/orders` | Orders | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/marketing` | Marketing | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/reviews` | Reviews | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/team` | Team | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/billing` | Plan and billing | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/payments` | Payments | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/voice-notes` | Voice notes | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/settings` | Settings | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/theme` | Theme Studio | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/upgrade` | Upgrade to Pro | "Back to plan and billing" to /admin/billing |
+
+### Platform (platform admin)
+
+| Address | Page | Way back |
+|---|---|---|
+| `/admin/platform` | Platform | None needed: the home page for a platform admin. |
+| `/admin/platform/plan-requests` | Plan payments | "Back to Platform" to /admin/platform |
+| `/admin/platform/plan-requests/review` | Review a plan payment from a link | "Back to plan payments" to /admin/platform/plan-requests |
+| `/admin/platform/plan-requests/:id` | One plan payment | "Back to plan payments" to /admin/platform/plan-requests |
+| `/admin/platform/feedback` | Feedback inbox | "Back to Platform" to /admin/platform |
+| `/admin/platform/feedback/:id` | One feedback message | "Back to Feedback inbox" to /admin/platform/feedback |
+| `/admin/platform/security` | Security | "Back to Platform" to /admin/platform |
+
+### Register (point of sale)
+
+| Address | Page | Way back |
+|---|---|---|
+| `/pos` | Register (picks the store) | None needed: opens the register, or the till login when signed out. |
+| `/pos/:storeId` | Register | None needed: the home page for a Cashier. |
+| `/pos/:storeId/history` | Sales history | The tab bar: "Register", "Sales", "Daily summary" |
+| `/pos/:storeId/summary` | Daily summary | The tab bar: "Register", "Sales", "Daily summary" |
+
+### A shop
+
+| Address | Page | Way back |
+|---|---|---|
+| `/store/:storeId` | Shop home | None needed: the shop home; "All shops" is in the header. |
+| `/store/:storeId/products` | All products, a category or search | "Back to <shop name>" to /store/:storeId |
+| `/store/:storeId/products/:productId` | Product | "Back to <shop name>" to /store/:storeId |
+| `/store/:storeId/account` | Your orders | "Back to <shop name>" to /store/:storeId |
+| `/store/:storeId/account/login` | Shop sign-in | "Back to <shop name>" to /store/:storeId |
+| `/store/:storeId/account/register` | Shop sign-up | "Back to <shop name>" to /store/:storeId |
+| `/store/:storeId/account/orders/:orderId` | One order | "Back to your orders" to /store/:storeId/account |
+| `/store/:storeId/cart` | Cart | "Back to <shop name>" to /store/:storeId |
+| `/store/:storeId/checkout` | Checkout | "Back to cart" to /store/:storeId/cart |
+| `/store/:storeId/checkout/success` | Card payment result | "Continue shopping" (the end of checkout) |
+| `/store/:storeId/checkout/placed` | Order placed | "Keep shopping" (the end of checkout) |
+| `/store/:storeId/policies` | Shop policies | "Back to <shop name>" to /store/:storeId |
+
+### Not found pages
+
+| Address | Page | Way back |
+|---|---|---|
+| `*` | Page not found | The 404 button: the shop ("Back to the shop"), the register, the person's home, or the landing page |
+| `/admin/*` | Dashboard page not found | Under /admin/platform: "Back to Platform"; else as a dashboard page |
+| `/pos/:storeId/*` | Register page not found | The 404 button: the shop ("Back to the shop"), the register, the person's home, or the landing page |
+| `/store/:storeId/*` | Shop page not found | The 404 button: the shop ("Back to the shop"), the register, the person's home, or the landing page |
+
+
+## Gaps found and what was done
+
+Fixed (December 2026):
+
+1. Staff and the platform admin on someone else's shop could not get back to the shop list. They now see "Back to all shops" first, then their own home link (PR #126).
+2. Product and category pages had only the breadcrumb, and the other inner shop pages said "Back to the shop" without naming it. They now say "Back to <shop name>" (PR #127).
+3. The register's section tabs ("Register", "Sales", "Daily summary") were about 36 px tall on a phone. They are now 44 px (this PR).
+4. The dashboard's way back was a list of hand-written rules. It now comes from the shared table (this PR).
+
+Still open (small, not changed before the presentation):
+
+1. The 404 page inside a shop says "Back to the shop", not the shop's name. The 404 page is shared by the whole app and does not load the shop.
+2. A shop name with a single word of about 45 letters or more is wider than the shop header on a 390 px phone. Names made of normal words wrap.
+3. The end of checkout (order placed, card payment result) has "Keep shopping" or "Continue shopping" instead of a "Back to ..." link. This is on purpose: going back into a finished checkout makes no sense, and these pages hold the receipt and payment forms, which were not touched.
+
+## Known issue (not navigation)
+
+If the same account is signed in twice at the same time, in two windows or two browser profiles, the second one can lose its sign-in straight after logging in: the next `/api/v1/auth/refresh` call returns 401 and the page shows the signed-out view. It happens on code from before this work too. It will be looked at after 21 December 2026.
+
+Steps to reproduce (on a local test copy, never the live site):
+
+1. Make one shopper account.
+2. In browser window 1, sign in at /login, open /shop, then /privacy. It shows "Back to all shops".
+3. In a new browser window (a new profile or private window), sign in to the same account, open /shop, then /privacy.
+4. In window 2, /privacy often shows "Back to the home page" (signed out), and the refresh call returned 401.
+
+Until it is fixed: use two different accounts when two windows are needed. The browser specs sign each role in once and resize the window.

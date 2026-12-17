@@ -7,6 +7,8 @@
  * store's dashboard. Pure functions, tested in tests/navigation.test.ts.
  */
 
+import { dashboardBack } from './routeMap.ts'
+
 export interface NavStore {
   id: string
   name: string
@@ -120,15 +122,9 @@ export function browsingMessage(platformAdmin: boolean | undefined): string {
 /**
  * The fixed parent of a dashboard page, for its "Back to ..." link. Platform pages lead back up the
  * platform pages; store pages lead to the store's home for this person (the dashboard, or the
- * register for a Cashier). Null on a home page itself, which needs no way back.
+ * register for a Cashier). Null on a home page itself, which needs no way back. The rows live in the
+ * shared route map (lib/routeMap.ts).
  */
 export function adminParent(pathname: string, storeHome: string | null): { to: string; label: string } | null {
-  const p = pathname.replace(/\/+$/, '')
-  if (/^\/admin\/platform\/plan-requests\/.+/.test(p)) return { to: '/admin/platform/plan-requests', label: 'Back to plan payments' }
-  if (/^\/admin\/platform\/feedback\/.+/.test(p)) return { to: '/admin/platform/feedback', label: 'Back to Feedback inbox' }
-  if (/^\/admin\/platform\/.+/.test(p)) return { to: '/admin/platform', label: 'Back to Platform' }
-  if (p === '/admin/platform') return null
-  if (p === '/admin/upgrade') return { to: '/admin/billing', label: 'Back to plan and billing' }
-  if (!storeHome || p === storeHome) return null
-  return { to: storeHome, label: backLabel(storeHome) }
+  return dashboardBack(pathname, storeHome)
 }

@@ -120,7 +120,7 @@ function PosFrame() {
   const [closing, setClosing] = useState(false)
 
   const link = ({ isActive }: { isActive: boolean }) =>
-    `rounded-control px-4 py-2 text-sm font-semibold transition-colors ${isActive ? 'bg-on-inverse/15 text-on-inverse' : 'text-on-inverse/75 hover:text-on-inverse'}`
+    `inline-flex min-h-11 items-center rounded-control px-4 py-2 text-sm font-semibold transition-colors ${isActive ? 'bg-on-inverse/15 text-on-inverse' : 'text-on-inverse/75 hover:text-on-inverse'}`
 
   async function signOut() {
     await logout()
