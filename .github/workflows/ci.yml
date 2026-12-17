@@ -219,6 +219,7 @@ jobs:
           node e2e/shop-directory.e2e.mjs
           node e2e/navigation.e2e.mjs
           node e2e/way-back.e2e.mjs
+          node e2e/way-back-pages.e2e.mjs
           node e2e/product-save.e2e.mjs
       - name: Server logs on failure
         if: failure()
