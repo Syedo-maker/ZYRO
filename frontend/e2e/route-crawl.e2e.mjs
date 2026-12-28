@@ -4,8 +4,14 @@
 // parent, and checks that the way back the table gives is on screen: the right words and a real link
 // to the right address. Roles: visitor, customer, owner, Manager, Cashier, platform admin. At 1280 px.
 //
-// It also checks that a link never lands on a different page: a link to a page the role cannot
-// open (the page sends them away) should not be shown to that role.
+// Link check per role (Prompt 15, item 10): a role never sees a link to a page it cannot open. A link
+// that lands on a different page (the page sends them away), or on a page that only says the account
+// lacks the permission for it ("Ask the store owner if you need it."), is a failure.
+//
+// Forward then back, per role (Prompt 15, item 9): for every page found with a "Back to ..." link in
+// the route map, the crawl goes forward from the page that links to it, by clicking that link, then
+// clicks "Back to ..." and checks it lands on the parent the table gives. Then the browser's back button
+// must return to the page itself.
 //
 // It only follows links and opens menus. It never presses a button that changes data.
 //
@@ -195,6 +201,8 @@ try {
     const queue = [r.home]
     const seen = new Set(queue)
     const pages = []
+    /** For each page found, the page whose link led to it (where "forward" starts). */
+    const via = new Map()
     while (queue.length && pages.length < 120) {
       const path = queue.shift()
       await page.goto(`${WEB}${path}`)
@@ -215,7 +223,12 @@ try {
         detail = `"${want.label}"${want.to ? ` to ${want.to}` : ''}${n ? '' : ' not on screen'}${status === 'wrong' ? `, goes to ${hrefs.join(' ')}` : ''}`
       }
       const redirected = landed !== path
-      pages.push({ path, landed, row, parent: parentOf(landed, role), status, detail })
+      pages.push({ path, landed, row, parent: parentOf(landed, role), status, detail, via: via.get(path) ?? null, want })
+      // A page that only says this account lacks its permission is a page the role cannot open.
+      if (path !== r.home && !redirected) {
+        const blocked = await page.getByText('Ask the store owner if you need it.', { exact: false }).count()
+        check(`${role}: the link to ${path} opens a page this role can use (not a "needs permission" page)`, blocked === 0)
+      }
       // A link that lands somewhere else is a link to a page this role cannot open, unless its row
       // says the page sends people on at once (/admin opens Products, /pos opens the register).
       if (redirected && path !== r.home) {
@@ -230,10 +243,66 @@ try {
       for (const next of await linksOn(page)) {
         if (seen.has(next) || !followable(next)) continue
         seen.add(next)
+        via.set(next, landed)
         queue.push(next)
       }
     }
-    report[role] = pages
+
+    // Forward then back: from the page that links to it, click the link; then "Back to ..." must land
+    // on the parent from the table, and the browser's back button must return to the page.
+    let tried = 0
+    for (const p of pages) {
+      const w = p.want
+      if (!w || w.missingRow || !w.to || p.status !== 'fine' || p.landed !== p.path || !p.via) continue
+      // The register's tab bar is its way back: tabs are checked by route-map.e2e.mjs.
+      if (findRoute(p.path)?.entry.back.kind === 'tabs') continue
+      tried += 1
+      await page.goto(`${WEB}${p.via}`)
+      await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => undefined)
+      // The first visible link whose address is this page (it may carry a ?query).
+      const findForward = () =>
+        page.$$eval(
+          'a[href]',
+          (as, want) => as.findIndex((a) => a.offsetParent !== null && (new URL(a.getAttribute('href'), location.href).pathname.replace(/\/+$/, '') || '/') === want),
+          p.path,
+        )
+      let idx = await findForward()
+      if (idx < 0) {
+        // The link sits in a menu that opens: open the menus one by one until it shows.
+        const toggles = page.locator('button[aria-expanded="false"]:visible')
+        for (let i = 0; i < Math.min(await toggles.count(), 8) && idx < 0; i++) {
+          await toggles.nth(i).click({ timeout: 3000 }).catch(() => undefined)
+          await page.waitForTimeout(150)
+          idx = await findForward()
+        }
+      }
+      if (idx >= 0) await page.locator('a[href]').nth(idx).click({ timeout: 5000 }).catch(() => undefined)
+      await page.waitForURL((u) => (u.pathname.replace(/\/+$/, '') || '/') === p.path, { timeout: 10000 }).catch(() => undefined)
+      const at = () => new URL(page.url()).pathname.replace(/\/+$/, '') || '/'
+      const forwardOk = at() === p.path
+      await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => undefined)
+      const back = page.getByRole('link', { name: w.label, exact: true }).filter({ visible: true })
+      // The page may still be loading (pages load on demand): wait for its way back first.
+      await back.first().waitFor({ timeout: 10000 }).catch(() => undefined)
+      let target = null
+      for (let i = 0; i < (await back.count()); i++) if ((await back.nth(i).getAttribute('href')) === w.to) target = back.nth(i)
+      if (target) await target.click({ timeout: 5000 }).catch(() => undefined)
+      await page.waitForURL((u) => (u.pathname.replace(/\/+$/, '') || '/') === w.to, { timeout: 10000 }).catch(() => undefined)
+      const backOk = at() === w.to
+      await page.goBack().catch(() => undefined)
+      await page.waitForURL((u) => (u.pathname.replace(/\/+$/, '') || '/') === p.path, { timeout: 10000 }).catch(() => undefined)
+      const historyOk = at() === p.path
+      check(
+        `${role}: forward ${p.via} -> ${p.path}, "${w.label}" -> ${w.to}, browser back -> ${p.path}`,
+        forwardOk && backOk && historyOk,
+        forwardOk ? (backOk ? (historyOk ? '' : `browser back went to ${at()}`) : `"${w.label}" went to ${at()}`) : `the link did not open ${p.path}`,
+      )
+    }
+    console.log(`  ${role}: forward then back tried on ${tried} pages`)
+    report[role] = pages.map((pg) => {
+      const { want: _want, ...rest } = pg
+      return rest
+    })
     const rows = new Set(pages.map((p) => p.row))
     console.log(`  ${role}: ${pages.length} pages, ${rows.size} rows of the route map`)
     await context.close()
