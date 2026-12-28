@@ -198,6 +198,8 @@ await step('the add product form offers a choice', op, async () => {
   await op.getByRole('row').filter({ hasText: 'clothing' }).waitFor()
   await op.goto(`${WEB}/admin/products`)
   await op.getByRole('button', { name: 'Add product' }).first().click()
+  // The form opens at its own address (/admin/products/new), a moment after the click.
+  await op.getByRole('button', { name: 'Write it myself' }).waitFor()
   check('the merchant is offered writing it themselves', await op.getByRole('button', { name: 'Write it myself' }).isVisible())
   check('or writing it with AI', await op.getByRole('button', { name: 'Write with AI' }).isVisible())
   check('writing it themselves is what the form starts on', (await op.getByRole('button', { name: 'Write it myself' }).getAttribute('aria-pressed')) === 'true')
