@@ -94,8 +94,10 @@ export function AdminLayout() {
   // The way back from an inner page to its fixed parent (Platform, the dashboard, plan payments...).
   const parent = adminParent(location.pathname, activeStore ? dashboardPathFor(activeStore) : null)
 
+  // The store's pages only for someone with a store: a platform admin without one would be sent to
+  // the shop list by each of them.
   const items = [
-    ...NAV_ITEMS.filter((i) => i.enabled && (!i.needs || can(activeStore, i.needs))),
+    ...(activeStore ? NAV_ITEMS.filter((i) => i.enabled && (!i.needs || can(activeStore, i.needs))) : []),
     ...(activeStore?.role === 'owner' ? OWNER_ITEMS : []),
     ...(user?.platformAdmin ? [PLATFORM_ITEM] : []),
     ...NAV_ITEMS.filter((i) => !i.enabled),

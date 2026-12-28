@@ -14,7 +14,7 @@ import type { DirectoryStore } from '../../types/directory'
 import { usePageMeta } from '../../lib/pageMeta'
 import { useAuth } from '../../context/AuthContext'
 import { AccountMenu } from '../../components/nav/AccountMenu'
-import { backLabel, browsingHome, browsingMessage, homePath } from '../../lib/navigation'
+import { backLabel, browsingHome, browsingMessage, canStartStore, homePath } from '../../lib/navigation'
 import { HomeBar } from '../../components/nav/HomeBar'
 import { BackLink } from '../../components/nav/BackLink'
 import { Wordmark } from '../../components/ui/Wordmark'
@@ -32,8 +32,8 @@ import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 export function ShopDirectoryPage() {
   const { isLoading, isAuthenticated, user, stores: myStores, activeStore } = useAuth()
   const signedIn = !isLoading && isAuthenticated
-  // An owner or staff member already has a store, so "Open your own store" would only send them to sign-up again.
-  const offerNewStore = !signedIn || myStores.length === 0
+  // An owner, staff member or platform admin would only be sent home by sign-up, so they are not offered it.
+  const offerNewStore = canStartStore(signedIn ? user : null, myStores)
   // A platform admin, owner or staff member gets a plain way back to their own home; a shopper is home here.
   const home = signedIn ? browsingHome(user, myStores, activeStore) : null
   usePageMeta({ title: 'Browse shops | ZYRO', description: 'Find small businesses selling online on ZYRO, and buy from them directly.' })

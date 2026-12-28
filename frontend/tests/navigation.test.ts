@@ -139,3 +139,18 @@ test('platform pages lead back up the platform pages, never into a store', () =>
   assert.deepEqual(adminParent('/admin/platform/plan-requests/abc', null), { to: '/admin/platform/plan-requests', label: 'Back to plan payments' })
   assert.deepEqual(adminParent('/admin/platform/plan-requests/review', null), { to: '/admin/platform/plan-requests', label: 'Back to plan payments' })
 })
+
+// ---- Who sees "Start your store" (Prompt 15, item 6): only someone the sign-up page lets in.
+test('canStartStore: a visitor and a shopper with no store can open sign-up', async () => {
+  const { canStartStore } = await import('../src/lib/navigation.ts')
+  assert.equal(canStartStore(null, []), true)
+  assert.equal(canStartStore({}, []), true)
+})
+
+test('canStartStore: an owner, staff member or platform admin is sent home by sign-up, so is never offered it', async () => {
+  const { canStartStore } = await import('../src/lib/navigation.ts')
+  assert.equal(canStartStore({}, [OWNED]), false)
+  assert.equal(canStartStore({}, [MANAGED]), false)
+  assert.equal(canStartStore({}, [CASHIER]), false)
+  assert.equal(canStartStore({ platformAdmin: true }, []), false)
+})

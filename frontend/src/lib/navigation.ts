@@ -43,6 +43,15 @@ export function homePath(user: NavUser | null, stores: readonly NavStore[], acti
   return dashboardPathFor(store)
 }
 
+/**
+ * Whether the sign-up page ("Start your store") is open to this person: a visitor, or someone signed
+ * in with no store who is not a platform admin. Sign-up sends everyone else to their own home, so
+ * they are never offered the link.
+ */
+export function canStartStore(user: NavUser | null, stores: readonly NavStore[]): boolean {
+  return !user || (stores.length === 0 && !user.platformAdmin)
+}
+
 /** The label for that place, in the words the person expects. */
 export function homeLabel(path: string): string {
   if (path.startsWith('/admin/platform')) return 'Go to Platform'
