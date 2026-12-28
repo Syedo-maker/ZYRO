@@ -7,7 +7,7 @@
  * store's dashboard. Pure functions, tested in tests/navigation.test.ts.
  */
 
-import { dashboardBack } from './routeMap.ts'
+import { backLabel, dashboardBack } from './routeMap.ts'
 
 export interface NavStore {
   id: string
@@ -92,18 +92,8 @@ export function homeAfterLogin(stores: readonly NavStore[], pickedId: string | n
   return store ? dashboardPathFor(store) : null
 }
 
-/**
- * "Back to ..." for a fixed parent page, in plain words (the way-back rule, December 2026). Always a
- * fixed address, never the browser history, so it also works after a refresh or in a new tab.
- */
-export function backLabel(path: string): string {
-  if (path === '/') return 'Back to the home page'
-  if (path === '/shop') return 'Back to all shops'
-  if (path === '/admin/platform') return 'Back to Platform'
-  if (path.startsWith('/pos/')) return 'Back to the register'
-  if (path === '/admin/products') return 'Back to products'
-  return 'Back to dashboard'
-}
+/** The words for a home page, from the route map (one copy). */
+export { backLabel }
 
 /**
  * Where the bar on the shop directory and on other people's storefronts leads: the signed-in
@@ -114,6 +104,17 @@ export function browsingHome(user: NavUser | null, stores: readonly NavStore[], 
   if (!user) return null
   const home = homePath(user, stores, active)
   return home === '/shop' ? null : home
+}
+
+/**
+ * The person's own home, seen from a shop: on their own shop, that shop's home for them (its
+ * dashboard, or the register for a Cashier); on anyone else's, their usual home. Null for a visitor
+ * or a shopper. One rule for the storefront's top bar and the product page's "Way back" row.
+ */
+export function shopHome(user: NavUser | null, stores: readonly NavStore[], active: NavStore | null, storeId: string): string | null {
+  if (!user) return null
+  const mine = ownStore(stores, storeId)
+  return mine ? dashboardPathFor(mine) : browsingHome(user, stores, active)
 }
 
 /** The platform admin's own pages, in the account menu on every page that has it. */

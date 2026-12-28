@@ -110,8 +110,6 @@ function wayBack(pathname, role) {
       return { label: `Back to ${SHOPS[params.storeId] ?? ''}`, to: `/store/${params.storeId}` }
     case 'tabs':
       return { label: 'Register', to: `/pos/${params.storeId}` }
-    case 'next-step':
-      return { label: b.label, to: null }
     default:
       return null
   }

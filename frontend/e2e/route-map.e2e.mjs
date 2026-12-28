@@ -103,8 +103,6 @@ function expected(row, role) {
     case 'tabs':
       if (role !== 'cashier' || row.path.endsWith('/summary')) return null
       return { url, name: 'Register', to: `/pos/${A.id}` }
-    case 'next-step':
-      return row.path.endsWith('/placed') && (role === 'visitor' || role === 'shopper') ? { url, name: b.label, to: `/store/${B.id}/products`, short: true } : null
     case 'error-home':
       if (row.path.startsWith('/store/')) return { url, name: 'Back to the shop', to: `/store/${B.id}`, any: true }
       if (row.path.startsWith('/pos/')) return role === 'cashier' ? { url, name: 'Back to the register', to: `/pos/${A.id}`, any: true } : null

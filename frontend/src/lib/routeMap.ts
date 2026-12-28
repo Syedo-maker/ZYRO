@@ -4,6 +4,9 @@
  *
  * - `adminParent` (lib/navigation.ts) reads the dashboard and Platform rows, so the "Back to ..." link
  *   above every dashboard page comes from here.
+ * - `shopBack` gives the way back on a shop page: ShopBackLink, the product page's "Way back" row and
+ *   the "Shop home" breadcrumbs all read it.
+ * - `backLabel` is the one copy of the words for a home ("Back to dashboard" and so on).
  * - tests/routeMap.test.ts checks that every <Route> in App.tsx has exactly one row here, that every
  *   fixed parent is itself a page in the table, and that following parents always ends at a home page.
  * - e2e/route-map.e2e.mjs opens the pages and checks that the link on screen matches the row.
@@ -32,8 +35,6 @@ export type WayBack =
   | { kind: 'shop' }
   /** The register's sections: the tab bar ("Register", "History", "Summary") is the way back. */
   | { kind: 'tabs' }
-  /** The end of checkout: "Continue shopping" or "Keep shopping" is the way on. */
-  | { kind: 'next-step'; label: string }
   /** The 404 page: the shop, the register, the person's home or the landing page (pages/ErrorPages.tsx). */
   | { kind: 'error-home' }
 
@@ -44,6 +45,8 @@ export interface RouteEntry {
   /** What the page is, in plain words. */
   title: string
   back: WayBack
+  /** The way on, where a page has one besides its way back (the end of checkout). */
+  next?: string
 }
 
 const PLATFORM = { kind: 'fixed', to: '/admin/platform', label: 'Back to Platform' } as const
@@ -115,8 +118,8 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { path: '/store/:storeId/account/orders/:orderId', area: 'shop', title: 'One order', back: { kind: 'fixed', to: '/store/:storeId/account', label: 'Back to your orders' } },
   { path: '/store/:storeId/cart', area: 'shop', title: 'Cart', back: SHOP },
   { path: '/store/:storeId/checkout', area: 'shop', title: 'Checkout', back: { kind: 'fixed', to: '/store/:storeId/cart', label: 'Back to cart' } },
-  { path: '/store/:storeId/checkout/success', area: 'shop', title: 'Card payment result', back: { kind: 'next-step', label: 'Continue shopping' } },
-  { path: '/store/:storeId/checkout/placed', area: 'shop', title: 'Order placed', back: { kind: 'next-step', label: 'Keep shopping' } },
+  { path: '/store/:storeId/checkout/success', area: 'shop', title: 'Card payment result', back: SHOP, next: 'Continue shopping' },
+  { path: '/store/:storeId/checkout/placed', area: 'shop', title: 'Order placed', back: SHOP, next: 'Keep shopping' },
   { path: '/store/:storeId/policies', area: 'shop', title: 'Shop policies', back: SHOP },
   { path: '/store/:storeId/*', area: 'error', title: 'Shop page not found', back: { kind: 'error-home' } },
 ]
@@ -160,8 +163,11 @@ export function fill(path: string, params: Record<string, string>): string {
   return path.replace(/:([A-Za-z]+)/g, (_, name: string) => encodeURIComponent(params[name] ?? `:${name}`))
 }
 
-/** "Back to ..." for a store home, in plain words (the same words as backLabel in lib/navigation.ts). */
-function storeHomeLabel(path: string): string {
+/** "Back to ..." for a home page, in the words the person expects. The one copy (lib/navigation.ts re-exports it). */
+export function backLabel(path: string): string {
+  if (path === '/') return 'Back to the home page'
+  if (path === '/shop') return 'Back to all shops'
+  if (path === '/admin/platform') return 'Back to Platform'
   if (path.startsWith('/pos/')) return 'Back to the register'
   if (path === '/admin/products') return 'Back to products'
   return 'Back to dashboard'
@@ -181,7 +187,21 @@ export function dashboardBack(pathname: string, storeHome: string | null): { to:
   if (back.kind === 'dashboard-fallback' && p.startsWith('/admin/platform/')) return { to: PLATFORM.to, label: PLATFORM.label }
   if (back.kind === 'store-home' || back.kind === 'dashboard-fallback') {
     if (!storeHome || p === storeHome) return null
-    return { to: storeHome, label: storeHomeLabel(storeHome) }
+    return { to: storeHome, label: backLabel(storeHome) }
   }
+  return null
+}
+
+/**
+ * The "Back to ..." link on a shop page, from the table: the shop's home ("Back to <shop name>"), or
+ * the row's fixed parent ("Back to cart", "Back to your orders"). Null on the shop home itself and
+ * off the shop pages.
+ */
+export function shopBack(pathname: string, shopName: string): { to: string; label: string } | null {
+  const found = findRoute(pathname)
+  if (!found || found.entry.area !== 'shop') return null
+  const { back } = found.entry
+  if (back.kind === 'shop') return { to: fill('/store/:storeId', found.params), label: `Back to ${shopName}` }
+  if (back.kind === 'fixed') return { to: fill(back.to, found.params), label: back.label }
   return null
 }

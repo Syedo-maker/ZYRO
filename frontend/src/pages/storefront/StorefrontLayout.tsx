@@ -24,7 +24,7 @@ import { ApiError } from '../../lib/apiClient'
 import { errorMessage } from '../../lib/ordersApi'
 import { isDemoSlug } from '../../lib/demoStores'
 import { AccountMenu } from '../../components/nav/AccountMenu'
-import { backLabel, browsingHome, browsingMessage, dashboardPathFor, ownStore } from '../../lib/navigation'
+import { backLabel, browsingMessage, ownStore, shopHome } from '../../lib/navigation'
 import { HomeBar } from '../../components/nav/HomeBar'
 
 function CartLink({ storeId }: { storeId: string }) {
@@ -72,15 +72,14 @@ function AccountLink({ storeId }: { storeId: string }) {
 function BackToDashboard({ storeId }: { storeId: string }) {
   const { stores, activeStore, isLoading, user } = useAuth()
   if (isLoading || isStudioPreview()) return null
-  const mine = ownStore(stores, storeId)
-  if (mine) {
-    const to = dashboardPathFor(mine)
+  const home = shopHome(user, stores, activeStore, storeId)
+  if (ownStore(stores, storeId) && home) {
+    const to = home
     return <HomeBar name="Your store" message="You are viewing your store as shoppers see it." links={[{ to, label: to.startsWith('/pos/') ? 'Back to the register' : 'Back to dashboard' }]} />
   }
   // Someone else's shop: a platform admin, or the owner or staff of another store, gets the way back
   // to the shop list (where they most likely came from) and to their own home. A visitor or a
   // shopper (whose home is the shop list) gets nothing: they have "All shops" in the header.
-  const home = browsingHome(user, stores, activeStore)
   return home ? <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} links={[{ to: '/shop', label: backLabel('/shop') }, { to: home, label: backLabel(home) }]} /> : null
 }
 

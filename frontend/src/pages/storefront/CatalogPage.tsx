@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { ShopBackLink } from '../../components/nav/ShopBackLink'
+import { useShopBack } from '../../components/nav/useShopBack'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
@@ -33,6 +34,8 @@ const SORT_LABELS: Record<ProductSort, string> = {
  */
 export function CatalogPage() {
   const store = useStore()
+  // The breadcrumb's "Shop home" is this page's parent in the route map.
+  const crumbHome = useShopBack()?.to ?? '/shop'
   usePageMeta({ title: `All products | ${store.name}`, description: `Browse every product at ${store.name}.` })
   const { categories } = useOutletContext<{ categories: CategoryCount[] }>()
   const [params, setParams] = useSearchParams()
@@ -118,7 +121,7 @@ export function CatalogPage() {
       <ShopBackLink className="-mb-4" />
       {/* The way back: each step is a real link, tall enough for a thumb. */}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-secondary">
-        <Link to={`/store/${store.id}`} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
+        <Link to={crumbHome} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
           Shop home
         </Link>
         <span aria-hidden="true"> / </span>
