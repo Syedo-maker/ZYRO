@@ -180,12 +180,15 @@ export function RegisterPage() {
           </p>
         </form>
 
-        <p className="text-sm text-text-secondary text-center">
-          Already have an account?{' '}
-          <Link to="/login" className={AUTH_LINK}>
-            Log in
-          </Link>
-        </p>
+        {/* Only for someone signed out: log in would send a signed-in shopper straight back to the shops. */}
+        {!isAuthenticated && (
+          <p className="text-sm text-text-secondary text-center">
+            Already have an account?{' '}
+            <Link to="/login" className={AUTH_LINK}>
+              Log in
+            </Link>
+          </p>
+        )}
     </AuthShell>
   )
 }

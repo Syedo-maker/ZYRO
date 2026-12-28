@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { CONTACT_LINES } from '../../lib/legal'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
+import { useAuth } from '../../context/AuthContext'
+import { canStartStore } from '../../lib/navigation'
 
 /**
  * The footer. Zyro is in early access and says so; contact details are "coming soon" as plain text,
@@ -40,6 +42,11 @@ const COLUMNS: { heading: string; links: { label: string; to: string; external?:
 ]
 
 export function LandingFooter() {
+  const { isLoading, isAuthenticated, user, stores } = useAuth()
+  const signedIn = !isLoading && isAuthenticated
+  // Only links the person can open: "Log in" for someone signed out, "Start your store free" for
+  // someone sign-up lets in (it sends anyone with a store, and a platform admin, to their home).
+  const shown = (to: string) => (to === '/login' ? !signedIn : to === '/register' ? canStartStore(signedIn ? user : null, stores) : true)
   return (
     <footer className="bg-inverse pb-10 pt-14">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -63,7 +70,7 @@ export function LandingFooter() {
             <nav key={column.heading} aria-label={column.heading}>
               <h2 className="font-display text-sm font-bold uppercase tracking-wide text-on-inverse-muted">{column.heading}</h2>
               <ul role="list" className="mt-4 flex flex-col gap-2.5">
-                {column.links.map((link) => (
+                {column.links.filter((link) => shown(link.to)).map((link) => (
                   <li key={link.label}>
                     {link.to.startsWith('#') ? (
                       <a href={link.to} className="text-sm text-on-inverse-secondary hover:text-on-inverse">

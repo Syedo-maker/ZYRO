@@ -224,6 +224,7 @@ jobs:
           node e2e/way-back-shop-name.e2e.mjs
           node e2e/way-back-product.e2e.mjs
           node e2e/route-map.e2e.mjs
+          node e2e/route-crawl.e2e.mjs
           node e2e/product-save.e2e.mjs
       - name: Server logs on failure
         if: failure()
