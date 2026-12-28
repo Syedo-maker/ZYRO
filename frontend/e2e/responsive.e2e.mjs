@@ -10,9 +10,10 @@ import { chromium } from 'playwright'
 import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
-const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
+const WEB = requiredAddress('WEB')
+const API = `${requiredAddress('API_ROOT')}/api/v1`
 const SHOTS = path.join(import.meta.dirname, 'shots', 'responsive')
 fs.mkdirSync(SHOTS, { recursive: true })
 let failures = 0
@@ -46,7 +47,7 @@ await api('POST', `/stores/${storeId}/discount-codes`, { token, body: { code: 'W
 // The platform page is only for super admins: make this owner one for the run (removed at the end).
 const backend = path.resolve(import.meta.dirname, '../../backend')
 // The e2e server's test-only helper: in real use only `npm run admin -- create` can make a platform admin.
-await fetch(`${process.env.API_ROOT ?? 'http://localhost:5000'}/__e2e/make-admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ownerEmail }) })
+await fetch(`${requiredAddress('API_ROOT')}/__e2e/make-admin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: ownerEmail }) })
 
 const browser = await chromium.launch()
 const errors = []

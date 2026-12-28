@@ -6,9 +6,10 @@
 //   node e2e/categories.e2e.mjs
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
-const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
+const WEB = requiredAddress('WEB')
+const API = `${requiredAddress('API_ROOT')}/api/v1`
 const suffix = Date.now().toString(36)
 const email = `e2e-categories-${suffix}@example.com`
 const password = 'password123'

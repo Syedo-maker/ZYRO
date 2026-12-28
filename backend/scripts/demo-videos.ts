@@ -2,7 +2,9 @@
  * The demo store the walkthrough videos are filmed in (scripts/demo-videos), on a development machine only.
  *
  *   npx tsx scripts/demo-videos.ts add              the store, its staff, products, reviews and four weeks of sales
- *                                                   (npm run demo:videos:add; the dev backend must be running)
+ *                                                   (npm run demo:videos:add; the dev backend must be running,
+ *                                                   and DEMO_API must name it, for example
+ *                                                   DEMO_API=http://localhost:<the API's port>/api/v1)
  *   npx tsx scripts/demo-videos.ts remove           removes every record the videos made (npm run demo:videos:remove)
  *   npx tsx scripts/demo-videos.ts remove-signups   removes only the stores the Owner video signs up live
  *
@@ -32,7 +34,9 @@ import type mongooseType from "mongoose";
 
 loadDotenv({ path: path.resolve(__dirname, "../.env") });
 
-const API = process.env.DEMO_API ?? "http://localhost:5000/api/v1";
+// "add" works through the API, so it must be told which one: there is no default, so it never signs in
+// to a server nobody chose (28 Dec 2026: the old default, the usual local port, reached the owner's own server).
+const API = process.env.DEMO_API?.trim() ?? "";
 const ASSETS = path.resolve(__dirname, "../../scripts/demo-videos/assets");
 const DEMO_EMAIL_DOMAIN = "demo.zyro.local";
 const VIDEO_PREFIX = "video-";
@@ -87,7 +91,8 @@ function refuseOutsideDevelopment() {
   if (!seeding && process.env.NODE_ENV === "production") problems.push("NODE_ENV is production");
   if (!seeding && !LOCAL_HOSTS.has(hostOf(process.env.DATABASE_URL))) problems.push("the Postgres database is not on this machine");
   if (!seeding && !LOCAL_HOSTS.has(hostOf(process.env.MONGODB_URI ?? process.env.MONGO_URI))) problems.push("the MongoDB database is not on this machine");
-  if (!LOCAL_HOSTS.has(hostOf(API))) problems.push("the API is not on this machine");
+  // Only "add" uses the API (main stops it earlier when DEMO_API is missing); "remove" needs no address.
+  if (API && !LOCAL_HOSTS.has(hostOf(API))) problems.push("the API is not on this machine");
   if (problems.length) {
     console.error(`Refusing to touch demo data: ${problems.join("; ")}. This script is for a development machine only.`);
     process.exit(1);
@@ -345,6 +350,13 @@ async function removeOwnedBy(prefix: string, label: string) {
 async function main() {
   if (!["add", "remove", "remove-signups"].includes(command)) {
     console.log("Usage: npx tsx scripts/demo-videos.ts add | remove | remove-signups");
+    process.exit(1);
+  }
+  if (command === "add" && !API) {
+    console.error(
+      "DEMO_API is not set. \"add\" signs in and builds the store through the API, so give the address of the API it should use, " +
+        "for example DEMO_API=http://localhost:<the API's port>/api/v1 npm run demo:videos:add. There is no default, so it never reaches a server you did not choose.",
+    );
     process.exit(1);
   }
   refuseOutsideDevelopment();

@@ -14,8 +14,9 @@
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = (process.env.WEB ?? 'http://localhost:5173').replace(/\/+$/, '')
+const WEB = (requiredAddress('WEB')).replace(/\/+$/, '')
 if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(WEB) && process.env.SMOKE_ALLOW_WRITES !== 'yes') {
   console.error(`production-smoke creates shops, users and orders, so it does not run against ${WEB}. Use e2e/live-readonly.e2e.mjs for the live site.`)
   process.exit(2)

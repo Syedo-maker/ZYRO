@@ -17,6 +17,7 @@ import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { requiredAddress } from './addresses.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const BACKEND = path.resolve(here, '../../backend')
@@ -28,8 +29,8 @@ if (!secretKey) throw new Error('STRIPE_SECRET_KEY is not set in backend/.env')
 if (/_live_/.test(secretKey)) throw new Error('Refusing to run against a LIVE Stripe key; use a test sandbox')
 const stripe = new Stripe(secretKey)
 
-const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
-const WEB = process.env.WEB ?? 'http://localhost:5173'
+const API = `${requiredAddress('API_ROOT')}/api/v1`
+const WEB = requiredAddress('WEB')
 const SHOTS = path.join(here, 'shots')
 fs.mkdirSync(SHOTS, { recursive: true })
 

@@ -15,9 +15,10 @@
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
-const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
+const WEB = requiredAddress('WEB')
+const API = `${requiredAddress('API_ROOT')}/api/v1`
 const SHOTS = new URL('./shots/store-themes/', import.meta.url)
 const suffix = Date.now().toString(36)
 let failures = 0

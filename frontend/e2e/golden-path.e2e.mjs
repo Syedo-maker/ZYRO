@@ -15,9 +15,10 @@ import { chromium } from 'playwright'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
-const ROOT = process.env.API_ROOT ?? 'http://localhost:5000'
+const WEB = requiredAddress('WEB')
+const ROOT = requiredAddress('API_ROOT')
 const API = `${ROOT}/api/v1`
 const SHOTS = path.join(import.meta.dirname, 'shots')
 fs.mkdirSync(SHOTS, { recursive: true })

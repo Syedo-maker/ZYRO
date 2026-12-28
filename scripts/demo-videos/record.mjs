@@ -3,7 +3,7 @@
 //   node scripts/demo-videos/record.mjs owner --only categories,orders   films just these (again)
 //   node scripts/demo-videos/record.mjs owner --redo orders        films the missing ones, and this one again
 // A chapter that worked is kept, so an AI chapter is filmed once unless it is asked for again.
-import { runChapters } from './lib.mjs'
+import { runChapters, requireDemoAddresses } from './lib.mjs'
 
 const role = process.argv[2]
 const flag = (name) => {
@@ -13,6 +13,12 @@ const flag = (name) => {
 const ROLES = ['owner', 'manager', 'cashier', 'customer']
 if (!ROLES.includes(role)) {
   console.log(`Usage: node scripts/demo-videos/record.mjs <${ROLES.join('|')}> [--only a,b] [--redo a,b]`)
+  process.exit(1)
+}
+try {
+  requireDemoAddresses()
+} catch (e) {
+  console.error(e.message)
   process.exit(1)
 }
 const { chapters } = await import(`./roles/${role}.mjs`)

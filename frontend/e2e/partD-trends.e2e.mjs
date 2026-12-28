@@ -12,10 +12,11 @@
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
-const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
-const E2E = `${process.env.API_ROOT ?? 'http://localhost:5000'}/__e2e`
+const WEB = requiredAddress('WEB')
+const API = `${requiredAddress('API_ROOT')}/api/v1`
+const E2E = `${requiredAddress('API_ROOT')}/__e2e`
 const SHOTS = path.join(import.meta.dirname, 'shots')
 fs.mkdirSync(SHOTS, { recursive: true })
 let failures = 0

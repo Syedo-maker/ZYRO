@@ -6,9 +6,10 @@
 // `npm run dev` in frontend, then:  node e2e/password-reset.e2e.mjs
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
-const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
+const WEB = requiredAddress('WEB')
+const API = `${requiredAddress('API_ROOT')}/api/v1`
 const suffix = Date.now().toString(36)
 const email = `e2e-reset-${suffix}@example.com`
 let failures = 0
@@ -22,7 +23,7 @@ const api = async (method, p, body) => {
 }
 async function lastEmail(to) {
   for (let i = 0; i < 40; i++) {
-    const res = await fetch(`${process.env.API_ROOT ?? 'http://localhost:5000'}/__e2e/last-email?to=${encodeURIComponent(to)}`)
+    const res = await fetch(`${requiredAddress('API_ROOT')}/__e2e/last-email?to=${encodeURIComponent(to)}`)
     if (res.ok) return res.json()
     await new Promise((r) => setTimeout(r, 100))
   }

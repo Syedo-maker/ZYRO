@@ -6,16 +6,17 @@
 // - no shops at all reads as an honest empty state with a next step;
 // - a failing API reads as an error with Try again, never as an empty list; a slow one says so.
 //
-//   WEB=http://localhost:5173 node e2e/shop-directory.e2e.mjs
+//   WEB=http://localhost:5173 API_ROOT=http://localhost:5000 node e2e/shop-directory.e2e.mjs
 // The e2e server names "demo-scout-verify-showcase" as the showcase; this spec makes it when missing.
 // API_ROOT is the e2e server's own address (default http://localhost:5000).
 // Creates e2e- shops; backend/scripts/cleanup-test-data.ts removes them.
 import { chromium } from 'playwright'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
+const WEB = requiredAddress('WEB')
 const API = `${WEB}/api/v1`
 // The e2e server itself, for its test-only routes (as e2e/feedback.e2e.mjs).
-const ROOT = process.env.API_ROOT ?? 'http://localhost:5000'
+const ROOT = requiredAddress('API_ROOT')
 const suffix = Date.now().toString(36)
 let failures = 0
 const check = (label, ok, detail = '') => {

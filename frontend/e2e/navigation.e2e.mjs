@@ -11,8 +11,9 @@
 //   WEB=http://localhost:5180 node e2e/navigation.e2e.mjs
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
+const WEB = requiredAddress('WEB')
 const API = `${WEB}/api/v1`
 const suffix = Date.now().toString(36)
 let failures = 0

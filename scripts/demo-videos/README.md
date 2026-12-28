@@ -30,14 +30,21 @@ used, and the videos are silent, ready for a voiceover.
   ```bash
   cd backend
   npm run demo:scout:add     # the Product Scout demo stores (the trending panel's demo data)
-  npm run demo:videos:add    # "Demo: Chai & Clay Co." with staff, products, reviews and a month of sales
+  DEMO_API=http://localhost:<the API's port>/api/v1 npm run demo:videos:add
+                             # "Demo: Chai & Clay Co." with staff, products, reviews and a month of sales
   ```
+
+  `demo:videos:add` works through the running API, so it must be told which one: there is no default
+  address, and it stops with a message if `DEMO_API` is missing.
 
 ## Making the videos
 
-From the repository root:
+From the repository root. Filming needs the web app and the API to film, with no default address, so
+set both first (the other steps work offline):
 
 ```bash
+export DEMO_WEB=http://localhost:<the web app's port>
+export DEMO_API=http://localhost:<the API's port>/api/v1
 node scripts/demo-videos/make-assets.mjs        # product pictures, receipt, voice note, title and end cards
 node scripts/demo-videos/record.mjs owner       # films the chapters not filmed yet
 node scripts/demo-videos/assemble.mjs owner     # output/shopmind-ai-owner-walkthrough.mp4 + chapter list

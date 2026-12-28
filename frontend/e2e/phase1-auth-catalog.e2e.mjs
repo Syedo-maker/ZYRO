@@ -6,9 +6,10 @@
 import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
+import { requiredAddress } from './addresses.mjs'
 
 // WEB lets it run against a web app on another port; the default is the usual one.
-const WEB = process.env.WEB ?? 'http://localhost:5173'
+const WEB = requiredAddress('WEB')
 const SHOTS = path.join(import.meta.dirname, 'shots')
 fs.mkdirSync(SHOTS, { recursive: true })
 
