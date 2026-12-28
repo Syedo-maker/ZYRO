@@ -9,8 +9,8 @@
 // store's product added here is removed by the test itself.
 import { chromium } from 'playwright'
 
-const WEB = 'http://localhost:5173'
-const API = 'http://localhost:5000/api/v1'
+const WEB = process.env.WEB ?? 'http://localhost:5173'
+const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
 const DEMO = { email: 'demo-scout-lahore-threads@demo.zyro.local', password: 'demo-pass-123' }
 const suffix = Date.now().toString(36)
 let failures = 0

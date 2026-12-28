@@ -17,8 +17,8 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const WEB = 'http://localhost:5173'
-const API = 'http://localhost:5000/api/v1'
+const WEB = process.env.WEB ?? 'http://localhost:5173'
+const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
 const SHOTS = path.join(import.meta.dirname, 'shots')
 fs.mkdirSync(SHOTS, { recursive: true })
 let failures = 0
@@ -146,10 +146,11 @@ await step('a shopper typing the admin address in', shopper, async () => {
   await shopper.goto(`${WEB}/admin/products`)
   await shopper.waitForURL('**/shop')
   check('a shopper who types the admin address is sent back to the shopper side', shopper.url().endsWith('/shop'))
-  const refused = await shopper.evaluate(async (id) => {
-    const res = await fetch(`http://localhost:5000/api/v1/stores/${id}/orders`, { credentials: 'include' })
+  // Runs in the page, so the API address is passed in (the page has no process.env).
+  const refused = await shopper.evaluate(async ({ id, api }) => {
+    const res = await fetch(`${api}/stores/${id}/orders`, { credentials: 'include' })
     return res.status
-  }, storeId)
+  }, { id: storeId, api: API })
   check("and the server refuses the shop's data even when asked for directly", refused === 401 || refused === 403, String(refused))
 })
 
