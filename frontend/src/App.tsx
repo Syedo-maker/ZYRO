@@ -99,6 +99,9 @@ export default function App() {
             <Route path="/admin" element={<AdminLayout />}>
               <Route index element={<Navigate to="products" replace />} />
               <Route path="products" element={<ProductsPage />} />
+              {/* The product form has its own address, so a refresh, a new tab and the back button all work. */}
+              <Route path="products/new" element={<ProductsPage />} />
+              <Route path="products/:productId/edit" element={<ProductsPage />} />
               <Route path="categories" element={<CategoriesPage />} />
               <Route path="orders" element={<OrdersPage />} />
               <Route path="dashboard" element={<DashboardPage />} />

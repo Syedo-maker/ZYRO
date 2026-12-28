@@ -79,6 +79,8 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { path: '/admin', area: 'dashboard', title: 'Dashboard (opens Products)', back: { kind: 'none', why: 'opens Products at once' } },
   { path: '/admin/dashboard', area: 'dashboard', title: 'Dashboard', back: STORE },
   { path: '/admin/products', area: 'dashboard', title: 'Products', back: STORE },
+  { path: '/admin/products/new', area: 'dashboard', title: 'Add a product', back: { kind: 'fixed', to: '/admin/products', label: 'Back to products' } },
+  { path: '/admin/products/:productId/edit', area: 'dashboard', title: 'Edit a product', back: { kind: 'fixed', to: '/admin/products', label: 'Back to products' } },
   { path: '/admin/categories', area: 'dashboard', title: 'Categories', back: STORE },
   { path: '/admin/orders', area: 'dashboard', title: 'Orders', back: STORE },
   { path: '/admin/marketing', area: 'dashboard', title: 'Marketing', back: STORE },

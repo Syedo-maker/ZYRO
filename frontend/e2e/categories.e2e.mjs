@@ -119,6 +119,8 @@ try {
   await page.getByText('Disabled', { exact: true }).waitFor()
   await page.goto(`${WEB}/admin/products`)
   await page.getByRole('button', { name: '+ Add product' }).click()
+  // The form opens at its own address, and its category list loads after it.
+  await page.getByLabel('Category').locator('option', { hasText: 'Garden' }).waitFor({ state: 'attached' })
   const options = await page.getByLabel('Category').locator('option').allInnerTexts()
   check('a disabled category is not offered for a new product', !options.some((o) => o.includes('Kids Toys')) && options.includes('Garden'), options.join(' | '))
 } catch (err) {

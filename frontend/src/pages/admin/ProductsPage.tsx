@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -15,7 +15,16 @@ import { QuickStock } from './StockStepper'
 import { ProductScoutPanel } from './ProductScoutPanel'
 import type { ScoutPrefill } from '../../lib/productScoutApi'
 
-type PanelState = { mode: 'closed' } | { mode: 'create'; prefill?: ScoutPrefill } | { mode: 'edit'; product: Product }
+type PanelState =
+  | { mode: 'closed' }
+  | { mode: 'create'; prefill?: ScoutPrefill }
+  | { mode: 'edit'; product: Product }
+  | { mode: 'loading' }
+  | { mode: 'missing' }
+
+const LIST = '/admin/products'
+const NEW = '/admin/products/new'
+const editPath = (id: string) => `/admin/products/${encodeURIComponent(id)}/edit`
 
 export function ProductsPage() {
   const { activeStore } = useAuth()
@@ -23,20 +32,23 @@ export function ProductsPage() {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [currency, setCurrency] = useState('USD')
-  const [panel, setPanel] = useState<PanelState>({ mode: 'closed' })
+  const [prefill, setPrefill] = useState<ScoutPrefill | undefined>(undefined)
+  const [fetched, setFetched] = useState<{ id: string; product: Product | null } | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
+  const { productId } = useParams()
   const toast = useToast()
 
   const storeId = activeStore?.id
+  const isNew = location.pathname.replace(/\/+$/, '') === NEW
 
-  // "Add to my store" on the dashboard's panel brings its suggestion here, in the navigation state;
-  // it opens the form once, and the state is cleared so a reload does not open it again.
+  // "Add to my store" on the dashboard's panel (or the Trending panel here) brings its suggestion in the
+  // navigation state; it opens the add form once, and the state is cleared so a reload does not open it again.
   useEffect(() => {
-    const prefill = (location.state as { scoutPrefill?: ScoutPrefill } | null)?.scoutPrefill
-    if (!prefill) return
-    setPanel({ mode: 'create', prefill })
-    navigate(location.pathname, { replace: true, state: null })
+    const state = location.state as { scoutPrefill?: ScoutPrefill; fromList?: boolean } | null
+    if (!state?.scoutPrefill) return
+    setPrefill(state.scoutPrefill)
+    navigate(NEW, { replace: true, state: { fromList: Boolean(state.fromList) } })
   }, [location, navigate])
 
   const reload = useCallback(async () => {
@@ -61,10 +73,53 @@ export function ProductsPage() {
     storefrontApi.getStore(storeId).then((s) => setCurrency(s.currency)).catch(() => undefined)
   }, [storeId])
 
+  // The product on the edit address: from the list already loaded, or else asked for by its address
+  // in this store, which never answers with another store's product.
+  const listed = productId ? products.find((p) => p.id === productId) : undefined
+  useEffect(() => {
+    if (!productId || !storeId || isLoading || listed) return
+    let current = true
+    productsApi
+      .get(storeId, productId)
+      .then((product) => current && setFetched({ id: productId, product }))
+      .catch(() => current && setFetched({ id: productId, product: null }))
+    return () => {
+      current = false
+    }
+  }, [productId, storeId, isLoading, listed])
+
+  // The form follows the address: /admin/products/new adds, /admin/products/<id>/edit edits.
+  const target = listed ?? (fetched && fetched.id === productId ? fetched.product : undefined)
+  const panel: PanelState = isNew
+    ? { mode: 'create', prefill }
+    : productId
+      ? target
+        ? { mode: 'edit', product: target }
+        : target === null
+          ? { mode: 'missing' }
+          : { mode: 'loading' }
+      : { mode: 'closed' }
+
+  /** Opens the add or edit form at its own address; the list remembers it opened it. */
+  function openForm(to: string) {
+    setPrefill(undefined)
+    navigate(to, { state: { fromList: true } })
+  }
+
+  /**
+   * Back to the list: one step back in the history when the list opened the form, so the back button
+   * never returns to a closed form; otherwise (a refresh, a new tab, a link) straight to the list.
+   */
+  function closeForm() {
+    setPrefill(undefined)
+    if ((location.state as { fromList?: boolean } | null)?.fromList) navigate(-1)
+    else navigate(LIST, { replace: true })
+  }
+
   async function handleCreate(input: ProductInput) {
     if (!storeId) return
     await productsApi.create(storeId, input)
-    setPanel({ mode: 'closed' })
+    closeForm()
     toast.success(`Added "${input.title}" to your products.`)
     await reload()
   }
@@ -72,7 +127,7 @@ export function ProductsPage() {
   async function handleUpdate(input: ProductInput) {
     if (!storeId || panel.mode !== 'edit') return
     await productsApi.update(storeId, panel.product.id, input)
-    setPanel({ mode: 'closed' })
+    closeForm()
     toast.success(`Saved "${input.title}".`)
     await reload()
   }
@@ -103,7 +158,7 @@ export function ProductsPage() {
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-xl font-bold">Products</h1>
-          {canEdit && <Button onClick={() => setPanel({ mode: 'create' })}>+ Add product</Button>}
+          {canEdit && <Button onClick={() => openForm(NEW)}>+ Add product</Button>}
         </div>
 
         {!canEdit && (
@@ -174,7 +229,7 @@ export function ProductsPage() {
                 {canEdit && (
                 <>
                 <button
-                  onClick={() => setPanel({ mode: 'edit', product })}
+                  onClick={() => openForm(editPath(product.id))}
                   aria-label={`Edit ${product.title}`}
                   className="text-brand-ink font-semibold text-xs"
                 >
@@ -197,7 +252,23 @@ export function ProductsPage() {
         </div>
       </div>
 
-      {canEdit && panel.mode !== 'closed' && (
+      {canEdit && panel.mode === 'loading' && (
+        <div className="w-full shrink-0 bg-surface border border-border rounded-2xl p-4 sm:p-6 h-fit lg:w-[360px] text-sm text-text-secondary">
+          Loading…
+        </div>
+      )}
+
+      {/* An address with a product id this store does not have: say so, never another store's product. */}
+      {canEdit && panel.mode === 'missing' && (
+        <div className="w-full shrink-0 bg-surface border border-border rounded-2xl p-4 sm:p-6 h-fit lg:w-[360px]">
+          <h2 className="font-display text-lg font-bold">Product not found</h2>
+          <p className="mt-2 text-sm text-text-secondary">
+            This store has no product at this address. It may have been deleted. Use "Back to products" above to see your products.
+          </p>
+        </div>
+      )}
+
+      {canEdit && (panel.mode === 'create' || panel.mode === 'edit') && (
         <div className="w-full shrink-0 bg-surface border border-border rounded-2xl p-4 sm:p-6 h-fit lg:w-[360px]">
           <ProductForm
             key={panel.mode === 'edit' ? panel.product.id : `new-${panel.prefill?.id ?? ''}`}
@@ -206,12 +277,12 @@ export function ProductsPage() {
             initial={panel.mode === 'edit' ? panel.product : undefined}
             prefill={panel.mode === 'create' ? panel.prefill : undefined}
             onSubmit={panel.mode === 'edit' ? handleUpdate : handleCreate}
-            onCancel={() => setPanel({ mode: 'closed' })}
+            onCancel={closeForm}
           />
         </div>
       )}
 
-      {canEdit && <ProductScoutPanel page="products" forceCollapsed={panel.mode !== 'closed'} onAdd={(prefill) => setPanel({ mode: 'create', prefill })} />}
+      {canEdit && <ProductScoutPanel page="products" forceCollapsed={panel.mode !== 'closed'} onAdd={(scout) => navigate(NEW, { state: { scoutPrefill: scout, fromList: !productId && !isNew } })} />}
     </div>
   )
 }

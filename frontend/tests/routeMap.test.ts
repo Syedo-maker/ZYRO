@@ -121,3 +121,13 @@ test('the shop rows: inner pages go back to the shop, checkout to the cart, an o
   assert.deepEqual(back('/store/s1/checkout'), { kind: 'fixed', to: '/store/:storeId/cart', label: 'Back to cart' })
   assert.deepEqual(back('/store/s1/account/orders/o1'), { kind: 'fixed', to: '/store/:storeId/account', label: 'Back to your orders' })
 })
+
+test('the product form has its own addresses, and both lead back to Products', () => {
+  for (const path of ['/admin/products/new', '/admin/products/64b000000000000000000001/edit']) {
+    const found = findRoute(path)
+    assert.ok(found, `${path} has a row`)
+    assert.equal(found.entry.area, 'dashboard', path)
+    assert.deepEqual(found.entry.back, { kind: 'fixed', to: '/admin/products', label: 'Back to products' }, path)
+  }
+  assert.equal(findRoute('/admin/products/new')?.entry.path, '/admin/products/new', '"new" is never read as a product id')
+})
