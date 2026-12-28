@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
+import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -70,6 +71,7 @@ export function OrderPlacedPage() {
   if (!orderId) {
     return (
       <div className="flex flex-col gap-4">
+        <ShopBackLink className="-mb-2" />
         <h1 className="font-display text-2xl font-bold">Order placed</h1>
         {keepShopping}
       </div>
@@ -78,6 +80,7 @@ export function OrderPlacedPage() {
 
   return (
     <div className="flex max-w-xl flex-col gap-5">
+      <ShopBackLink className="-mb-3" />
       <h1 className="font-display text-2xl font-bold">Thank you, your order is placed</h1>
       {saved?.savings && saved.currency ? <p className="text-sm font-semibold text-success">You saved {formatMoney(saved.savings, saved.currency)} on this order.</p> : null}
 

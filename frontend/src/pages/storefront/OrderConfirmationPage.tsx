@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
+import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { OrderStatusBadge } from '../../components/OrderStatusBadge'
 import { Spinner } from '../../components/ui/Spinner'
 import { formatMoney } from '../../lib/format'
@@ -19,10 +20,14 @@ type View =
   | { kind: 'timeout' }
   | { kind: 'unknown' }
 
+/** Every state of this page sits in one card, under the way back to the shop's home. */
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="mx-auto flex max-w-[560px] flex-col items-center gap-4 rounded-2xl border border-border bg-surface p-8 text-center sm:p-10">
-      {children}
+    <div className="flex flex-col gap-4">
+      <ShopBackLink />
+      <div className="mx-auto flex w-full max-w-[560px] flex-col items-center gap-4 rounded-2xl border border-border bg-surface p-8 text-center sm:p-10">
+        {children}
+      </div>
     </div>
   )
 }
