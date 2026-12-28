@@ -16,6 +16,7 @@ This is every page of the ZYRO web app, the part of the app it belongs to, and h
 | `frontend/src/lib/routeMap.ts` | The table: one row per page, with its area and its way back. |
 | `adminParent` in `frontend/src/lib/navigation.ts` | The "Back to ..." link above every dashboard and Platform page now comes from the table. |
 | `frontend/tests/routeMap.test.ts` | Checks that every `<Route>` in `App.tsx` has exactly one row and no row is left over, that every fixed parent is a real page, and that following the way back always ends at a home page. |
+| `frontend/e2e/route-crawl.e2e.mjs` | Signs in as each role and follows every link: the way back on each page, forward then back, and no link to a page the role cannot open. |
 | `frontend/e2e/route-map.e2e.mjs` | Opens the pages as a visitor, shopper, owner, Cashier and platform admin, at 1280 px and 390 px, and checks the link on screen matches the row. |
 
 When a page is added to `App.tsx`, the unit test fails until the page has a row in the table.
@@ -120,6 +121,40 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | `/store/:storeId/*` | Shop page not found | The 404 button: the shop ("Back to the shop"), the register, the person's home, or the landing page |
 
 
+## Gaps before and after Prompt 15
+
+Each line is one automatic check run on the code from before Prompt 15 (0a2771c) and on the code after it.
+
+| What was checked | Before | After | Fixed in |
+|---|---|---|---|
+| Crawl, every role: links that lead to a page the role cannot open | 10 | 0 | #131 |
+| Crawl, every role: way back missing or wrong | 0 | 0 | (already right after Prompt 14) |
+| Crawl, every role: forward then back (97 pages after) | 0 | 0 | checks added in #134 |
+| Crawl, every role: links to a page that only says "needs permission" | 0 | 0 | check added in #134 |
+| Product page way back row ("Back to <shop name>", "Back to all shops", own home) and order pages, failed checks | 41 | 0 | #129 |
+| One shared rule (unit test: shop pages, top bar and breadcrumbs read routeMap.ts), failed checks | 7 | 0 | #132 |
+| Product form has its own address (/admin/products/new, /admin/products/<id>/edit), failed checks | 29 | 0 | #133 |
+| A page opened from a link starts at the top on a phone, failed checks | 4 | 0 | #135 |
+
+In the crawl, rows reached by following links: 38 of 57. The rest are opened by address or by a button (for example the product form, a short shop link, the 404 pages) and are checked by `route-map.e2e.mjs`, which opens every row directly as each role at 1280 px and 390 px.
+
+## Shazam: the top of a product page, before and after
+
+Each role went to /shop, clicked the shop "Shazam", then clicked one of its products. "Top bar" is the bar at the very top for staff and the platform admin on someone else's shop. Shazam was made on the temporary copy with one product; the owner, Manager and Cashier are the demo store's accounts.
+
+| Role | Width | Before (code at 0a2771c) | After (Prompt 15) |
+|---|---|---|---|
+| Owner | 1280 px | Opens at the top. Top bar: "Back to all shops", "Back to dashboard". Above the title: "Back to Shazam". | Opens at the top. Top bar: "Back to all shops", "Back to dashboard". Way back row above the title: "Back to Shazam", "Back to all shops", "Back to dashboard". |
+| Owner | 390 px | Opens 34 px down. Top bar: off screen. Above the title: "Back to Shazam". | Opens at the top. Top bar: "Back to all shops", "Back to dashboard". Way back row above the title: "Back to Shazam", "Back to all shops", "Back to dashboard". |
+| Manager | 1280 px | Opens at the top. Top bar: "Back to all shops", "Back to dashboard". Above the title: "Back to Shazam". | Opens at the top. Top bar: "Back to all shops", "Back to dashboard". Way back row above the title: "Back to Shazam", "Back to all shops", "Back to dashboard". |
+| Manager | 390 px | Opens 34 px down. Top bar: off screen. Above the title: "Back to Shazam". | Opens at the top. Top bar: "Back to all shops", "Back to dashboard". Way back row above the title: "Back to Shazam", "Back to all shops", "Back to dashboard". |
+| Cashier | 1280 px | Opens at the top. Top bar: "Back to all shops", "Back to the register". Above the title: "Back to Shazam". | Opens at the top. Top bar: "Back to all shops", "Back to the register". Way back row above the title: "Back to Shazam", "Back to all shops", "Back to the register". |
+| Cashier | 390 px | Opens 34 px down. Top bar: off screen. Above the title: "Back to Shazam". | Opens at the top. Top bar: "Back to all shops", "Back to the register". Way back row above the title: "Back to Shazam", "Back to all shops", "Back to the register". |
+| Platform admin | 1280 px | Opens at the top. Top bar: "Back to all shops", "Back to Platform". Above the title: "Back to Shazam". | Opens at the top. Top bar: "Back to all shops", "Back to Platform". Way back row above the title: "Back to Shazam", "Back to all shops", "Back to Platform". |
+| Platform admin | 390 px | Opens 34 px down. Top bar: off screen. Above the title: "Back to Shazam". | Opens at the top. Top bar: "Back to all shops", "Back to Platform". Way back row above the title: "Back to Shazam", "Back to all shops", "Back to Platform". |
+
+The full table, a tree per role and screenshots are in the presentation pack (ROUTE_MAP.md).
+
 ## Gaps found and what was done
 
 Fixed (December 2026):
@@ -129,6 +164,7 @@ Fixed (December 2026):
 3. The register's section tabs ("Register", "Sales", "Daily summary") were about 36 px tall on a phone. They are now 44 px (this PR).
 4. The dashboard's way back was a list of hand-written rules. It now comes from the shared table (this PR).
 5. The product form had no address of its own: a refresh, a new tab or the back button closed it. It now opens at /admin/products/new and /admin/products/<id>/edit, with "Back to products" from the table (Prompt 15).
+6. A page opened from a link kept the old page's scroll: on a phone a product tapped low on a shop's page opened with "Back to <shop name>" off screen. A link now opens the next page at the top; the back button keeps its place (Prompt 15).
 
 Still open (small, not changed before the presentation):
 
