@@ -3,6 +3,8 @@ import type { Product, ProductInput, ProductListResponse } from '../types/api'
 
 export const productsApi = {
   list: (storeId: string) => apiFetch<ProductListResponse>(`/stores/${storeId}/products`),
+  /** One product of this store. The address names the store, so another store's product is never found here. */
+  get: (storeId: string, productId: string) => apiFetch<Product>(`/stores/${storeId}/products/${encodeURIComponent(productId)}`),
   create: (storeId: string, input: ProductInput) =>
     apiFetch<Product>(`/stores/${storeId}/products`, { method: 'POST', body: input }),
   update: (storeId: string, productId: string, input: ProductInput) =>

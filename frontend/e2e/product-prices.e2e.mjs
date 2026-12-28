@@ -59,6 +59,8 @@ try {
   const inPercent = page.getByRole('button', { name: 'Discount in percent' })
   const selling = page.getByLabel('Selling price (what customers pay)')
   const preview = page.locator('#price-preview')
+  // The form opens at its own address (/admin/products/new), a moment after the click.
+  await mrp.waitFor()
   check(
     'Add Product shows the three prices: MRP, a discount with a Rs / % switch, and the selling price',
     (await mrp.isVisible()) && (await discount.isVisible()) && (await inRs.isVisible()) && (await inPercent.isVisible()) && (await selling.isVisible()),

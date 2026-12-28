@@ -58,6 +58,8 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | `/admin` | Dashboard (opens Products) | None needed: opens Products at once. |
 | `/admin/dashboard` | Dashboard | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
 | `/admin/products` | Products | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
+| `/admin/products/new` | Add a product | "Back to products" to /admin/products |
+| `/admin/products/:productId/edit` | Edit a product | "Back to products" to /admin/products (an id this store does not have shows "Product not found") |
 | `/admin/categories` | Categories | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
 | `/admin/orders` | Orders | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
 | `/admin/marketing` | Marketing | "Back to dashboard" (owner, Manager) or "Back to the register" (Cashier); none on that home itself |
@@ -126,6 +128,7 @@ Fixed (December 2026):
 2. Product and category pages had only the breadcrumb, and the other inner shop pages said "Back to the shop" without naming it. They now say "Back to <shop name>" (PR #127).
 3. The register's section tabs ("Register", "Sales", "Daily summary") were about 36 px tall on a phone. They are now 44 px (this PR).
 4. The dashboard's way back was a list of hand-written rules. It now comes from the shared table (this PR).
+5. The product form had no address of its own: a refresh, a new tab or the back button closed it. It now opens at /admin/products/new and /admin/products/<id>/edit, with "Back to products" from the table (Prompt 15).
 
 Still open (small, not changed before the presentation):
 
