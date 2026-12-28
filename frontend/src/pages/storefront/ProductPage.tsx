@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ShopWayBack } from '../../components/nav/ShopWayBack'
+import { useShopBack } from '../../components/nav/useShopBack'
 import { Link, useParams } from 'react-router-dom'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
@@ -25,6 +26,8 @@ function stockNote(stock: number): { text: string; tone: string } {
 
 export function ProductPage() {
   const store = useStore()
+  // The breadcrumb's "Shop home" is this page's parent in the route map.
+  const crumbHome = useShopBack()?.to ?? '/shop'
   const { productId = '' } = useParams()
   const { addingId, message, addToCart } = useAddToCart()
   const [product, setProduct] = useState<Product | null>(null)
@@ -87,7 +90,7 @@ export function ProductPage() {
       <ShopWayBack className="-mb-8" />
       {/* The way back: each step is a real link, tall enough for a thumb. */}
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-secondary">
-        <Link to={`/store/${store.id}`} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
+        <Link to={crumbHome} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
           Shop home
         </Link>
         <span aria-hidden="true"> / </span>

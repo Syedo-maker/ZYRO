@@ -1,6 +1,6 @@
 import { useAuth } from '../../context/AuthContext'
 import { useStore } from '../../context/StoreContext'
-import { backLabel, browsingHome, dashboardPathFor, ownStore } from '../../lib/navigation'
+import { backLabel, shopHome } from '../../lib/navigation'
 import { isStudioPreview } from '../../lib/themePreview'
 import { BackLink } from './BackLink'
 import { ShopBackLink } from './ShopBackLink'
@@ -13,8 +13,7 @@ import { ShopBackLink } from './ShopBackLink'
 export function ShopWayBack({ className = '' }: { className?: string }) {
   const store = useStore()
   const { stores, activeStore, isLoading, user } = useAuth()
-  const mine = ownStore(stores, store.id)
-  const home = isLoading || isStudioPreview() ? null : mine ? dashboardPathFor(mine) : browsingHome(user, stores, activeStore)
+  const home = isLoading || isStudioPreview() ? null : shopHome(user, stores, activeStore, store.id)
   return (
     <nav aria-label="Way back" className={`flex min-w-0 flex-wrap items-center gap-x-5 ${className}`}>
       <ShopBackLink />

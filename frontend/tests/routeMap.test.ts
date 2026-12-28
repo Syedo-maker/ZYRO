@@ -62,7 +62,6 @@ function parentOf(entry: RouteEntry): string | null {
     case 'dashboard-fallback':
       return '/admin/dashboard'
     case 'shop':
-    case 'next-step':
       return '/store/s1'
     case 'tabs':
       return '/pos/s1'
