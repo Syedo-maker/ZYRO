@@ -12,12 +12,13 @@
 //    tall, and the browser back button keeps working. A visitor or shopper never sees an admin link.
 //
 // Setup: the usual e2e server and Vite, then:
-//   WEB=http://localhost:5173 node e2e/way-back-pages.e2e.mjs
+//   WEB=http://localhost:5173 API_ROOT=http://localhost:5000 node e2e/way-back-pages.e2e.mjs
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
-const ROOT = process.env.API_ROOT ?? 'http://localhost:5000'
+const WEB = requiredAddress('WEB')
+const ROOT = requiredAddress('API_ROOT')
 const API = `${ROOT}/api/v1`
 const suffix = Date.now().toString(36)
 const PASSWORD = 'password123'

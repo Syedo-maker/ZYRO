@@ -13,9 +13,10 @@
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use test prefixes).
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
-const ROOT = process.env.API_ROOT ?? 'http://localhost:5000'
+const WEB = requiredAddress('WEB')
+const ROOT = requiredAddress('API_ROOT')
 const API = `${ROOT}/api/v1`
 const suffix = Date.now().toString(36)
 const marker = `e2e-fb-${suffix}`

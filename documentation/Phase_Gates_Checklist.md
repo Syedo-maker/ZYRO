@@ -33,7 +33,7 @@ Extra rules for payment phases: an amount or plan changes only from a verified w
 **Test commands** (see `backend/tests/README.md`):
 - backend = `npm test` in `backend/` (Jest and Supertest against the real Postgres, MongoDB and Redis; `npm test -- <name>` runs one suite, for example `npm test -- billing`);
 - real services = `npm run test:real` in `backend/` (the real Anthropic API and Stripe test mode; needs the keys in `backend/.env`);
-- browser = `node e2e/<suite>.e2e.mjs` in `frontend/` (needs `npx tsx scripts/e2e-server.ts` in `backend/` and `npm run dev` in `frontend/`);
+- browser = `WEB=<web app address> API_ROOT=<e2e API address> node e2e/<suite>.e2e.mjs` in `frontend/` (needs `npx tsx scripts/e2e-server.ts` in `backend/` and `npm run dev` in `frontend/`; a spec has no default address and stops if one is missing);
 - python = `.\.venv\Scripts\python.exe -m pytest` in `recommendation-service/`.
 A suite name like `phase1` below means `backend/tests/integration/phase1.test.ts`.
 

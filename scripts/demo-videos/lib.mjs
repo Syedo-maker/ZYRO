@@ -12,8 +12,21 @@ export const REPO = resolve(HERE, '../..')
 const require = createRequire(join(REPO, 'frontend/package.json'))
 export const { chromium } = require('playwright')
 
-export const WEB = process.env.DEMO_WEB ?? 'http://localhost:5173'
-export const API = process.env.DEMO_API ?? 'http://localhost:5000/api/v1'
+// The web app and the API to film. There is no default, so filming never reaches a server nobody
+// chose; the offline steps (make-assets, assemble, check) need neither. See requireDemoAddresses.
+export const WEB = process.env.DEMO_WEB?.trim() ?? ''
+export const API = process.env.DEMO_API?.trim() ?? ''
+
+/** Stops filming (and any API call) with a clear message when DEMO_WEB or DEMO_API is not given. */
+export function requireDemoAddresses() {
+  const missing = [!WEB && 'DEMO_WEB', !API && 'DEMO_API'].filter(Boolean)
+  if (missing.length === 0) return
+  throw new Error(
+    `${missing.join(' and ')} ${missing.length > 1 ? 'are' : 'is'} not set. Give the web app and the API to film, ` +
+      "for example DEMO_WEB=http://localhost:<the web app's port> DEMO_API=http://localhost:<the API's port>/api/v1 node scripts/demo-videos/record.mjs owner. " +
+      'There is no default, so it never reaches a server you did not choose.',
+  )
+}
 export const FFMPEG = process.env.FFMPEG ?? resolve(REPO, '../tools/ffmpeg/bin/ffmpeg.exe')
 export const FFPROBE = process.env.FFPROBE ?? resolve(REPO, '../tools/ffmpeg/bin/ffprobe.exe')
 export const OUT = join(HERE, 'output')
@@ -63,6 +76,7 @@ export const writeJson = (p, v) => (ensureDir(dirname(p)), writeFileSync(p, JSON
 
 /** The API, as the demo scripts use it (never printing a token). */
 export async function api(method, path, { token, body, form } = {}) {
+  requireDemoAddresses()
   const headers = { ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) }
   const res = await fetch(API + path, { method, headers, body: form ?? (body === undefined ? undefined : JSON.stringify(body)) })
   return { status: res.status, json: await res.json().catch(() => null) }
@@ -354,6 +368,7 @@ export async function blurCardsExcept(page, cardSelector, keep) {
 
 /** Runs a role's chapters, skipping those already filmed unless asked, and reports each one. */
 export async function runChapters(role, chapters, { only, redo } = {}) {
+  requireDemoAddresses()
   const browser = await chromium.launch({
     // A fake microphone that plays the voice note recorded in assets/ (the voice notes chapter).
     args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', `--use-file-for-fake-audio-capture=${join(ASSETS, 'voice-note.wav')}`],

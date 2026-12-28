@@ -178,6 +178,9 @@ jobs:
       MONGODB_URI: mongodb://localhost:27017/zyro
       REDIS_URL: redis://localhost:6379
       JWT_ACCESS_SECRET: ci-only-not-a-real-secret-0123456789abcdef
+      # The browser specs have no default address (e2e/addresses.mjs): these are this job's own servers.
+      WEB: http://localhost:5173
+      API_ROOT: http://localhost:5000
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

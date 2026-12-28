@@ -15,9 +15,10 @@
 // Setup: backend and Redis, `npm run dev` in the frontend, then: node e2e/brand-theme.e2e.mjs
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
-const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
+const WEB = requiredAddress('WEB')
+const API = `${requiredAddress('API_ROOT')}/api/v1`
 const ZYRO_LIME = 'rgb(212, 255, 36)' // --zyro-lime-400
 const suffix = Date.now().toString(36)
 let failures = 0

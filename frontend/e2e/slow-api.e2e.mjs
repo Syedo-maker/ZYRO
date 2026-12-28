@@ -7,8 +7,9 @@
 //   WEB=http://localhost:5173 node e2e/slow-api.e2e.mjs
 // Creates one e2e- owner; backend/scripts/cleanup-test-data.ts removes it.
 import { chromium } from 'playwright'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
+const WEB = requiredAddress('WEB')
 const API = `${WEB}/api/v1`
 const suffix = Date.now().toString(36)
 let failures = 0

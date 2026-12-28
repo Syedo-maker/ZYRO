@@ -10,8 +10,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { chromium } from 'playwright'
 import { EMAIL, PHONE, findBanned } from './banned-public-terms.mjs'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
+const WEB = requiredAddress('WEB')
 const API = `${WEB}/api/v1`
 const ROOT = path.join(import.meta.dirname, '..', '..')
 const suffix = Date.now().toString(36)

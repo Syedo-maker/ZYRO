@@ -11,8 +11,9 @@
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 import { chromium } from 'playwright'
+import { requiredAddress } from './addresses.mjs'
 
-const WEB = process.env.WEB ?? 'http://localhost:5173'
+const WEB = requiredAddress('WEB')
 const API = `${WEB}/api/v1`
 const BACKEND = path.join(import.meta.dirname, '..', '..', 'backend')
 const suffix = Date.now().toString(36)
