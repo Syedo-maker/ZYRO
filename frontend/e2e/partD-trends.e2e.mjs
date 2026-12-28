@@ -13,9 +13,9 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const WEB = 'http://localhost:5173'
-const API = 'http://localhost:5000/api/v1'
-const E2E = 'http://localhost:5000/__e2e'
+const WEB = process.env.WEB ?? 'http://localhost:5173'
+const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
+const E2E = `${process.env.API_ROOT ?? 'http://localhost:5000'}/__e2e`
 const SHOTS = path.join(import.meta.dirname, 'shots')
 fs.mkdirSync(SHOTS, { recursive: true })
 let failures = 0

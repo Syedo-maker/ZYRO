@@ -14,8 +14,8 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
-const API = 'http://localhost:5000/api/v1'
-const WEB = 'http://localhost:5173'
+const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
+const WEB = process.env.WEB ?? 'http://localhost:5173'
 const SECRET = 'whsec_e2e_secret'
 const SHOTS = path.join(import.meta.dirname, 'shots')
 fs.mkdirSync(SHOTS, { recursive: true })
@@ -84,7 +84,7 @@ const storeId = (Array.isArray(stores.json) ? stores.json : stores.json.data)[0]
 const tok = reg.json.accessToken
 const mugId = (await api('POST', `/stores/${storeId}/products`, { token: tok, body: { title: 'Ceramic Mug', price: 12.5, stock: 5, category: 'kitchen' } })).json.id
 const posterId = (await api('POST', `/stores/${storeId}/products`, { token: tok, body: { title: 'Art Poster', price: 20, stock: 1, category: 'art' } })).json.id
-await fetch('http://localhost:5000/__e2e/set-tax', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ storeId, rate: 10 }) })
+await fetch(`${process.env.API_ROOT ?? 'http://localhost:5000'}/__e2e/set-tax`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ storeId, rate: 10 }) })
 const stockOf = async (id) => (await api('GET', `/stores/${storeId}/products/${id}`)).json.stock
 
 // ---- Merchant: log in through the UI, create a shipping zone ----

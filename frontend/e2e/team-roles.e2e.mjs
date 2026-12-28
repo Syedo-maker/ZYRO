@@ -8,8 +8,8 @@
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
 
-const WEB = 'http://localhost:5173'
-const API = 'http://localhost:5000/api/v1'
+const WEB = process.env.WEB ?? 'http://localhost:5173'
+const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
 const suffix = Date.now().toString(36)
 const ownerEmail = `e2e-roles-${suffix}@example.com`
 const staffEmail = `e2e-roles-${suffix}-s@example.com`

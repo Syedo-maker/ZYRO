@@ -21,8 +21,8 @@ import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-const WEB = 'http://localhost:5173'
-const API = 'http://localhost:5000/api/v1'
+const WEB = process.env.WEB ?? 'http://localhost:5173'
+const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
 const SHOTS = new URL('./shots/theme-studio/', import.meta.url)
 const shot = (name) => fileURLToPath(new URL(`${name}.png`, SHOTS))
 const suffix = Date.now().toString(36)

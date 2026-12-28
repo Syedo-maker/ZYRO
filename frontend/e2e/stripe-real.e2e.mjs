@@ -28,8 +28,8 @@ if (!secretKey) throw new Error('STRIPE_SECRET_KEY is not set in backend/.env')
 if (/_live_/.test(secretKey)) throw new Error('Refusing to run against a LIVE Stripe key; use a test sandbox')
 const stripe = new Stripe(secretKey)
 
-const API = 'http://localhost:5000/api/v1'
-const WEB = 'http://localhost:5173'
+const API = `${process.env.API_ROOT ?? 'http://localhost:5000'}/api/v1`
+const WEB = process.env.WEB ?? 'http://localhost:5173'
 const SHOTS = path.join(here, 'shots')
 fs.mkdirSync(SHOTS, { recursive: true })
 
