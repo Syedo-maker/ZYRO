@@ -227,7 +227,6 @@ jobs:
           node e2e/route-crawl.e2e.mjs
           node e2e/product-save.e2e.mjs
           node e2e/product-edit-address.e2e.mjs
-          node e2e/scroll-top.e2e.mjs
       - name: Server logs on failure
         if: failure()
         run: tail -n 100 e2e-server.log vite.log

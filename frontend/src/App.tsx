@@ -3,7 +3,6 @@ import { WakingNotice } from './components/ui/RequestStates'
 import { StoreLoadingScreen } from './pages/storefront/StoreLoadingScreen'
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, BrowserRouter, Routes } from 'react-router-dom'
-import { ScrollToTop } from './components/nav/ScrollToTop'
 import { AuthProvider } from './context/AuthContext'
 import { LandingPage } from './pages/landing/LandingPage'
 import { ShopDirectoryPage } from './pages/shop/ShopDirectoryPage'
@@ -82,7 +81,6 @@ export default function App() {
   return (
     <ThemeProvider>
     <BrowserRouter>
-      <ScrollToTop />
       <AuthProvider>
         <ToastProvider>
         <RouteErrorBoundary>
