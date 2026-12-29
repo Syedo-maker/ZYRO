@@ -92,16 +92,29 @@ async function main() {
     const r1 = await call("POST", "/auth/refresh", { cookie: cookie.pair });
     const cookie2 = refreshCookie(r1);
     check("refresh: valid cookie gives a new access token and a rotated cookie", r1.status === 200 && !!r1.json.accessToken && !!cookie2 && cookie2.pair !== cookie.pair);
-    check("refresh: replaying the old (rotated) token is 401", (await call("POST", "/auth/refresh", { cookie: cookie.pair })).status === 401);
+    // A rotated token keeps working for 30 seconds, then never again: a browser that never got the new
+    // cookie (the page changed while the answer was on its way) or a second tab refreshing at the same
+    // moment stays signed in (the known issue found 2026-12-17, root cause 2026-12-29).
+    const { createHash } = await import("node:crypto");
+    const rowOf = (pair: string) => prismaUnscoped.refreshToken.findUnique({ where: { tokenHash: createHash("sha256").update(pair.split("=")[1]).digest("hex") } });
+    const oldRow = await rowOf(cookie.pair);
+    const left = oldRow ? oldRow.expiresAt.getTime() - Date.now() : -1;
+    check("refresh: the rotated token is kept for at most 30 seconds", left > 0 && left <= 30000, `${left} ms`);
+    const replay = await call("POST", "/auth/refresh", { cookie: cookie.pair });
+    check("refresh: replaying the rotated token within 30 seconds works (a lost answer or a second tab)", replay.status === 200 && !!replay.json.accessToken && !!refreshCookie(replay));
+    check("refresh: a replay never makes the rotated token last longer", ((await rowOf(cookie.pair))?.expiresAt.getTime() ?? 0) <= oldRow!.expiresAt.getTime());
+    await prismaUnscoped.refreshToken.update({ where: { id: oldRow!.id }, data: { expiresAt: new Date(Date.now() - 1000) } }); // the 30 seconds have passed
+    check("refresh: replaying the rotated token after 30 seconds is 401", (await call("POST", "/auth/refresh", { cookie: cookie.pair })).status === 401);
     check("refresh: no cookie is 401", (await call("POST", "/auth/refresh")).status === 401);
     check("refresh: garbage cookie is 401", (await call("POST", "/auth/refresh", { cookie: "refreshToken=not-a-real-token" })).status === 401);
     const race = await Promise.all([call("POST", "/auth/refresh", { cookie: cookie2!.pair }), call("POST", "/auth/refresh", { cookie: cookie2!.pair })]);
     const raceCodes = race.map((r) => r.status).sort();
-    check("refresh: two simultaneous refreshes of one token give one 200 and one clean 401, never a 500", raceCodes[0] === 200 && raceCodes[1] === 401, raceCodes.join("+"));
-    const winner = refreshCookie(race.find((r) => r.status === 200)!)!;
+    check("refresh: two simultaneous refreshes of one token both work (two tabs), never a 500", raceCodes[0] === 200 && raceCodes[1] === 200, raceCodes.join("+"));
+    const winner = refreshCookie(race[0])!;
     const lo = await call("POST", "/auth/logout", { cookie: winner.pair });
     check("logout: 204 and the cookie is cleared", lo.status === 204 && (lo.headers.getSetCookie().join(";").toLowerCase().includes("refreshtoken=;") || lo.headers.getSetCookie().join(";").includes("Expires=Thu, 01 Jan 1970")));
     check("logout: the refresh token is really revoked (refresh after logout is 401)", (await call("POST", "/auth/refresh", { cookie: winner.pair })).status === 401);
+    check("logout: a token rotated in the last 30 seconds stops working too", (await call("POST", "/auth/refresh", { cookie: cookie2!.pair })).status === 401);
     check("logout: logging out twice is harmless", (await call("POST", "/auth/logout", { cookie: winner.pair })).status === 204);
 
     // Access tokens
@@ -242,12 +255,16 @@ declare([
   "errors: RFC 7807 problem+json with type, title, status",
   "passwords are stored hashed, never in plain text",
   "refresh: valid cookie gives a new access token and a rotated cookie",
-  "refresh: replaying the old (rotated) token is 401",
+  "refresh: the rotated token is kept for at most 30 seconds",
+  "refresh: replaying the rotated token within 30 seconds works (a lost answer or a second tab)",
+  "refresh: a replay never makes the rotated token last longer",
+  "refresh: replaying the rotated token after 30 seconds is 401",
   "refresh: no cookie is 401",
   "refresh: garbage cookie is 401",
-  "refresh: two simultaneous refreshes of one token give one 200 and one clean 401, never a 500",
+  "refresh: two simultaneous refreshes of one token both work (two tabs), never a 500",
   "logout: 204 and the cookie is cleared",
   "logout: the refresh token is really revoked (refresh after logout is 401)",
+  "logout: a token rotated in the last 30 seconds stops working too",
   "logout: logging out twice is harmless",
   "me: no token is 401",
   "me: malformed token is 401",

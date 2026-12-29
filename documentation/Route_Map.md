@@ -172,15 +172,11 @@ Still open (small, not changed before the presentation):
 2. A shop name with a single word of about 45 letters or more is wider than the shop header on a 390 px phone. Names made of normal words wrap.
 3. The end of checkout (order placed, card payment result) has "Keep shopping" or "Continue shopping" instead of a "Back to ..." link. This is on purpose: going back into a finished checkout makes no sense, and these pages hold the receipt and payment forms, which were not touched.
 
-## Known issue (not navigation)
+## Fixed issue (not navigation): signed out after a refresh
 
-If the same account is signed in twice at the same time, in two windows or two browser profiles, the second one can lose its sign-in straight after logging in: the next `/api/v1/auth/refresh` call returns 401 and the page shows the signed-out view. It happens on code from before this work too. It will be looked at after 21 December 2026.
+A page could show the signed-out view because the next `/api/v1/auth/refresh` call returned 401. It was first noticed with the same account signed in twice, but that was not the cause. Every refresh rotated the token and deleted the old one at once, and the browser could be left holding the deleted one:
 
-Steps to reproduce (on a local test copy, never the live site):
+1. The page changed while the refresh answer was on its way: the server had rotated the token, but the new cookie was never stored. The browser specs change pages quickly, so they hit this.
+2. Two tabs of one browser refreshed at the same moment with the same cookie: one of them lost.
 
-1. Make one shopper account.
-2. In browser window 1, sign in at /login, open /shop, then /privacy. It shows "Back to all shops".
-3. In a new browser window (a new profile or private window), sign in to the same account, open /shop, then /privacy.
-4. In window 2, /privacy often shows "Back to the home page" (signed out), and the refresh call returned 401.
-
-Until it is fixed: use two different accounts when two windows are needed. The browser specs sign each role in once and resize the window.
+Now a rotated token keeps working for 30 seconds, then never again, and a sign-out ends it at once (`auth.service.ts`, December 2026). `e2e/auth-refresh-race.e2e.mjs` tries both cases in a real browser, and `tests/integration/phase1.test.ts` checks the 30 seconds, the replay after them, two refreshes at once and the sign-out.

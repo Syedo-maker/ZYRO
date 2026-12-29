@@ -11,6 +11,9 @@ import { twoFactorChallenge } from "../adminSecurity/challenge";
 import { recordSecurityEvent, type Origin } from "../adminSecurity/securityAudit";
 import { twoFactorService, type SecondFactor } from "../adminSecurity/twoFactor.service";
 
+/** How long a rotated refresh token keeps working after it was used (see refresh). */
+export const REFRESH_REUSE_GRACE_MS = 30_000;
+
 interface Session {
   accessToken: string;
   refreshToken: string;
@@ -120,29 +123,39 @@ export const authService = {
   },
 
   /**
-   * Rotates the refresh token: the old one is deleted so it can't be replayed.
+   * Rotates the refresh token, with a short grace period for the old one.
    *
-   * Uses deleteMany (reports a count) rather than delete (throws if the row is already
-   * gone); two concurrent refresh calls racing on the same token is a real scenario, not
-   * a hypothetical: React 18/19 StrictMode double-invokes effects in development, so a
-   * naive silent-refresh-on-mount fires this exact race on every page load. Whichever
-   * request's delete actually removes the row wins the rotation; the loser sees count 0
-   * and fails cleanly with 401 instead of crashing on an unhandled "record not found".
+   * Every refresh gives the browser a new token. The old one is not deleted at once: it keeps working
+   * for REFRESH_REUSE_GRACE_MS (30 seconds), never longer than it would have anyway, then it is dead.
+   * A browser can be left holding the old token through no fault of its own: the page changes while
+   * the answer with the new cookie is on its way (the server has rotated, the cookie is never stored),
+   * or two tabs of one browser refresh at the same moment with the same cookie. Deleting the old token
+   * at once signed those visitors out (the known issue found 2026-12-17; root cause 2026-12-29).
+   *
+   * Uses updateMany (reports a count, never throws when the row is already gone). A count of 0 means
+   * either the token is already inside its grace period (fine: refresh again) or it was removed in the
+   * meantime by a sign-out or a password reset (refused, so a sign-out is never undone).
    */
   async refresh(rawRefreshToken: string): Promise<Session> {
     const tokenHash = refreshTokenLib.hash(rawRefreshToken);
+    const now = new Date();
     const existing = await prisma.refreshToken.findUnique({
       where: { tokenHash },
       include: { user: true },
     });
 
-    if (!existing || existing.expiresAt < new Date()) {
+    if (!existing || existing.expiresAt <= now) {
       throw Errors.invalidRefreshToken();
     }
 
-    const { count } = await prisma.refreshToken.deleteMany({ where: { id: existing.id } });
+    const graceEnds = new Date(now.getTime() + REFRESH_REUSE_GRACE_MS);
+    const { count } = await prisma.refreshToken.updateMany({
+      where: { id: existing.id, expiresAt: { gt: graceEnds } },
+      data: { expiresAt: graceEnds },
+    });
     if (count === 0) {
-      throw Errors.invalidRefreshToken();
+      const stillValid = await prisma.refreshToken.count({ where: { id: existing.id, expiresAt: { gt: now } } });
+      if (stillValid === 0) throw Errors.invalidRefreshToken();
     }
 
     return issueSession(existing.user.id, existing.user.email, existing.user.name);
@@ -153,6 +166,11 @@ export const authService = {
     const session = await prisma.refreshToken.findUnique({ where: { tokenHash }, select: { userId: true, user: { select: { platformRole: true } } } });
     // Deletes silently if already gone (e.g. double logout): logout is idempotent.
     const { count } = await prisma.refreshToken.deleteMany({ where: { tokenHash } });
+    // The tokens this account rotated in the last 30 seconds still work for their grace period (see
+    // refresh); a sign-out ends them too, so nothing from before it can start a new session.
+    if (session) {
+      await prisma.refreshToken.deleteMany({ where: { userId: session.userId, expiresAt: { lte: new Date(Date.now() + REFRESH_REUSE_GRACE_MS) } } });
+    }
     if (count > 0 && session?.user.platformRole === "SUPER_ADMIN") await recordSecurityEvent(prismaUnscoped, session.userId, "admin.sign_out", origin);
   },
 };

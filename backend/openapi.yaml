@@ -247,9 +247,11 @@ paths:
       summary: Exchange the refresh token cookie for a new access token
       description: |
         Reads the `refreshToken` httpOnly cookie set by `auth_register`/`auth_login`;
-        takes no request body. The refresh token is rotated on every use (the old one is
-        deleted and a new one issued via `Set-Cookie`) so a stolen, already-used token
-        cannot be replayed.
+        takes no request body. The refresh token is rotated on every use (a new one is
+        issued via `Set-Cookie`). The old one keeps working for 30 seconds only, so a
+        browser that never received the new cookie (the page changed while the answer was
+        on its way, or two tabs refreshed at the same moment) stays signed in; after that,
+        and after a logout, it is refused.
       security: []
       responses:
         "200":
