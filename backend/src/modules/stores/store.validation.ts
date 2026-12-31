@@ -16,6 +16,19 @@ export const updateBrandingSchema = z.object({
 });
 export type UpdateBrandingInput = z.infer<typeof updateBrandingSchema>;
 
+/** How customers reach the shop. Null clears it. */
+export const updateContactSchema = z.object({
+  contactEmail: z.string().trim().toLowerCase().email().max(254).nullable().optional(),
+  contactPhone: z
+    .string()
+    .trim()
+    .max(40)
+    .refine((v) => /^\+?[\d\s()-]+$/.test(v) && v.replace(/\D/g, "").length >= 8, "Enter a phone number, for example 0300 1234567")
+    .nullable()
+    .optional(),
+});
+export type UpdateContactInput = z.infer<typeof updateContactSchema>;
+
 export const updateCurrencySchema = z.object({ currency: z.enum(STORE_CURRENCY_CODES) });
 
 /** "Include my shop's sales in shared platform trends" (Product Scout, Trend Scout). */

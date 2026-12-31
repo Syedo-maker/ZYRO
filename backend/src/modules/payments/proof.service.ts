@@ -4,6 +4,10 @@ import { prisma } from "../../lib/prisma";
 import { getStorage, linkFor, parseKey } from "../../lib/storage";
 import { Errors } from "../../errors/AppError";
 import { generate as aiGenerate } from "../ai/ai.orchestrator";
+import { queueEmail } from "../messages/outbox.service";
+import { recordEvent } from "../orders/order.events";
+import { lockOrder } from "../orders/order.lock";
+import { usageService } from "../usage/usage.service";
 import { checkProof, hasProblem, summarise, type ExtractedProof, type ProofFinding } from "./proof.checks";
 import type { ReviewProofInput, SubmitProofInput } from "./payments.validation";
 
@@ -112,6 +116,7 @@ export const proofService = {
     if (!order) throw Errors.notFound("Order");
     if (order.payments.length === 0) throw Errors.validation("This order was not placed as a bank transfer.");
     if (order.payments.every((p) => p.status === "SUCCEEDED")) throw Errors.conflict("This order has already been paid for.");
+    if (order.status !== "PENDING") throw Errors.conflict(`This order is ${order.status.toLowerCase()}, so there is nothing to pay.`);
 
     const existing = await prisma.paymentProof.findFirst({ where: { tenantId, orderId, status: { in: ["pending", "accepted"] } } });
     if (existing) throw Errors.conflict("A payment screenshot for this order is already waiting to be checked.");
@@ -219,12 +224,17 @@ export const proofService = {
 
     const updated = await prisma.$transaction(async (tx) => {
       if (input.decision === "accept") {
-        const order = await tx.order.findFirst({ where: { id: proof.orderId, tenantId }, include: { payments: { where: { method: "BANK_TRANSFER" } } } });
-        if (!order) throw Errors.notFound("Order");
+        await lockOrder(tx, tenantId, proof.orderId);
+        const order = await tx.order.findFirstOrThrow({ where: { id: proof.orderId, tenantId }, include: { customer: true } });
+        // The order may have been cancelled, and its stock put back, while this receipt was on screen.
+        if (order.status !== "PENDING") throw Errors.conflict(`This order is ${order.status.toLowerCase()}, so its payment cannot be accepted any more.`);
         await tx.payment.updateMany({ where: { orderId: order.id, tenantId, method: "BANK_TRANSFER", status: "PENDING" }, data: { status: "SUCCEEDED" } });
         await tx.order.updateMany({ where: { id: order.id, tenantId, status: "PENDING" }, data: { status: "PAID" } });
+        await usageService.recordOrder(tx, order);
+        await recordEvent(tx, { tenantId, orderId: order.id, type: "payment_received", userId, data: { amount: Number(order.total.toString()), method: "bank_transfer" } });
+        await queueEmail(tx, { order, kind: "payment_received", dedupe: order.id });
       }
-      await tx.paymentProof.updateMany({
+      const decided = await tx.paymentProof.updateMany({
         where: { id: proofId, tenantId, status: "pending" },
         data: {
           status: input.decision === "accept" ? "accepted" : "rejected",
@@ -233,6 +243,7 @@ export const proofService = {
           rejectionReason: input.decision === "reject" ? (input.reason ?? "The merchant could not match this screenshot to the order.") : null,
         },
       });
+      if (decided.count === 0) throw Errors.conflict("This screenshot has already been dealt with.");
       return tx.paymentProof.findFirst({ where: { id: proofId, tenantId } });
     });
     return await present(updated!);

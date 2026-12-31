@@ -7,7 +7,7 @@ import type { EmailGateway } from "./email";
  */
 export function brevoGateway(apiKey: string, fromEmail: string, fromName: string): EmailGateway {
   return {
-    async send({ to, subject, text, headers }) {
+    async send({ to, subject, text, html, fromName: senderName, replyTo, headers }) {
       const res = await fetch("https://api.brevo.com/v3/smtp/email", {
         method: "POST",
         // A recovery email is not worth holding a worker for: give up after 10 s and let the next
@@ -15,10 +15,12 @@ export function brevoGateway(apiKey: string, fromEmail: string, fromName: string
         signal: AbortSignal.timeout(10_000),
         headers: { "api-key": apiKey, "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
-          sender: { email: fromEmail, name: fromName },
+          sender: { email: fromEmail, name: senderName ?? fromName },
+          ...(replyTo ? { replyTo: { email: replyTo } } : {}),
           to: [{ email: to }],
           subject,
           textContent: text,
+          ...(html ? { htmlContent: html } : {}),
           ...(headers ? { headers } : {}),
         }),
       });

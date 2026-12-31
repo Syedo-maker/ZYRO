@@ -11,6 +11,7 @@ import { initErrorTracking } from "./lib/errorTracking";
 import { metricsAllowed, metricsText } from "./lib/metrics";
 import { registerQueueMetrics } from "./lib/queueMetrics";
 import { closeQueuesOnShutdown, startWorkers } from "./workers";
+import { wakeEmailsFromHere } from "./lib/emailQueue";
 
 /**
  * The background worker, as its own process: `npm run start:worker` (or `dev:worker`).
@@ -29,6 +30,7 @@ async function main() {
   await prepareStorage();
   registerConnectionClosers();
   closeQueuesOnShutdown();
+  wakeEmailsFromHere();
   await startWorkers();
 
   const health = createServer(async (req, res) => {

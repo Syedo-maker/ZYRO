@@ -183,7 +183,7 @@ async function main() {
     const canc = await patch(o4.id, "cancelled", staffRefunds.token);
     const o4Payment = await prismaUnscoped.payment.findFirst({ where: { orderId: o4.id } });
     check("cancel: order becomes cancelled, payment refunded, one refund record", canc.json.status === "cancelled" && canc.json.payments[0].status === "refunded" && canc.json.refunds.length === 1);
-    check("cancel: Stripe refunded once with a per-payment idempotency key", refundCalls.length === 1 && refundCalls[0].key === `refund-order-${o4.id}-${o4Payment!.id}` && canc.json.refunds[0].method === "stripe");
+    check("cancel: Stripe refunded once with a per-payment idempotency key", refundCalls.length === 1 && /^refund-\w+-/.test(refundCalls[0].key) && refundCalls[0].key.endsWith(o4Payment!.id) && canc.json.refunds[0].method === "stripe");
     check("cancel: stock went back on the shelf (+1)", (await stockOf()) === stockBeforeCancel + 1);
     check("cancel: cancelling again is 409", (await patch(o4.id, "cancelled", staffRefunds.token)).status === 409);
 
@@ -214,27 +214,30 @@ async function main() {
     failRefunds = true;
     const failed = await refund(o6.id);
     const o6After = await prismaUnscoped.order.findUnique({ where: { id: o6.id } });
-    check("refund: if Stripe fails, the order is untouched and nothing is recorded", failed.status === 500 && o6After?.status === "PAID" && (await prismaUnscoped.refund.count({ where: { orderId: o6.id } })) === 0);
+    check("refund: if Stripe fails, the order is untouched and nothing is recorded", failed.status === 503 && o6After?.status === "PAID" && (await prismaUnscoped.refund.count({ where: { orderId: o6.id } })) === 0);
     failRefunds = false;
     check("refund: retrying after Stripe recovers succeeds", (await refund(o6.id)).status === 200);
 
     // ---- Shipments ----
-    const ship = (id: string, body: unknown, token = A.token) => api("PUT", `/stores/${A.storeId}/orders/${id}/shipment`, { token, body });
-    check("shipment: POS orders have no shipment (409)", (await ship(o9.id, { status: "shipped" })).status === 409);
-    check("shipment: empty body is 400", (await ship(o8.id, {})).status === 400);
-    check("shipment: a new shipment cannot start as delivered (409)", (await ship(o8.id, { status: "delivered" })).status === 409);
-    const shipped = await ship(o8.id, { carrier: "DHL", trackingNumber: "T-100", status: "shipped" });
-    check("shipment: shipping marks the order fulfilled and stamps shippedAt", shipped.status === 200 && shipped.json.status === "fulfilled" && shipped.json.shipment.status === "shipped" && !!shipped.json.shipment.shippedAt && shipped.json.shipment.trackingNumber === "T-100");
-    const delivered = await ship(o8.id, { status: "delivered" });
-    check("shipment: delivered stamps deliveredAt and keeps carrier", delivered.json.shipment.status === "delivered" && !!delivered.json.shipment.deliveredAt && delivered.json.shipment.carrier === "DHL");
-    check("shipment: delivered cannot go back to pending (409)", (await ship(o8.id, { status: "pending" })).status === 409);
-    check("shipment: another store's owner cannot update it (403)", (await ship(o8.id, { carrier: "X" }, B.token)).status === 403);
-    check("shipment: a refunded order cannot be shipped (409)", (await ship(o1.id, { status: "shipped" })).status === 409);
+    const ship = (id: string, body: unknown, token = A.token) => api("POST", `/stores/${A.storeId}/orders/${id}/shipments`, { token, body });
+    const move = (id: string, shipmentId: string, body: unknown, token = A.token) => api("PATCH", `/stores/${A.storeId}/orders/${id}/shipments/${shipmentId}`, { token, body });
+    check("shipment: POS orders have no shipment (409)", (await ship(o9.id, {})).status === 409);
+    check("shipment: a new shipment cannot start as delivered (400)", (await ship(o8.id, { status: "delivered" })).status === 400);
+    const shipped = await ship(o8.id, { carrier: "DHL", trackingNumber: "T-100" });
+    const parcel = shipped.json.shipments[0];
+    check("shipment: shipping marks the order fulfilled and stamps shippedAt", shipped.status === 201 && shipped.json.status === "fulfilled" && shipped.json.fulfilment === "shipped" && parcel.status === "shipped" && !!parcel.shippedAt && parcel.trackingNumber === "T-100");
+    check("shipment: empty body is 400", (await move(o8.id, parcel.id, {})).status === 400);
+    check("shipment: nothing left to ship is 409", (await ship(o8.id, {})).status === 409);
+    const delivered = (await move(o8.id, parcel.id, { status: "delivered" })).json;
+    check("shipment: delivered stamps deliveredAt and keeps carrier", delivered.fulfilment === "delivered" && !!delivered.shipments[0].deliveredAt && delivered.shipments[0].carrier === "DHL");
+    check("shipment: delivered cannot go back to pending (409)", (await move(o8.id, parcel.id, { status: "pending" })).status === 409);
+    check("shipment: another store's owner cannot update it (403)", (await move(o8.id, parcel.id, { carrier: "X" }, B.token)).status === 403);
+    check("shipment: a refunded order cannot be shipped (409)", (await ship(o1.id, {})).status === 409);
 
-    const pending = await ship(o10.id, { carrier: "UPS" });
-    check("shipment: carrier-only creates a pending shipment, order stays paid", pending.json.shipment.status === "pending" && pending.json.status === "paid");
+    const pending = await ship(o10.id, { carrier: "UPS", status: "pending" });
+    check("shipment: a packed parcel leaves the order paid", pending.json.shipments[0].status === "pending" && pending.json.status === "paid" && pending.json.fulfilment === "unshipped");
     const cancelled10 = await patch(o10.id, "cancelled", staffRefunds.token);
-    check("cancel: a pending shipment is cancelled with the order", cancelled10.json.shipment.status === "cancelled");
+    check("cancel: a pending shipment is cancelled with the order", cancelled10.json.shipments[0].status === "cancelled");
 
     // ---- Consistency ----
     const movements = await prismaUnscoped.stockMovement.findMany({ where: { tenantId: A.storeId, productId: p1 } });
@@ -309,13 +312,14 @@ declare([
   "refund: retrying after Stripe recovers succeeds",
   "shipment: POS orders have no shipment (409)",
   "shipment: empty body is 400",
-  "shipment: a new shipment cannot start as delivered (409)",
+  "shipment: a new shipment cannot start as delivered (400)",
+  "shipment: nothing left to ship is 409",
   "shipment: shipping marks the order fulfilled and stamps shippedAt",
   "shipment: delivered stamps deliveredAt and keeps carrier",
   "shipment: delivered cannot go back to pending (409)",
   "shipment: another store's owner cannot update it (403)",
   "shipment: a refunded order cannot be shipped (409)",
-  "shipment: carrier-only creates a pending shipment, order stays paid",
+  "shipment: a packed parcel leaves the order paid",
   "cancel: a pending shipment is cancelled with the order",
   "ledger: stock movements still add up to the current stock",
   "isolation: store B has no refunds, shipments or orders of store A",

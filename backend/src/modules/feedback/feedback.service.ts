@@ -1,7 +1,7 @@
 import type { Prisma } from "@prisma/client";
 import { prismaUnscoped } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
-import { toCsv } from "./feedback.csv";
+import { toCsv } from "../../lib/csv";
 import { FEEDBACK_STATUSES, FEEDBACK_TYPES, type FeedbackFilters, type SendFeedback } from "./feedback.validation";
 
 /**

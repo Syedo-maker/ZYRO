@@ -1,5 +1,5 @@
 /**
- * CSV for the feedback export. Feedback text comes from anyone on the internet, so a cell that a
+ * CSV for downloads. Much of the text in them comes from anyone on the internet, so a cell that a
  * spreadsheet would run as a formula (one starting with =, +, -, @, |, % or a tab or carriage return,
  * also after leading spaces) gets a ' in front and is shown as text. Cells with a comma, a quote or a
  * line break are quoted, with quotes doubled.

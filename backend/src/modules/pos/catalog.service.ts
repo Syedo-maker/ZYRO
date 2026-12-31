@@ -2,7 +2,7 @@ import { Product, priceOf } from "../../models/Product.model";
 import { prisma, PrismaTx } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
-import { customerService } from "../customers/customer.service";
+import { customerService, phoneKeyOf } from "../customers/customer.service";
 import type { CustomerInput } from "./pos.validation";
 
 const escapeRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -74,7 +74,7 @@ export const posCatalogService = {
     if (input.email) {
       id = await customerService.findOrCreate(tx, { tenantId, email: input.email, name: input.name, phone: input.phone });
     } else {
-      id = (await tx.customer.create({ data: { tenantId, name: input.name, phone: input.phone } })).id;
+      id = (await tx.customer.create({ data: { tenantId, name: input.name, phone: input.phone, phoneKey: phoneKeyOf(input.phone) } })).id;
     }
     const row = await tx.customer.findFirst({ where: { id, tenantId } });
     return toCustomerView(row!);

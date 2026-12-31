@@ -8,6 +8,11 @@ export interface EmailMessage {
   to: string;
   subject: string;
   text: string;
+  /** The same message with layout. A reader that cannot show it falls back to `text`. */
+  html?: string;
+  /** Who it is from, as a name: the shop on an order email. The address stays the platform's own. */
+  fromName?: string;
+  replyTo?: string;
   /** Extra headers, such as List-Unsubscribe on a marketing email. */
   headers?: Record<string, string>;
 }

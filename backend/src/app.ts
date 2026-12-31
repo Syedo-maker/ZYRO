@@ -17,6 +17,11 @@ import { meRouter } from "./modules/users/me.routes";
 import { cartRouter } from "./modules/cart/cart.routes";
 import { checkoutRouter } from "./modules/checkout/checkout.routes";
 import { orderRouter } from "./modules/orders/order.routes";
+import { draftRouter } from "./modules/drafts/draft.routes";
+import { returnRouter } from "./modules/returns/return.routes";
+import { customerRouter } from "./modules/customers/customer.routes";
+import { storeSearchRouter } from "./modules/search/storeSearch.routes";
+import { trackingRouter } from "./modules/tracking/tracking.routes";
 import { shippingRouter } from "./modules/shipping/shipping.routes";
 import { posRouter } from "./modules/pos/pos.routes";
 import { discountRouter } from "./modules/discounts/discount.routes";
@@ -148,6 +153,10 @@ v1.use("/stores/:storeId/uploads", uploadsRouter);
 v1.use("/stores/:storeId/cart", cartRouter);
 v1.use("/stores/:storeId/checkout", checkoutRouter);
 v1.use("/stores/:storeId/orders", orderRouter);
+v1.use("/stores/:storeId/draft-orders", draftRouter);
+v1.use("/stores/:storeId/returns", returnRouter);
+v1.use("/stores/:storeId/customers", customerRouter);
+v1.use("/stores/:storeId/search", storeSearchRouter);
 v1.use("/stores/:storeId/shipping-zones", shippingRouter);
 v1.use("/stores/:storeId/pos", posRouter);
 v1.use("/stores/:storeId/discount-codes", discountRouter);
@@ -186,6 +195,8 @@ v1.use("/platform/feedback", feedbackAdminRouter);
 v1.use("/platform", platformRouter);
 v1.use("/unsubscribe", unsubscribeRouter);
 v1.use("/seo", seoRouter);
+// The public order tracking page: the secret in the link is the only key.
+v1.use("/track", trackingRouter);
 app.use("/api/v1", v1);
 
 app.use((req, res) => {

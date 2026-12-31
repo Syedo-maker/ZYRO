@@ -82,7 +82,7 @@ it("counts the whole store, and only this store", async () => {
   });
 
   const { body } = await A.todo().expect(200);
-  expect(body).toMatchObject({ toShip: 2, transfersToCheck: 1, cashToCollect: 1, products: 8 });
+  expect(body).toMatchObject({ toShip: 3, transfersToCheck: 1, cashToCollect: 1, products: 8 });
   expect(body.lowStock.total).toBe(7);
   expect(body.lowStock.items).toHaveLength(5);
   expect(body.lowStock.items[0].quantity).toBe(0);

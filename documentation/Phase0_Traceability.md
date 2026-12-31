@@ -19,7 +19,7 @@ Design-only files (no screen of their own) are marked as such: `NavigationFlow` 
 | OrderConfirmation.dc.html | Order confirmation | checkout_session_get, orders_get |
 | AIAssistant.dc.html | Shopping assistant chat | assistant_chat_send |
 | AdminCatalog.dc.html | Admin products (with the quick stock control) and product form with AI tools | products_list, products_create, products_update, products_set_stock, products_delete, uploads_image_create, ai_content_get, ai_content_generate, ai_content_update, ai_content_regenerate, ai_content_publish, ai_content_auto_tag, ai_content_seo_metadata, ai_content_marketing_copy, ai_content_review_summary_get, ai_content_review_summary_generate, ai_usage_get |
-| AdminOrders.dc.html | Admin orders and shipping | orders_list, orders_get, orders_status_update, orders_shipment_upsert, orders_refund, shipping_zones_list, shipping_zones_manage_list, shipping_zones_create, shipping_zones_update, shipping_zones_delete |
+| AdminOrders.dc.html | Admin orders and shipping | orders_list, orders_get, orders_status_update, orders_shipment_create, orders_shipment_update, orders_refund, orders_refund_preview, orders_refund_resume, orders_note_add, orders_tags_set, orders_tags_list, orders_bulk, orders_export, shipping_zones_list, shipping_zones_manage_list, shipping_zones_create, shipping_zones_update, shipping_zones_delete |
 | AdminDashboard.dc.html | Home (to-do list and sales), Reports, and Trends with this week's growth tip (Part C) and market trends (Part D) | todo_get, analytics_summary_get, orders_list, ai_usage_get, insights_get, insights_generate, advisor_get, advisor_check, advisor_update, advisor_tip_dismiss, trends_store_get, product_scout_get |
 | AdminMarketing.dc.html | Marketing: discount codes, cart-recovery performance, sales by category | discount_codes_list, discount_codes_create, discount_codes_update, cart_recovery_performance_get, analytics_summary_get |
 | NavigationFlow.dc.html | Design only: how the screens connect | none |
@@ -44,6 +44,12 @@ These were added in later phases; the screen itself was designed in code.
 |---|---|---|
 | Merchant sign up and sign in | Phase 1 | auth_register, auth_login, auth_refresh, auth_logout, auth_forgot_password, auth_reset_password, users_me_get, users_me_stores_list |
 | Customer sign up, sign in, My account and order | Phase 3 | auth_register_customer, auth_login, orders_mine, orders_get |
+| Draft orders (an order the shop writes for a customer) | Launch phase 2 | draft_orders_list, draft_orders_create, draft_orders_get, draft_orders_update, draft_orders_delete, draft_orders_place, products_list, customers_list |
+| Returns shoppers asked for | Launch phase 2 | returns_list, returns_decide, orders_refund |
+| Customers, and one customer | Launch phase 2 | customers_list, customers_create, customers_get, customers_update, customers_export, customers_tags_list, orders_list |
+| Search in the merchant's top bar | Launch phase 2 | store_search |
+| Order tracking without an account (/track/:token) | Launch phase 2 | track_get, track_return_request, payments_proof_image, payments_submit_proof |
+| Customer contact details, inside Settings | Launch phase 2 | store_contact_get, store_contact_update |
 | Team and register settings | Phase 2.5 | store_staff_list, store_staff_create, store_staff_update_role, store_staff_delete, pos_session, pos_settings_update |
 | Reviews moderation | Phase 3 | reviews_moderation_list, reviews_moderate |
 | Store branding | Phase 1 | store_branding_update, stores_get |

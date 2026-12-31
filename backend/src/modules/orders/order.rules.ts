@@ -3,11 +3,14 @@ import type { OrderStatus, ShipmentStatus } from "@prisma/client";
 /**
  * The order lifecycle, in one place.
  *
- *   PENDING   -> CANCELLED
+ *   PENDING   -> PAID (transfer accepted) | COMPLETED (cash collected) | CANCELLED
  *   PAID      -> FULFILLED | CANCELLED (refunds and restocks) | REFUNDED
- *   FULFILLED -> REFUNDED
+ *   FULFILLED -> REFUNDED            (every unit has left)
  *   COMPLETED -> REFUNDED            (a finished POS sale)
  *   CANCELLED, REFUNDED are final.
+ *
+ * This is about the money. Whether the goods have left is `fulfilment` (order.shipping.ts), so a cash
+ * order can be PENDING and already delivered. A partial refund changes neither.
  *
  * Only FULFILLED and CANCELLED can be set by hand (PATCH status). REFUNDED goes through
  * the refund endpoint because it moves money; PAID and COMPLETED are set by createOrder.
@@ -24,7 +27,6 @@ export const SHIPMENT_TRANSITIONS: Record<ShipmentStatus, ShipmentStatus[]> = {
   DELIVERED: [],
   CANCELLED: [],
 };
-export const INITIAL_SHIPMENT_STATUSES: ShipmentStatus[] = ["PENDING", "SHIPPED"];
 
 /** API enums are lowercase (openapi.yaml); the database enums are uppercase. */
 export const toApi = (value: string) => value.toLowerCase();

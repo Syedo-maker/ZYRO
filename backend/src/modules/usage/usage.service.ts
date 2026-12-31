@@ -2,7 +2,7 @@ import type { SalesChannel } from "@prisma/client";
 import { prisma, prismaUnscoped, type PrismaTx } from "../../lib/prisma";
 
 /**
- * A store's monthly counters (Part B): orders by channel, sales, refunds. They are written in the
+ * A store's monthly counters (Part B): paid orders by channel, sales, refunds. They are written in the
  * same transaction as the order, refund or return they count, so they can never disagree with the
  * rows themselves: if the order is rolled back, so is its count.
  *
@@ -52,7 +52,10 @@ const present = (r: Row): MonthlyUsage => {
 };
 
 export const usageService = {
-  /** One order, counted at its total. Call inside the transaction that creates it. */
+  /**
+   * One paid order, counted at its total in the month it was placed. Call inside the transaction that takes the
+   * money: the one that creates the order, or for cash on delivery and transfers the one that settles it.
+   */
   async recordOrder(tx: PrismaTx, order: { tenantId: string; channel: SalesChannel; total: { toString(): string }; createdAt: Date }) {
     const online = order.channel === "ONLINE" ? 1 : 0;
     const pos = order.channel === "POS" ? 1 : 0;

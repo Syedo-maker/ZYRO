@@ -3,28 +3,12 @@ import { prisma } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
 import { usageService } from "../usage/usage.service";
-import { toCents } from "./shift.service";
+import { refundForUnits } from "../commerce/refundMath";
+import { assertNoOpenRefund, lockOrder } from "../orders/order.lock";
+import { recordEvent } from "../orders/order.events";
+import { toCents } from "../../lib/money";
 import { saleService } from "./sale.service";
 import type { ReturnInput } from "./pos.validation";
-
-/**
- * The refund for some units of one sale: the units' price, less their share of the sale's
- * discount, plus their share of its tax. Working in cents; the final return of a sale is
- * settled to the exact remainder in the caller so all returns together never differ from
- * what was paid by even one cent.
- */
-export function refundForUnits(
-  order: { subtotalCents: number; discountCents: number; taxCents: number },
-  unitPriceCents: number,
-  quantity: number
-): number {
-  const gross = unitPriceCents * quantity;
-  const discountShare = order.subtotalCents > 0 ? Math.round((gross * order.discountCents) / order.subtotalCents) : 0;
-  const net = gross - discountShare;
-  const taxBase = order.subtotalCents - order.discountCents;
-  const taxShare = taxBase > 0 ? Math.round((net * order.taxCents) / taxBase) : 0;
-  return net + taxShare;
-}
 
 export const returnService = {
   /**
@@ -57,6 +41,8 @@ export const returnService = {
 
     await prisma.$transaction(async (tx) => {
       // Row lock: concurrent returns of this sale queue up behind this statement.
+      await lockOrder(tx, tenantId, order.id);
+      await assertNoOpenRefund(tx, order.id);
       const claim = await tx.order.updateMany({
         where: { id: order.id, tenantId, status: "COMPLETED" },
         data: { updatedAt: new Date() },
@@ -142,6 +128,14 @@ export const returnService = {
           userId,
         });
       }
+
+      await recordEvent(tx, {
+        tenantId,
+        orderId: order.id,
+        type: "refunded",
+        userId,
+        data: { amount: amountCents / 100, reason: input.reason, items: lines.map((l) => ({ title: l.item.productTitleSnapshot, quantity: l.quantity })) },
+      });
 
       if (returnsEverything) {
         await tx.order.updateMany({ where: { id: order.id, tenantId, status: "COMPLETED" }, data: { status: "REFUNDED" } });

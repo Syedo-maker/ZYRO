@@ -1,7 +1,7 @@
 /**
  * Send feedback (2026-12): the CSV export's formula protection, and the rules for a message.
  */
-import { csvCell, toCsv } from "../../src/modules/feedback/feedback.csv";
+import { csvCell, toCsv } from "../../src/lib/csv";
 import { sendFeedbackSchema, updateFeedbackSchema } from "../../src/modules/feedback/feedback.validation";
 
 describe("csvCell", () => {

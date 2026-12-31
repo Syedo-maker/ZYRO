@@ -43,11 +43,12 @@ export async function exportStore(storeId: string) {
   const store = await db.tenant.findUnique({ where: { id: storeId } });
   if (!store) throw new Error(`No store ${storeId}`);
   const where = { tenantId: storeId };
-  const [owner, staff, customers, orders, discountCodes, shippingZones, paymentSettings, theme, themeVersions, voiceNotes, proofs] = await Promise.all([
+  const [owner, staff, customers, orders, draftOrders, discountCodes, shippingZones, paymentSettings, theme, themeVersions, voiceNotes, proofs] = await Promise.all([
     db.user.findUnique({ where: { id: store.ownerId }, select: { id: true, email: true, name: true, createdAt: true } }),
     db.staffMember.findMany({ where, include: { user: { select: { id: true, email: true, name: true } } } }),
     db.customer.findMany({ where }),
-    db.order.findMany({ where, include: { items: true, payments: true, refunds: true, shipment: true }, orderBy: { createdAt: "asc" } }),
+    db.order.findMany({ where, include: { items: true, payments: true, refunds: true, returns: { include: { items: true } }, shipments: { include: { items: true } }, events: true, returnRequests: true }, orderBy: { createdAt: "asc" } }),
+    db.draftOrder.findMany({ where: { ...where, status: "OPEN" } }),
     db.discountCode.findMany({ where }),
     db.shippingZone.findMany({ where }),
     db.paymentSettings.findFirst({ where }),
@@ -69,6 +70,7 @@ export async function exportStore(storeId: string) {
     staff: staff.map((s) => ({ ...s, permissions: s.permissions })),
     customers,
     orders,
+    draftOrders,
     discountCodes,
     shippingZones,
     paymentSettings,
@@ -138,7 +140,7 @@ const feedbackOf = (email: string, userId: string | undefined): Prisma.FeedbackW
 
 export async function exportCustomer(email: string) {
   const { normalized, user, customers, orderWhere } = await personFor(email);
-  const orders = await prismaUnscoped.order.findMany({ where: orderWhere, include: { items: true, payments: true, refunds: true, shipment: true } });
+  const orders = await prismaUnscoped.order.findMany({ where: orderWhere, include: { items: true, payments: true, refunds: true, shipments: { include: { items: true } }, returnRequests: true } });
   const reviews = user ? await ProductReview.find({ storeId: EVERY_STORE, customerId: user.id }).lean() : [];
   const chats = user ? await ChatTranscript.find({ storeId: EVERY_STORE, customerId: user.id }).lean() : [];
   const recoveryEmails = await prismaUnscoped.cartRecoveryEvent.findMany({ where: { customerEmail: normalized }, select: { tenantId: true, status: true, sentAt: true } });
@@ -163,7 +165,12 @@ export async function eraseCustomer(email: string) {
       await tx.order.update({ where: { id: o.id }, data: { guestEmail: null, shippingName: ERASED, shippingAddress: country ? { country, erased: true } : { erased: true } } });
     }
     await tx.paymentProof.updateMany({ where: { orderId: { in: orderIds } }, data: { extracted: Prisma.DbNull, declaredReference: null } });
-    await tx.customer.updateMany({ where: { id: { in: customers.map((c) => c.id) } }, data: { name: null, email: null, phone: null } });
+    // The shop's own notes can name the person; the rest of an order's history does not.
+    await tx.orderEvent.updateMany({ where: { orderId: { in: orderIds }, type: "note" }, data: { message: ERASED } });
+    await tx.returnRequest.updateMany({ where: { orderId: { in: orderIds } }, data: { reason: ERASED, reply: null } });
+    await tx.outboxEmail.deleteMany({ where: { to: normalized } });
+    await tx.draftOrder.deleteMany({ where: { OR: [{ email: normalized }, { customerId: { in: customers.map((c) => c.id) } }] } });
+    await tx.customer.updateMany({ where: { id: { in: customers.map((c) => c.id) } }, data: { name: null, email: null, phone: null, phoneKey: null, note: null, tags: [] } });
     await tx.cartRecoveryEvent.deleteMany({ where: { customerEmail: normalized } });
   });
   const feedback = (await prismaUnscoped.feedback.deleteMany({ where: feedbackOf(normalized, user?.id) })).count;

@@ -41,6 +41,11 @@ export const TENANT_SCOPED_MODELS = new Set([
   "EmailOptOut",
   "PlanPaymentRequest",
   "PlanAuditEvent",
+  "RefundAttempt",
+  "OrderEvent",
+  "DraftOrder",
+  "ReturnRequest",
+  "OutboxEmail",
 ]);
 
 // Operations where merging `{ tenantId }` into `where`/`data` is safe and sufficient.

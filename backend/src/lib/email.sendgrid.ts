@@ -6,7 +6,7 @@ import type { EmailGateway } from "./email";
  */
 export function sendgridGateway(apiKey: string, fromEmail: string): EmailGateway {
   return {
-    async send({ to, subject, text, headers }) {
+    async send({ to, subject, text, html, fromName, replyTo, headers }) {
       const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
         method: "POST",
         // A recovery email is not worth holding a worker for: give up after 10 s and let the next
@@ -15,9 +15,10 @@ export function sendgridGateway(apiKey: string, fromEmail: string): EmailGateway
         headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
         body: JSON.stringify({
           personalizations: [{ to: [{ email: to }] }],
-          from: { email: fromEmail },
+          from: { email: fromEmail, ...(fromName ? { name: fromName } : {}) },
+          ...(replyTo ? { reply_to: { email: replyTo } } : {}),
           subject,
-          content: [{ type: "text/plain", value: text }],
+          content: [{ type: "text/plain", value: text }, ...(html ? [{ type: "text/html", value: html }] : [])],
           ...(headers ? { headers } : {}),
         }),
       });

@@ -133,7 +133,7 @@ paymentsRouter.get("/cod/pending", ...manage, run((req) => codService.pending(re
 paymentsRouter.post(
   "/cod/orders/:orderId/outcome",
   ...manage,
-  run((req) => codService.recordOutcome(req.params.storeId, req.params.orderId, parse(codOutcomeSchema, req.body)))
+  run((req) => codService.recordOutcome(req.params.storeId, req.params.orderId, req.userId!, parse(codOutcomeSchema, req.body)))
 );
 
 paymentsRouter.get("/proofs", ...manage, run((req) => proofService.list(req.params.storeId, typeof req.query.status === "string" ? req.query.status : undefined)));

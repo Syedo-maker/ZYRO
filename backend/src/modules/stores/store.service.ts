@@ -5,7 +5,7 @@ import { Product } from "../../models/Product.model";
 import { MIN_PRODUCTS, NEW_STORE_BELOW } from "./directory.service";
 import { themeService } from "../themes/theme.service";
 import { shopperCardsAvailable } from "../../lib/stripe";
-import type { UpdateBrandingInput, UpdateCurrencyInput, UpdateDomainInput, UpdateTrendSharingInput } from "./store.validation";
+import type { UpdateBrandingInput, UpdateContactInput, UpdateCurrencyInput, UpdateDomainInput, UpdateTrendSharingInput } from "./store.validation";
 
 const toPublicProfile = (t: {
   id: string;
@@ -55,6 +55,16 @@ export const storeService = {
   async setTrendSharing(storeId: string, input: UpdateTrendSharingInput) {
     const tenant = await prisma.tenant.update({ where: { id: storeId }, data: { shareSalesInTrends: input.shareSalesInTrends }, select: { shareSalesInTrends: true } });
     return { shareSalesInTrends: tenant.shareSalesInTrends };
+  },
+
+  async contact(storeId: string) {
+    const tenant = await prisma.tenant.findUnique({ where: { id: storeId }, select: { contactEmail: true, contactPhone: true } });
+    if (!tenant) throw Errors.notFound("Store");
+    return tenant;
+  },
+
+  async updateContact(storeId: string, input: UpdateContactInput) {
+    return prisma.tenant.update({ where: { id: storeId }, data: input, select: { contactEmail: true, contactPhone: true } });
   },
 
   async updateBranding(storeId: string, input: UpdateBrandingInput) {

@@ -1,157 +1,98 @@
 import { Prisma } from "@prisma/client";
-import { prisma } from "../../lib/prisma";
-import { getStripeGateway } from "../../lib/stripe";
+import { prisma, type PrismaTx } from "../../lib/prisma";
 import { hasStorePermission } from "../../lib/permissions";
-import { Errors } from "../../errors/AppError";
+import { AppError, Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
-import { usageService } from "../usage/usage.service";
-import { orderInclude, toOrderView, toShopperOrderView } from "./order.presenter";
-import {
-  INITIAL_SHIPMENT_STATUSES,
-  ManualTarget,
-  REFUNDABLE,
-  SHIPMENT_TRANSITIONS,
-} from "./order.rules";
-import type { ListOrdersQuery, RefundInput, ShipmentInput } from "./order.validation";
+import { queueEmail } from "../messages/outbox.service";
+import { recordEvent } from "./order.events";
+import { exportOrders } from "./order.export";
+import { lockOrder } from "./order.lock";
+import { orderDetailInclude, orderInclude, toOrderDetailView, toOrderView, toShopperOrderView } from "./order.presenter";
+import { refundService } from "./order.refund";
+import type { ManualTarget } from "./order.rules";
+import { shippingService } from "./order.shipping";
+import { uniqueTags } from "./order.tags";
+import { VIEW_WHERE } from "./order.views";
+import type { BulkInput, CreateShipmentInput, ListOrdersQuery, RefundInput, UpdateShipmentInput } from "./order.validation";
 
 async function loadView(tenantId: string, orderId: string) {
-  const order = await prisma.order.findFirst({ where: { id: orderId, tenantId }, include: orderInclude });
+  const order = await prisma.order.findFirst({ where: { id: orderId, tenantId }, include: orderDetailInclude });
   if (!order) throw Errors.notFound("Order");
-  return toOrderView(order);
+  return toOrderDetailView(order);
+}
+
+/** Finds orders by number, name, email, phone or tracking number. Shared by the list and the shop-wide search. */
+export function orderSearch(q: string): Prisma.OrderWhereInput {
+  const text = { contains: q, mode: "insensitive" as const };
+  const number = /^#?(\d{1,9})$/.exec(q)?.[1];
+  const digits = q.replace(/\D/g, "");
+  return {
+    OR: [
+      ...(number ? [{ orderNumber: Number(number) }] : []),
+      { guestEmail: text },
+      { shippingName: text },
+      { customer: { is: { OR: [{ email: text }, { name: text }] } } },
+      { shipments: { some: { trackingNumber: text } } },
+      // A phone number however it was typed: its last digits, without the 0 or the country code.
+      ...(digits.length >= 7 && digits.length <= 15 ? [{ customer: { is: { phoneKey: { contains: digits.slice(-10) } } } }] : []),
+    ],
+  };
+}
+
+function whereFor(tenantId: string, q: Omit<ListOrdersQuery, "limit" | "offset">): Prisma.OrderWhereInput {
+  return {
+    tenantId,
+    ...(q.status ? { status: q.status } : {}),
+    ...(q.channel ? { channel: q.channel } : {}),
+    ...(q.tag ? { tags: { has: q.tag } } : {}),
+    ...(q.customerId ? { customerId: q.customerId } : {}),
+    ...(q.from || q.to ? { createdAt: { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) } } : {}),
+    AND: [...(q.view ? [VIEW_WHERE[q.view]] : []), ...(q.q ? [orderSearch(q.q)] : [])],
+  };
 }
 
 /**
- * Refunds every successful payment on an order in full and moves the order to its final
- * status. Shared by the refund endpoint and by cancelling a paid order.
- *
- * Order of work matters for safety. Stripe is called first, with an idempotency key per
- * payment, so retrying (after a crash, or a double click) returns the same refund instead
- * of paying out twice. Only then does one database transaction claim the order (a
- * conditional update, so exactly one caller wins), record the refunds, mark the payments,
- * and put stock back. If the Stripe call fails nothing has changed and the caller can retry.
+ * Cancels an order nobody has paid for: the payment is closed so no cash or transfer can be taken for
+ * it any more, a receipt still waiting is turned down, and the stock goes back on the shelf.
  */
-async function refundOrder(
-  tenantId: string,
-  orderId: string,
-  userId: string,
-  opts: { reason?: string; restock: boolean; finalStatus: "REFUNDED" | "CANCELLED" }
-) {
-  const order = await prisma.order.findFirst({
-    where: { id: orderId, tenantId },
-    include: { payments: true, items: true },
+async function cancelUnpaid(tenantId: string, orderId: string, userId: string) {
+  await prisma.$transaction(async (tx: PrismaTx) => {
+    await lockOrder(tx, tenantId, orderId);
+    const order = await tx.order.findFirstOrThrow({ where: { id: orderId, tenantId }, include: { items: true, customer: true } });
+    if (order.status !== "PENDING") throw Errors.conflict("The order changed while you were cancelling it; reload and try again");
+    if (order.fulfilment !== "UNSHIPPED") {
+      throw Errors.conflict("This parcel has already left. If the customer refuses it, record that on the Payments page.");
+    }
+    await tx.order.updateMany({ where: { id: orderId, tenantId }, data: { status: "CANCELLED" } });
+    await tx.payment.updateMany({ where: { orderId, tenantId, status: "PENDING" }, data: { status: "FAILED" } });
+    await tx.paymentProof.updateMany({
+      where: { orderId, tenantId, status: "pending" },
+      data: { status: "rejected", reviewedByUserId: userId, reviewedAt: new Date(), rejectionReason: "The order was cancelled." },
+    });
+    await tx.shipment.updateMany({ where: { orderId, tenantId, status: "PENDING" }, data: { status: "CANCELLED" } });
+    await inventoryService.restock(tx, {
+      tenantId,
+      locationId: order.locationId ?? (await inventoryService.getDefaultLocationId(tx, tenantId)),
+      orderId,
+      items: order.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      userId,
+    });
+    await recordEvent(tx, { tenantId, orderId, type: "cancelled", userId });
+    await queueEmail(tx, { order, kind: "cancelled", dedupe: orderId });
   });
-  if (!order) throw Errors.notFound("Order");
-  if (!REFUNDABLE.includes(order.status)) {
-    throw Errors.conflict(`An order that is ${order.status.toLowerCase()} cannot be refunded`);
-  }
-  // A whole-order refund pays every payment back in full, which would double-refund the
-  // part already returned item by item. The rest of such a sale is returned the same way.
-  if (order.items.some((i) => i.returnedQuantity > 0)) {
-    throw Errors.conflict("Part of this order was already returned; return the remaining items instead of refunding the whole order");
-  }
-
-  const payments = order.payments.filter((p) => p.status === "SUCCEEDED");
-
-  const stripeRefundIds = new Map<string, string>();
-  for (const payment of payments) {
-    if (payment.method === "STRIPE" && payment.stripePaymentIntentId) {
-      const refund = await getStripeGateway().refundPaymentIntent(
-        payment.stripePaymentIntentId,
-        `refund-order-${order.id}-${payment.id}`
-      );
-      stripeRefundIds.set(payment.id, refund.id);
-    }
-  }
-
-  await prisma.$transaction(async (tx) => {
-    const claim = await tx.order.updateMany({
-      where: { id: order.id, tenantId, status: { in: REFUNDABLE } },
-      data: { status: opts.finalStatus },
-    });
-    if (claim.count === 0) throw Errors.conflict("This order has already been refunded or cancelled");
-    // Checked again now that this transaction holds the order row: a partial return (which claims
-    // the same row) may have committed after the check above, and refunding every payment in full
-    // on top of it would pay back more than the sale took (audit 2026-11).
-    if (await tx.orderItem.count({ where: { orderId: order.id, returnedQuantity: { gt: 0 } } })) {
-      throw Errors.conflict("Part of this order was already returned; return the remaining items instead of refunding the whole order");
-    }
-
-    // Cash handed back at the counter comes out of whichever drawer is open now.
-    const openShift = order.channel === "POS" && order.locationId
-      ? await tx.posShift.findFirst({ where: { tenantId, locationId: order.locationId, status: "OPEN" } })
-      : null;
-
-    for (const payment of payments) {
-      const refund = await tx.refund.create({
-        data: {
-          tenantId,
-          orderId: order.id,
-          shiftId: openShift?.id,
-          paymentId: payment.id,
-          amount: payment.amount,
-          currency: payment.currency,
-          method: payment.method,
-          stripeRefundId: stripeRefundIds.get(payment.id),
-          reason: opts.reason,
-          restocked: opts.restock,
-          createdByUserId: userId,
-        },
-      });
-      await usageService.recordRefund(tx, refund);
-    }
-    await tx.payment.updateMany({
-      where: { orderId: order.id, tenantId, status: "SUCCEEDED" },
-      data: { status: "REFUNDED" },
-    });
-
-    if (opts.restock) {
-      const locationId = order.locationId ?? (await inventoryService.getDefaultLocationId(tx, tenantId));
-      await inventoryService.restock(tx, {
-        tenantId,
-        locationId,
-        orderId: order.id,
-        items: order.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
-        userId,
-      });
-    }
-
-    // A parcel that has not left yet no longer needs to go.
-    await tx.shipment.updateMany({
-      where: { orderId: order.id, tenantId, status: "PENDING" },
-      data: { status: "CANCELLED" },
-    });
-  });
-
-  return loadView(tenantId, order.id);
 }
 
 export const orderManagementService = {
   async list(tenantId: string, q: ListOrdersQuery) {
-    const where: Prisma.OrderWhereInput = { tenantId };
-    if (q.status) where.status = q.status;
-    if (q.channel) where.channel = q.channel;
-    if (q.from || q.to) where.createdAt = { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) };
-    if (q.q) {
-      const asNumber = /^\d+$/.test(q.q) ? Number(q.q) : null;
-      where.OR = [
-        ...(asNumber !== null ? [{ orderNumber: asNumber }] : []),
-        { guestEmail: { contains: q.q, mode: "insensitive" as const } },
-        { customer: { is: { email: { contains: q.q, mode: "insensitive" as const } } } },
-      ];
-    }
-
+    const where = whereFor(tenantId, q);
     const [rows, total] = await Promise.all([
-      prisma.order.findMany({
-        where,
-        include: orderInclude,
-        orderBy: { createdAt: "desc" },
-        skip: q.offset,
-        take: q.limit,
-      }),
+      prisma.order.findMany({ where, include: orderInclude, orderBy: { createdAt: "desc" }, skip: q.offset, take: q.limit }),
       prisma.order.count({ where }),
     ]);
     return { data: rows.map(toOrderView), pagination: { total, limit: q.limit, offset: q.offset } };
   },
+
+  export: (tenantId: string, q: ListOrdersQuery) => exportOrders(whereFor(tenantId, q)),
 
   /**
    * The merchant side (owner, or staff with orders_write) sees any order in the store.
@@ -159,13 +100,10 @@ export const orderManagementService = {
    * answers 404 rather than 403, so order ids cannot be probed.
    */
   async get(tenantId: string, orderId: string, userId: string) {
-    const isMerchant = await hasStorePermission(userId, tenantId, "ORDERS_WRITE");
-    const order = await prisma.order.findFirst({
-      where: isMerchant ? { id: orderId, tenantId } : { id: orderId, tenantId, customer: { is: { userId } } },
-      include: orderInclude,
-    });
+    if (await hasStorePermission(userId, tenantId, "ORDERS_WRITE")) return loadView(tenantId, orderId);
+    const order = await prisma.order.findFirst({ where: { id: orderId, tenantId, customer: { is: { userId } } }, include: orderInclude });
     if (!order) throw Errors.notFound("Order");
-    return isMerchant ? toOrderView(order) : toShopperOrderView(toOrderView(order));
+    return toShopperOrderView(toOrderView(order));
   },
 
   /** A signed-in shopper's own orders at this store, newest first, without the store's internal fields. */
@@ -183,93 +121,98 @@ export const orderManagementService = {
     if (!order) throw Errors.notFound("Order");
 
     if (target === "FULFILLED") {
-      const { count } = await prisma.order.updateMany({
-        where: { id: orderId, tenantId, status: "PAID" },
-        data: { status: "FULFILLED" },
-      });
-      if (count === 0) throw Errors.conflict(`Only a paid order can be marked fulfilled (this one is ${order.status.toLowerCase()})`);
+      if (order.status !== "PAID") throw Errors.conflict(`Only a paid order can be marked fulfilled (this one is ${order.status.toLowerCase()})`);
+      await shippingService.create(tenantId, orderId, userId, { status: "SHIPPED" });
       return loadView(tenantId, orderId);
     }
 
     // CANCELLED
     if (order.status === "PENDING") {
-      const { count } = await prisma.order.updateMany({
-        where: { id: orderId, tenantId, status: "PENDING" },
-        data: { status: "CANCELLED" },
-      });
-      if (count === 0) throw Errors.conflict("The order changed while you were cancelling it; reload and try again");
+      await cancelUnpaid(tenantId, orderId, userId);
       return loadView(tenantId, orderId);
     }
-    if (order.status !== "PAID") {
-      throw Errors.conflict(
-        `Only an order that has not shipped can be cancelled (this one is ${order.status.toLowerCase()}); use a refund instead`
-      );
+    if (order.status !== "PAID" || order.fulfilment !== "UNSHIPPED") {
+      throw Errors.conflict(`Only an order that has not shipped can be cancelled (this one is ${order.status.toLowerCase()}); use a refund instead`);
     }
     if (!(await hasStorePermission(userId, tenantId, "REFUNDS"))) {
       throw Errors.forbidden("Cancelling a paid order refunds it and requires the REFUNDS permission");
     }
-    return refundOrder(tenantId, orderId, userId, { restock: true, finalStatus: "CANCELLED" });
+    await refundService.request(tenantId, orderId, userId, { restock: true }, { cancelsOrder: true });
+    return loadView(tenantId, orderId);
   },
 
   async refund(tenantId: string, orderId: string, userId: string, input: RefundInput) {
-    const order = await prisma.order.findFirst({ where: { id: orderId, tenantId }, select: { status: true } });
-    if (!order) throw Errors.notFound("Order");
-    // Goods that already left the building are only put back on the shelf if the merchant says so.
-    const restock = input.restock ?? order.status === "PAID";
-    return refundOrder(tenantId, orderId, userId, { reason: input.reason, restock, finalStatus: "REFUNDED" });
+    await refundService.request(tenantId, orderId, userId, input);
+    return loadView(tenantId, orderId);
   },
 
-  async upsertShipment(tenantId: string, orderId: string, input: ShipmentInput) {
-    const order = await prisma.order.findFirst({ where: { id: orderId, tenantId }, include: { shipment: true } });
-    if (!order) throw Errors.notFound("Order");
-    if (order.channel !== "ONLINE") {
-      throw Errors.conflict("In-store (POS) orders are handed over at the counter and have no shipment");
-    }
-    if (order.status !== "PAID" && order.status !== "FULFILLED") {
-      throw Errors.conflict(`A ${order.status.toLowerCase()} order cannot be shipped`);
-    }
+  refundPreview: (tenantId: string, orderId: string, input: RefundInput) => refundService.preview(tenantId, orderId, input),
 
-    const existing = order.shipment;
-    const nextStatus = input.status ?? existing?.status ?? "PENDING";
-
-    if (!existing && !INITIAL_SHIPMENT_STATUSES.includes(nextStatus)) {
-      throw Errors.conflict(`A new shipment can start as pending or shipped, not ${nextStatus.toLowerCase()}`);
-    }
-    if (existing && nextStatus !== existing.status && !SHIPMENT_TRANSITIONS[existing.status].includes(nextStatus)) {
-      throw Errors.conflict(`A ${existing.status.toLowerCase()} shipment cannot become ${nextStatus.toLowerCase()}`);
-    }
-
-    const now = new Date();
-    const data = {
-      ...(input.carrier !== undefined ? { carrier: input.carrier } : {}),
-      ...(input.trackingNumber !== undefined ? { trackingNumber: input.trackingNumber } : {}),
-      status: nextStatus,
-      ...(nextStatus === "SHIPPED" && !existing?.shippedAt ? { shippedAt: now } : {}),
-      ...(nextStatus === "DELIVERED" ? { deliveredAt: now } : {}),
-    };
-
-    try {
-      await prisma.$transaction(async (tx) => {
-        if (existing) {
-          // Conditional on the status we read, so two simultaneous updates cannot both apply.
-          const { count } = await tx.shipment.updateMany({
-            where: { id: existing.id, tenantId, status: existing.status },
-            data,
-          });
-          if (count === 0) throw Errors.conflict("The shipment changed while you were updating it; reload and try again");
-        } else {
-          await tx.shipment.create({ data: { tenantId, orderId, ...data } });
-        }
-        if (nextStatus === "SHIPPED" || nextStatus === "DELIVERED") {
-          await tx.order.updateMany({ where: { id: orderId, tenantId, status: "PAID" }, data: { status: "FULFILLED" } });
-        }
-      });
-    } catch (err) {
-      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-        throw Errors.conflict("This order already has a shipment; reload and try again");
-      }
-      throw err;
-    }
+  async resumeRefund(tenantId: string, orderId: string) {
+    await refundService.resume(tenantId, orderId);
     return loadView(tenantId, orderId);
+  },
+
+  async createShipment(tenantId: string, orderId: string, userId: string, input: CreateShipmentInput) {
+    await shippingService.create(tenantId, orderId, userId, input);
+    return loadView(tenantId, orderId);
+  },
+
+  async updateShipment(tenantId: string, orderId: string, shipmentId: string, userId: string, input: UpdateShipmentInput) {
+    await shippingService.update(tenantId, orderId, shipmentId, userId, input);
+    return loadView(tenantId, orderId);
+  },
+
+  async addNote(tenantId: string, orderId: string, userId: string, message: string) {
+    await prisma.$transaction(async (tx) => {
+      await lockOrder(tx, tenantId, orderId);
+      await recordEvent(tx, { tenantId, orderId, type: "note", userId, message });
+    });
+    return loadView(tenantId, orderId);
+  },
+
+  async setTags(tenantId: string, orderId: string, tags: string[]) {
+    const { count } = await prisma.order.updateMany({ where: { id: orderId, tenantId }, data: { tags: uniqueTags(tags) } });
+    if (count === 0) throw Errors.notFound("Order");
+    return loadView(tenantId, orderId);
+  },
+
+  /** The labels in use, most used first, for the filter and for suggestions. */
+  async tags(tenantId: string): Promise<string[]> {
+    const rows = await prisma.$queryRaw<{ tag: string }[]>`
+      SELECT t AS tag FROM "Order" o, unnest(o."tags") t WHERE o."tenantId" = ${tenantId} GROUP BY t ORDER BY count(*) DESC, t LIMIT 50`;
+    return rows.map((r) => r.tag);
+  },
+
+  /**
+   * One action on many orders. Each order stands on its own: one that cannot be shipped is reported
+   * and the rest go through.
+   */
+  async bulk(tenantId: string, userId: string, input: BulkInput) {
+    const ids = [...new Set(input.orderIds)];
+    const found = new Map((await prisma.order.findMany({ where: { tenantId, id: { in: ids } }, select: { id: true, orderNumber: true, tags: true } })).map((o) => [o.id, o]));
+    const failed: { orderId: string; orderNumber: number | null; reason: string }[] = [];
+    let done = 0;
+    for (const id of ids) {
+      const order = found.get(id);
+      try {
+        if (!order) throw Errors.notFound("Order");
+        if (input.action === "ship") await shippingService.create(tenantId, id, userId, { status: "SHIPPED" });
+        else {
+          await prisma.$transaction(async (tx) => {
+            await lockOrder(tx, tenantId, id);
+            const now = await tx.order.findFirstOrThrow({ where: { id, tenantId }, select: { tags: true } });
+            const tags = input.action === "add_tag" ? uniqueTags([...now.tags, input.tag]) : now.tags.filter((t) => t.toLowerCase() !== input.tag.toLowerCase());
+            if (tags.length > 20) throw Errors.conflict("An order can have at most 20 tags");
+            await tx.order.updateMany({ where: { id, tenantId }, data: { tags } });
+          });
+        }
+        done++;
+      } catch (err) {
+        if (!(err instanceof AppError)) throw err;
+        failed.push({ orderId: id, orderNumber: order?.orderNumber ?? null, reason: err.detail ?? err.message });
+      }
+    }
+    return { done, failed };
   },
 };

@@ -1,82 +1,50 @@
-import { RequestHandler } from "express";
-import { orderManagementService } from "./order.management.service";
-import { listOrdersQuerySchema, myOrdersQuerySchema, refundSchema, shipmentSchema, updateStatusSchema } from "./order.validation";
+import { answer, parse, sendCsv } from "../../lib/http";
+import { orderManagementService as orders } from "./order.management.service";
+import {
+  bulkSchema,
+  createShipmentSchema,
+  listOrdersQuerySchema,
+  myOrdersQuerySchema,
+  noteSchema,
+  refundSchema,
+  tagsSchema,
+  updateShipmentSchema,
+  updateStatusSchema,
+} from "./order.validation";
 import { MANUAL_TARGETS, ManualTarget } from "./order.rules";
 import { Errors } from "../../errors/AppError";
 
 export const orderController = {
-  list: (async (req, res, next) => {
-    const parsed = listOrdersQuerySchema.safeParse(req.query);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
-    try {
-      res.status(200).json(await orderManagementService.list(req.params.storeId, parsed.data));
-    } catch (err) {
-      next(err);
-    }
-  }) satisfies RequestHandler,
+  list: answer(async (req) => orders.list(req.params.storeId, parse(listOrdersQuerySchema, req.query))),
 
-  listMine: (async (req, res, next) => {
-    const parsed = myOrdersQuerySchema.safeParse(req.query);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
-    try {
-      res.status(200).json(await orderManagementService.listMine(req.params.storeId, req.userId!, parsed.data.limit, parsed.data.offset));
-    } catch (err) {
-      next(err);
-    }
-  }) satisfies RequestHandler,
+  export: answer(async (req, res) => sendCsv(res, "orders", await orders.export(req.params.storeId, parse(listOrdersQuerySchema, req.query)))),
 
-  get: (async (req, res, next) => {
-    try {
-      res.status(200).json(await orderManagementService.get(req.params.storeId, req.params.orderId, req.userId!));
-    } catch (err) {
-      next(err);
-    }
-  }) satisfies RequestHandler,
+  tags: answer(async (req) => ({ tags: await orders.tags(req.params.storeId) })),
 
-  updateStatus: (async (req, res, next) => {
-    const parsed = updateStatusSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
-    const target = parsed.data.status;
+  bulk: answer(async (req) => orders.bulk(req.params.storeId, req.userId!, parse(bulkSchema, req.body))),
+
+  listMine: answer(async (req) => {
+    const { limit, offset } = parse(myOrdersQuerySchema, req.query);
+    return orders.listMine(req.params.storeId, req.userId!, limit, offset);
+  }),
+
+  get: answer(async (req) => orders.get(req.params.storeId, req.params.orderId, req.userId!)),
+
+  updateStatus: answer(async (req) => {
+    const target = parse(updateStatusSchema, req.body).status;
     if (!(MANUAL_TARGETS as readonly string[]).includes(target)) {
-      return next(
-        Errors.validation(
-          target === "REFUNDED"
-            ? "Use POST /orders/{orderId}/refund to refund an order"
-            : "Only fulfilled and cancelled can be set by hand"
-        )
-      );
+      throw Errors.validation(target === "REFUNDED" ? "Use POST /orders/{orderId}/refund to refund an order" : "Only fulfilled and cancelled can be set by hand");
     }
-    try {
-      const order = await orderManagementService.updateStatus(
-        req.params.storeId,
-        req.params.orderId,
-        target as ManualTarget,
-        req.userId!
-      );
-      res.status(200).json(order);
-    } catch (err) {
-      next(err);
-    }
-  }) satisfies RequestHandler,
+    return orders.updateStatus(req.params.storeId, req.params.orderId, target as ManualTarget, req.userId!);
+  }),
 
-  refund: (async (req, res, next) => {
-    const parsed = refundSchema.safeParse(req.body ?? {});
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
-    try {
-      const order = await orderManagementService.refund(req.params.storeId, req.params.orderId, req.userId!, parsed.data);
-      res.status(200).json(order);
-    } catch (err) {
-      next(err);
-    }
-  }) satisfies RequestHandler,
+  refund: answer(async (req) => orders.refund(req.params.storeId, req.params.orderId, req.userId!, parse(refundSchema, req.body ?? {}))),
+  refundPreview: answer(async (req) => orders.refundPreview(req.params.storeId, req.params.orderId, parse(refundSchema, req.body ?? {}))),
+  resumeRefund: answer(async (req) => orders.resumeRefund(req.params.storeId, req.params.orderId)),
 
-  upsertShipment: (async (req, res, next) => {
-    const parsed = shipmentSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
-    try {
-      res.status(200).json(await orderManagementService.upsertShipment(req.params.storeId, req.params.orderId, parsed.data));
-    } catch (err) {
-      next(err);
-    }
-  }) satisfies RequestHandler,
+  createShipment: answer(async (req) => orders.createShipment(req.params.storeId, req.params.orderId, req.userId!, parse(createShipmentSchema, req.body ?? {})), 201),
+  updateShipment: answer(async (req) => orders.updateShipment(req.params.storeId, req.params.orderId, req.params.shipmentId, req.userId!, parse(updateShipmentSchema, req.body))),
+
+  addNote: answer(async (req) => orders.addNote(req.params.storeId, req.params.orderId, req.userId!, parse(noteSchema, req.body).message), 201),
+  setTags: answer(async (req) => orders.setTags(req.params.storeId, req.params.orderId, parse(tagsSchema, req.body).tags)),
 };

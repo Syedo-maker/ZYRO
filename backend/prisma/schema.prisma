@@ -92,6 +92,42 @@ enum OrderStatus {
   REFUNDED
 }
 
+/// Whether the goods have left, kept apart from `OrderStatus` because an order can be shipped before
+/// its cash is in. NOT_NEEDED: a counter sale, handed over on the spot. PARTIAL: some units sent.
+enum OrderFulfilment {
+  NOT_NEEDED
+  UNSHIPPED
+  PARTIAL
+  SHIPPED
+  DELIVERED
+}
+
+enum RefundAttemptStatus {
+  OPEN
+  DONE
+  FAILED
+}
+
+enum DraftOrderStatus {
+  OPEN
+  PLACED
+}
+
+enum ReturnRequestStatus {
+  REQUESTED
+  APPROVED
+  DECLINED
+  CLOSED
+}
+
+enum OutboxStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+  SKIPPED
+}
+
 enum PaymentStatus {
   PENDING
   SUCCEEDED
@@ -151,6 +187,7 @@ model User {
   passwordResets   PasswordResetToken[]
   emailOptOuts     EmailOptOut[]
   customerProfiles Customer[]
+  orderEvents OrderEvent[]
   cashierOrders    Order[]        @relation("OrderCashier")
   planRequests     PlanPaymentRequest[] @relation("PlanRequestOwner")
   feedback         Feedback[]
@@ -249,6 +286,11 @@ model Tenant {
   /// so the owner writes it knowing anyone can read it.
   description           String?
 
+  /// How customers reach the shop: replies to order emails go to this address, and the order tracking
+  /// page shows both. The owner's own login email is never shown to a customer.
+  contactEmail          String?
+  contactPhone          String?
+
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
@@ -286,6 +328,11 @@ model Tenant {
   policies          StorePolicy[]
   emailOptOuts      EmailOptOut[]
   planRequests      PlanPaymentRequest[]
+  orderEvents       OrderEvent[]
+  refundAttempts    RefundAttempt[]
+  draftOrders       DraftOrder[]
+  returnRequests    ReturnRequest[]
+  outboxEmails      OutboxEmail[]
 
   @@index([ownerId])
 }
@@ -384,16 +431,23 @@ model Customer {
   name      String?
   email     String?
   phone     String?
+  /// The last 10 digits of the phone, so 0300 1234567 and +92 300 1234567 are one person.
+  phoneKey  String?
+  /// The shop's private note about this customer. Never shown to the customer.
+  note      String?
+  tags      String[] @default([])
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
   orders Order[]
+  drafts DraftOrder[]
 
   @@unique([tenantId, email])
   @@unique([tenantId, userId])
   @@index([tenantId])
+  @@index([tenantId, phoneKey])
 }
 
 /// The priced cart, frozen at the moment a Stripe Checkout Session is created. The webhook
@@ -468,6 +522,11 @@ model Order {
   shippingName            String?
   shippingAddress         Json?
   stripeCheckoutSessionId String?      @unique
+  fulfilment              OrderFulfilment @default(UNSHIPPED)
+  /// The shop's own labels, for finding and grouping orders. Never shown to the customer.
+  tags                    String[]     @default([])
+  /// The secret in the order's public tracking link. The database makes one for every order.
+  trackingToken           String       @unique @default(dbgenerated("replace(((gen_random_uuid())::text || (gen_random_uuid())::text), '-'::text, ''::text)"))
   createdAt               DateTime     @default(now())
   updatedAt               DateTime     @updatedAt
 
@@ -481,7 +540,12 @@ model Order {
   refunds      Refund[]
   returns      OrderReturn[]
   shift        PosShift?     @relation(fields: [shiftId], references: [id], onDelete: SetNull)
-  shipment     Shipment?
+  shipments    Shipment[]
+  events       OrderEvent[]
+  refundAttempts RefundAttempt[]
+  returnRequests ReturnRequest[]
+  outboxEmails OutboxEmail[]
+  draft        DraftOrder?
   codAssessment   CodAssessment?
   paymentProofs   PaymentProof[]
   remittanceItems CodRemittanceItem[]
@@ -490,6 +554,7 @@ model Order {
   @@unique([tenantId, clientRequestId])
   @@index([tenantId])
   @@index([tenantId, status])
+  @@index([tenantId, createdAt])
   @@index([tenantId, channel, createdAt])
   @@index([customerId])
 }
@@ -510,10 +575,13 @@ model OrderItem {
   quantity             Int
   /// How many units have come back through item returns; never more than `quantity`.
   returnedQuantity     Int      @default(0)
+  /// Of the returned units, how many were taken off the order before they were ever shipped.
+  cancelledQuantity    Int      @default(0)
   lineTotal            Decimal  @db.Decimal(10, 2)
 
   order       Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
   returnItems OrderReturnItem[]
+  shipmentItems ShipmentItem[]
 
   @@index([orderId])
 }
@@ -538,7 +606,7 @@ model Payment {
 
   tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   order  Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  refund Refund?
+  refunds Refund[]
 
   @@index([tenantId])
   @@index([orderId])
@@ -553,7 +621,10 @@ model Refund {
   id              String        @id @default(cuid())
   tenantId        String
   orderId         String
-  paymentId       String        @unique
+  /// A payment can be refunded in parts; together they are never more than it took.
+  paymentId       String
+  /// The request that made it, with the items it covered. Null for refunds from before 2027.
+  attemptId       String?
   amount          Decimal       @db.Decimal(10, 2)
   currency        String
   method          PaymentMethod
@@ -568,9 +639,12 @@ model Refund {
   tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
   payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  attempt RefundAttempt? @relation(fields: [attemptId], references: [id], onDelete: SetNull)
 
   @@index([tenantId, createdAt])
   @@index([orderId])
+  @@index([paymentId])
+  @@index([attemptId])
   @@index([shiftId])
 }
 
@@ -669,18 +743,175 @@ model HeldSale {
 model Shipment {
   id             String         @id @default(cuid())
   tenantId       String
-  orderId        String         @unique
+  orderId        String
   carrier        String?
   trackingNumber String?
   status         ShipmentStatus @default(PENDING)
   shippedAt      DateTime?
   deliveredAt    DateTime?
+  createdAt      DateTime       @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
+  items  ShipmentItem[]
+
+  @@index([tenantId])
+  @@index([orderId])
+}
+/// Which units of an order went in a parcel. All parcels of a line together never hold more than was
+/// bought (order.shipping.ts checks it while it holds the order's row).
+model ShipmentItem {
+  id          String @id @default(cuid())
+  shipmentId  String
+  orderItemId String
+  quantity    Int
+
+  shipment  Shipment  @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  @@unique([shipmentId, orderItemId])
+  @@index([orderItemId])
+}
+
+/// One request to give money back. It is saved before the card provider is called and holds the exact
+/// amounts, so a refund whose answer never arrived is finished with the same key instead of being paid
+/// out again. `openKey` is the order id while the request is open: an order has one at a time.
+model RefundAttempt {
+  id              String              @id @default(cuid())
+  tenantId        String
+  orderId         String
+  status          RefundAttemptStatus @default(OPEN)
+  openKey         String?             @unique
+  /// What was asked, to tell a retry from a different refund.
+  fingerprint     String
+  /// [{ orderItemId, quantity, shipped }]
+  items           Json
+  /// [{ paymentId, cents }]
+  allocations     Json
+  amount          Decimal             @db.Decimal(10, 2)
+  reason          String?
+  restock         Boolean             @default(false)
+  /// CANCELLED when the refund is part of cancelling the order.
+  cancelsOrder    Boolean             @default(false)
+  returnRequestId String?
+  createdByUserId String?
+  createdAt       DateTime            @default(now())
+  finishedAt      DateTime?
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refunds Refund[]
+
+  @@index([tenantId])
+  @@index([orderId])
+}
+
+/// The history of an order: every change, and the shop's own notes. Written in the same transaction as
+/// the change it describes, and never edited.
+model OrderEvent {
+  id          String   @id @default(cuid())
+  tenantId    String
+  orderId     String
+  /// See order.events.ts for the list.
+  type        String
+  /// NOTE only: what the person wrote.
+  message     String?
+  data        Json?
+  /// Null when the shopper or ZYRO itself did it.
+  actorUserId String?
+  createdAt   DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  actor  User?  @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
   @@index([tenantId])
 }
+
+/// An order the shop is writing for a customer (a phone call, a WhatsApp chat). It holds no stock and
+/// counts nowhere until it is placed.
+model DraftOrder {
+  id              String           @id @default(cuid())
+  tenantId        String
+  status          DraftOrderStatus @default(OPEN)
+  customerId      String?
+  name            String?
+  email           String?
+  phone           String?
+  address         Json?
+  /// [{ productId, quantity }]: prices are read when the order is placed.
+  items           Json
+  shippingAmount  Decimal          @default(0) @db.Decimal(10, 2)
+  discountAmount  Decimal          @default(0) @db.Decimal(10, 2)
+  discountReason  String?
+  note            String?
+  tags            String[]         @default([])
+  orderId         String?          @unique
+  createdByUserId String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  order    Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, status, updatedAt])
+}
+
+/// A shopper asking to send items back, from their tracking page. The shop decides, and the refund
+/// that follows closes it.
+model ReturnRequest {
+  id              String              @id @default(cuid())
+  tenantId        String
+  orderId         String
+  status          ReturnRequestStatus @default(REQUESTED)
+  /// [{ orderItemId, quantity }]
+  items           Json
+  reason          String
+  /// The order id while the request is waiting or approved: an order has one open request at a time.
+  openKey         String?             @unique
+  /// What the shop answered; the shopper sees it.
+  reply           String?
+  decidedByUserId String?
+  decidedAt       DateTime?
+  createdAt       DateTime            @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status, createdAt])
+  @@index([orderId])
+}
+
+/// Emails about orders. The row is written in the same transaction as the change it announces, then the
+/// worker sends it: an email is never lost to a crash, and `dedupeKey` means one change makes one email.
+model OutboxEmail {
+  id            String       @id @default(cuid())
+  tenantId      String
+  orderId       String
+  /// See messages/order.emails.ts for the list.
+  kind          String
+  to            String
+  dedupeKey     String       @unique
+  data          Json?
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now())
+  claimedAt     DateTime?
+  sentAt        DateTime?
+  lastError     String?
+  createdAt     DateTime     @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, nextAttemptAt])
+  @@index([orderId])
+  @@index([tenantId])
+}
+
 
 /// Flat-rate shipping cost per region, per Section 6 ("configuring shipping rates").
 /// No live carrier API integration: out of scope per Section 8 (LI-4 context).

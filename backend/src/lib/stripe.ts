@@ -73,8 +73,8 @@ export interface StripeGateway {
   /** The subscription as Stripe has it right now (webhooks can arrive out of order, so state is read, not inferred). */
   retrieveSubscription(subscriptionId: string): Promise<BillingSubscription>;
   createCheckoutSession(params: CheckoutSessionParams): Promise<{ id: string; url: string }>;
-  /** Refunds the full payment. The same idempotency key always yields the same refund. */
-  refundPaymentIntent(paymentIntentId: string, idempotencyKey: string): Promise<{ id: string }>;
+  /** Refunds the payment, or `amountCents` of it. The same idempotency key always yields the same refund. */
+  refundPaymentIntent(paymentIntentId: string, idempotencyKey: string, amountCents?: number): Promise<{ id: string }>;
   /** Verifies the Stripe-Signature header against the raw body. Throws if invalid. */
   constructEvent(rawBody: Buffer, signature: string): Stripe.Event;
   /**
@@ -196,8 +196,8 @@ function createRealGateway(): StripeGateway {
       return { id: session.id, url: session.url };
     },
 
-    async refundPaymentIntent(paymentIntentId, idempotencyKey) {
-      const refund = await stripe.refunds.create({ payment_intent: paymentIntentId }, { idempotencyKey });
+    async refundPaymentIntent(paymentIntentId, idempotencyKey, amountCents) {
+      const refund = await stripe.refunds.create({ payment_intent: paymentIntentId, ...(amountCents === undefined ? {} : { amount: amountCents }) }, { idempotencyKey });
       return { id: refund.id };
     },
 

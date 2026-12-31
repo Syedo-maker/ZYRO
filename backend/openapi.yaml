@@ -79,6 +79,8 @@ tags:
     description: Checkout and payment.
   - name: orders
     description: Order and shipment management.
+  - name: customers
+    description: The customers of a store, for its staff.
   - name: pos
     description: Point of sale, the in-store sales channel over the same orders, inventory and customers as the online store.
   - name: shipping
@@ -2400,9 +2402,12 @@ paths:
         - name: channel
           in: query
           schema: { $ref: "#/components/schemas/SalesChannel" }
+        - { name: view, in: query, schema: { type: string, enum: [to_ship, unpaid] }, description: "to_ship: paid, or cash on delivery, with something left to send." }
+        - { name: tag, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: customerId, in: query, schema: { type: string } }
         - name: q
           in: query
-          description: An order number, or part of a customer email (case-insensitive).
+          description: An order number, or part of a name, email, phone or tracking number (case-insensitive).
           schema: { type: string, maxLength: 100 }
         - name: from
           in: query
@@ -2525,92 +2530,771 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
 
-  /stores/{storeId}/orders/{orderId}/shipment:
+  /stores/{storeId}/orders/export:
     parameters:
       - $ref: "#/components/parameters/StoreId"
-      - name: orderId
-        in: path
-        required: true
-        schema: { type: string }
-    put:
+    get:
       tags: [orders]
-      operationId: orders_shipment_upsert
-      summary: Create or update an online order's shipment
+      operationId: orders_export
+      summary: Download the filtered orders as CSV
       description: |
-        Requires the `orders_write` staff permission (or owner). Online orders only; POS
-        orders are handed over in store (409). A shipment moves forward only:
-        `pending` to `shipped` or `cancelled`, `shipped` to `delivered`. A new shipment may
-        start as `pending` or `shipped`. Marking it `shipped` or `delivered` also moves a
-        `paid` order to `fulfilled`. Send only the fields to change.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                carrier: { type: string, maxLength: 100 }
-                trackingNumber: { type: string, maxLength: 100 }
-                status: { $ref: "#/components/schemas/ShipmentStatus" }
+        Takes the same filters as `orders_list`. One row an order, newest first, at most 20,000. Requires `orders_write`.
+      parameters:
+        - { name: status, in: query, schema: { $ref: "#/components/schemas/OrderStatus" } }
+        - { name: channel, in: query, schema: { $ref: "#/components/schemas/SalesChannel" } }
+        - { name: view, in: query, schema: { type: string, enum: [to_ship, unpaid] }, description: "to_ship: paid, or cash on delivery, with something left to send." }
+        - { name: tag, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: customerId, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
       responses:
         "200":
-          description: The order with its shipment
+          description: OK
           content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Order" }
+            text/csv:
+              schema: { type: string }
         "400":
-          description: Empty body or invalid value
+          description: A value breaks the rules
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409":
-          description: Not allowed for this order or this shipment state
+
+  /stores/{storeId}/orders/tags:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [orders]
+      operationId: orders_tags_list
+      summary: The tags in use on orders, most used first
+      description: |
+        Requires `orders_write`.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TagList" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/orders/bulk:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    post:
+      tags: [orders]
+      operationId: orders_bulk
+      summary: Ship or tag up to 100 orders at once
+      description: |
+        Each order stands on its own: the ones that cannot be changed are listed in `failed` with the reason. Requires `orders_write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [action, orderIds], properties: { action: { type: string, enum: [ship, add_tag, remove_tag] }, orderIds: { type: array, minItems: 1, maxItems: 100, items: { type: string } }, tag: { type: string, maxLength: 40 } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BulkResult" }
+        "400":
+          description: A value breaks the rules
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
 
   /stores/{storeId}/orders/{orderId}/refund:
     parameters:
       - $ref: "#/components/parameters/StoreId"
-      - name: orderId
-        in: path
-        required: true
-        schema: { type: string }
+      - $ref: "#/components/parameters/OrderId"
     post:
       tags: [orders]
       operationId: orders_refund
-      summary: Refund an order in full
+      summary: Refund an order, in full or in part
       description: |
-        Requires the `refunds` staff permission (or owner). Works for both channels: Stripe
-        payments are refunded through Stripe, cash and card-terminal payments are recorded
-        as returned. Every successful payment is refunded in full (one refund record per
-        payment). For item-by-item returns of a POS sale use `pos_sale_return`; once part of a
-        sale has been returned this whole-order refund answers 409.
-        Safe to retry and to call twice at once: Stripe is called with an idempotency key,
-        exactly one caller records the refund, and the other gets 409. If Stripe fails, the
-        order is unchanged and the call can be repeated.
+        Requires `refunds`. With no `items` and no `amount`, everything still refundable is refunded. With `items`, those units; with `amount`, exactly that much.
+        Refunds together are never more than was paid. Card payments go back through Stripe, other methods are recorded as paid back by the shop.
+        Safe to retry: the refund is saved before Stripe is called, and asking again finishes that same refund (503 means Stripe did not answer).
+        In-store sales are refunded whole here; use `pos_sale_return` for single items.
       requestBody:
+        required: true
         content:
           application/json:
-            schema:
-              type: object
-              properties:
-                reason: { type: string, maxLength: 500 }
-                restock:
-                  type: boolean
-                  description: |
-                    Put the items back in stock. Defaults to true for an order that has not
-                    shipped (`paid`) and false for a `fulfilled` or `completed` one.
+            schema: { $ref: "#/components/schemas/RefundInput" }
       responses:
         "200":
-          description: Refund initiated
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: The card provider did not answer; asking again finishes the same refund
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/orders/{orderId}/refund/preview:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - $ref: "#/components/parameters/OrderId"
+    post:
+      tags: [orders]
+      operationId: orders_refund_preview
+      summary: What a refund would come to
+      description: |
+        Changes nothing. Takes the same body as `orders_refund`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RefundInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RefundPreview" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/orders/{orderId}/refund/resume:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - $ref: "#/components/parameters/OrderId"
+    post:
+      tags: [orders]
+      operationId: orders_refund_resume
+      summary: Finish a card refund that never got an answer
+      description: |
+        The customer is not paid twice. 409 when no refund is waiting.
+      responses:
+        "200":
+          description: OK
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Order" }
         "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: Order already refunded or not eligible
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: The card provider did not answer; asking again finishes the same refund
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/orders/{orderId}/shipments:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - $ref: "#/components/parameters/OrderId"
+    post:
+      tags: [orders]
+      operationId: orders_shipment_create
+      summary: Ship an order, or part of it
+      description: |
+        Requires `orders_write`. Without `items`, everything that is left goes in this parcel. `status: pending` packs it without sending it.
+        A paid order whose last unit has left becomes `fulfilled`. A cash-on-delivery order can be shipped while it is `pending`. The customer is emailed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { carrier: { type: string, maxLength: 100 }, trackingNumber: { type: string, maxLength: 100 }, status: { type: string, enum: [pending, shipped], default: shipped }, items: { $ref: "#/components/schemas/UnitList" } } }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/orders/{orderId}/shipments/{shipmentId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - $ref: "#/components/parameters/OrderId"
+      - { name: shipmentId, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [orders]
+      operationId: orders_shipment_update
+      summary: Change a shipment, or move it on
+      description: |
+        `pending` moves to `shipped` or `cancelled`, `shipped` to `delivered`. Send only what changes. Requires `orders_write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { carrier: { type: string, maxLength: 100 }, trackingNumber: { type: string, maxLength: 100 }, status: { $ref: "#/components/schemas/ShipmentStatus" } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/orders/{orderId}/notes:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - $ref: "#/components/parameters/OrderId"
+    post:
+      tags: [orders]
+      operationId: orders_note_add
+      summary: Add a private note to the history of an order
+      description: |
+        Only the shop sees it. Requires `orders_write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [message], properties: { message: { type: string, minLength: 1, maxLength: 2000 } } }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/orders/{orderId}/tags:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - $ref: "#/components/parameters/OrderId"
+    put:
+      tags: [orders]
+      operationId: orders_tags_set
+      summary: Replace the tags of an order
+      description: |
+        Requires `orders_write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TagList" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Order" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/draft-orders:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [orders]
+      operationId: draft_orders_list
+      summary: Orders the shop is still writing
+      description: |
+        Requires `orders_write`. Last changed first.
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [data, pagination], properties: { data: { type: array, items: { $ref: "#/components/schemas/DraftOrder" } }, pagination: { $ref: "#/components/schemas/PaginationInfo" } } }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [orders]
+      operationId: draft_orders_create
+      summary: Start an order for a customer
+      description: |
+        It holds no stock and counts nowhere until it is placed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DraftOrderInput" }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftOrder" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/draft-orders/{draftId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: draftId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [orders]
+      operationId: draft_orders_get
+      summary: One draft, at the current prices and stock
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftOrder" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [orders]
+      operationId: draft_orders_update
+      summary: Save a draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/DraftOrderInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/DraftOrder" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [orders]
+      operationId: draft_orders_delete
+      summary: Delete a draft
+      responses:
+        "204":
+          description: OK
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/draft-orders/{draftId}/place:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: draftId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [orders]
+      operationId: draft_orders_place
+      summary: Turn a draft into an order
+      description: |
+        Prices are read now, stock is taken, and the customer is emailed. A double click makes one order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [payment], properties: { payment: { type: string, enum: [cod, bank_transfer, paid_cash, paid_other] } } }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [orderId, orderNumber], properties: { orderId: { type: string }, orderNumber: { type: integer } } }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/returns:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [orders]
+      operationId: returns_list
+      summary: What shoppers asked to send back
+      description: |
+        Requires `orders_write`. Newest first.
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [requested, approved, declined, closed] } }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [data, pagination], properties: { data: { type: array, items: { $ref: "#/components/schemas/ReturnRequest" } }, pagination: { $ref: "#/components/schemas/PaginationInfo" } } }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/returns/{returnId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: returnId, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [orders]
+      operationId: returns_decide
+      summary: Approve or decline a return
+      description: |
+        Moves no money: refund the order once the goods are back, with `returnRequestId`, which closes it. The customer is emailed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [decision], properties: { decision: { type: string, enum: [approve, decline] }, reply: { type: string, maxLength: 1000 } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReturnRequest" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/customers:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [customers]
+      operationId: customers_list
+      summary: The customers of a store
+      description: |
+        Requires `orders_write`. `spent` is what they paid less what they were refunded.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Part of a name, email or phone." }
+        - { name: tag, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: sort, in: query, schema: { type: string, enum: [last_order, spent, orders, newest], default: last_order } }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [data, currency, pagination], properties: { data: { type: array, items: { $ref: "#/components/schemas/Customer" } }, currency: { type: string }, pagination: { $ref: "#/components/schemas/PaginationInfo" } } }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [customers]
+      operationId: customers_create
+      summary: Add a customer
+      description: |
+        Needs a name, email or phone.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomerInput" }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerDetail" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/customers/export:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [customers]
+      operationId: customers_export
+      summary: Download the filtered customers as CSV
+      description: |
+        Requires `orders_write`.
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: "Part of a name, email or phone." }
+        - { name: tag, in: query, schema: { type: string, maxLength: 40 } }
+        - { name: sort, in: query, schema: { type: string, enum: [last_order, spent, orders, newest], default: last_order } }
+      responses:
+        "200":
+          description: OK
+          content:
+            text/csv:
+              schema: { type: string }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/customers/tags:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [customers]
+      operationId: customers_tags_list
+      summary: The tags in use on customers, most used first
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TagList" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/customers/{customerId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: customerId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [customers]
+      operationId: customers_get
+      summary: One customer, with totals, addresses and the private note
+      description: |
+        Their orders come from `orders_list` with `customerId`.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerDetail" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [customers]
+      operationId: customers_update
+      summary: Change a customer
+      description: |
+        Send only what changes. The email of a customer with an account is theirs to change (409).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomerInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerDetail" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/search:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: store_search
+      summary: Find orders, products and customers
+      description: |
+        For staff: each group holds at most 5, and only what the caller may open.
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 1, maxLength: 100 } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreSearchResult" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/contact:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: store_contact_get
+      summary: How customers reach the shop
+      description: |
+        Owner only.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreContact" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [stores]
+      operationId: store_contact_update
+      summary: Set how customers reach the shop
+      description: |
+        Owner only. Replies to order emails go to `contactEmail`; null clears a value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoreContact" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreContact" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /track/{token}:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [orders]
+      operationId: track_get
+      summary: Follow an order without an account
+      description: |
+        The secret in the link is the only key. Shows the name and city, never the street, phone or email.
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackedOrder" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /track/{token}/returns:
+    parameters:
+      - { name: token, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [orders]
+      operationId: track_return_request
+      summary: Ask to send items back
+      description: |
+        Only units that were shipped, and one open request at a time.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [items, reason], properties: { items: { $ref: "#/components/schemas/UnitList" }, reason: { type: string, minLength: 3, maxLength: 1000 } } }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TrackedOrder" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: The current state does not allow it
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -6323,6 +7007,7 @@ components:
         currency: { type: string }
         placedAt: { type: string, format: date-time }
         shippingName: { type: [string, "null"] }
+        fulfilment: { $ref: "#/components/schemas/OrderFulfilment" }
         risk:
           type: [object, "null"]
           properties:
@@ -6973,7 +7658,11 @@ components:
         unitMrp: { type: number, description: "The product's actual price (MRP) per unit at the time of sale. Old orders: the price paid." }
         unitDiscount: { type: number, minimum: 0, description: "The product's own discount per unit at the time of sale; unitMrp - unitDiscount = unitPrice. Old orders: 0." }
         quantity: { type: integer }
-        returnedQuantity: { type: integer, description: Units already taken back through item returns. }
+        returnedQuantity: { type: integer, description: Units already refunded or returned. }
+        shippedQuantity: { type: integer }
+        toShipQuantity: { type: integer, description: Units not sent and not packed yet. }
+        refundableUnshipped: { type: integer, description: Units that never left and can still be refunded. }
+        refundableShipped: { type: integer, description: Units that were sent and can still be refunded. }
         lineTotal: { type: number }
 
     Order:
@@ -6995,8 +7684,9 @@ components:
           properties:
             name: { type: [string, "null"] }
             email: { type: [string, "null"] }
+            phone: { type: [string, "null"] }
         guestEmail: { type: [string, "null"] }
-        shippingName: { type: [string, "null"], description: Collected by Stripe Checkout; null for POS orders. }
+        shippingName: { type: [string, "null"], description: Null for POS orders. }
         shippingAddress:
           type: [object, "null"]
           description: Where an online order ships, as collected by Stripe Checkout.
@@ -7008,6 +7698,12 @@ components:
             postalCode: { type: [string, "null"] }
             country: { type: [string, "null"], description: ISO country code. }
         status: { $ref: "#/components/schemas/OrderStatus" }
+        paymentStatus: { type: string, enum: [unpaid, none, paid, partially_refunded, refunded], description: "none: it was cancelled before any money came in." }
+        paidAmount: { type: number }
+        refundedAmount: { type: number }
+        fulfilment: { $ref: "#/components/schemas/OrderFulfilment" }
+        tags: { type: array, items: { type: string }, description: "The shop's own labels; staff only." }
+        trackingToken: { type: string, description: "Opens the public tracking page /track/{token}." }
         subtotal: { type: number }
         discountAmount: { type: number }
         taxAmount: { type: number }
@@ -7031,7 +7727,7 @@ components:
               status: { type: string, enum: [pending, succeeded, failed, refunded] }
         returns:
           type: array
-          description: Item returns (POS sales). Whole-order refunds are in `refunds`.
+          description: Items returned at the register. Every other refund is in `refunds`.
           items: { $ref: "#/components/schemas/OrderReturn" }
         refunds:
           type: array
@@ -7044,16 +7740,38 @@ components:
               method: { type: string, enum: [cash, card, stripe, other, cod, bank_transfer, gateway], description: "cod is cash on delivery; bank_transfer a transfer the shopper makes and proves with a receipt; gateway a local payment gateway." }
               reason: { type: [string, "null"] }
               restocked: { type: boolean }
+              items: { type: array, description: "Empty when only an amount was given back.", items: { $ref: "#/components/schemas/TitledUnits" } }
               createdAt: { type: string, format: date-time }
-        shipment:
+        refundInProgress:
           type: [object, "null"]
-          description: Set once a shipment exists. Never present on POS orders.
-          properties:
-            carrier: { type: [string, "null"] }
-            trackingNumber: { type: [string, "null"] }
-            status: { $ref: "#/components/schemas/ShipmentStatus" }
-            shippedAt: { type: [string, "null"], format: date-time }
-            deliveredAt: { type: [string, "null"], format: date-time }
+          description: A card refund that was sent and never answered. Staff only; finish it with `orders_refund_resume`.
+          properties: { amount: { type: number }, startedAt: { type: string, format: date-time } }
+        shipments: { type: array, items: { $ref: "#/components/schemas/Shipment" } }
+        events:
+          type: array
+          description: The history, newest first. Only on `orders_get` and the calls that change one order, for staff.
+          items:
+            type: object
+            required: [id, type, createdAt]
+            properties:
+              id: { type: string }
+              type: { type: string, enum: [placed, payment_received, payment_refused, shipped, shipment_changed, delivered, refunded, cancelled, note, return_requested, return_approved, return_declined] }
+              message: { type: [string, "null"] }
+              data: { type: [object, "null"], additionalProperties: true }
+              by: { type: [string, "null"], description: "Null when the shopper or ZYRO did it." }
+              createdAt: { type: string, format: date-time }
+        emails:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              kind: { type: string }
+              to: { type: string }
+              status: { type: string, enum: [pending, sending, sent, failed, skipped] }
+              sentAt: { type: [string, "null"], format: date-time }
+              createdAt: { type: string, format: date-time }
+        returnRequests: { type: array, items: { $ref: "#/components/schemas/ReturnRequest" } }
         createdAt: { type: string, format: date-time }
 
     OrderReturn:
@@ -7352,6 +8070,216 @@ components:
     ShipmentStatus:
       type: string
       enum: [pending, shipped, delivered, cancelled]
+
+    OrderFulfilment:
+      type: string
+      description: "Whether the goods have left, apart from whether they are paid for. not_needed: a counter sale, or everything was refunded before it left."
+      enum: [not_needed, unshipped, partial, shipped, delivered]
+
+    TitledUnits:
+      type: object
+      required: [title, quantity]
+      properties: { orderItemId: { type: string }, title: { type: string }, quantity: { type: integer } }
+
+    UnitList:
+      type: array
+      minItems: 1
+      maxItems: 200
+      items: { type: object, required: [orderItemId, quantity], properties: { orderItemId: { type: string }, quantity: { type: integer, minimum: 1 } } }
+
+    Shipment:
+      type: object
+      required: [id, status, items]
+      properties:
+        id: { type: string }
+        carrier: { type: [string, "null"] }
+        trackingNumber: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/ShipmentStatus" }
+        shippedAt: { type: [string, "null"], format: date-time }
+        deliveredAt: { type: [string, "null"], format: date-time }
+        items: { type: array, items: { $ref: "#/components/schemas/TitledUnits" } }
+
+    TagList:
+      type: object
+      required: [tags]
+      properties: { tags: { type: array, items: { type: string, maxLength: 40 } } }
+
+    BulkResult:
+      type: object
+      required: [done, failed]
+      properties:
+        done: { type: integer }
+        failed: { type: array, items: { type: object, required: [orderId, reason], properties: { orderId: { type: string }, orderNumber: { type: [integer, "null"] }, reason: { type: string } } } }
+
+    RefundInput:
+      type: object
+      properties:
+        reason: { type: string, maxLength: 500 }
+        restock: { type: boolean, description: "When absent, units that never left the shop go back in stock and units that were sent do not." }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items: { type: object, required: [orderItemId, quantity], properties: { orderItemId: { type: string }, quantity: { type: integer, minimum: 1 }, shipped: { type: boolean, description: "Whether these units had been sent; needed only when the line has both." } } }
+        shipping: { type: boolean, description: Also give back the delivery charge. }
+        amount: { type: number, exclusiveMinimum: 0, description: "Exactly this much, instead of the amount worked out from the items." }
+        returnRequestId: { type: string }
+
+    RefundPreview:
+      type: object
+      required: [items, shipping, amount, remaining, currency]
+      properties:
+        items: { type: number, description: "What the chosen items come to, with their share of discount and tax." }
+        shipping: { type: number }
+        amount: { type: number, description: What would be refunded. }
+        remaining: { type: number, description: The most that can still be refunded. }
+        currency: { type: string }
+
+    DraftOrderInput:
+      type: object
+      required: [items]
+      properties:
+        customerId: { type: [string, "null"] }
+        name: { type: [string, "null"], maxLength: 120 }
+        email: { type: [string, "null"], maxLength: 254 }
+        phone: { type: [string, "null"], maxLength: 40 }
+        address: { type: [object, "null"], additionalProperties: true }
+        items: { type: array, maxItems: 200, items: { type: object, required: [productId, quantity], properties: { productId: { type: string }, quantity: { type: integer, minimum: 1 } } } }
+        shippingAmount: { type: number, minimum: 0 }
+        discountAmount: { type: number, minimum: 0 }
+        discountReason: { type: [string, "null"], maxLength: 200 }
+        note: { type: [string, "null"], maxLength: 2000 }
+        tags: { type: array, items: { type: string, maxLength: 40 } }
+
+    DraftOrder:
+      type: object
+      required: [id, status, items, total, currency]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [open, placed] }
+        orderId: { type: [string, "null"] }
+        customerId: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        address: { type: [object, "null"], additionalProperties: true }
+        items:
+          type: array
+          items:
+            type: object
+            required: [productId, quantity, available]
+            properties:
+              productId: { type: string }
+              quantity: { type: integer }
+              title: { type: [string, "null"] }
+              image: { type: [string, "null"] }
+              unitPrice: { type: number }
+              lineTotal: { type: number }
+              stock: { type: integer }
+              available: { type: boolean, description: False when the product was deleted. }
+        shippingAmount: { type: number }
+        discountAmount: { type: number }
+        discountReason: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        tags: { type: array, items: { type: string } }
+        subtotal: { type: number }
+        taxAmount: { type: number }
+        total: { type: number }
+        currency: { type: string }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+
+    ReturnRequest:
+      type: object
+      required: [id, status, reason, items, createdAt]
+      properties:
+        id: { type: string }
+        status: { type: string, enum: [requested, approved, declined, closed], description: "closed: the goods were refunded." }
+        reason: { type: string }
+        reply: { type: [string, "null"] }
+        items: { type: array, items: { $ref: "#/components/schemas/TitledUnits" } }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+        orderId: { type: string }
+        orderNumber: { type: integer }
+        customerName: { type: [string, "null"] }
+
+    Customer:
+      type: object
+      required: [id, orders, spent, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: [string, "null"] }
+        email: { type: [string, "null"] }
+        phone: { type: [string, "null"] }
+        tags: { type: array, items: { type: string } }
+        orders: { type: integer, description: Cancelled orders are not counted. }
+        spent: { type: number }
+        lastOrderAt: { type: [string, "null"], format: date-time }
+        createdAt: { type: string, format: date-time }
+
+    CustomerDetail:
+      allOf:
+        - $ref: "#/components/schemas/Customer"
+        - type: object
+          required: [currency, addresses, hasAccount]
+          properties:
+            currency: { type: string }
+            note: { type: [string, "null"], description: Only the shop sees it. }
+            hasAccount: { type: boolean }
+            addresses: { type: array, maxItems: 5, items: { type: object, additionalProperties: true } }
+
+    CustomerInput:
+      type: object
+      properties:
+        name: { type: [string, "null"], maxLength: 120 }
+        email: { type: [string, "null"], maxLength: 254 }
+        phone: { type: [string, "null"], maxLength: 40 }
+        note: { type: [string, "null"], maxLength: 2000 }
+        tags: { type: array, maxItems: 20, items: { type: string, maxLength: 40 } }
+
+    StoreSearchResult:
+      type: object
+      required: [orders, customers, products]
+      properties:
+        orders: { type: array, maxItems: 5, items: { type: object, required: [id, orderNumber], properties: { id: { type: string }, orderNumber: { type: integer }, status: { $ref: "#/components/schemas/OrderStatus" }, total: { type: number }, currency: { type: string }, customerName: { type: [string, "null"] }, createdAt: { type: string, format: date-time } } } }
+        customers: { type: array, maxItems: 5, items: { type: object, required: [id], properties: { id: { type: string }, name: { type: [string, "null"] }, email: { type: [string, "null"] }, phone: { type: [string, "null"] } } } }
+        products: { type: array, maxItems: 5, items: { type: object, required: [id, title], properties: { id: { type: string }, title: { type: string }, sku: { type: [string, "null"] }, price: { type: number }, image: { type: [string, "null"] } } } }
+
+    StoreContact:
+      type: object
+      properties:
+        contactEmail: { type: [string, "null"], maxLength: 254 }
+        contactPhone: { type: [string, "null"], maxLength: 40 }
+
+    TrackedOrder:
+      type: object
+      required: [storeId, shop, orderId, orderNumber, status, paymentStatus, fulfilment, items, total, currency, shipments, returnRequests]
+      additionalProperties: false
+      properties:
+        storeId: { type: string }
+        shop: { type: object, properties: { name: { type: string }, logoUrl: { type: [string, "null"] }, contactEmail: { type: [string, "null"] }, contactPhone: { type: [string, "null"] } } }
+        orderId: { type: string }
+        orderNumber: { type: integer }
+        placedAt: { type: string, format: date-time }
+        status: { $ref: "#/components/schemas/OrderStatus" }
+        paymentStatus: { type: string }
+        fulfilment: { $ref: "#/components/schemas/OrderFulfilment" }
+        paymentMethod: { type: [string, "null"] }
+        name: { type: [string, "null"] }
+        city: { type: [string, "null"] }
+        items: { type: array, items: { type: object, required: [id, title, quantity], properties: { id: { type: string }, title: { type: string }, quantity: { type: integer }, lineTotal: { type: number }, returnable: { type: integer, description: Units the shopper may ask to send back. } } } }
+        subtotal: { type: number }
+        discountAmount: { type: number }
+        shippingAmount: { type: number }
+        taxAmount: { type: number }
+        total: { type: number }
+        refundedAmount: { type: number }
+        currency: { type: string }
+        shipments: { type: array, items: { $ref: "#/components/schemas/Shipment" } }
+        returnRequests: { type: array, items: { $ref: "#/components/schemas/ReturnRequest" } }
+        payTo: { type: [object, "null"], description: "Where to send the money, while a transfer is still owed.", properties: { bankName: { type: [string, "null"] }, accountName: { type: [string, "null"] }, accountNumber: { type: [string, "null"] }, instructions: { type: [string, "null"] } } }
+        receipt: { type: [object, "null"], properties: { status: { type: string, enum: [none, pending, accepted, rejected] }, reason: { type: [string, "null"] } } }
 
     ShippingZoneInput:
       type: object

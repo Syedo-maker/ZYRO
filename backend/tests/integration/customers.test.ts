@@ -93,7 +93,7 @@ async function main() {
     check("my orders: a shopper sees exactly their own orders at this store, newest first (2 online + 1 in-store)", mine.status === 200 && mine.json.pagination.total === 3 && mine.json.data.length === 3 && mine.json.data[0].orderNumber > mine.json.data[2].orderNumber, `total=${mine.json.pagination?.total}`);
     check("my orders: never another shopper's, and never another store's", !mine.json.data.some((o: { id: string }) => o.id === o3.id) && mine.json.data.every((o: { storeId: string }) => o.storeId === A.storeId));
     check("my orders: none of the store's internal fields (cashier, shift, location, customer id, discount reason)", mine.json.data.every((o: Record<string, unknown>) => !("cashierUserId" in o) && !("shiftId" in o) && !("locationId" in o) && !("customerId" in o) && !("discountReason" in o)));
-    check("my orders: the useful parts are there (items, payments, totals, status, shipment)", mine.json.data[2].items.length === 1 && mine.json.data[2].payments.length === 1 && mine.json.data[2].total === 10 && mine.json.data[2].status === "paid" && "shipment" in mine.json.data[2]);
+    check("my orders: the useful parts are there (items, payments, totals, status, shipments, no staff tags)", mine.json.data[2].items.length === 1 && mine.json.data[2].payments.length === 1 && mine.json.data[2].total === 10 && mine.json.data[2].status === "paid" && Array.isArray(mine.json.data[2].shipments) && !("tags" in mine.json.data[2]));
     check("my orders: paging", (await api("GET", `/stores/${A.storeId}/orders/mine?limit=2&offset=2`, { token: c1.token })).json.data.length === 1 && (await api("GET", `/stores/${A.storeId}/orders/mine?limit=51`, { token: c1.token })).status === 400);
     check("my orders: a shopper with no orders here gets an empty list, and needs to be signed in (401)", (await api("GET", `/stores/${B.storeId}/orders/mine`, { token: c2token })).json.pagination.total === 0 && (await api("GET", `/stores/${A.storeId}/orders/mine`)).status === 401);
     check("my orders: 'mine' is not mistaken for an order id, and the merchant list is still for staff only", (await api("GET", `/stores/${A.storeId}/orders`, { token: c1.token })).status === 403);
@@ -173,7 +173,7 @@ declare([
   "my orders: a shopper sees exactly their own orders at this store, newest first (2 online + 1 in-store)",
   "my orders: never another shopper's, and never another store's",
   "my orders: none of the store's internal fields (cashier, shift, location, customer id, discount reason)",
-  "my orders: the useful parts are there (items, payments, totals, status, shipment)",
+  "my orders: the useful parts are there (items, payments, totals, status, shipments, no staff tags)",
   "my orders: paging",
   "my orders: a shopper with no orders here gets an empty list, and needs to be signed in (401)",
   "my orders: 'mine' is not mistaken for an order id, and the merchant list is still for staff only",

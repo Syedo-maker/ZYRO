@@ -2,6 +2,10 @@ import { Prisma } from "@prisma/client";
 import { prisma, type PrismaTx } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
+import { recordEvent } from "../orders/order.events";
+import { lockOrder } from "../orders/order.lock";
+import { lineUnits, refreshFulfilment } from "../orders/order.shipping";
+import { usageService } from "../usage/usage.service";
 import { paymentsService } from "./payments.service";
 import { parseRemittanceCsv, reconcile, RemittanceFileError, type ItemStatus } from "./remittance.csv";
 import type { CodOutcomeInput, ImportRemittanceInput } from "./payments.validation";
@@ -34,6 +38,8 @@ export const codService = {
       currency: o.currency,
       placedAt: o.createdAt,
       shippingName: o.shippingName,
+      /** Whether the parcel has left yet: cash can only come back for one that has. */
+      fulfilment: o.fulfilment.toLowerCase(),
       /** Why the Trust Agent scored it as it did; a merchant can always see the reasoning. */
       risk: o.codAssessment
         ? { score: o.codAssessment.score, band: o.codAssessment.band, reasons: o.codAssessment.reasons, outcome: o.codAssessment.outcome }
@@ -46,8 +52,9 @@ export const codService = {
    * the order to COMPLETED; "refused" cancels the order and puts the stock back. Either way the
    * outcome is added to the platform-wide count for that phone number, as a count and nothing else.
    */
-  async recordOutcome(tenantId: string, orderId: string, input: CodOutcomeInput) {
+  async recordOutcome(tenantId: string, orderId: string, userId: string, input: CodOutcomeInput) {
     return prisma.$transaction(async (tx) => {
+      await lockOrder(tx, tenantId, orderId);
       const order = await tx.order.findFirst({
         where: { id: orderId, tenantId },
         include: { payments: { where: { method: "COD" } }, items: true },
@@ -64,10 +71,15 @@ export const codService = {
           throw Errors.validation(`The cash collected must be the order total, ${order.currency} ${total.toFixed(2)}.`);
         }
         await settle(tx, tenantId, order.id, "SUCCEEDED", "COMPLETED");
+        await markDelivered(tx, tenantId, order.id);
+        await usageService.recordOrder(tx, order);
+        await recordEvent(tx, { tenantId, orderId: order.id, type: "payment_received", userId, data: { amount: total, method: "cod" } });
       } else {
         await settle(tx, tenantId, order.id, "FAILED", "CANCELLED");
         // The parcel came back, so the goods are the store's again.
         await restock(tx, tenantId, order.id, order.items);
+        await tx.shipment.updateMany({ where: { orderId: order.id, tenantId, status: { in: ["PENDING", "SHIPPED"] } }, data: { status: "CANCELLED" } });
+        await recordEvent(tx, { tenantId, orderId: order.id, type: "payment_refused", userId });
       }
 
       await paymentsService.recordCodOutcome(tx, tenantId, order.id, input.outcome === "collected" ? "delivered" : "refused");
@@ -191,6 +203,20 @@ async function settle(tx: PrismaTx, tenantId: string, orderId: string, payment: 
   const paid = await tx.payment.updateMany({ where: { orderId, tenantId, method: "COD", status: "PENDING" }, data: { status: payment } });
   const moved = await tx.order.updateMany({ where: { id: orderId, tenantId, status: "PENDING" }, data: { status: order } });
   if (paid.count === 0 || moved.count === 0) throw Errors.conflict("This cash delivery has already been settled, or the order was cancelled.");
+}
+
+/**
+ * Cash in hand means the parcel arrived, whether or not the shop recorded sending it. Nothing is emailed:
+ * couriers pay out days later, and by then the customer has had the goods for a while.
+ */
+async function markDelivered(tx: PrismaTx, tenantId: string, orderId: string) {
+  const now = new Date();
+  const [items, shipments] = await Promise.all([tx.orderItem.findMany({ where: { orderId } }), tx.shipment.findMany({ where: { tenantId, orderId }, include: { items: true } })]);
+  const unsent = items.map((i) => ({ orderItemId: i.id, quantity: lineUnits(i, shipments).toPack })).filter((i) => i.quantity > 0);
+  await tx.shipment.updateMany({ where: { tenantId, orderId, status: { in: ["PENDING", "SHIPPED"] } }, data: { status: "DELIVERED", deliveredAt: now } });
+  await tx.shipment.updateMany({ where: { tenantId, orderId, status: "DELIVERED", shippedAt: null }, data: { shippedAt: now } });
+  if (unsent.length > 0) await tx.shipment.create({ data: { tenantId, orderId, status: "DELIVERED", shippedAt: now, deliveredAt: now, items: { create: unsent } } });
+  await refreshFulfilment(tx, tenantId, orderId);
 }
 
 /** Puts a refused parcel's goods back on the shelf, through the same path a return uses. */

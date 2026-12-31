@@ -5,6 +5,8 @@ import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
 import { discountService } from "../discounts/discount.service";
 import { usageService } from "../usage/usage.service";
+import { queueEmail, queueMerchantEmail } from "../messages/outbox.service";
+import { recordEvent } from "../orders/order.events";
 import { calculateTotals, PricingDiscount, PricingResult } from "./pricing.service";
 
 export type OrderChannel = "ONLINE" | "POS";
@@ -115,6 +117,9 @@ export interface CreateOrderInput {
    * PENDING passes "PENDING" here, so it is never counted as paid.
    */
   status?: "PENDING" | "PAID" | "COMPLETED";
+  tags?: string[];
+  /** Who wrote it, when it was the shop and not the shopper (a draft order). The shop then needs no email about it. */
+  placedByUserId?: string;
   stripeCheckoutSessionId?: string;
 }
 
@@ -235,7 +240,10 @@ export async function createOrder(input: CreateOrderInput, outerTx?: PrismaTx) {
         currency: tenant.currency,
         discountCodeId: input.discountCodeId ?? input.discount?.discountCodeId,
         stripeCheckoutSessionId: input.stripeCheckoutSessionId,
+        fulfilment: input.channel === "POS" ? "NOT_NEEDED" : "UNSHIPPED",
+        tags: input.tags,
       },
+      include: { customer: { select: { email: true } } },
     });
 
     await tx.orderItem.createMany({
@@ -276,8 +284,15 @@ export async function createOrder(input: CreateOrderInput, outerTx?: PrismaTx) {
       userId: input.cashierUserId,
     });
 
-    // The store's monthly counters (Part B), in this same transaction: the order counts if and only if it exists.
-    await usageService.recordOrder(tx, order);
+    // The store's monthly counters (Part B), in this same transaction. An order still waiting for its cash or
+    // transfer counts when the money arrives (cod.service.ts, proof.service.ts).
+    if (input.payments.some((p) => (p.status ?? "SUCCEEDED") === "SUCCEEDED")) await usageService.recordOrder(tx, order);
+
+    await recordEvent(tx, { tenantId: input.tenantId, orderId: order.id, type: "placed", userId: input.placedByUserId ?? input.cashierUserId });
+    if (input.channel === "ONLINE") {
+      await queueEmail(tx, { order, kind: "order_placed", dedupe: order.id });
+      if (!input.placedByUserId) await queueMerchantEmail(tx, { order, kind: "new_order", dedupe: order.id });
+    }
 
     return order;
   };
