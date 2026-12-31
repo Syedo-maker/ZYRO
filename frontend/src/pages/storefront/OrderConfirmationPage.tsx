@@ -5,6 +5,7 @@ import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
 import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { OrderStatusBadge } from '../../components/OrderStatusBadge'
+import { buttonStyles } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
 import { formatMoney } from '../../lib/format'
 import { checkoutApi } from '../../lib/storefrontApi'
@@ -144,6 +145,7 @@ export function OrderConfirmationPage() {
             </li>
           ))}
         </ul>
+        <Link to={`/track/${order.trackingToken}`} className={buttonStyles({ variant: 'secondary' })}>Track your order</Link>
         {shopLink}
       </Card>
     )

@@ -10,11 +10,20 @@ export interface CurrencySetting {
   options: { code: string; name: string }[]
 }
 
+export interface StoreContact {
+  contactEmail: string | null
+  contactPhone: string | null
+}
+
 /** The owner's store settings (Settings page). */
 export const storeSettingsApi = {
   currency: (storeId: string) => apiFetch<CurrencySetting>(`/stores/${storeId}/currency`),
   setCurrency: (storeId: string, currency: string) =>
     apiFetch<{ currency: string; currencyLocked: boolean }>(`/stores/${storeId}/currency`, { method: 'PATCH', body: { currency } }),
+
+  /** How customers reach the shop; null when not set. */
+  contact: (storeId: string) => apiFetch<StoreContact>(`/stores/${storeId}/contact`),
+  setContact: (storeId: string, body: StoreContact) => apiFetch<StoreContact>(`/stores/${storeId}/contact`, { method: 'PUT', body }),
 
   /** Issue 2: whether this shop appears in the public directory at /shop, and if not, why. */
   directoryListing: (storeId: string) => apiFetch<DirectoryListing>(`/stores/${storeId}/directory-listing`),

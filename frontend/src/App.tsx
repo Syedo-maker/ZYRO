@@ -32,6 +32,13 @@ const ProductsPage = lazy(() => import('./pages/admin/ProductsPage').then((m) =>
 const CategoriesPage = lazy(() => import('./pages/admin/CategoriesPage').then((m) => ({ default: m.CategoriesPage })))
 const OrdersPage = lazy(() => import('./pages/admin/OrdersPage').then((m) => ({ default: m.OrdersPage })))
 const OrderPage = lazy(() => import('./pages/admin/OrderPage').then((m) => ({ default: m.OrderPage })))
+const PackingSlipsPage = lazy(() => import('./pages/admin/PackingSlipsPage').then((m) => ({ default: m.PackingSlipsPage })))
+const DraftsPage = lazy(() => import('./pages/admin/DraftsPage').then((m) => ({ default: m.DraftsPage })))
+const DraftPage = lazy(() => import('./pages/admin/DraftPage').then((m) => ({ default: m.DraftPage })))
+const ReturnsPage = lazy(() => import('./pages/admin/ReturnsPage').then((m) => ({ default: m.ReturnsPage })))
+const CustomersPage = lazy(() => import('./pages/admin/CustomersPage').then((m) => ({ default: m.CustomersPage })))
+const CustomerPage = lazy(() => import('./pages/admin/CustomerPage').then((m) => ({ default: m.CustomerPage })))
+const TrackOrderPage = lazy(() => import('./pages/TrackOrder').then((m) => ({ default: m.TrackOrderPage })))
 const ProductFormPage = lazy(() => import('./pages/admin/ProductFormPage').then((m) => ({ default: m.ProductFormPage })))
 const TeamPage = lazy(() => import('./pages/admin/TeamPage').then((m) => ({ default: m.TeamPage })))
 const BillingPage = lazy(() => import('./pages/admin/BillingPage').then((m) => ({ default: m.BillingPage })))
@@ -111,7 +118,14 @@ export default function App() {
               <Route path="products/:productId/edit" element={<ProductFormPage />} />
               <Route path="categories" element={<CategoriesPage />} />
               <Route path="orders" element={<OrdersPage />} />
+              <Route path="orders/drafts" element={<DraftsPage />} />
+              <Route path="orders/drafts/new" element={<DraftPage />} />
+              <Route path="orders/drafts/:draftId" element={<DraftPage />} />
+              <Route path="orders/packing-slips" element={<PackingSlipsPage />} />
               <Route path="orders/:orderId" element={<OrderPage />} />
+              <Route path="returns" element={<ReturnsPage />} />
+              <Route path="customers" element={<CustomersPage />} />
+              <Route path="customers/:customerId" element={<CustomerPage />} />
               <Route path="shipping" element={<ShippingPage />} />
               <Route path="dashboard" element={<HomePage />} />
               <Route path="reports" element={<ReportsPage />} />
@@ -168,6 +182,7 @@ export default function App() {
             <Route path="/shop" element={<ShopDirectoryPage />} />
             {/* A store's short link, made from its address: opens /store/<id>. */}
             <Route path="/s/:slug" element={<ShortStoreLinkPage />} />
+            <Route path="/track/:token" element={<TrackOrderPage />} />
             {StyleGuidePage && <Route path="/dev/styleguide" element={<StyleGuidePage />} />}
             {/* B2: an unknown address is a real 404 page (it used to send everyone to the home page). */}
             <Route path="*" element={<NotFoundPage />} />

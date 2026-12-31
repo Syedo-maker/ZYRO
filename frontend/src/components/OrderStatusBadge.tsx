@@ -1,9 +1,15 @@
 import { Badge } from './ui/Badge'
-import { MERCHANT_STATUS_META, ORDER_STATUS_META } from '../lib/orderStatus'
-import type { OrderStatus } from '../types/commerce'
+import { ORDER_STATUS_META, merchantStatus } from '../lib/orderStatus'
+import type { Order, OrderStatus } from '../types/commerce'
 
-/** `merchant` uses the shop's own words ("To ship") instead of the shopper's ("Processing"). */
-export function OrderStatusBadge({ status, merchant = false }: { status: OrderStatus; merchant?: boolean }) {
-  const meta = (merchant ? MERCHANT_STATUS_META : ORDER_STATUS_META)[status]
+/** The status in the shopper's words. */
+export function OrderStatusBadge({ status }: { status: OrderStatus }) {
+  const meta = ORDER_STATUS_META[status]
+  return <Badge tone={meta.tone}>{meta.label}</Badge>
+}
+
+/** The status in the shop's own words: what the order needs next. */
+export function MerchantStatusBadge({ order }: { order: Order }) {
+  const meta = merchantStatus(order)
   return <Badge tone={meta.tone}>{meta.label}</Badge>
 }

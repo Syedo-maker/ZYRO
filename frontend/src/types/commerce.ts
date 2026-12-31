@@ -56,7 +56,13 @@ export type OrderStatus = 'pending' | 'paid' | 'fulfilled' | 'completed' | 'canc
 export type SalesChannel = 'online' | 'pos'
 export type ShipmentStatus = 'pending' | 'shipped' | 'delivered' | 'cancelled'
 
+/** Whether the money is in, apart from the order's own status. */
+export type PaymentState = 'unpaid' | 'none' | 'paid' | 'partially_refunded' | 'refunded'
+/** Whether the goods have left. */
+export type Fulfilment = 'not_needed' | 'unshipped' | 'partial' | 'shipped' | 'delivered'
+
 export interface OrderItem {
+  id: string
   productId: string
   productTitleSnapshot: string
   /** The price paid per unit. */
@@ -65,6 +71,13 @@ export interface OrderItem {
   unitMrp: number
   unitDiscount: number
   quantity: number
+  /** Units already refunded or returned. */
+  returnedQuantity: number
+  shippedQuantity: number
+  /** Units not sent and not packed yet. */
+  toShipQuantity: number
+  refundableUnshipped: number
+  refundableShipped: number
   lineTotal: number
 }
 
@@ -75,6 +88,7 @@ export interface ShippingAddress {
   state: string | null
   postalCode: string | null
   country: string | null
+  phone?: string | null
 }
 
 export interface OrderPayment {
@@ -92,15 +106,71 @@ export interface OrderRefund {
   method: OrderPayment['method']
   reason: string | null
   restocked: boolean
+  /** The units it covered; empty when only an amount was given back. */
+  items: { title: string; quantity: number }[]
   createdAt: string
 }
 
 export interface OrderShipment {
+  id: string
   carrier: string | null
   trackingNumber: string | null
   status: ShipmentStatus
   shippedAt: string | null
   deliveredAt: string | null
+  items: { orderItemId: string; title: string; quantity: number }[]
+}
+
+export type OrderEventType =
+  | 'placed'
+  | 'payment_received'
+  | 'payment_refused'
+  | 'shipped'
+  | 'shipment_changed'
+  | 'delivered'
+  | 'refunded'
+  | 'cancelled'
+  | 'note'
+  | 'return_requested'
+  | 'return_approved'
+  | 'return_declined'
+
+export interface OrderEvent {
+  id: string
+  type: OrderEventType
+  message: string | null
+  data: {
+    amount?: number
+    reason?: string | null
+    reply?: string
+    carrier?: string | null
+    trackingNumber?: string | null
+    items?: { title: string; quantity: number }[]
+  } | null
+  /** Null when the shopper or ZYRO itself did it. */
+  by: string | null
+  createdAt: string
+}
+
+export interface OrderEmail {
+  id: string
+  kind: string
+  to: string
+  status: 'pending' | 'sending' | 'sent' | 'failed' | 'skipped'
+  sentAt: string | null
+  createdAt: string
+}
+
+export type ReturnStatus = 'requested' | 'approved' | 'declined' | 'closed'
+
+export interface ReturnRequest {
+  id: string
+  status: ReturnStatus
+  reason: string
+  reply: string | null
+  items: { orderItemId: string; title: string; quantity: number }[]
+  createdAt: string
+  decidedAt: string | null
 }
 
 export interface Order {
@@ -109,7 +179,16 @@ export interface Order {
   orderNumber: number
   channel: SalesChannel
   status: OrderStatus
-  customer: { name: string | null; email: string | null } | null
+  paymentStatus: PaymentState
+  paidAmount: number
+  refundedAmount: number
+  fulfilment: Fulfilment
+  /** The shop's own labels; never sent to a shopper. */
+  tags?: string[]
+  /** Opens the public tracking page, /track/<token>. */
+  trackingToken: string
+  customerId?: string | null
+  customer: { name: string | null; email: string | null; phone: string | null } | null
   guestEmail: string | null
   shippingName: string | null
   shippingAddress: ShippingAddress | null
@@ -128,8 +207,17 @@ export interface Order {
   items: OrderItem[]
   payments: OrderPayment[]
   refunds: OrderRefund[]
-  shipment: OrderShipment | null
+  shipments: OrderShipment[]
+  /** A card refund that was sent and never answered. */
+  refundInProgress?: { amount: number; startedAt: string } | null
   createdAt: string
+}
+
+/** One order as the shop's staff see it on its own page. */
+export interface OrderDetail extends Order {
+  events: OrderEvent[]
+  emails: OrderEmail[]
+  returnRequests: ReturnRequest[]
 }
 
 export interface OrderListResponse {
@@ -140,6 +228,10 @@ export interface OrderListResponse {
 export interface OrderListFilters {
   status?: OrderStatus
   channel?: SalesChannel
+  /** What looks at payment and shipping together. */
+  view?: 'to_ship' | 'unpaid' | 'shipped'
+  tag?: string
+  customerId?: string
   q?: string
   limit?: number
   offset?: number
@@ -151,6 +243,7 @@ export interface CheckoutSessionStatus {
   state: CheckoutState
   order: {
     orderNumber: number
+    trackingToken: string
     status: OrderStatus
     total: number
     currency: string

@@ -384,6 +384,12 @@
 .print-only {
   display: none;
 }
+/* A page that prints as it looks (packing slips): black on white on screen too, whatever the theme. */
+.paper {
+  --color-border: var(--zyro-grey-300);
+  background: var(--zyro-paper);
+  color: var(--zyro-ink);
+}
 @media print {
   body:has(> .print-only) > *:not(.print-only) {
     display: none !important;
@@ -402,5 +408,10 @@
   }
   body {
     background: var(--zyro-paper);
+  }
+  /* The dark page around the paper would print too when "background graphics" is on. */
+  html:has(.paper),
+  body:has(.paper) #root * {
+    background-color: var(--zyro-paper);
   }
 }

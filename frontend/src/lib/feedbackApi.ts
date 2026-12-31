@@ -1,4 +1,4 @@
-import { apiDownload, apiFetch } from './apiClient'
+import { apiFetch } from './apiClient'
 import type { FeedbackStatus, FeedbackType } from './feedback'
 
 /** Send feedback (2026-12): sending from any page, and the platform admins' inbox. */
@@ -50,5 +50,4 @@ export const feedbackApi = {
   list: (query: string) => apiFetch<FeedbackPage>(`/platform/feedback${query}`, { method: 'GET' }),
   get: (id: string) => apiFetch<FeedbackItem>(`/platform/feedback/${id}`, { method: 'GET' }),
   update: (id: string, body: { status?: FeedbackStatus; adminNote?: string | null }) => apiFetch<FeedbackItem>(`/platform/feedback/${id}`, { method: 'PATCH', body }),
-  exportCsv: (query: string) => apiDownload(`/platform/feedback/export.csv${query}`),
 }

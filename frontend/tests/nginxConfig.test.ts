@@ -24,6 +24,19 @@ describe('the web access log', () => {
     assert.match(conf, /map\s+\$request_uri\s+\$zyro_path/)
   })
 
+  it('leaves the token out of an order tracking address', () => {
+    const rules = [.../map\s+\$request_uri\s+\$zyro_path\s*\{([^}]*)\}/.exec(conf)![1].matchAll(/"~(\^[^"]+)"\s+"?([^";]+)"?;/g)]
+    // nginx takes the first regular expression that matches, so the tracking rule has to come first.
+    const logged = (uri: string) => {
+      const rule = rules.find((r) => new RegExp(r[1]).test(uri))!
+      const groups = new RegExp(rule[1]).exec(uri)!.groups!
+      return rule[2].replace(/\$(\w+)/g, (_, name: string) => groups[name])
+    }
+    assert.equal(logged('/track/abc123?x=1'), '/track/-')
+    assert.equal(logged('/api/v1/track/abc123/returns'), '/api/v1/track/-')
+    assert.equal(logged('/shop?q=1'), '/shop')
+  })
+
   it('no location turns the default (query-logging) format back on', () => {
     for (const m of conf.matchAll(/access_log\s+([^;]+);/g)) {
       const value = m[1].trim()

@@ -18,6 +18,8 @@ import {
   Tags,
   TrendingUp,
   Truck,
+  Undo2,
+  UserRound,
   Users,
   Wallet,
   X,
@@ -34,6 +36,7 @@ import { AccountMenu } from '../../components/nav/AccountMenu'
 import { adminParent, dashboardPathFor, homePath } from '../../lib/navigation'
 import { findRoute } from '../../lib/routeMap'
 import { BackLink } from '../../components/nav/BackLink'
+import { StoreSearch } from '../../components/nav/StoreSearch'
 import { Spinner } from '../../components/ui/Spinner'
 
 interface NavItem {
@@ -51,6 +54,8 @@ const NAV_GROUPS: NavItem[][] = [
   [
     { label: 'Home', to: '/admin/dashboard', icon: House, needs: 'analytics_read' },
     { label: 'Orders', to: '/admin/orders', icon: ShoppingBag, needs: 'orders_write' },
+    { label: 'Returns', to: '/admin/returns', icon: Undo2, needs: 'orders_write' },
+    { label: 'Customers', to: '/admin/customers', icon: UserRound, needs: 'orders_write' },
     { label: 'Products', to: '/admin/products', icon: Package },
     { label: 'Categories', to: '/admin/categories', icon: Tags, needs: 'products_write' },
     { label: 'Payments', to: '/admin/payments', icon: Wallet, needs: 'orders_write' },
@@ -126,7 +131,7 @@ export function AdminLayout() {
 
       <aside
         id="admin-sidebar"
-        className={`fixed inset-y-0 left-0 z-[var(--z-drawer)] flex w-[264px] flex-col overflow-y-auto border-r border-border bg-inverse p-3 lg:sticky lg:top-0 lg:h-screen lg:w-[220px] lg:shrink-0 ${
+        className={`fixed inset-y-0 left-0 z-[var(--z-drawer)] flex w-[264px] flex-col overflow-y-auto border-r border-border bg-inverse p-3 print:hidden lg:sticky lg:top-0 lg:h-screen lg:w-[220px] lg:shrink-0 ${
           menuOpen ? '' : 'max-lg:invisible max-lg:-translate-x-full'
         }`}
       >
@@ -172,8 +177,9 @@ export function AdminLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-[var(--z-sticky)] flex min-h-14 items-center justify-between gap-3 border-b border-border bg-inverse px-4 lg:px-8">
-          <div className="min-w-0 truncate font-semibold">{activeStore?.name ?? 'No store yet'}</div>
+        <header className="sticky top-0 z-[var(--z-sticky)] flex min-h-14 items-center justify-between gap-3 border-b border-border bg-inverse px-4 print:hidden lg:px-8">
+          <div className="min-w-0 flex-1 truncate font-semibold">{activeStore?.name ?? 'No store yet'}</div>
+          {activeStore && <StoreSearch storeId={activeStore.id} />}
           <AccountMenu inDashboard>
             <Link to="/shop" className="flex min-h-10 items-center rounded-control px-3 text-sm font-medium hover:bg-subtle">
               Browse shops
@@ -184,10 +190,10 @@ export function AdminLayout() {
             </div>
           </AccountMenu>
         </header>
-        <main className="min-w-0 flex-1 p-4 pb-24 lg:p-8">
+        <main className="min-w-0 flex-1 p-4 pb-24 print:p-0 lg:p-8">
           {/* On a wide screen the page stays centred; the Theme page's preview uses the full width. */}
           <div className={location.pathname === '/admin/theme' ? '' : 'mx-auto w-full max-w-6xl'}>
-            {parent && <BackLink to={listQuery ? `${parent.to}?${listQuery}` : parent.to} label={parent.label} className="-mt-2 mb-1 lg:-mt-4" />}
+            {parent && <BackLink to={listQuery ? `${parent.to}?${listQuery}` : parent.to} label={parent.label} className="-mt-2 mb-1 print:hidden lg:-mt-4" />}
             {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
             <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>
               <Outlet />
@@ -196,7 +202,7 @@ export function AdminLayout() {
         </main>
       </div>
 
-      <div className="fixed inset-x-0 bottom-0 z-[var(--z-sticky)] flex border-t border-border bg-inverse pb-[env(safe-area-inset-bottom)] lg:hidden">
+      <div className="fixed inset-x-0 bottom-0 z-[var(--z-sticky)] flex border-t border-border bg-inverse pb-[env(safe-area-inset-bottom)] print:hidden lg:hidden">
         <nav aria-label="Main pages" className="contents">
           {phoneBar.map((item) => (
             <NavLink key={item.to} to={item.to} className={({ isActive }) => `${BAR} ${isActive ? 'text-brand-ink' : 'text-on-inverse-muted'}`}>

@@ -28,6 +28,15 @@ export function formatDateTime(iso: string): string {
   })
 }
 
+/** "PK" as "Pakistan". A value that is not a country code is shown as it is. */
+export function countryName(code: string): string {
+  try {
+    return new Intl.DisplayNames('en', { type: 'region' }).of(code) ?? code
+  } catch {
+    return code
+  }
+}
+
 /** The currency's sign as prices in it are written ("Rs" for the rupee, "$"), for a Rs / % switch. */
 export function currencySymbol(currency: string): string {
   try {

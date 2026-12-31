@@ -1,13 +1,11 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
 import { ShopBackLink } from '../../components/nav/ShopBackLink'
+import { ReceiptForm } from '../../components/storefront/ReceiptForm'
 import { Alert } from '../../components/ui/Alert'
-import { Button } from '../../components/ui/Button'
-import { Input } from '../../components/ui/Input'
-import { UploadsDemoNotice } from '../../components/ui/UploadsDemoNotice'
-import { errorMessage } from '../../lib/ordersApi'
+import { buttonStyles } from '../../components/ui/Button'
 import { paymentsApi } from '../../lib/paymentsApi'
 import { formatMoney } from '../../lib/format'
 import { usePageMeta } from '../../lib/pageMeta'
@@ -24,15 +22,11 @@ export function OrderPlacedPage() {
   const [params] = useSearchParams()
   const orderId = params.get('order') ?? ''
   const method = params.get('method') ?? 'cod'
+  const track = params.get('track')
   // What the shopper saved on the products' own discounts, handed over by checkout (gone after a reload).
   const saved = useLocation().state as { savings?: number; currency?: string } | null
 
-  const [file, setFile] = useState<File | null>(null)
-  const [amount, setAmount] = useState('')
-  const [reference, setReference] = useState('')
-  const [busy, setBusy] = useState(false)
   const [status, setStatus] = useState<{ status: string; reason?: string | null } | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const refreshed = useRef(false)
 
   useEffect(() => {
@@ -45,22 +39,6 @@ export function OrderPlacedPage() {
       paymentsApi.proofStatus(store.id, orderId).then(setStatus).catch(() => setStatus(null))
     }
   }, [store.id, orderId, method, reload])
-
-  async function send(e: FormEvent) {
-    e.preventDefault()
-    if (!file) return
-    setBusy(true)
-    setError(null)
-    try {
-      const { key } = await paymentsApi.uploadProofImage(store.id, orderId, file)
-      await paymentsApi.submitProof(store.id, orderId, { imageKey: key, declaredAmount: Number(amount), declaredReference: reference.trim() || undefined })
-      setStatus(await paymentsApi.proofStatus(store.id, orderId))
-    } catch (err) {
-      setError(errorMessage(err, 'Could not send your receipt.'))
-    } finally {
-      setBusy(false)
-    }
-  }
 
   const keepShopping = (
     <Link to={`/store/${store.id}/products`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
@@ -97,28 +75,17 @@ export function OrderPlacedPage() {
           )}
         </>
       ) : (
-        <form onSubmit={send} aria-label="Send your receipt" className="flex flex-col gap-3 rounded-control border border-border bg-surface p-4">
-          <h2 className="text-sm font-semibold">Send your receipt</h2>
-          <p className="text-xs text-text-secondary">
-            Transfer the money using the details the shop gave you, then upload a screenshot of the receipt so they can confirm your order.
-          </p>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="proof-file" className="text-sm font-medium text-text">
-              Screenshot
-            </label>
-            <input id="proof-file" type="file" accept="image/jpeg,image/png,image/webp" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full min-w-0 max-w-full text-sm text-text-secondary file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-text/25 file:bg-transparent file:px-4 file:text-sm file:font-semibold file:text-text hover:file:border-text/60" />
-            <UploadsDemoNotice />
-          </div>
-          <Input id="proof-amount" label="Amount you sent" type="number" min={0} step="0.01" required value={amount} onChange={(e) => setAmount(e.target.value)} />
-          <Input id="proof-reference" label="Transfer reference (helps the shop find it)" maxLength={64} value={reference} onChange={(e) => setReference(e.target.value)} />
-          {error && <Alert>{error}</Alert>}
-          <Button type="submit" disabled={busy || !file || !amount}>
-            {busy ? 'Sending...' : 'Send receipt'}
-          </Button>
-        </form>
+        <section aria-label="Send your receipt" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
+          <h2 className="text-base font-semibold">Send your receipt</h2>
+          <p className="text-sm text-text-secondary">Transfer the money using the details the shop gave you, then send a screenshot so they can confirm your order.</p>
+          <ReceiptForm storeId={store.id} orderId={orderId} onSent={async () => setStatus(await paymentsApi.proofStatus(store.id, orderId))} />
+        </section>
       )}
 
-      {keepShopping}
+      <div className="flex flex-wrap items-center gap-5">
+        {track && <Link to={`/track/${encodeURIComponent(track)}`} className={buttonStyles({ variant: 'secondary' })}>Track your order</Link>}
+        {keepShopping}
+      </div>
     </div>
   )
 }

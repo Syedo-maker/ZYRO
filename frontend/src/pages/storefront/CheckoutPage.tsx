@@ -187,7 +187,7 @@ export function CheckoutPage() {
                 zoneId={zoneId}
                 code={code}
                 onPlaced={(order) =>
-                  navigate(`/store/${store.id}/checkout/placed?order=${order.orderId}&method=${order.method}`, { state: { savings: order.savings, currency: order.currency } })
+                  navigate(`/store/${store.id}/checkout/placed?order=${order.orderId}&method=${order.method}&track=${order.trackingToken}`, { state: { savings: order.savings, currency: order.currency } })
                 }
               />
             </div>

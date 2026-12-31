@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Banknote, ChevronRight, PackagePlus, Receipt, Truck, type LucideIcon } from 'lucide-react'
+import { Banknote, ChevronRight, PackagePlus, Receipt, Truck, Undo2, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { PageHeader, Panel } from '../../components/page/PageHeader'
 import { SalesByDayChart } from '../../components/charts/SalesByDayChart'
@@ -30,7 +30,8 @@ function tasksOf(todo: StoreToDo, orders: boolean, products: boolean): Task[] {
   return [
     products && todo.products === 0 && { text: 'Add your first product', to: '/admin/products/new', icon: PackagePlus },
     orders && todo.transfersToCheck > 0 && { text: `Check ${count(todo.transfersToCheck, 'bank transfer', 'bank transfers')}`, to: '/admin/payments', icon: Receipt },
-    orders && todo.toShip > 0 && { text: `Ship ${count(todo.toShip, 'order', 'orders')}`, to: '/admin/orders?status=paid', icon: Truck },
+    orders && todo.toShip > 0 && { text: `Ship ${count(todo.toShip, 'order', 'orders')}`, to: '/admin/orders?status=to_ship', icon: Truck },
+    orders && todo.returnsToAnswer > 0 && { text: `Answer ${count(todo.returnsToAnswer, 'return request', 'return requests')}`, to: '/admin/returns?status=requested', icon: Undo2 },
     orders && todo.cashToCollect > 0 && { text: `Record cash for ${count(todo.cashToCollect, 'delivery', 'deliveries')}`, to: '/admin/payments', icon: Banknote },
   ].filter((t): t is Task => Boolean(t))
 }
@@ -107,7 +108,7 @@ function HomeContent() {
             <>
               <p className="mb-5 flex flex-wrap items-baseline gap-x-3">
                 <span className="text-3xl font-bold tracking-tight tabular-nums">{formatMoney(sales.totals.netSales, sales.currency)}</span>
-                <span className="text-text-secondary">from {count(sales.totals.orders, 'order', 'orders')}</span>
+                <span className="text-text-secondary">from {count(sales.totals.orders, 'order', 'orders')}{sales.totals.refunds.total > 0 && `, after ${formatMoney(sales.totals.refunds.total, sales.currency)} refunded`}</span>
               </p>
               <SalesByDayChart daily={sales.daily} currency={sales.currency} />
             </>

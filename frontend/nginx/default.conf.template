@@ -6,7 +6,9 @@
 # query string, and the reset page's own asset requests carry that same URL as their referer, so the
 # default log format wrote live reset tokens to the container log and on to Log Analytics (audit
 # 2026-11). The backend already drops query strings from its own logs for the same reason.
+# An order's tracking address ends in the token that opens it, so the token is left out as well.
 map $request_uri $zyro_path {
+    "~^(?<zyro_t>(/api/v1)?/track/)" "$zyro_t-";
     "~^(?<zyro_p>[^?]*)" $zyro_p;
     default "-";
 }

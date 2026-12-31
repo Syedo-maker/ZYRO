@@ -7,6 +7,7 @@ import { Spinner } from '../../components/ui/Spinner'
 import { errorMessage } from '../../lib/ordersApi'
 import { storeSettingsApi, type CurrencySetting } from '../../lib/storeSettingsApi'
 import { PaymentMethodsPanel } from './PaymentMethodsPanel'
+import { ContactPanel } from './ContactPanel'
 import { DirectoryPanel } from './DirectoryPanel'
 import { TrendSharingPanel } from './TrendSharingPanel'
 import { PoliciesPanel } from './PoliciesPanel'
@@ -111,6 +112,8 @@ export function SettingsPage() {
           </form>
         )}
       </section>
+
+      <ContactPanel storeId={activeStore.id} />
 
       <DirectoryPanel storeId={activeStore.id} />
 

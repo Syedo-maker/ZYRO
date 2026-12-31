@@ -5,6 +5,7 @@ export interface StoreToDo {
   toShip: number
   transfersToCheck: number
   cashToCollect: number
+  returnsToAnswer: number
   products: number
   lowStock: { total: number; items: { productId: string; title: string; quantity: number; daysOfSupply: number | null }[] }
 }

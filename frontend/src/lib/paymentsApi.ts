@@ -1,5 +1,6 @@
 import { apiFetch } from './apiClient'
 import { getGuestSessionId } from './guestSession'
+import type { Fulfilment } from '../types/commerce'
 
 /** Part E: cash on delivery, bank transfer, the trust score and courier reconciliation. */
 
@@ -43,6 +44,8 @@ export interface PlacedOrder {
   total: number
   currency: string
   method: 'cod' | 'bank_transfer'
+  /** Opens the tracking page, /track/<token>. */
+  trackingToken: string
   /** What the shopper saved on the products' own discounts; 0 for none. */
   savings: number
   payTo?: { accountName: string | null; accountNumber: string | null; bankName: string | null; instructions: string | null }
@@ -61,6 +64,8 @@ export interface PendingCodOrder {
   currency: string
   placedAt: string
   shippingName: string | null
+  /** Whether the parcel has left. */
+  fulfilment: Fulfilment
   risk: { score: number; band: 'low' | 'medium' | 'high'; reasons: RiskReason[]; outcome: string } | null
 }
 

@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { ShopBackLink } from '../../../components/nav/ShopBackLink'
 import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
 import { OrderStatusBadge } from '../../../components/OrderStatusBadge'
 import { Alert } from '../../../components/ui/Alert'
 import { Badge } from '../../../components/ui/Badge'
+import { rowActionStyles } from '../../../components/ui/Button'
 import { Spinner } from '../../../components/ui/Spinner'
 import { ApiError } from '../../../lib/apiClient'
-import { formatDateTime, formatMoney } from '../../../lib/format'
+import { countryName, formatDateTime, formatMoney } from '../../../lib/format'
+import { itemsText } from '../../../lib/orderHistory'
 import { errorMessage, ordersApi } from '../../../lib/ordersApi'
 import type { Order } from '../../../types/commerce'
 import { usePageMeta } from '../../../lib/pageMeta'
@@ -60,7 +62,8 @@ export function AccountOrderPage() {
   if (!order) return <Spinner label="Loading your order" />
 
   const money = (n: number) => formatMoney(n, order.currency)
-  const refunded = order.refunds.reduce((s, r) => s + r.amount, 0) + (order.returns ?? []).reduce((s, r) => s + r.amount, 0)
+  const refunded = order.refundedAmount
+  const shipments = order.shipments.filter((s) => s.status !== 'cancelled')
 
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
@@ -73,22 +76,25 @@ export function AccountOrderPage() {
         <OrderStatusBadge status={order.status} />
       </div>
 
-      {order.shipment && (
-        <section aria-labelledby="ship-heading" className="rounded-2xl border border-border bg-surface p-5">
-          <h2 id="ship-heading" className="text-sm font-bold">
-            Delivery
-          </h2>
-          <p className="mt-2 text-sm">
-            <Badge tone={order.shipment.status === 'delivered' ? 'success' : order.shipment.status === 'cancelled' ? 'danger' : 'neutral'}>{SHIPMENT_LABEL[order.shipment.status]}</Badge>
-          </p>
-          {(order.shipment.carrier || order.shipment.trackingNumber) && (
-            <p className="mt-2 text-sm text-text-secondary">
-              {order.shipment.carrier}
-              {order.shipment.trackingNumber ? `, tracking number ${order.shipment.trackingNumber}` : ''}
-            </p>
-          )}
-        </section>
-      )}
+      <section aria-labelledby="ship-heading" className="rounded-2xl border border-border bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 id="ship-heading" className="text-sm font-bold">Delivery</h2>
+          <Link to={`/track/${order.trackingToken}`} className={rowActionStyles()}>Track or return</Link>
+        </div>
+        {shipments.length === 0 ? (
+          <p className="mt-2 text-sm text-text-secondary">{order.status === 'cancelled' || order.status === 'refunded' ? 'This order was not sent.' : 'Not sent yet.'}</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-3 text-sm">
+            {shipments.map((s) => (
+              <li key={s.id} className="flex flex-col items-start gap-1">
+                <Badge tone={s.status === 'delivered' ? 'success' : 'neutral'}>{SHIPMENT_LABEL[s.status]}</Badge>
+                <span className="text-text-secondary">{itemsText(s.items)}</span>
+                {(s.carrier || s.trackingNumber) && <span className="text-text-secondary">{[s.carrier, s.trackingNumber && `tracking number ${s.trackingNumber}`].filter(Boolean).join(', ')}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section aria-labelledby="items-heading" className="rounded-2xl border border-border bg-surface p-5">
         <h2 id="items-heading" className="text-sm font-bold">
@@ -126,7 +132,7 @@ export function AccountOrderPage() {
             {order.shippingAddress.line2 && <>, {order.shippingAddress.line2}</>}
             <br />
             {[order.shippingAddress.city, order.shippingAddress.state, order.shippingAddress.postalCode].filter(Boolean).join(', ')}
-            {order.shippingAddress.country && <> ({order.shippingAddress.country})</>}
+            {order.shippingAddress.country && <> ({countryName(order.shippingAddress.country)})</>}
           </address>
         </section>
       )}

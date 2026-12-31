@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { Check, CircleAlert, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
@@ -12,6 +13,7 @@ import { errorMessage } from '../../lib/ordersApi'
 import { paymentsApi, type PaymentProof, type PendingCodOrder, type RemittanceRun } from '../../lib/paymentsApi'
 import { NeedsPermission } from './NeedsPermission'
 
+const SENT: Record<PendingCodOrder['fulfilment'], string> = { not_needed: '', unshipped: 'Not shipped', partial: 'Part shipped', shipped: 'Shipped', delivered: 'Delivered' }
 const BAND_TONE = { low: 'success', medium: 'warning', high: 'danger' } as const
 const BAND_LABEL = { low: 'Low risk', medium: 'Medium risk', high: 'High risk' } as const
 
@@ -47,10 +49,11 @@ function CodRow({ order, onDone }: { order: PendingCodOrder; onDone: (text: stri
     <div className="flex flex-col gap-2 border-t border-border py-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="font-semibold">#{order.orderNumber}</span>
+          <Link to={`/admin/orders/${order.orderId}`} className="font-semibold underline underline-offset-4 hover:no-underline">#{order.orderNumber}</Link>
           <span className="tabular-nums">{formatMoney(order.total, order.currency)}</span>
           <span className="text-sm text-text-secondary">{order.shippingName}</span>
           <span className="text-xs text-text-secondary">{formatDate(order.placedAt)}</span>
+          <span className="text-sm text-text-secondary">{SENT[order.fulfilment]}</span>
           {order.risk && <Badge tone={BAND_TONE[order.risk.band]}>{BAND_LABEL[order.risk.band]}</Badge>}
         </div>
         <div className="flex gap-2">

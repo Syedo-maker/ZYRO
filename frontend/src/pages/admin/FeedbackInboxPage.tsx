@@ -9,6 +9,7 @@ import { FIELD } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
 import { formatDateTime } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
+import { downloadFile } from '../../lib/download'
 import { feedbackApi, type FeedbackItem, type FeedbackPage } from '../../lib/feedbackApi'
 import { FEEDBACK_STATUSES, FEEDBACK_TYPES, STATUS_LABELS, TYPE_LABELS, filterQuery, ratingLabel, type FeedbackStatus } from '../../lib/feedback'
 
@@ -89,15 +90,7 @@ export function FeedbackInboxPage() {
   async function exportCsv() {
     setExporting(true)
     try {
-      const blob = await feedbackApi.exportCsv(exportQuery)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `zyro-feedback-${new Date().toISOString().slice(0, 10)}.csv`
-      document.body.append(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
+      await downloadFile(`/platform/feedback/export.csv${exportQuery}`, 'zyro-feedback')
     } catch (err) {
       setError(errorMessage(err))
     } finally {
