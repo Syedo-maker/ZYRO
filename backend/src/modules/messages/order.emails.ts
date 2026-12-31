@@ -2,39 +2,23 @@ import type { OutboxEmail } from "@prisma/client";
 import { env } from "../../config/env";
 import { formatPrice } from "../../lib/currencies";
 import type { EmailMessage } from "../../lib/email";
+import { emailHtml, type EmailBlock as Block } from "../../lib/emailLayout";
 import { prismaUnscoped } from "../../lib/prisma";
 import type { EmailKind } from "./outbox.service";
 
 /**
  * What each order email says. Built from the order when it is sent, as blocks that become both the plain
- * text and the simple HTML version, so the two can never disagree. Everything a person typed is one line,
- * cut short and escaped.
+ * text and the HTML version (lib/emailLayout.ts), so the two can never disagree. Everything a person typed
+ * is one line and cut short.
  */
-
-type Block =
-  | { p: string }
-  | { lines: { label: string; value: string }[] }
-  | { button: string; url: string };
 
 const site = () => env.storefrontUrl.replace(/\/+$/, "");
 export const trackingUrl = (token: string) => `${site()}/track/${token}`;
 const clean = (value: string | null | undefined, max = 120) => (value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
-const escape = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 function toText(blocks: Block[], footer: string): string {
   const part = (b: Block) => ("p" in b ? b.p : "button" in b ? `${b.button}: ${b.url}` : b.lines.map((l) => (l.value ? `${l.label}: ${l.value}` : l.label)).join("\n"));
   return [...blocks.map(part), footer].join("\n\n");
-}
-
-function toHtml(heading: string, blocks: Block[], footer: string): string {
-  const part = (b: Block) => {
-    if ("p" in b) return `<p style="margin:0 0 16px">${escape(b.p)}</p>`;
-    if ("button" in b) return `<p style="margin:24px 0"><a href="${escape(b.url)}" style="display:inline-block;background:#111;color:#fff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">${escape(b.button)}</a></p>`;
-    return `<table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 16px">${b.lines
-      .map((l) => `<tr><td style="padding:6px 12px 6px 0">${escape(l.label)}</td><td style="padding:6px 0;text-align:right;white-space:nowrap">${escape(l.value)}</td></tr>`)
-      .join("")}</table>`;
-  };
-  return `<!doctype html><html lang="en"><body style="margin:0;background:#fff;color:#111;font:16px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif"><div style="max-width:560px;margin:0 auto;padding:32px 20px"><h1 style="font-size:22px;line-height:1.3;margin:0 0 20px">${escape(heading)}</h1>${blocks.map(part).join("")}<p style="margin:32px 0 0;color:#555;font-size:14px">${escape(footer)}</p></div></body></html>`;
 }
 
 /** The message, or null when there is nothing left to say (the order or shipment is gone). */
@@ -182,7 +166,7 @@ export async function renderOrderEmail(row: Pick<OutboxEmail, "orderId" | "kind"
   return {
     subject,
     text: toText(blocks, footer),
-    html: toHtml(heading, blocks, footer),
+    html: emailHtml({ from: toShop ? undefined : shop, heading, blocks, footer }),
     fromName: toShop ? undefined : shop,
     replyTo: toShop ? undefined : (order.tenant.contactEmail ?? undefined),
   };

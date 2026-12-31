@@ -5,6 +5,7 @@ import { env } from "../../config/env";
 import { cartService, type CartOwner } from "../cart/cart.service";
 import { generateRevocable } from "../ai/ai.orchestrator";
 import { emailStatus, getEmailGateway } from "../../lib/email";
+import { emailHtml } from "../../lib/emailLayout";
 import { AppError } from "../../errors/AppError";
 import { logger } from "../../lib/logger";
 import { formatPrice } from "../../lib/currencies";
@@ -134,10 +135,22 @@ async function recoverOneInContext(storeId: string, userId: string, key: string)
 
   try {
     const links = unsubscribeLinks(storeId, userId);
+    const cartUrl = `${env.storefrontUrl.replace(/\/+$/, "")}/store/${storeId}/cart`;
+    const why = `You are getting this because you have an account at ${tenant.name}.`;
     await email.send({
       to: user.email,
       subject: `You left something in your cart at ${tenant.name}`,
-      text: `${generated.result.text}\n\n--\nYou are getting this because you have an account at ${tenant.name}. To stop these reminders: ${links.page}`,
+      text: `${generated.result.text}\n\nOpen your cart: ${cartUrl}\n\n--\n${why} To stop these reminders: ${links.page}`,
+      html: emailHtml({
+        from: tenant.name,
+        heading: "You left something in your cart",
+        blocks: [
+          ...generated.result.text.split(/\n+/).filter((p) => p.trim()).map((p) => ({ p })),
+          { button: "Open your cart", url: cartUrl },
+        ],
+        footer: why,
+        footerLink: { text: "Stop these reminders", url: links.page },
+      }),
       // The email app's own unsubscribe button (RFC 8058): one POST, no page to open.
       headers: { "List-Unsubscribe": `<${links.oneClick}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
     });

@@ -103,7 +103,7 @@ async function publishTheme() {
   const stores = await call<{ id: string; slug: string }[]>("GET", "/users/me/stores", accessToken);
   const store = stores.find((s) => s.slug === STORE_SLUG);
   if (!store) throw new Error("The demo store was not created.");
-  await call("PUT", `/stores/${store.id}/theme/draft`, accessToken, { theme: PRESETS["warm-earth"].theme });
+  await call("PUT", `/stores/${store.id}/theme/draft`, accessToken, { theme: PRESETS["dark-lime"].theme });
   await call("POST", `/stores/${store.id}/theme/publish`, accessToken);
   return store.id;
 }

@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { prismaUnscoped } from "../../lib/prisma";
 import { password as passwordLib } from "../../lib/password";
 import { emailStatus, getEmailGateway } from "../../lib/email";
+import { emailHtml } from "../../lib/emailLayout";
 import { env } from "../../config/env";
 import { logger } from "../../lib/logger";
 import { Errors } from "../../errors/AppError";
@@ -60,6 +61,14 @@ async function tellPasswordChanged(to: string): Promise<void> {
       `The password of your ZYRO platform admin account was just changed, and every session was signed out.\n\n` +
       `If this was you, there is nothing to do.\n` +
       `If it was not you, follow "I think someone else got in" in the platform admin guide straight away.`,
+    html: emailHtml({
+      heading: "Your password was changed",
+      blocks: [
+        { p: "The password of your ZYRO platform admin account was just changed, and every session was signed out." },
+        { p: 'If it was not you, follow "I think someone else got in" in the platform admin guide straight away.' },
+      ],
+      footer: "If this was you, there is nothing to do.",
+    }),
   });
 }
 
@@ -78,6 +87,11 @@ async function deliver(to: string, link: string): Promise<void> {
       `Someone asked to reset the password for this email on ZYRO.\n\n` +
       `To choose a new password, open this link within 30 minutes:\n${link}\n\n` +
       `If it was not you, ignore this email: your password stays the same.`,
+    html: emailHtml({
+      heading: "Choose a new password",
+      blocks: [{ p: "The link works once, for 30 minutes." }, { button: "Choose a new password", url: link }],
+      footer: "If it was not you, ignore this email: your password stays the same.",
+    }),
   });
 }
 
