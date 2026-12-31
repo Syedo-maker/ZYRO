@@ -37,6 +37,7 @@ let demotedAdmins: string[] = [];
 let owner = { token: "", email: "", storeId: "" };
 let adminId = "";
 let secret = "";
+let enabledStep: number;
 const sent: { to: string; subject: string; text: string }[] = [];
 let next = 1;
 const ip = () => `198.51.100.${next++}`;
@@ -236,7 +237,8 @@ describe("two-step login", () => {
     expect((await db.adminTwoFactor.findUniqueOrThrow({ where: { userId: adminId } })).secretEnc).not.toContain(secret);
 
     expect((await as(adminToken).post("/platform/security/two-factor/enable", { code: "000000" })).status).toBe(400);
-    const on = await as(adminToken).post("/platform/security/two-factor/enable", { code: codeAt(secret, now()) });
+    enabledStep = now();
+    const on = await as(adminToken).post("/platform/security/two-factor/enable", { code: codeAt(secret, enabledStep) });
     expect(on.status).toBe(200);
     recoveryCodes = on.body.recoveryCodes;
     expect(recoveryCodes).toHaveLength(10);
@@ -258,8 +260,8 @@ describe("two-step login", () => {
     expect(wrong.status).toBe(401);
     expect((await events("admin.sign_in_failed")).at(-1)?.details).toEqual({ reason: "code" });
 
-    // The code from the step enable used is spent; the next one works once.
-    const step = now();
+    // The code from the step enable used is spent (even if the clock has moved on since); the next one works once.
+    const step = enabledStep;
     const spent = await request(app).post("/api/v1/auth/login/two-factor").set("X-Forwarded-For", ip()).send({ challenge: first.body.challenge, code: codeAt(secret, step) });
     expect(spent.status).toBe(401);
     const good = await request(app).post("/api/v1/auth/login/two-factor").set("X-Forwarded-For", ip()).send({ challenge: first.body.challenge, code: codeAt(secret, step + 1) });
