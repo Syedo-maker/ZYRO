@@ -1,6 +1,6 @@
 /**
- * Jest configuration. Integration tests use the real Postgres, MongoDB and Redis (they create
- * throwaway stores and remove them), so files run one at a time. Tests that call real paid
+ * Jest configuration. Integration tests use the real Postgres, MongoDB and Redis servers, but never
+ * the databases in backend/.env: each worker has its own (tests/helpers/testDatabases.js). Tests that call real paid
  * services (Anthropic, Stripe) live in tests/real and run only with `npm run test:real`.
  */
 module.exports = {
@@ -10,9 +10,11 @@ module.exports = {
   testPathIgnorePatterns: ["/node_modules/", "/tests/real/"],
   transform: { "^.+\\.ts$": ["ts-jest", { tsconfig: "tsconfig.test.json", isolatedModules: true, diagnostics: false }] },
   testTimeout: 120000,
+  globalSetup: "<rootDir>/tests/helpers/globalSetup.js",
+  setupFiles: ["<rootDir>/tests/helpers/databases.setup.js", "<rootDir>/tests/helpers/services.setup.js"],
   // Every JSON response in every test is checked against openapi.yaml (tests/helpers/conformance.ts).
   setupFilesAfterEnv: ["<rootDir>/tests/helpers/conformance.setup.ts"],
-  maxWorkers: 1,
+  maxWorkers: 4,
   // BullMQ and Redis connections are closed by each suite; this only stops a stray handle from hanging the run.
   forceExit: true,
 

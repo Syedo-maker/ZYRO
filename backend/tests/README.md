@@ -4,7 +4,7 @@ Jest and Supertest. Run from `backend/`.
 
 | Command | What runs |
 |---|---|
-| `npm test` | Everything below except the real-service suites (about a minute) |
+| `npm test` | Everything below except the real-service suites, four files at a time (about four minutes) |
 | `npm test -- billing` | One suite, by file name |
 | `npm run test:real` | Suites that call the real Anthropic API and Stripe test mode (see below) |
 | `npm run typecheck:tests` | Typecheck the tests |
@@ -22,4 +22,4 @@ Jest and Supertest. Run from `backend/`.
 
 ## Needs
 
-PostgreSQL, MongoDB and Redis running, `backend/.env` filled in, and for `recommendations` the Python virtualenv in `recommendation-service/.venv`. Tests create throwaway stores and users and remove them; `npx tsx scripts/cleanup-test-data.ts` removes anything a crashed run left behind.
+PostgreSQL, MongoDB and Redis running, a PostgreSQL user that may create databases, `backend/.env` filled in, and for `recommendations` the Python virtualenv in `recommendation-service/.venv`. Tests never use the databases in `backend/.env`: each worker has its own, named `<name>_test_1` and so on, created and migrated on the first run (`helpers/globalSetup.js`). Outside keys are emptied too, so no test can call a paid service by accident. Tests create throwaway stores and users and remove them; `npx tsx scripts/cleanup-test-data.ts` removes anything a crashed run left behind.
