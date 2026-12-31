@@ -193,7 +193,8 @@ export const productService = {
    * - Each product carries its average rating and review count, computed on read for the page.
    */
   async list(storeId: string, query: ListProductsQuery) {
-    const { docs, total, outcome } = await this.find(storeId, query, query.collection ? { ...FOR_SALE, $and: [await collectionService.publicFilter(storeId, query.collection)] } : FOR_SALE);
+    const collection = query.collection ? await collectionService.forShop(storeId, query.collection) : null;
+    const { docs, total, outcome } = await this.find(storeId, query, collection ? { ...FOR_SALE, $and: [collection.filter] } : FOR_SALE, query.q ? null : collection?.order);
     const [stock, ratings] = await Promise.all([stockOf(storeId, docs), ratingsFor(storeId, docs.map((d) => d._id.toString()))]);
     return {
       data: docs.map((d) => toPublicProduct(d, stock, ratings.get(d._id.toString()))),
@@ -208,12 +209,20 @@ export const productService = {
 
   /** The shop's own list: drafts and archived products too, unless one status is asked for. */
   async listForOwner(storeId: string, query: ListProductsQuery & { status?: ProductStatus }, showCost: boolean) {
-    const { docs, total } = await this.find(storeId, { ...query, exact: true }, query.status === "active" ? FOR_SALE : query.status ? { status: query.status } : {});
+    const scope = query.status === "active" ? FOR_SALE : query.status ? { status: query.status } : {};
+    // Someone at the shop types a name or a SKU to reach that product: those that hold every word come
+    // alone. Only when there are none do the looser matches help.
+    const words = query.q?.trim().split(/\s+/).slice(0, 10) ?? [];
+    const every = { $and: words.map((w) => ({ $or: ["title", "category", "sku", "variants.sku", "tags"].map((field) => ({ [field]: new RegExp(escapeRegex(w), "i") })) })) };
+    const literal = words.length > 0 && words[0] !== "" && (await Product.exists({ storeId, ...scope, ...every }));
+    const { docs, total } = literal
+      ? await this.find(storeId, { ...query, q: undefined, sort: !query.sort || query.sort === "relevance" ? "title" : query.sort }, { ...scope, ...every })
+      : await this.find(storeId, { ...query, exact: true }, scope);
     return { data: await toOwnerProducts(storeId, docs, showCost), pagination: { total, limit: query.limit, offset: query.offset } };
   },
 
-  /** The search behind both lists. `scope` says which statuses may be found. */
-  async find(storeId: string, query: ListProductsQuery, scope: Record<string, unknown>) {
+  /** The search behind both lists. `scope` says which statuses may be found; `order` is a collection's own order, kept unless another is asked for. */
+  async find(storeId: string, query: ListProductsQuery, scope: Record<string, unknown>, order: string[] | null = null) {
     const filter: Record<string, unknown> = { storeId, ...scope };
     if (query.category) filter.category = query.category;
     if (query.minPrice !== undefined || query.maxPrice !== undefined) {
@@ -237,8 +246,8 @@ export const productService = {
     // giving up, so "ceramik" and "ketli" find something. No AI is involved at any rung.
     let effective: Record<string, unknown> = filter;
     let outcome: SearchOutcome | null = null;
-    /** For a semantic search: the order the service ranked them in, which `$in` does not preserve. */
-    let semanticOrder: string[] | null = null;
+    /** An order `$in` does not preserve: a collection's own, or how close a semantic search ranked them. */
+    let keptOrder = order;
     if (query.q) {
       // Counted for the keyword source behind AI product suggestions. Never awaited: a shopper's
       // results do not wait on analytics, and nothing personal is stored (search.terms.ts).
@@ -257,7 +266,7 @@ export const productService = {
         effective = ids.length > 0 ? { ...filter, _id: { $in: ids.map((id) => new Types.ObjectId(id)) } } : { ...filter, _id: { $in: [] } };
         if (ids.length > 0) {
           outcome = { ...outcome, step: "semantic" };
-          semanticOrder = ids;
+          keptOrder = ids;
         }
       }
     }
@@ -274,15 +283,14 @@ export const productService = {
             ? { title: 1, _id: 1 }
             : { createdAt: -1, _id: -1 };
 
-    // A semantic answer is already ranked by how close the meaning is, and `$in` does not keep that
-    // order, so those few results are ordered here instead. Any other sort the shopper picked wins.
-    const keepSemanticOrder = semanticOrder !== null && wanted === "relevance";
+    // Those few hundred at most are ordered here instead. Any other sort the shopper picked wins.
+    const keepOrder = keptOrder !== null && wanted === "relevance";
     const [docs, total] = await Promise.all([
-      keepSemanticOrder
+      keepOrder
         ? Product.find(effective)
             .collation({ locale: "en", strength: 2 })
             .then((found) => {
-              const rank = new Map(semanticOrder!.map((id, i) => [id, i]));
+              const rank = new Map(keptOrder!.map((id, i) => [id, i]));
               return found
                 .sort((a, b) => (rank.get(a._id.toString()) ?? Infinity) - (rank.get(b._id.toString()) ?? Infinity))
                 .slice(query.offset, query.offset + query.limit);

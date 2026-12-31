@@ -1319,7 +1319,7 @@ paths:
           schema: { type: boolean }
         - name: sort
           in: query
-          description: "relevance ranks search matches best first (newest when there is no `q`)."
+          description: "relevance ranks search matches best first. Without `q` it is the order a hand-picked collection was put in, and otherwise newest."
           schema: { type: string, enum: [relevance, newest, price_asc, price_desc, title], default: relevance }
         - name: exact
           in: query
@@ -7949,6 +7949,10 @@ components:
         productCount: { type: integer, description: "Products for sale in it." }
         kind: { type: string, enum: [chosen, rules] }
         productIds: { type: array, items: { type: string } }
+        products:
+          type: array
+          description: The products chosen by hand, in the order they were chosen. Only when one collection is asked for.
+          items: { type: object, required: [id, title, image], properties: { id: { type: string }, title: { type: string }, image: { type: [string, "null"] } } }
         match: { type: string, enum: [all, any] }
         rules: { type: array, items: { type: object, required: [field, value], properties: { field: { type: string }, value: { type: [string, "null"] } } } }
         visible: { type: boolean }

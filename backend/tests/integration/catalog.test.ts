@@ -283,6 +283,11 @@ describe("collections", () => {
     expect(any.productCount).toBe(2);
 
     expect((await shop("get", "/collections")).body.map((c: any) => c.title)).toEqual(["Kitchen picks", "Picked"]);
+    expect((await A.s("get", `/catalog/collections/${picked.id}`)).body.products.map((p: { id: string }) => p.id)).toEqual([cup.id, old.id]);
+    for (const order of [[cup, tray], [tray, cup]]) {
+      await A.s("put", `/catalog/collections/${picked.id}`, { title: "Picked", kind: "chosen", productIds: order.map((p) => p.id) });
+      expect((await shop("get", `/products?collection=${picked.id}`)).body.data.map((p: { id: string }) => p.id)).toEqual(order.map((p) => p.id));
+    }
     await A.s("put", `/catalog/collections/${picked.id}`, { title: "Picked", kind: "chosen", productIds: [cup.id, tray.id], visible: false });
     expect((await shop("get", "/collections")).body.map((c: any) => c.title)).toEqual(["Kitchen picks"]);
     expect((await shop("get", `/products?collection=${picked.id}`)).status).toBe(404);
@@ -364,6 +369,8 @@ describe("a spreadsheet of products", () => {
     const dress = (await A.s("get", "/catalog/products?q=linen")).body.data[0];
     expect(dress).toMatchObject({ description: "Light & cool\nHand wash", salePrice: 2700, actualPrice: 3000, tags: ["summer", "linen"], images: ["https://cdn.example.com/a.jpg", "https://cdn.example.com/b.jpg"], stock: 4 });
     expect((await A.s("get", "/catalog/products?q=gift wrap")).body.data[0]).toMatchObject({ status: "draft", options: [], sku: "GW", category: "Other" });
+    // A SKU, typed as it is on the label, finds that product alone.
+    expect((await A.s("get", "/catalog/products?q=gw")).body.pagination.total).toBe(1);
   });
 
   it("is refused without a title or SKU column, and for someone without the permission", async () => {

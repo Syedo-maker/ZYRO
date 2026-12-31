@@ -94,11 +94,11 @@ export const collectionService = {
     return (await Promise.all(docs.map(present))).filter((c) => c.productCount > 0);
   },
 
-  /** For the product list: the collection's own filter. Hidden ones answer as if they did not exist. */
-  async publicFilter(storeId: string, id: string) {
+  /** For the product list: the collection's own filter, and the order its products were picked in. Hidden ones answer as if they did not exist. */
+  async forShop(storeId: string, id: string) {
     const doc = await find(storeId, id);
     if (!doc.visible) throw Errors.notFound("Collection");
-    return filterOf(doc);
+    return { filter: filterOf(doc), order: doc.kind === "chosen" ? doc.productIds.map(String) : null };
   },
 
   async list(storeId: string) {
@@ -106,7 +106,15 @@ export const collectionService = {
   },
 
   async get(storeId: string, id: string) {
-    return presentForOwner(await find(storeId, id));
+    const doc = await find(storeId, id);
+    const chosen = new Map((await Product.find({ storeId, _id: { $in: doc.productIds } }).select("title images")).map((p) => [p._id.toString(), p]));
+    return {
+      ...(await presentForOwner(doc)),
+      products: doc.productIds.flatMap((pid) => {
+        const p = chosen.get(pid.toString());
+        return p ? [{ id: p._id.toString(), title: p.title, image: p.images[0] ?? null }] : [];
+      }),
+    };
   },
 
   async create(storeId: string, input: CollectionInput) {
