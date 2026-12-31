@@ -59,7 +59,7 @@ try {
     //    other shops in a busy local database do not matter.
     await page.goto(`${WEB}/shop`)
     await page.getByLabel('Search shops').fill(suffix)
-    await page.getByRole('button', { name: 'Search' }).click()
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
     check(`${tag} a shop with 3 products is listed`, await appears(page.getByRole('heading', { name: `E2E Directory Full ${suffix}` })))
     check(`${tag} a shop with 1 product is listed`, await appears(page.getByRole('heading', { name: `E2E Directory Few ${suffix}` })))
     check(`${tag} a shop with no product is not`, !(await page.getByRole('heading', { name: `E2E Directory None ${suffix}` }).isVisible()))

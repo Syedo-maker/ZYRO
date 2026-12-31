@@ -233,7 +233,7 @@ await api('POST', '/feedback', { body: { rating: 2, type: 'confusing', message: 
   check('it shows the totals and the average rating', (await visible(p.getByRole('region', { name: 'Feedback totals' }))) && (await visible(p.getByText('Average rating'))))
 
   await p.getByLabel('Search feedback').fill(marker)
-  await p.getByRole('button', { name: 'Search' }).click()
+  await p.getByRole('button', { name: 'Search', exact: true }).click()
   await p.waitForURL(new RegExp(`q=${marker}`))
   const list = p.getByRole('list', { name: 'Feedback messages' })
   await visible(list)
@@ -262,7 +262,7 @@ await api('POST', '/feedback', { body: { rating: 2, type: 'confusing', message: 
 
   await p.getByRole('link', { name: 'Back to Feedback inbox' }).click()
   await p.getByLabel('Search feedback').fill(marker)
-  await p.getByRole('button', { name: 'Search' }).click()
+  await p.getByRole('button', { name: 'Search', exact: true }).click()
   await p.waitForURL(new RegExp(`q=${marker}`))
   // Straight after the search, on purpose: a filter changed at once must keep the search.
   await p.getByLabel('Status').selectOption('done')
@@ -272,7 +272,7 @@ await api('POST', '/feedback', { body: { rating: 2, type: 'confusing', message: 
 
   await p.getByRole('button', { name: 'Clear filters' }).click()
   await p.getByLabel('Search feedback').fill(marker)
-  await p.getByRole('button', { name: 'Search' }).click()
+  await p.getByRole('button', { name: 'Search', exact: true }).click()
   await p.waitForURL(new RegExp(`q=${marker}`))
   const [download] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export CSV' }).click()])
   const csv = await readFile(await download.path(), 'utf8')

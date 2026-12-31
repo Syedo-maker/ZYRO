@@ -255,8 +255,10 @@ await step('refund the online order', op, async () => {
   const dialog = op.getByRole('dialog')
   await dialog.waitFor({ timeout: 15000 })
   await dialog.getByLabel('Reason (optional)').fill('Golden path refund')
-  await dialog.getByLabel('Put the items back in stock').check()
-  await dialog.getByRole('button', { name: 'Refund order' }).click()
+  await dialog.getByRole('button', { name: 'Choose all' }).click()
+  const restock = dialog.getByLabel('Put the items back in stock')
+  if (await restock.isVisible()) await restock.check() // offered for items that already left
+  await dialog.getByRole('button', { name: /^Refund .*\d/ }).click()
 
   await op.getByText(/Refunded/).first().waitFor({ timeout: 20000 })
   check('the order is refunded, with the reason recorded', true)
