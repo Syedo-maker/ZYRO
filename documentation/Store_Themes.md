@@ -9,10 +9,12 @@ Open **Theme** in the dashboard sidebar (`/admin/theme`). Only the store owner s
 - **Live preview (left).** Your real storefront, wearing your draft. Switch between Desktop, Tablet and Mobile, and between the Home, Product, Cart and Checkout pages. Every change shows at once, without reloading.
 - **Tools (right; a bottom sheet on a phone).**
   - **Assistant:** say what you want in English, Roman Urdu or Urdu ("warm and handmade", "mujhe dark aur premium look chahiye"), or press a quick action: *Try a bolder look*, *Make it simpler*, *Match my logo colors*. The assistant applies its best idea straight away and shows two or three looks as cards (name, a one-line reason, a small preview). Press **Try this** on any card. If your request is unclear it asks one short question, and still gives you looks to try.
-  - **Customize:** every setting by hand: a starting preset, the four colours, font pair, corners, button and card style, surfaces, logo and banner, homepage sections (show, hide, reorder), footer style, and the hero and about texts.
+  - **Looks** (opens first): ten ready-made looks. One press puts a look in the preview; your logo, banner, words and sections stay.
+  - **Homepage:** show, hide and reorder the sections, the banner, the headline and the about text.
+  - **Style:** logo, the four colours, fonts and buttons; corners, cards, surfaces and footer are under **More**.
 - **Undo and Redo** (also Ctrl+Z and Ctrl+Shift+Z): every change, including each assistant answer, is one step. The last 30 steps are kept.
 - **Versions:** the last 10 published versions; **Restore** loads one into your draft.
-- **Finish and polish:** checks your draft and fixes what it can (see section 5), then lists every fix. It never publishes.
+- **Finish and polish** (in the Assistant tab, uses no AI): checks your draft and fixes what it can (see section 5), then lists every fix. It never publishes.
 - **Publish:** nothing reaches shoppers until you press it. Until then they keep seeing your last published look (or Zyro's default look if you have never published).
 - If a colour you choose would be hard to read, it is adjusted automatically and a message tells you exactly what changed.
 - Each assistant request uses one AI generation from your monthly allowance; the panel shows how many are left. A request that fails uses none.
@@ -51,7 +53,7 @@ One strict shape (`backend/src/modules/themes/theme.schema.ts`) for every theme,
 | `footerStyle` | `simple`, `detailed`, `minimal` |
 | `heroHeadline`, `heroText`, `aboutText` | plain text, at most 80, 200 and 600 characters, no `< > { }`, or null |
 
-Fonts are self-hosted (`@fontsource`, SIL Open Font License) and loaded only when a store uses them. Presets: Dark Lime (the default, wearing the store's existing colour), Clean Light, Warm Earth, Soft Pastel, Bold Contrast.
+Fonts are self-hosted (`@fontsource`, SIL Open Font License) and loaded only when a store uses them. Presets: Dark Lime (the default, wearing the store's existing colour), Clean Light, Warm Earth, Soft Pastel, Bold Contrast, Ivory and Gold, Green Market, Night Blue, Sunny, Plum.
 
 **How a theme reaches the page.** The server turns a theme into design tokens (`theme.tokens.ts`): only CSS custom properties from a fixed list (`--color-*`, `--font-*`, `--radius-*`, `--shadow-*`, `color-scheme`) with plain values. The storefront sets those on its root element; every component already reads them (`frontend/src/index.css`). The browser checks every name and value against an allowlist again (`frontend/src/lib/storeTheme.ts`) before using it. No CSS or HTML is ever stored or rendered from a theme.
 
@@ -142,7 +144,7 @@ Taken by the browser suites, in `documentation/screenshots/store-themes/`:
 
 | | |
 |---|---|
-| The Studio on a desktop, with the Customize controls | ![](screenshots/store-themes/studio-desktop.png) |
+| The Studio on a desktop, with the Style controls | ![](screenshots/store-themes/studio-desktop.png) |
 | The assistant answering in Roman Urdu, with recommendation cards | ![](screenshots/store-themes/assistant-recommendations.png) |
 | Finish and polish, listing its fixes | ![](screenshots/store-themes/polish-summary.png) |
 | The Studio on a phone, tools as a bottom sheet | ![](screenshots/store-themes/studio-mobile.png) |

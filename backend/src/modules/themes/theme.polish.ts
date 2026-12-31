@@ -32,7 +32,7 @@ export function polishTheme(input: Theme): { theme: Theme; fixes: PolishItem[]; 
   if (theme.sections[heroAt]?.visible && heroAt > 0) {
     const [hero] = theme.sections.splice(heroAt, 1);
     theme.sections.unshift(hero);
-    fixes.push({ area: "hierarchy", message: "Moved the hero to the top, so shoppers see your shop's name and message first." });
+    fixes.push({ area: "hierarchy", message: "Moved the banner to the top, so shoppers see your shop's name and message first." });
   }
   const featured = theme.sections.find((s) => s.id === "featured");
   if (featured && !featured.visible) {

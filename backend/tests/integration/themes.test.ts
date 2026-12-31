@@ -80,9 +80,9 @@ describe("a shop's theme before anything is published", () => {
     expect({ status: profile.status, theme: profile.json.theme, body: profile.status === 200 ? null : profile.json }).toEqual({ status: 200, theme: null, body: null });
   });
 
-  it("offers the five presets and six font pairs", async () => {
+  it("offers the ready-made looks and six font pairs", async () => {
     const options = (await api("GET", path(A, "/options"), { token: A.token })).json;
-    expect(options.presets.map((p: { id: string }) => p.id)).toEqual(["dark-lime", "clean-light", "warm-earth", "soft-pastel", "bold-contrast"]);
+    expect(options.presets.map((p: { id: string }) => p.id)).toEqual(["dark-lime", "clean-light", "warm-earth", "soft-pastel", "bold-contrast", "ivory-gold", "green-market", "night-blue", "sunny", "plum"]);
     expect(options.fonts).toHaveLength(6);
   });
 });

@@ -43,6 +43,31 @@ export const PRESETS: Record<string, { name: string; description: string; theme:
     description: "Black, white and one loud colour, for fashion and streetwear.",
     theme: { ...base, preset: "bold-contrast", colors: { primary: "#ff5a51", accent: "#ffd60a", background: "#0a0a0a", text: "#ffffff" }, surfaceStyle: "contrast", font: "poppins-bold", radius: "none", buttonStyle: "square", cardStyle: "bordered", sections: allSections(), footerStyle: "minimal" },
   },
+  "ivory-gold": {
+    name: "Ivory and Gold",
+    description: "Cream, black and old gold, for jewellery and formal wear.",
+    theme: { ...base, preset: "ivory-gold", colors: { primary: "#1c1917", accent: "#7a5a12", background: "#fbf8f1", text: "#1c1917" }, surfaceStyle: "flat", font: "dmsans-playfair", radius: "none", buttonStyle: "square", cardStyle: "flat", sections: allSections(), footerStyle: "detailed" },
+  },
+  "green-market": {
+    name: "Green Market",
+    description: "Fresh greens on white, for food, plants and natural care.",
+    theme: { ...base, preset: "green-market", colors: { primary: "#17663a", accent: "#8a5200", background: "#f7faf5", text: "#16261b" }, surfaceStyle: "raised", font: "nunito-friendly", radius: "medium", buttonStyle: "rounded", cardStyle: "bordered", sections: allSections(), footerStyle: "detailed" },
+  },
+  "night-blue": {
+    name: "Night Blue",
+    description: "Deep navy with a bright blue, for phones and electronics.",
+    theme: { ...base, preset: "night-blue", colors: { primary: "#5cc8ff", accent: "#9db4ff", background: "#0a1120", text: "#eef3fb" }, surfaceStyle: "raised", font: "inter-clean", radius: "small", buttonStyle: "rounded", cardStyle: "bordered", sections: allSections(), footerStyle: "detailed" },
+  },
+  "sunny": {
+    name: "Sunny",
+    description: "Bright orange on warm white, for snacks, toys and quick buys.",
+    theme: { ...base, preset: "sunny", colors: { primary: "#a63c09", accent: "#7a5a00", background: "#fff9ec", text: "#241a10" }, surfaceStyle: "contrast", font: "poppins-bold", radius: "large", buttonStyle: "pill", cardStyle: "shadow", sections: allSections(), footerStyle: "simple" },
+  },
+  "plum": {
+    name: "Plum",
+    description: "Dark plum with rose, for beauty and perfume.",
+    theme: { ...base, preset: "plum", colors: { primary: "#f3a6c0", accent: "#e8c07a", background: "#1c0f1a", text: "#fbeff5" }, surfaceStyle: "raised", font: "dmsans-playfair", radius: "medium", buttonStyle: "pill", cardStyle: "flat", sections: allSections(), footerStyle: "simple" },
+  },
 };
 
 export const DEFAULT_PRESET = "dark-lime";

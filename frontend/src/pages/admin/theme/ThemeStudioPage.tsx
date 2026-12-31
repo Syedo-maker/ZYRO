@@ -15,16 +15,22 @@ import type { StoreTheme } from '../../../lib/storeTheme'
 import type { AiUsageQuota } from '../../../types/shop'
 import { AssistantPanel } from './AssistantPanel'
 import { StudioPreview } from './StudioPreview'
-import { ThemeControls } from './ThemeControls'
+import { ThemeControls, type ControlsPart } from './ThemeControls'
 import { useThemeDraft } from './useThemeDraft'
 
-type Tab = 'assistant' | 'customize'
+type Tab = ControlsPart | 'assistant'
+
+const PARTS: { id: ControlsPart; label: string }[] = [
+  { id: 'looks', label: 'Looks' },
+  { id: 'homepage', label: 'Homepage' },
+  { id: 'style', label: 'Style' },
+]
 
 /**
  * The Theme Studio (Store Themes, Part 2), owner only. A large live preview of the real storefront on
- * the left; on the right (a bottom sheet on a phone) the design assistant and the manual controls.
- * Every change is a draft: Undo and Redo walk it, versions can be restored, Finish and polish tidies
- * it, and nothing reaches shoppers until Publish. The Studio itself wears Zyro's own look.
+ * the left; on the right (a bottom sheet on a phone) ready-made looks, the homepage, the style and the
+ * design assistant. Every change is a draft: Undo and Redo walk it, versions can be restored, Finish
+ * and polish (with the assistant) tidies it, and nothing reaches shoppers until Publish. The Studio itself wears Zyro's own look.
  */
 export function ThemeStudioPage() {
   const { activeStore } = useAuth()
@@ -36,7 +42,7 @@ export function ThemeStudioPage() {
 function Studio({ storeId }: { storeId: string }) {
   const toast = useToast()
   const { state, theme, saving, notice, loadError, change, run, flush, adopt } = useThemeDraft(storeId, toast.error)
-  const [tab, setTab] = useState<Tab>('assistant')
+  const [tab, setTab] = useState<Tab>('looks')
   const [sheetOpen, setSheetOpen] = useState(false)
   const [presets, setPresets] = useState<ThemePreset[]>([])
   const [fonts, setFonts] = useState<ThemeFont[]>([])
@@ -140,6 +146,7 @@ function Studio({ storeId }: { storeId: string }) {
   const status = saving ? 'Saving...' : state.hasUnpublishedChanges ? 'Draft: not published yet' : 'Published'
   const tabButton = (id: Tab, label: string) => (
     <button
+      key={id}
       type="button"
       role="tab"
       id={`studio-tab-${id}`}
@@ -164,18 +171,13 @@ function Studio({ storeId }: { storeId: string }) {
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="ghost" size="sm" onClick={() => void run(() => themeApi.undo(storeId))} disabled={!state.canUndo || saving} aria-label="Undo">
             <Undo2 aria-hidden="true" className="h-4 w-4" />
-            <span className="hidden sm:inline">Undo</span>
           </Button>
           <Button variant="ghost" size="sm" onClick={() => void run(() => themeApi.redo(storeId))} disabled={!state.canRedo || saving} aria-label="Redo">
             <Redo2 aria-hidden="true" className="h-4 w-4" />
-            <span className="hidden sm:inline">Redo</span>
           </Button>
           <Button variant="ghost" size="sm" onClick={() => void openVersions()}>
             <History aria-hidden="true" className="h-4 w-4" />
             Versions
-          </Button>
-          <Button variant="secondary" size="sm" onClick={() => void runPolish()} disabled={saving}>
-            Finish and polish
           </Button>
           <Button size="sm" onClick={() => void publish()} disabled={saving || !state.hasUnpublishedChanges}>
             Publish
@@ -201,20 +203,22 @@ function Studio({ storeId }: { storeId: string }) {
             aria-expanded={sheetOpen}
             className="flex min-h-8 items-center justify-between text-sm font-bold text-text lg:hidden"
           >
-            Design assistant and controls
+            Change the design
             <ChevronUp aria-hidden="true" className={`h-5 w-5 transition-transform ${sheetOpen ? 'rotate-180' : ''}`} />
           </button>
           <div className={`${sheetOpen ? 'flex' : 'hidden'} min-h-0 flex-1 flex-col gap-3 lg:flex`}>
             <div role="tablist" aria-label="Design tools" className="flex gap-1 rounded-control border border-border p-1">
+              {PARTS.map((p) => tabButton(p.id, p.label))}
               {tabButton('assistant', 'Assistant')}
-              {tabButton('customize', 'Customize')}
             </div>
             <div id="studio-panel-assistant" role="tabpanel" aria-labelledby="studio-tab-assistant" hidden={tab !== 'assistant'} className="flex min-h-0 flex-1 flex-col overflow-hidden lg:max-h-[calc(100vh-260px)]">
-              <AssistantPanel ask={ask} onTry={tryOption} quota={quota} logoColours={logoColours} hasLogo={!!theme.logoUrl} />
+              <AssistantPanel ask={ask} onTry={tryOption} quota={quota} logoColours={logoColours} hasLogo={!!theme.logoUrl} onPolish={() => void runPolish()} polishing={saving} />
             </div>
-            <div id="studio-panel-customize" role="tabpanel" aria-labelledby="studio-tab-customize" hidden={tab !== 'customize'} className="min-h-0 flex-1 overflow-y-auto pr-1 lg:max-h-[calc(100vh-260px)]">
-              <ThemeControls storeId={storeId} theme={theme} presets={presets} fonts={fonts} onChange={(t: StoreTheme, delay?: number) => change(t, delay)} onLogoColours={setLogoColours} onError={toast.error} />
-            </div>
+            {PARTS.map((p) => (
+              <div key={p.id} id={`studio-panel-${p.id}`} role="tabpanel" aria-labelledby={`studio-tab-${p.id}`} hidden={tab !== p.id} className="min-h-0 flex-1 overflow-y-auto pr-1 lg:max-h-[calc(100vh-260px)]">
+                <ThemeControls part={p.id} storeId={storeId} theme={theme} presets={presets} fonts={fonts} onChange={(t: StoreTheme, delay?: number) => change(t, delay)} onLogoColours={setLogoColours} onError={toast.error} />
+              </div>
+            ))}
           </div>
         </aside>
       </div>

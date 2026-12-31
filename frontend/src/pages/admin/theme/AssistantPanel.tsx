@@ -1,4 +1,4 @@
-import { Contrast, Palette, Send, Wand2 } from 'lucide-react'
+import { Contrast, Palette, Send, Sparkles, Wand2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../../components/ui/Button'
 import type { AiUsageQuota } from '../../../types/shop'
@@ -32,12 +32,16 @@ export function AssistantPanel({
   quota,
   logoColours,
   hasLogo,
+  onPolish,
+  polishing,
 }: {
   ask: (body: { message?: string; action?: QuickAction; logoColors?: string[] }) => Promise<{ answer: AssistantAnswer | null; error: string | null }>
   onTry: (option: DesignOption) => void
   quota: AiUsageQuota | null
   logoColours: string[]
   hasLogo: boolean
+  onPolish: () => void
+  polishing: boolean
 }) {
   const [turns, setTurns] = useState<Turn[]>([])
   const [message, setMessage] = useState('')
@@ -55,7 +59,7 @@ export function AssistantPanel({
   async function send(body: { message?: string; action?: QuickAction }, label: string) {
     if (busy) return
     if (body.action === 'logo' && logoColours.length === 0) {
-      push({ from: 'notice', text: hasLogo ? 'Upload your logo again in Customize, so its colours can be read.' : 'Upload a logo in Customize first, then I can match its colours.' })
+      push({ from: 'notice', text: hasLogo ? 'Upload your logo again under Style, so its colours can be read.' : 'Upload a logo under Style first, then I can match its colours.' })
       return
     }
     push({ from: 'owner', text: label })
@@ -147,6 +151,10 @@ export function AssistantPanel({
             {q.label}
           </button>
         ))}
+        <button type="button" disabled={busy || polishing} onClick={onPolish} className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-border px-3 text-xs font-semibold text-text hover:border-brand-ink hover:text-brand-ink disabled:opacity-50">
+          <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
+          Finish and polish
+        </button>
       </div>
 
       <form onSubmit={submit} className="flex items-end gap-2">

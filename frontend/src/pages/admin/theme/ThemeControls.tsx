@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from 'lucide-react'
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { UploadsDemoNotice } from '../../../components/ui/UploadsDemoNotice'
 import { ApiError } from '../../../lib/apiClient'
 import { logoColours } from '../../../lib/logoColors'
@@ -9,7 +9,7 @@ import type { ThemeFont, ThemePreset } from '../../../lib/themeApi'
 import { ThemeSwatch } from './ThemeSwatch'
 
 const SECTION_LABELS: Record<SectionId, string> = {
-  hero: 'Hero (headline and banner)',
+  hero: 'Banner and headline',
   featured: 'New arrivals',
   categories: 'Shop by category',
   reviews: 'What customers say',
@@ -72,12 +72,16 @@ function TextField({ label, value, max, multiline, onChange }: { label: string; 
   )
 }
 
+export type ControlsPart = 'looks' | 'homepage' | 'style'
+
 /**
- * The Studio's manual controls (Store Themes, Part 2): everything the assistant can change, by hand,
- * in the same panel. They keep working when the AI is unavailable. Every value is one of the schema's
- * own choices, so nothing typed here can be refused by the server except a colour that is not hex.
+ * The Studio's manual controls (Store Themes, Part 2), one part per tab: a ready-made look, what the
+ * homepage says, and the style (logo, colours, fonts; finer shapes under "More"). They keep working
+ * when the AI is unavailable. Every value is one of the schema's own choices, so nothing typed here
+ * can be refused by the server except a colour that is not hex.
  */
 export function ThemeControls({
+  part,
   storeId,
   theme,
   presets,
@@ -86,6 +90,7 @@ export function ThemeControls({
   onLogoColours,
   onError,
 }: {
+  part: ControlsPart
   storeId: string
   theme: StoreTheme
   presets: ThemePreset[]
@@ -97,7 +102,12 @@ export function ThemeControls({
   const [uploading, setUploading] = useState<'logo' | 'banner' | null>(null)
   const logoInput = useRef<HTMLInputElement>(null)
   const bannerInput = useRef<HTMLInputElement>(null)
-  const set = (patch: Partial<StoreTheme>, delay?: number) => onChange({ ...theme, ...patch }, delay)
+  // An upload finishes later: it is added to the theme as it is then, not as it was when it started.
+  const latest = useRef(theme)
+  useEffect(() => {
+    latest.current = theme
+  }, [theme])
+  const set = (patch: Partial<StoreTheme>, delay?: number) => onChange({ ...latest.current, ...patch }, delay)
 
   const applyPreset = (p: ThemePreset) =>
     // A preset changes the look; the owner's logo, banner, words and sections stay.
@@ -127,26 +137,79 @@ export function ThemeControls({
     }
   }
 
-  return (
-    <div className="flex flex-col gap-5">
-      <Group title="Start from a look">
-        <ul className="grid grid-cols-2 gap-2">
-          {presets.map((p) => (
-            <li key={p.id}>
-              <button
-                type="button"
-                onClick={() => applyPreset(p)}
-                aria-pressed={theme.preset === p.id}
-                className={`flex w-full flex-col gap-1.5 rounded-xl border p-2 text-left transition-colors ${theme.preset === p.id ? 'border-brand-ink bg-subtle' : 'border-border hover:border-text/40'}`}
-              >
-                <ThemeSwatch tokens={p.tokens} className="h-12" />
-                <span className="text-xs font-semibold text-text">{p.name}</span>
+  const imageField = (kind: 'logo' | 'banner') => {
+    const url = kind === 'logo' ? theme.logoUrl : theme.bannerUrl
+    const input = kind === 'logo' ? logoInput : bannerInput
+    return (
+      <div className="flex items-center gap-3">
+        {url ? <img src={url} alt="" className={`${kind === 'logo' ? 'h-12 w-12' : 'h-12 w-20'} rounded-md border border-border object-cover`} /> : <span className={`${kind === 'logo' ? 'h-12 w-12' : 'h-12 w-20'} rounded-md border border-dashed border-border`} />}
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void upload(kind, e.target.files?.[0])} />
+        <button type="button" onClick={() => input.current?.click()} disabled={uploading !== null} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-border px-3 text-xs font-semibold text-text hover:border-text/40 disabled:opacity-50">
+          <ImagePlus aria-hidden="true" className="h-4 w-4" />
+          {uploading === kind ? 'Uploading...' : url ? `Change ${kind}` : `Upload ${kind}`}
+        </button>
+        {url && (
+          <button type="button" onClick={() => set(kind === 'logo' ? { logoUrl: null } : { bannerUrl: null }, 0)} aria-label={`Remove ${kind}`} className="grid h-9 w-9 place-items-center rounded-control text-text-secondary hover:bg-subtle hover:text-danger">
+            <Trash2 aria-hidden="true" className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    )
+  }
+
+  if (part === 'looks') {
+    return (
+      <ul aria-label="Ready-made looks" className="grid grid-cols-2 gap-2">
+        {presets.map((p) => (
+          <li key={p.id}>
+            <button
+              type="button"
+              onClick={() => applyPreset(p)}
+              aria-pressed={theme.preset === p.id}
+              className={`flex w-full flex-col gap-1.5 rounded-xl border p-2 text-left transition-colors ${theme.preset === p.id ? 'border-brand-ink bg-subtle' : 'border-border hover:border-text/40'}`}
+            >
+              <ThemeSwatch tokens={p.tokens} className="h-20" />
+              <span className="text-sm font-semibold text-text">{p.name}</span>
+              <span className="text-xs text-text-secondary">{p.description}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  if (part === 'homepage') {
+    return (
+      <div className="flex flex-col gap-5">
+        <ol className="flex flex-col gap-1.5">
+          {theme.sections.map((s, i) => (
+            <li key={s.id} className="flex items-center gap-2 rounded-control border border-border px-2 py-1.5">
+              <label className="flex flex-1 items-center gap-2 text-sm text-text">
+                <input type="checkbox" checked={s.visible} onChange={(e) => set({ sections: theme.sections.map((x) => (x.id === s.id ? { ...x, visible: e.target.checked } : x)) }, 0)} className="h-4 w-4 accent-[var(--color-brand)]" />
+                {SECTION_LABELS[s.id]}
+              </label>
+              <button type="button" onClick={() => moveSection(i, -1)} disabled={i === 0} aria-label={`Move ${SECTION_LABELS[s.id]} up`} className="grid h-8 w-8 place-items-center rounded-control text-text-secondary hover:bg-subtle disabled:opacity-30">
+                <ArrowUp aria-hidden="true" className="h-4 w-4" />
+              </button>
+              <button type="button" onClick={() => moveSection(i, 1)} disabled={i === theme.sections.length - 1} aria-label={`Move ${SECTION_LABELS[s.id]} down`} className="grid h-8 w-8 place-items-center rounded-control text-text-secondary hover:bg-subtle disabled:opacity-30">
+                <ArrowDown aria-hidden="true" className="h-4 w-4" />
               </button>
             </li>
           ))}
-        </ul>
-      </Group>
+        </ol>
+        {imageField('banner')}
+        <TextField label="Headline" value={theme.heroHeadline} max={80} onChange={(heroHeadline) => set({ heroHeadline }, 700)} />
+        <TextField label="Text under the headline" value={theme.heroText} max={200} multiline onChange={(heroText) => set({ heroText }, 700)} />
+        <TextField label="About your shop" value={theme.aboutText} max={600} multiline onChange={(aboutText) => set({ aboutText }, 700)} />
+        <UploadsDemoNotice />
+      </div>
+    )
+  }
 
+  return (
+    <div className="flex flex-col gap-5">
+      {imageField('logo')}
+      <UploadsDemoNotice />
       <Group title="Colours">
         <div className="grid grid-cols-2 gap-3">
           {(Object.keys(COLOUR_LABELS) as (keyof StoreTheme['colors'])[]).map((key) => (
@@ -168,76 +231,30 @@ export function ThemeControls({
         <p className="text-xs text-text-muted">Colours that would be hard to read are adjusted automatically, and you will be told what changed.</p>
       </Group>
 
-      <Group title="Fonts and shapes">
-        <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-secondary">
-          Font pair
-          <select
-            value={theme.font}
-            onChange={(e) => set({ font: e.target.value as StoreTheme['font'] }, 0)}
-            className="min-h-10 rounded-control border border-border-input bg-bg px-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            {fonts.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <Choice label="Corners" value={theme.radius} onChange={(radius) => set({ radius }, 0)} options={[{ id: 'none', label: 'Sharp' }, { id: 'small', label: 'Small' }, { id: 'medium', label: 'Medium' }, { id: 'large', label: 'Large' }]} />
-        <Choice label="Buttons" value={theme.buttonStyle} onChange={(buttonStyle) => set({ buttonStyle }, 0)} options={[{ id: 'pill', label: 'Pill' }, { id: 'rounded', label: 'Rounded' }, { id: 'square', label: 'Square' }]} />
-        <Choice label="Cards" value={theme.cardStyle} onChange={(cardStyle) => set({ cardStyle }, 0)} options={[{ id: 'flat', label: 'Flat' }, { id: 'bordered', label: 'Bordered' }, { id: 'shadow', label: 'Shadow' }]} />
-        <Choice label="Surfaces" value={theme.surfaceStyle} onChange={(surfaceStyle) => set({ surfaceStyle }, 0)} options={[{ id: 'flat', label: 'Flat' }, { id: 'raised', label: 'Raised' }, { id: 'contrast', label: 'Contrast' }]} />
-      </Group>
-
-      <Group title="Logo and banner">
-        {(['logo', 'banner'] as const).map((kind) => {
-          const url = kind === 'logo' ? theme.logoUrl : theme.bannerUrl
-          const input = kind === 'logo' ? logoInput : bannerInput
-          return (
-            <div key={kind} className="flex items-center gap-3">
-              {url ? <img src={url} alt="" className={`${kind === 'logo' ? 'h-12 w-12' : 'h-12 w-20'} rounded-md border border-border object-cover`} /> : <span className={`${kind === 'logo' ? 'h-12 w-12' : 'h-12 w-20'} rounded-md border border-dashed border-border`} />}
-              <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-hidden="true" onChange={(e) => void upload(kind, e.target.files?.[0])} />
-              <button type="button" onClick={() => input.current?.click()} disabled={uploading !== null} className="inline-flex min-h-9 items-center gap-1.5 rounded-control border border-border px-3 text-xs font-semibold text-text hover:border-text/40 disabled:opacity-50">
-                <ImagePlus aria-hidden="true" className="h-4 w-4" />
-                {uploading === kind ? 'Uploading...' : url ? `Change ${kind}` : `Upload ${kind}`}
-              </button>
-              {url && (
-                <button type="button" onClick={() => set(kind === 'logo' ? { logoUrl: null } : { bannerUrl: null }, 0)} aria-label={`Remove ${kind}`} className="grid h-9 w-9 place-items-center rounded-control text-text-secondary hover:bg-subtle hover:text-danger">
-                  <Trash2 aria-hidden="true" className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-          )
-        })}
-        <p className="text-xs text-text-muted">JPEG, PNG or WebP, up to 5 MB.</p>
-        <UploadsDemoNotice />
-      </Group>
-
-      <Group title="Homepage sections">
-        <ol className="flex flex-col gap-1.5">
-          {theme.sections.map((s, i) => (
-            <li key={s.id} className="flex items-center gap-2 rounded-control border border-border px-2 py-1.5">
-              <label className="flex flex-1 items-center gap-2 text-sm text-text">
-                <input type="checkbox" checked={s.visible} onChange={(e) => set({ sections: theme.sections.map((x) => (x.id === s.id ? { ...x, visible: e.target.checked } : x)) }, 0)} className="h-4 w-4 accent-[var(--color-brand)]" />
-                {SECTION_LABELS[s.id]}
-              </label>
-              <button type="button" onClick={() => moveSection(i, -1)} disabled={i === 0} aria-label={`Move ${SECTION_LABELS[s.id]} up`} className="grid h-8 w-8 place-items-center rounded-control text-text-secondary hover:bg-subtle disabled:opacity-30">
-                <ArrowUp aria-hidden="true" className="h-4 w-4" />
-              </button>
-              <button type="button" onClick={() => moveSection(i, 1)} disabled={i === theme.sections.length - 1} aria-label={`Move ${SECTION_LABELS[s.id]} down`} className="grid h-8 w-8 place-items-center rounded-control text-text-secondary hover:bg-subtle disabled:opacity-30">
-                <ArrowDown aria-hidden="true" className="h-4 w-4" />
-              </button>
-            </li>
+      <label className="flex flex-col gap-1.5 text-xs font-semibold text-text-secondary">
+        Fonts
+        <select
+          value={theme.font}
+          onChange={(e) => set({ font: e.target.value as StoreTheme['font'] }, 0)}
+          className="min-h-10 rounded-control border border-border-input bg-bg px-3 text-sm text-text focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {fonts.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.label}
+            </option>
           ))}
-        </ol>
-        <Choice label="Footer" value={theme.footerStyle} onChange={(footerStyle) => set({ footerStyle }, 0)} options={[{ id: 'simple', label: 'Simple' }, { id: 'detailed', label: 'Detailed' }, { id: 'minimal', label: 'Minimal' }]} />
-      </Group>
-
-      <Group title="Words">
-        <TextField label="Hero headline" value={theme.heroHeadline} max={80} onChange={(heroHeadline) => set({ heroHeadline }, 700)} />
-        <TextField label="Hero text" value={theme.heroText} max={200} multiline onChange={(heroText) => set({ heroText }, 700)} />
-        <TextField label="About the shop" value={theme.aboutText} max={600} multiline onChange={(aboutText) => set({ aboutText }, 700)} />
-      </Group>
+        </select>
+      </label>
+      <Choice label="Buttons" value={theme.buttonStyle} onChange={(buttonStyle) => set({ buttonStyle }, 0)} options={[{ id: 'pill', label: 'Pill' }, { id: 'rounded', label: 'Rounded' }, { id: 'square', label: 'Square' }]} />
+      <details className="border-t border-border pt-3">
+        <summary className="min-h-9 cursor-pointer text-sm font-semibold text-text">More</summary>
+        <div className="flex flex-col gap-4 pt-2">
+          <Choice label="Corners" value={theme.radius} onChange={(radius) => set({ radius }, 0)} options={[{ id: 'none', label: 'Sharp' }, { id: 'small', label: 'Small' }, { id: 'medium', label: 'Medium' }, { id: 'large', label: 'Large' }]} />
+          <Choice label="Cards" value={theme.cardStyle} onChange={(cardStyle) => set({ cardStyle }, 0)} options={[{ id: 'flat', label: 'Flat' }, { id: 'bordered', label: 'Bordered' }, { id: 'shadow', label: 'Shadow' }]} />
+          <Choice label="Surfaces" value={theme.surfaceStyle} onChange={(surfaceStyle) => set({ surfaceStyle }, 0)} options={[{ id: 'flat', label: 'Flat' }, { id: 'raised', label: 'Raised' }, { id: 'contrast', label: 'Contrast' }]} />
+          <Choice label="Footer" value={theme.footerStyle} onChange={(footerStyle) => set({ footerStyle }, 0)} options={[{ id: 'simple', label: 'Simple' }, { id: 'detailed', label: 'Detailed' }, { id: 'minimal', label: 'Minimal' }]} />
+        </div>
+      </details>
     </div>
   )
 }

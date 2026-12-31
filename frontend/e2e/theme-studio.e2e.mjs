@@ -113,7 +113,17 @@ try {
   // A marker inside the frame: if the frame reloads, it disappears.
   await page.locator('iframe[title^="Preview of your shop"]').evaluate((f) => (f.contentWindow.__studioMarker = 'still-here'))
 
+  // A ready-made look is one press away, and Undo takes it back.
+  const looks = page.getByRole('list', { name: 'Ready-made looks' }).getByRole('button')
+  check('the Studio opens on ten ready-made looks', (await looks.count()) === 10, String(await looks.count()))
+  await looks.filter({ hasText: 'Green Market' }).click()
+  check('one press puts a look in the preview', await waitPreviewBg(page, 'rgb(247, 250, 245)'), await previewBg(page))
+  await page.screenshot({ path: shot('looks') })
+  await page.getByRole('button', { name: 'Undo' }).click()
+  check('Undo takes the look back', await waitPreviewBg(page, 'rgb(3, 4, 7)'), await previewBg(page))
+
   // 3. Roman Urdu request: best guess applied, three cards, no reload.
+  await page.getByRole('tab', { name: 'Assistant' }).click()
   const before = await generations()
   await page.getByLabel('Describe the look you want').fill('Mujhe apni pottery shop ke liye warm handmade look chahiye')
   await page.getByRole('button', { name: 'Send', exact: true }).click()
@@ -140,7 +150,7 @@ try {
   check('the bolder quick action gives a bolder look', await waitPreviewBg(page, 'rgb(10, 10, 10)'), await previewBg(page))
 
   // 5. Manual controls in the same panel.
-  await page.getByRole('tab', { name: 'Customize' }).click()
+  await page.getByRole('tab', { name: 'Style' }).click()
   await page.getByRole('radiogroup', { name: 'Buttons' }).getByRole('radio', { name: 'Pill' }).click()
   let radius = ''
   for (let i = 0; i < 30 && radius !== '9999px'; i++) {
@@ -148,7 +158,9 @@ try {
     radius = await frameOf(page).getByRole('link', { name: 'Shop all products' }).evaluate((a) => getComputedStyle(a).borderTopLeftRadius).catch(() => '')
   }
   check('a manual control changes the preview (pill buttons)', radius === '9999px', radius)
-  await page.getByLabel('Hero headline').fill('Clay, fire and patience')
+  await page.screenshot({ path: shot('style') })
+  await page.getByRole('tab', { name: 'Homepage' }).click()
+  await page.getByLabel('Headline', { exact: true }).fill('Clay, fire and patience')
   check('words typed show in the preview', await frameOf(page).getByRole('heading', { name: 'Clay, fire and patience' }).waitFor({ timeout: 5000 }).then(() => true, () => false))
 
   // Device sizes.
@@ -185,11 +197,12 @@ try {
       },
     },
   })
+  await page.getByRole('tab', { name: 'Assistant' }).click()
   await page.getByRole('button', { name: 'Finish and polish' }).click()
   const dialog = page.getByRole('dialog', { name: 'Finish and polish' })
   await dialog.getByText('Fixed', { exact: true }).waitFor()
   const polishText = await dialog.innerText()
-  check('polish lists what it fixed', /hero to the top/.test(polishText) && /New arrivals/.test(polishText) && /thin border/.test(polishText) && /accent/.test(polishText), polishText.slice(0, 160))
+  check('polish lists what it fixed', /banner to the top/.test(polishText) && /New arrivals/.test(polishText) && /thin border/.test(polishText) && /accent/.test(polishText), polishText.slice(0, 160))
   check('polish says nothing is live until Publish', /Nothing is live until you publish/.test(polishText))
   await page.screenshot({ path: shot('polish-summary') })
   const polished = (await api('GET', `/stores/${storeId}/theme`, { token })).json.draft
@@ -218,7 +231,7 @@ try {
   await page.getByText('could not come up with a usable design').waitFor()
   check('an unusable AI reply ends in a plain message', true)
   check('and costs nothing', (await generations()) === beforeBroken)
-  await page.getByRole('tab', { name: 'Customize' }).click()
+  await page.getByRole('tab', { name: 'Style' }).click()
   await page.getByRole('radiogroup', { name: 'Buttons' }).getByRole('radio', { name: 'Square' }).click()
   await page.waitForTimeout(800)
   const draft = (await api('GET', `/stores/${storeId}/theme`, { token })).json.draft
@@ -230,10 +243,10 @@ try {
   const phone = await signIn(ownerEmail, 'password123', { width: 390, height: 844 })
   await phone.page.goto(`${WEB}/admin/theme`)
   await frameOf(phone.page).getByText('Blue Glaze Mug').first().waitFor()
-  const sheet = phone.page.getByRole('button', { name: 'Design assistant and controls' })
+  const sheet = phone.page.getByRole('button', { name: 'Change the design' })
   check('on a phone the tools open from a bottom sheet', await sheet.isVisible())
   await sheet.click()
-  await phone.page.getByRole('tab', { name: 'Assistant' }).waitFor()
+  await phone.page.getByRole('tab', { name: 'Looks' }).waitFor()
   const overflow = await phone.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   check('the phone layout does not scroll sideways', overflow <= 0, String(overflow))
   await phone.page.screenshot({ path: shot('studio-mobile') })
