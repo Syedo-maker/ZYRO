@@ -90,7 +90,7 @@ try {
   await v.goto(`${WEB}/contact`)
   await v.getByRole('heading', { name: 'Contact', level: 1 }).waitFor()
   check('contact: no template note (it is not a legal text)', (await v.getByRole('note').count()) === 0)
-  check('contact: tells shoppers to ask the shop first, and how to report a shop', (await v.getByRole('heading', { name: /question about an order/ }).isVisible()) && (await v.getByRole('heading', { name: /Report a shop/ }).isVisible()))
+  check('contact: tells shoppers to ask the shop first, and how to report a shop', (await v.getByText('Ask the shop you bought from.').isVisible()) && (await v.getByText('Report a shop', { exact: true }).isVisible()))
 
   // ---- A shop's policies: written in Settings from a template ----
   const o = await page()

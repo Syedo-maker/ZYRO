@@ -31,7 +31,7 @@ import { requiredAddress } from './addresses.mjs'
 const WEB = requiredAddress('WEB')
 const ROOT = requiredAddress('API_ROOT')
 const API = `${ROOT}/api/v1`
-const suffix = Date.now().toString(36)
+const suffix = `${(process.env.ROLE ?? '').slice(0, 2)}${Date.now().toString(36)}`
 const PASSWORD = 'password123'
 let failures = 0
 const check = (label, ok, detail = '') => {

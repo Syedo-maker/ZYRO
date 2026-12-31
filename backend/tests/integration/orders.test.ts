@@ -112,7 +112,7 @@ async function main() {
         } as never)
       );
 
-    const o1 = await place("ONLINE", 2, { guestEmail: "g1@example.com" });
+    const o1 = await place("ONLINE", 2, { guestEmail: "first-guest@example.com" });
     const o2 = await place("ONLINE", 1, { customerId: shopperCustomer.id });
     const o3 = await place("POS", 1);
     const o4 = await place("ONLINE", 1);
@@ -151,7 +151,7 @@ async function main() {
     check("orders: channel filter (3 POS orders)", pos.json.pagination.total === 3 && pos.json.data.every((o: any) => o.channel === "pos"));
     check("orders: status filter", (await api("GET", `/stores/${A.storeId}/orders?status=completed`, { token: A.token })).json.pagination.total === 3);
     check("orders: search by order number", (await api("GET", `/stores/${A.storeId}/orders?q=4`, { token: A.token })).json.data.some((o: any) => o.orderNumber === 4));
-    check("orders: search by email fragment, case-insensitive", (await api("GET", `/stores/${A.storeId}/orders?q=G1@EXAMPLE`, { token: A.token })).json.data.length === 1);
+    check("orders: search by email fragment, case-insensitive", (await api("GET", `/stores/${A.storeId}/orders?q=FIRST-GUEST@EXAMPLE`, { token: A.token })).json.data.length === 1);
     check("orders: search matches a linked customer's email", (await api("GET", `/stores/${A.storeId}/orders?q=${encodeURIComponent(shopper.email)}`, { token: A.token })).json.data.length === 1);
     check("orders: date range in the future finds nothing", (await api("GET", `/stores/${A.storeId}/orders?from=2099-01-01`, { token: A.token })).json.pagination.total === 0);
     const page = await api("GET", `/stores/${A.storeId}/orders?limit=3&offset=3`, { token: A.token });
