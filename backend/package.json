@@ -42,7 +42,7 @@
         "@azure/monitor-opentelemetry": "^1.20.1",
         "@azure/storage-blob": "^12.34.0",
         "@prisma/client": "^6.1.0",
-        "@sentry/node": "^11.12.0",
+        "@sentry/node": "^11.30.0",
         "bcryptjs": "^2.4.3",
         "bullmq": "^6.3.8",
         "cookie-parser": "^1.4.7",
@@ -61,7 +61,7 @@
         "rate-limit-redis": "^6.0.1",
         "sharp": "^0.35.6",
         "stripe": "^22.6.2",
-        "zod": "^3.24.1"
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "@types/bcryptjs": "^2.4.6",
@@ -91,5 +91,15 @@
         "@prisma/engines@6.19.3": true,
         "esbuild@0.28.2": true,
         "prisma@6.19.3": true
+    },
+    "overrides": {
+        "@prisma/config": {
+            "effect": "^3.22.6",
+            "deepmerge-ts": "^8.0.0"
+        },
+        "@opentelemetry/instrumentation-http": "^0.223.3",
+        "@sentry/bundler-plugins": {
+            "glob": "^15.0.20"
+        }
     }
 }

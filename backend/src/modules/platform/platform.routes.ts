@@ -7,6 +7,7 @@ import { platformService } from "./platform.service";
 import { platformTrendsRouter } from "../trends/trends.routes";
 import { platformScoutRouter } from "../scout/scout.routes";
 import { platformSecurityRouter } from "../adminSecurity/adminSecurity.routes";
+import { problemText } from "../../lib/problems";
 
 // Mounted at /platform (see app.ts). Super administrators only; per-store totals, no customer data.
 export const platformRouter = Router();
@@ -28,7 +29,7 @@ const summary: RequestHandler = async (_req, res, next) => {
 
 const tenants: RequestHandler = async (req, res, next) => {
   const parsed = listQuery.safeParse(req.query);
-  if (!parsed.success) return next(Errors.validation(parsed.error.issues.map((i) => i.message).join("; ")));
+  if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
   try {
     res.status(200).json(await platformService.tenants(parsed.data));
   } catch (err) {

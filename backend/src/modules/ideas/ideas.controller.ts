@@ -2,12 +2,13 @@ import { RequestHandler } from "express";
 import { Errors } from "../../errors/AppError";
 import { ideasService } from "./ideas.service";
 import { keywordQuerySchema, productIdeaSchema } from "./ideas.validation";
+import { problemText } from "../../lib/problems";
 
 export const ideasController = {
   /** One AI call, four suggestions, one generation off the quota. Saves nothing. */
   suggest: (async (req, res, next) => {
     const parsed = productIdeaSchema.safeParse(req.body ?? {});
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       res.status(200).json(await ideasService.suggest(req.params.storeId, parsed.data));
     } catch (err) {
@@ -20,7 +21,7 @@ export const ideasController = {
   /** The keyword list on its own, so the form can show what it knows without spending a generation. */
   keywords: (async (req, res, next) => {
     const parsed = keywordQuerySchema.safeParse(req.query);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       res.status(200).json(await ideasService.keywords(req.params.storeId, parsed.data.category));
     } catch (err) {

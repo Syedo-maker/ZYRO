@@ -100,15 +100,6 @@ export function mrpOf(v: { variants?: { actualPrice: number }[]; actualPrice?: n
 }
 
 /**
- * One plain sentence for the shop owner from a refused product: the field rules above carry their own
- * messages, so the form can show them as they are instead of a vague "could not save".
- */
-export function productProblem(error: z.ZodError): string {
-  const lines = error.issues.map((i) => (i.code === "invalid_type" ? `${i.path.join(".") || "The product"}: ${i.message}` : i.message));
-  return [...new Set(lines)].join("; ");
-}
-
-/**
  * The discount a request asks for: its type and value, or an older caller's discounted price read as
  * an amount off the MRP. Null for none (absent, or zero).
  */

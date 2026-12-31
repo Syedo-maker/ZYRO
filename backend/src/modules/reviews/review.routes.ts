@@ -15,11 +15,11 @@ import {
   moderateReviewSchema,
   updateReviewSchema,
 } from "./review.validation";
+import { problemText } from "../../lib/problems";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function parse<T>(schema: ZodType<T, any, any>, data: unknown): T {
+function parse<T>(schema: ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data);
-  if (!result.success) throw Errors.validation(result.error.issues.map((i) => i.message).join("; "));
+  if (!result.success) throw Errors.validation(problemText(result.error));
   return result.data;
 }
 

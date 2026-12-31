@@ -2,6 +2,7 @@ import { RequestHandler } from "express";
 import { Errors } from "../../errors/AppError";
 import { aiContentService } from "./ai-content.service";
 import { marketingCopySchema, updateDraftSchema } from "./ai-content.validation";
+import { problemText } from "../../lib/problems";
 
 export const aiContentController = {
   getDraft: (async (req, res, next) => {
@@ -23,7 +24,7 @@ export const aiContentController = {
 
   updateDraft: (async (req, res, next) => {
     const parsed = updateDraftSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       res.status(200).json(await aiContentService.updateDraft(req.params.storeId, req.params.productId, parsed.data.content));
     } catch (err) {
@@ -65,7 +66,7 @@ export const aiContentController = {
 
   generateMarketingCopy: (async (req, res, next) => {
     const parsed = marketingCopySchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       res.status(200).json(await aiContentService.generateMarketingCopy(req.params.storeId, req.params.productId, parsed.data));
     } catch (err) {

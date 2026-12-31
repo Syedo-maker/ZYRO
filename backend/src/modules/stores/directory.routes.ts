@@ -4,6 +4,7 @@ import { Errors } from "../../errors/AppError";
 import { prismaUnscoped } from "../../lib/prisma";
 import { registerSchema } from "../auth/auth.validation";
 import { directoryService } from "./directory.service";
+import { problemText } from "../../lib/problems";
 
 /**
  * Mounted at /stores (see app.ts), before the /stores/:storeId router so "/" and "/categories" are
@@ -23,7 +24,7 @@ const listQuerySchema = z.object({
 
 directoryRouter.get("/", async (req, res, next) => {
   const parsed = listQuerySchema.safeParse(req.query);
-  if (!parsed.success) return next(Errors.validation(parsed.error.message));
+  if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
   try {
     res.status(200).json(await directoryService.list(parsed.data));
   } catch (err) {

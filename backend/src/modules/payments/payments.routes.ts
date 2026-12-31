@@ -25,6 +25,7 @@ import {
   submitProofSchema,
   updatePaymentSettingsSchema,
 } from "./payments.validation";
+import { parse } from "../../lib/http";
 
 const run =
   (fn: (req: Parameters<RequestHandler>[0]) => Promise<unknown>, status = 200): RequestHandler =>
@@ -45,14 +46,6 @@ const handleImageUpload: RequestHandler = (req, res, next) => {
     if (err) return next(Errors.validation((err as Error).message));
     next();
   });
-};
-
-const parse = <T>(schema: { safeParse(v: unknown): { success: boolean; data?: T; error?: { issues: { path: (string | number)[]; message: string }[] } } }, body: unknown): T => {
-  const result = schema.safeParse(body);
-  if (!result.success || !result.data) {
-    throw Errors.validation(result.error!.issues.map((i) => (i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message)).join("; "));
-  }
-  return result.data;
 };
 
 /**

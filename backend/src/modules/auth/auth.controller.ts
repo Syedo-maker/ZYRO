@@ -18,6 +18,7 @@ import { emailVerificationService } from "./emailVerification.service";
 import { answer, parse } from "../../lib/http";
 import { Errors } from "../../errors/AppError";
 import { env } from "../../config/env";
+import { problemText } from "../../lib/problems";
 
 const REFRESH_COOKIE_NAME = "refreshToken";
 const REFRESH_COOKIE_PATH = "/api/v1/auth";
@@ -54,7 +55,7 @@ export const authController = {
   /** B1: always 202 with the same message, registered email or not. */
   forgotPassword: (async (req, res, next) => {
     const parsed = forgotPasswordSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       await passwordResetService.request(parsed.data.email, parsed.data.storeId, originOf(req));
       res.status(202).json({ message: RESET_REQUESTED_MESSAGE });
@@ -65,7 +66,7 @@ export const authController = {
 
   resetPassword: (async (req, res, next) => {
     const parsed = resetPasswordSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       const { token, password, code, recoveryCode } = parsed.data;
       await passwordResetService.reset(token, password, { code, recoveryCode }, originOf(req));
@@ -90,7 +91,7 @@ export const authController = {
 
   register: (async (req, res, next) => {
     const parsed = registerSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
 
     try {
       const session = await authService.register(parsed.data);
@@ -103,7 +104,7 @@ export const authController = {
 
   registerCustomer: (async (req, res, next) => {
     const parsed = registerCustomerSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
 
     try {
       const session = await authService.registerCustomer(parsed.data);
@@ -116,7 +117,7 @@ export const authController = {
 
   login: (async (req, res, next) => {
     const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
 
     try {
       const result = await authService.login(parsed.data, originOf(req));
@@ -132,7 +133,7 @@ export const authController = {
   /** A platform admin's second step: the challenge and a code from the app, or a recovery code. */
   loginTwoFactor: (async (req, res, next) => {
     const parsed = loginTwoFactorSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.issues.map((i) => i.message).join("; ")));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       const { challenge, code, recoveryCode } = parsed.data;
       const session = await authService.completeTwoFactor(challenge, { code, recoveryCode }, originOf(req));

@@ -23,6 +23,7 @@ import {
   quoteSchema,
   returnSchema,
 } from "./pos.validation";
+import { problemText } from "../../lib/problems";
 
 /** Runs a handler, turning thrown errors into next(err) so the JSON error middleware answers. */
 const route =
@@ -35,11 +36,9 @@ const route =
     }
   };
 
-// Input is `any` because the schemas transform lowercase wire enums into database enums.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function parse<T>(schema: ZodType<T, any, any>, data: unknown): T {
+function parse<T>(schema: ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data);
-  if (!result.success) throw Errors.validation(result.error.message);
+  if (!result.success) throw Errors.validation(problemText(result.error));
   return result.data;
 }
 

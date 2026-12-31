@@ -2,6 +2,7 @@ import { RequestHandler } from "express";
 import { cartService } from "./cart.service";
 import { addItemSchema, updateItemSchema } from "./cart.validation";
 import { Errors } from "../../errors/AppError";
+import { problemText } from "../../lib/problems";
 
 export const cartController = {
   get: (async (req, res, next) => {
@@ -28,7 +29,7 @@ export const cartController = {
 
   addItem: (async (req, res, next) => {
     const parsed = addItemSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       const cart = await cartService.addItem(
         req.params.storeId,
@@ -44,7 +45,7 @@ export const cartController = {
 
   updateItem: (async (req, res, next) => {
     const parsed = updateItemSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       const cart = await cartService.setQuantity(
         req.params.storeId,

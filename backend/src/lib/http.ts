@@ -1,12 +1,13 @@
 import type { Request, RequestHandler, Response } from "express";
-import type { ZodTypeAny, z } from "zod";
+import type { z } from "zod";
 import { Errors } from "../errors/AppError";
+import { problemText } from "./problems";
 
 /** Checks a body or query against its schema; a mistake is the caller's 400. */
-export function parse<S extends ZodTypeAny>(schema: S, value: unknown): z.output<S> {
+export function parse<S extends z.ZodType>(schema: S, value: unknown): z.output<S> {
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
-    throw Errors.validation(parsed.error.issues.map((i) => (i.path.length ? `${i.path.join(".")}: ${i.message}` : i.message)).join("; "));
+    throw Errors.validation(problemText(parsed.error));
   }
   return parsed.data;
 }

@@ -7,7 +7,8 @@ import { discountOf, Product, PRODUCT_STATUSES, sellablesOf, statusOf, type Prod
 import { planService } from "../billing/plan.service";
 import { inventoryService } from "../inventory/inventory.service";
 import { productService } from "../products/product.service";
-import { productInputSchema, productProblem, type ProductInput } from "../products/product.validation";
+import { productInputSchema, type ProductInput } from "../products/product.validation";
+import { problemText } from "../../lib/problems";
 
 /**
  * Products to and from a spreadsheet. One row is one thing that can be sold, so a shirt in three sizes is
@@ -227,7 +228,7 @@ function planOne(rows: Row[], current: Doc | null, knownCategories: Set<string>)
   }
 
   const parsed = productInputSchema.safeParse(JSON.parse(JSON.stringify(body)));
-  if (!parsed.success) return fail(productProblem(parsed.error));
+  if (!parsed.success) return fail(problemText(parsed.error));
   if (first(rows, "category") && !knownCategories.has(normalizeCategoryName(first(rows, "category")!))) entry.problem ??= `Adds the category ${first(rows, "category")}`;
   const variantPrices = parsed.data.variants?.map((v) => v.actualPrice);
   return { ...entry, title: parsed.data.title, productId: current?._id.toString(), input: parsed.data, variants: parsed.data.variants?.length ?? 0, price: variantPrices?.length ? Math.min(...variantPrices) : (parsed.data.actualPrice ?? null) };

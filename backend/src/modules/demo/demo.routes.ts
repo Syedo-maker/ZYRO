@@ -3,6 +3,7 @@ import { z } from "zod";
 import { ipKeyGenerator } from "express-rate-limit";
 import { Errors } from "../../errors/AppError";
 import { demoService } from "./demo.service";
+import { problemText } from "../../lib/problems";
 
 /**
  * Mounted at /demo (see app.ts). Public by necessity: this is the landing page's trending
@@ -30,7 +31,7 @@ demoRouter.get("/product-ideas/examples", (_req, res) => {
 
 demoRouter.post("/product-ideas", async (req, res, next) => {
   const parsed = suggestSchema.safeParse(req.body ?? {});
-  if (!parsed.success) return next(Errors.validation(parsed.error.message));
+  if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
   try {
     res.status(200).json(await demoService.suggest(parsed.data.phrase, parsed.data.category, visitorOf(req)));
   } catch (err) {

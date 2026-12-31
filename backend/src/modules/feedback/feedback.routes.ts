@@ -14,7 +14,7 @@ import { feedbackFiltersSchema, feedbackListSchema, sendFeedbackSchema, updateFe
  *   /platform/feedback        platform admins only (checked on the server, from the database): the inbox
  */
 
-const parse = <T>(schema: z.ZodType<T, z.ZodTypeDef, unknown>, input: unknown): T => {
+const parse = <T>(schema: z.ZodType<T>, input: unknown): T => {
   const result = schema.safeParse(input);
   if (!result.success) throw Errors.validation(result.error.issues.map((i) => (i.message.includes(":") ? i.message : `${i.path.join(".") || "body"}: ${i.message}`)).join("; "));
   return result.data;

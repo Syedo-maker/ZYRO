@@ -6,6 +6,7 @@ import { requirePermission } from "../../middleware/requirePermission.middleware
 import { Errors } from "../../errors/AppError";
 import { STORE_CURRENCY_CODES } from "../../lib/currencies";
 import { trendsService } from "./trends.service";
+import { problemText } from "../../lib/problems";
 
 const run =
   (fn: (req: Parameters<RequestHandler>[0]) => Promise<unknown>, status = 200): RequestHandler =>
@@ -38,7 +39,7 @@ platformTrendsRouter.post(
   "/imports",
   run(async (req) => {
     const parsed = importSchema.safeParse(req.body);
-    if (!parsed.success) throw Errors.validation(parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
+    if (!parsed.success) throw Errors.validation(problemText(parsed.error));
     return trendsService.importGoogleTrends(parsed.data, req.userId!);
   }, 201)
 );

@@ -6,13 +6,14 @@ import { Errors } from "../../errors/AppError";
 import { analyticsService, resolveRange } from "./analytics.service";
 import { planService } from "../billing/plan.service";
 import { summaryQuerySchema } from "./analytics.validation";
+import { problemText } from "../../lib/problems";
 
 // Mounted at /stores/:storeId/analytics; see app.ts. Owner, or staff with analytics_read.
 export const analyticsRouter = Router({ mergeParams: true });
 
 const summary: RequestHandler = async (req, res, next) => {
   const parsed = summaryQuerySchema.safeParse(req.query);
-  if (!parsed.success) return next(Errors.validation(parsed.error.issues.map((i) => i.message).join("; ")));
+  if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
   try {
     // The plan decides how long a window one request may cover (Free 30 days, Pro 90, Business 365).
     const { from, to } = resolveRange(parsed.data);

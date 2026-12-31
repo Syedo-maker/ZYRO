@@ -2,6 +2,7 @@ import { RequestHandler } from "express";
 import { staffService } from "./staff.service";
 import { createStaffSchema, updateStaffRoleSchema } from "./staff.validation";
 import { Errors } from "../../errors/AppError";
+import { problemText } from "../../lib/problems";
 
 export const staffController = {
   list: (async (_req, res, next) => {
@@ -14,7 +15,7 @@ export const staffController = {
 
   create: (async (req, res, next) => {
     const parsed = createStaffSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
 
     try {
       const staffMember = await staffService.create(parsed.data);
@@ -26,7 +27,7 @@ export const staffController = {
 
   updateRole: (async (req, res, next) => {
     const parsed = updateStaffRoleSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       res.status(200).json(await staffService.updateRole(req.params.staffId, parsed.data));
     } catch (err) {

@@ -4,6 +4,7 @@ import { prismaUnscoped } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
 import { twoFactorService } from "./twoFactor.service";
 import { originOf } from "./securityAudit";
+import { problemText } from "../../lib/problems";
 
 /**
  * Mounted at /platform/security, inside the platform router: platform admins only, checked on the
@@ -26,7 +27,7 @@ const run =
 const codeBody = z.object({ code: z.string().trim().max(12).regex(/^[\d ]+$/, "code: 6 digits") }).strict();
 const parseCode = (body: unknown) => {
   const parsed = codeBody.safeParse(body);
-  if (!parsed.success) throw Errors.validation(parsed.error.issues.map((i) => i.message).join("; "));
+  if (!parsed.success) throw Errors.validation(problemText(parsed.error));
   return parsed.data.code;
 };
 const listQuery = z.object({ limit: z.coerce.number().int().min(1).max(200).optional().default(50) }).strict();
@@ -66,7 +67,7 @@ platformSecurityRouter.get(
   "/events",
   run(async (req, res) => {
     const parsed = listQuery.safeParse(req.query);
-    if (!parsed.success) throw Errors.validation(parsed.error.issues.map((i) => i.message).join("; "));
+    if (!parsed.success) throw Errors.validation(problemText(parsed.error));
     const events = await prismaUnscoped.securityAuditEvent.findMany({ orderBy: { createdAt: "desc" }, take: parsed.data.limit });
     const ids = [...new Set(events.map((e) => e.userId).filter((id): id is string => !!id))];
     const users = await prismaUnscoped.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true } });

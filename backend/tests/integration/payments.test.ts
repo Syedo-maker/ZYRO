@@ -596,7 +596,7 @@ describe("the payment-failure helper", () => {
 describe("card details never reach us", () => {
   it("nothing in Part E asks for a card number, and the order path has nowhere to put one", async () => {
     const { placeLocalOrderSchema, submitProofSchema } = await import("../../src/modules/payments/payments.validation");
-    const fields = [...Object.keys(placeLocalOrderSchema.shape), ...Object.keys(submitProofSchema.innerType().shape)].join(" ");
+    const fields = [...Object.keys(placeLocalOrderSchema.shape), ...Object.keys(submitProofSchema.shape)].join(" ");
     expect(fields).not.toMatch(/card|pan\b|cvv|cvc|expiry|cardholder/i);
   });
 

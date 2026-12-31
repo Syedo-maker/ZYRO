@@ -3,6 +3,7 @@ import { storeService } from "./store.service";
 import { updateBrandingSchema, updateCurrencySchema, updateDomainSchema, updateTrendSharingSchema } from "./store.validation";
 import { Errors } from "../../errors/AppError";
 import { STORE_CURRENCIES } from "../../lib/currencies";
+import { problemText } from "../../lib/problems";
 
 export const storeController = {
   get: (async (req, res, next) => {
@@ -16,7 +17,7 @@ export const storeController = {
 
   updateDomain: (async (req, res, next) => {
     const parsed = updateDomainSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.issues.map((i) => i.message).join("; ")));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       res.status(200).json(await storeService.updateDomain(req.params.storeId, parsed.data));
     } catch (err) {
@@ -43,7 +44,7 @@ export const storeController = {
 
   setTrendSharing: (async (req, res, next) => {
     const parsed = updateTrendSharingSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
     try {
       res.status(200).json(await storeService.setTrendSharing(req.params.storeId, parsed.data));
     } catch (err) {
@@ -73,7 +74,7 @@ export const storeController = {
 
   updateBranding: (async (req, res, next) => {
     const parsed = updateBrandingSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(parsed.error.message));
+    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
 
     try {
       const store = await storeService.updateBranding(req.params.storeId, parsed.data);

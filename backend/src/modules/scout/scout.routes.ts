@@ -6,6 +6,7 @@ import { requirePermission } from "../../middleware/requirePermission.middleware
 import { Errors } from "../../errors/AppError";
 import { getProductScoutQueue } from "../../lib/productScoutQueue";
 import { scoutService } from "./scout.service";
+import { problemText } from "../../lib/problems";
 
 const query = z.object({
   period: z.coerce.number().refine((n) => n === 7 || n === 30, "period is 7 or 30").optional().default(7),
@@ -21,7 +22,7 @@ export const storeScoutRouter = Router({ mergeParams: true });
 
 const forStore: RequestHandler = async (req, res, next) => {
   const parsed = query.safeParse(req.query);
-  if (!parsed.success) return next(Errors.validation(parsed.error.issues.map((i) => i.message).join("; ")));
+  if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
   try {
     res.status(200).json(await scoutService.forStore(req.params.storeId, { period: parsed.data.period as 7 | 30, category: parsed.data.category }));
   } catch (err) {

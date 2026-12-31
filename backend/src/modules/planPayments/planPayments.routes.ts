@@ -10,6 +10,7 @@ import { planPaymentStoreLimiter, planPaymentUserLimiter } from "../../middlewar
 import { getStorage } from "../../lib/storage";
 import { Errors } from "../../errors/AppError";
 import { planPaymentsService } from "./planPayments.service";
+import { problemText } from "../../lib/problems";
 
 /**
  * Plan payments by transfer (Pro plan payments, 2026-11).
@@ -32,7 +33,7 @@ const run =
 
 const parse = <T>(schema: z.ZodType<T>, body: unknown): T => {
   const result = schema.safeParse(body);
-  if (!result.success) throw Errors.validation(result.error.issues.map((i) => `${i.path.join(".") || "body"}: ${i.message}`).join("; "));
+  if (!result.success) throw Errors.validation(problemText(result.error));
   return result.data;
 };
 

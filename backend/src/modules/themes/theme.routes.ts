@@ -8,6 +8,7 @@ import { themeService } from "./theme.service";
 import { assistantInputSchema, themeAssistant } from "./theme.assistant";
 import { themePolish } from "./theme.polish";
 import { themeAiStoreLimiter, themeAiUserLimiter } from "../../middleware/rateLimit.middleware";
+import { problemText } from "../../lib/problems";
 
 /**
  * Store Themes (2026-11), mounted at /stores/:storeId/theme. Every route is the owner's alone: the
@@ -61,7 +62,7 @@ themeRouter.post(
   themeAiStoreLimiter,
   handle((req) => {
     const body = assistantInputSchema.safeParse(req.body ?? {});
-    if (!body.success) throw Errors.validation(body.error.issues.map((i) => i.message).join("; "));
+    if (!body.success) throw Errors.validation(problemText(body.error));
     return themeAssistant.ask(req.params.storeId, body.data);
   })
 );
