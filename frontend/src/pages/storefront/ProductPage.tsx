@@ -7,9 +7,13 @@ import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
 import { StarRating } from '../../components/StarRating'
+import { ProductPhoto } from '../../components/storefront/ProductPhoto'
 import { PriceTag } from '../../components/PriceTag'
 import { RecommendationsSection } from '../../components/storefront/RecommendationsSection'
 import { ReviewsSection } from '../../components/storefront/ReviewsSection'
+import { deliverySummary } from '../../lib/delivery'
+import { useDeliveryAreas } from '../../lib/useDeliveryAreas'
+import { formatMoney } from '../../lib/format'
 import { rememberViewed } from '../../lib/recentlyViewed'
 import { ApiError } from '../../lib/apiClient'
 import { errorMessage } from '../../lib/ordersApi'
@@ -35,6 +39,7 @@ export function ProductPage() {
   const crumbHome = useShopBack()?.to ?? '/shop'
   const { productId = '' } = useParams()
   const { addingId, message, addToCart, clearMessage } = useAddToCart()
+  const areas = useDeliveryAreas(store.id)
   const [params, setParams] = useSearchParams()
   const [product, setProduct] = useState<Product | null>(null)
   const [notFound, setNotFound] = useState(false)
@@ -89,7 +94,7 @@ export function ProductPage() {
       <div className="rounded-2xl border border-border bg-surface px-6 py-16 text-center">
         <h1 className="title">Product not found</h1>
         <p className="mt-2 text-sm text-text-secondary">It may have been removed.</p>
-        <Link to={`/store/${store.id}/products`} className="mt-4 inline-block text-sm font-semibold text-brand-ink">
+        <Link to={`/store/${store.slug}/products`} className="mt-4 inline-block text-sm font-semibold text-brand-ink">
           Browse all products
         </Link>
       </div>
@@ -132,7 +137,7 @@ export function ProductPage() {
           Shop home
         </Link>
         <span aria-hidden="true"> / </span>
-        <Link to={`/store/${store.id}/products?category=${encodeURIComponent(product.category)}`} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
+        <Link to={`/store/${store.slug}/products?category=${encodeURIComponent(product.category)}`} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
           {product.category}
         </Link>
         <span aria-hidden="true"> / </span>
@@ -141,14 +146,8 @@ export function ProductPage() {
 
       <div className="grid gap-8 md:grid-cols-2 md:gap-12">
         <div className="flex flex-col gap-3">
-          <div className="aspect-square overflow-hidden rounded-3xl bg-surface">
-            {product.images[image] ? (
-              <img src={product.images[image]} alt={product.title} className="h-full w-full object-cover" />
-            ) : (
-              <span aria-hidden="true" className="flex h-full items-center justify-center font-display text-7xl font-bold text-border">
-                {product.title.slice(0, 1).toUpperCase()}
-              </span>
-            )}
+          <div className="@container aspect-square overflow-hidden rounded-3xl bg-surface">
+            <ProductPhoto src={product.images[image]} title={product.title} alt={product.title} />
           </div>
           {product.images.length > 1 && (
             <ul className="flex flex-wrap gap-2" aria-label="Product pictures">
@@ -160,7 +159,7 @@ export function ProductPage() {
                     aria-current={i === image}
                     className={`h-16 w-16 overflow-hidden rounded-lg border-2 ${i === image ? 'border-brand-ink' : 'border-border'}`}
                   >
-                    <img src={src} alt="" className="h-full w-full object-cover" />
+                    <ProductPhoto small src={src} title={product.title} />
                   </button>
                 </li>
               ))}
@@ -232,6 +231,8 @@ export function ProductPage() {
               {stock < 1 ? 'Sold out' : addingId === product.id ? 'Adding...' : 'Add to cart'}
             </Button>
           </div>
+          {/* The line is there from the start, so nothing moves when it arrives. */}
+          <p className="min-h-5 text-sm text-text-secondary">{areas && deliverySummary(areas, (n) => formatMoney(n, store.currency))}</p>
         </div>
       </div>
 

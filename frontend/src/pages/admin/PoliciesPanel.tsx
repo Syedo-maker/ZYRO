@@ -13,7 +13,7 @@ import { POLICY_TEMPLATES, isStillTemplate } from '../../lib/policyTemplates'
  * in Pakistan. The templates are not legal advice and say so in their first line; this panel keeps
  * warning while that line or a [placeholder] is still in the text.
  */
-export function PoliciesPanel({ storeId, storeName }: { storeId: string; storeName: string }) {
+export function PoliciesPanel({ storeId, storeSlug, storeName }: { storeId: string; storeSlug: string; storeName: string }) {
   const [saved, setSaved] = useState<Record<PolicyKind, string> | null>(null)
   const [kind, setKind] = useState<PolicyKind>('refund')
   const [text, setText] = useState('')
@@ -67,7 +67,7 @@ export function PoliciesPanel({ storeId, storeName }: { storeId: string; storeNa
       <h2 className="font-display text-base font-bold">Shop policies</h2>
       <p className="mt-1 text-sm text-text-secondary">
         Shoppers find these from your shop's footer, on{' '}
-        <Link to={`/store/${storeId}/policies`} className="text-text underline underline-offset-2">your policies page</Link>. A policy you leave
+        <Link to={`/store/${storeSlug}/policies`} className="text-text underline underline-offset-2">your policies page</Link>. A policy you leave
         empty is not shown.
       </p>
 

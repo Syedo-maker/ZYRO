@@ -15,6 +15,13 @@ export interface StoreContact {
   contactPhone: string | null
 }
 
+export interface StoreTax {
+  /** A percentage. */
+  taxRate: number
+  /** True when the prices already hold it. */
+  pricesIncludeTax: boolean
+}
+
 /** The owner's store settings (Settings page). */
 export const storeSettingsApi = {
   currency: (storeId: string) => apiFetch<CurrencySetting>(`/stores/${storeId}/currency`),
@@ -24,6 +31,9 @@ export const storeSettingsApi = {
   /** How customers reach the shop; null when not set. */
   contact: (storeId: string) => apiFetch<StoreContact>(`/stores/${storeId}/contact`),
   setContact: (storeId: string, body: StoreContact) => apiFetch<StoreContact>(`/stores/${storeId}/contact`, { method: 'PUT', body }),
+
+  tax: (storeId: string) => apiFetch<StoreTax>(`/stores/${storeId}/tax`),
+  setTax: (storeId: string, body: StoreTax) => apiFetch<StoreTax>(`/stores/${storeId}/tax`, { method: 'PUT', body }),
 
   /** Issue 2: whether this shop appears in the public directory at /shop, and if not, why. */
   directoryListing: (storeId: string) => apiFetch<DirectoryListing>(`/stores/${storeId}/directory-listing`),

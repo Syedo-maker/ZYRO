@@ -1,5 +1,6 @@
 import { apiFetch } from './apiClient'
 import { getGuestSessionId } from './guestSession'
+import type { CheckoutExtras } from './storefrontApi'
 import type { Fulfilment } from '../types/commerce'
 
 /** Part E: cash on delivery, bank transfer, the trust score and courier reconciliation. */
@@ -19,14 +20,12 @@ export interface PaymentSettings {
   gatewayEnabled: boolean
 }
 
-export interface LocalOrderInput {
+export interface LocalOrderInput extends CheckoutExtras {
   method: 'cod' | 'bank_transfer'
   name: string
   phone: string
   email?: string | null
   address: { line1: string; line2?: string | null; city: string; state?: string | null; postalCode?: string | null; country: string }
-  shippingZoneId?: string
-  discountCode?: string
 }
 
 export interface PaymentOptions {

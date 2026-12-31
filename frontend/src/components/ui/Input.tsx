@@ -28,10 +28,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
         ref={ref}
         id={id}
         // A read-only field (a value worked out for the user) sits on the page colour, so it does not look typeable.
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error && id ? `${id}-error` : undefined}
         className={`h-11 ${FIELD} ${props.readOnly ? 'bg-bg' : ''} ${error ? 'border-danger' : 'border-border-input'} ${className}`}
         {...props}
       />
-      {error && <span className="text-xs font-medium text-danger">{error}</span>}
+      {error && <span id={id && `${id}-error`} className="text-xs font-medium text-danger">{error}</span>}
     </div>
   )
 })

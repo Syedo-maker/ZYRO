@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { WhatsAppButton } from '../components/WhatsAppButton'
+import { PayToDetails } from '../components/storefront/PayToDetails'
 import { ReceiptForm } from '../components/storefront/ReceiptForm'
 import { Alert } from '../components/ui/Alert'
 import { Button, buttonStyles } from '../components/ui/Button'
@@ -9,6 +10,7 @@ import { LoadError } from '../components/ui/RequestStates'
 import { Spinner } from '../components/ui/Spinner'
 import { ApiError } from '../lib/apiClient'
 import { trackingApi } from '../lib/customersApi'
+import { deliveryDays } from '../lib/delivery'
 import { formatDate, formatMoney } from '../lib/format'
 import { itemsText } from '../lib/orderHistory'
 import { errorMessage } from '../lib/ordersApi'
@@ -92,23 +94,20 @@ function Tracked({ order, token, onChanged, reload }: { order: TrackedOrder; tok
   const { shop } = order
   const openReturn = order.returnRequests.some((r) => r.status === 'requested' || r.status === 'approved')
   const canReturn = !openReturn && order.items.some((i) => i.returnable > 0)
-  const totals = ([['Subtotal', order.subtotal], ['Discount', -order.discountAmount], ['Delivery', order.shippingAmount], ['Tax', order.taxAmount]] as const).filter(([label, v]) => v !== 0 || label === 'Subtotal')
+  const totals = ([['Subtotal', order.subtotal], ['Discount', -order.discountAmount], ['Delivery', order.shippingAmount], [order.taxIncluded ? 'Tax included' : 'Tax', order.taxAmount]] as const).filter(([label, v]) => v !== 0 || label === 'Subtotal')
+
+  const days = ['pending', 'paid'].includes(order.status) && order.fulfilment !== 'delivered' && order.fulfilment !== 'not_needed' ? deliveryDays({ minDays: order.deliveryMinDays, maxDays: order.deliveryMaxDays })?.toLowerCase() : null
 
   return (
     <>
       <div className="brand-block flex min-h-52 flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8">
         <h1 className="title">{headline(order)}</h1>
-        <p className="text-text-secondary">Order #{order.orderNumber}, {formatDate(order.placedAt)}{order.city ? `, to ${order.name ? `${order.name} in ` : ''}${order.city}` : ''}</p>
+        <p className="text-text-secondary">Order #{order.orderNumber}, {formatDate(order.placedAt)}{order.city ? `, to ${order.name ? `${order.name} in ` : ''}${order.city}` : ''}{days && `. Delivery: ${days}.`}</p>
       </div>
 
       {order.payTo && (
         <Section title={`Send ${money(order.total)} by bank transfer`}>
-          <dl className="mb-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 text-sm">
-            {([['Bank', order.payTo.bankName], ['Account name', order.payTo.accountName], ['Account number', order.payTo.accountNumber]] as const).map(([label, v]) => v && (
-              <div key={label} className="contents"><dt className="text-text-secondary">{label}</dt><dd className="select-all break-words font-medium">{v}</dd></div>
-            ))}
-          </dl>
-          {order.payTo.instructions && <p className="mb-5 whitespace-pre-line break-words text-sm">{order.payTo.instructions}</p>}
+          <PayToDetails payTo={order.payTo} />
           {order.receipt?.status === 'pending' ? (
             <Alert tone="info">Your receipt is with the shop.</Alert>
           ) : (

@@ -244,7 +244,7 @@ function DraftForm({ storeId, currency, draft, customer }: { storeId: string; cu
             }}
           >
             <dl className="flex flex-col gap-2 text-sm">
-              {([['Subtotal', placing.subtotal], ['Discount', -placing.discountAmount], ['Delivery', placing.shippingAmount], ['Tax', placing.taxAmount]] as const).filter(([, v]) => v !== 0).map(([label, v]) => (
+              {([['Subtotal', placing.subtotal], ['Discount', -placing.discountAmount], ['Delivery', placing.shippingAmount], [placing.taxIncluded ? 'Tax included' : 'Tax', placing.taxAmount]] as const).filter(([, v]) => v !== 0).map(([label, v]) => (
                 <div key={label} className="flex justify-between gap-4"><dt className="text-text-secondary">{label}</dt><dd className="tabular-nums">{v < 0 ? `−${money(-v)}` : money(v)}</dd></div>
               ))}
               <div className="flex justify-between gap-4 border-t border-border pt-3 text-base font-semibold"><dt>Total</dt><dd className="tabular-nums">{money(placing.total)}</dd></div>

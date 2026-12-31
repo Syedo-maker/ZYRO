@@ -10,6 +10,7 @@ import { PaymentMethodsPanel } from './PaymentMethodsPanel'
 import { ContactPanel } from './ContactPanel'
 import { DirectoryPanel } from './DirectoryPanel'
 import { TrendSharingPanel } from './TrendSharingPanel'
+import { TaxPanel } from './TaxPanel'
 import { PoliciesPanel } from './PoliciesPanel'
 
 /**
@@ -113,6 +114,8 @@ export function SettingsPage() {
         )}
       </section>
 
+      <TaxPanel storeId={activeStore.id} />
+
       <ContactPanel storeId={activeStore.id} />
 
       <DirectoryPanel storeId={activeStore.id} />
@@ -121,7 +124,7 @@ export function SettingsPage() {
 
       <PaymentMethodsPanel storeId={activeStore.id} currency={setting.currency} />
 
-      <PoliciesPanel storeId={activeStore.id} storeName={activeStore.name} />
+      <PoliciesPanel storeId={activeStore.id} storeSlug={activeStore.slug} storeName={activeStore.name} />
     </div>
   )
 }

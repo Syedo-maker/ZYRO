@@ -140,9 +140,9 @@ export function CatalogPage() {
       const next = new URLSearchParams(params)
       if (p <= 1) next.delete('page')
       else next.set('page', String(p))
-      return `/store/${store.id}/products?${next.toString()}`
+      return `/store/${store.slug}/products?${next.toString()}`
     },
-    [params, store.id]
+    [params, store.slug]
   )
 
   const heading = q ? `Results for "${q}"` : collection?.title || category || 'All products'
@@ -229,7 +229,7 @@ export function CatalogPage() {
             </form>
 
             {(filtered || q) && (
-              <Link to={`/store/${store.id}/products`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
+              <Link to={`/store/${store.slug}/products`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
                 Clear search and filters
               </Link>
             )}
@@ -239,13 +239,13 @@ export function CatalogPage() {
         <div className={`flex min-w-0 flex-1 flex-col gap-6 transition-opacity ${loading && result ? 'opacity-60' : ''}`} aria-busy={loading}>
           {message && <Alert tone={message.tone}>{message.text}</Alert>}
           {error && <Alert>{error}</Alert>}
-          {result && <SearchNote interpretation={result.interpretation} query={q} storeId={store.id} />}
+          {result && <SearchNote interpretation={result.interpretation} query={q} />}
           {result === null && !error && <ProductGridSkeleton count={PAGE_SIZE} />}
           {result?.products.length === 0 && (
             <div className="rounded-2xl border border-border bg-surface px-6 py-12 text-center">
               <h2 className="font-display text-base font-bold">Nothing found</h2>
               <p className="mt-1 text-sm text-text-secondary">{q ? `No products match "${q}"` : 'No products match these filters'}. Try a shorter word or fewer filters.</p>
-              <Link to={`/store/${store.id}/products`} className="mt-4 inline-block text-sm font-semibold text-brand-ink">
+              <Link to={`/store/${store.slug}/products`} className="mt-4 inline-block text-sm font-semibold text-brand-ink">
                 Show all products
               </Link>
             </div>
@@ -263,7 +263,7 @@ export function CatalogPage() {
               </h2>
               <ul className="grid grid-cols-2 gap-x-4 gap-y-8 xl:grid-cols-3">
                 {result.products.map((p) => (
-                  <ProductCard key={p.id} product={p} storeId={store.id} currency={store.currency} adding={addingId === p.id} onAdd={(x) => void addToCart(x)} />
+                  <ProductCard key={p.id} product={p} currency={store.currency} adding={addingId === p.id} onAdd={(x) => void addToCart(x)} />
                 ))}
               </ul>
             </section>

@@ -144,7 +144,7 @@ export function ReviewsSection({ productId, onChanged }: { productId: string; on
             {!isAuthenticated ? (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm">Bought this? Share what you think.</p>
-                <Link to={`/store/${store.id}/account/login?next=${encodeURIComponent(next)}`} className={buttonStyles({ className: 'h-10 px-4' })}>
+                <Link to={`/store/${store.slug}/account/login?next=${encodeURIComponent(next)}`} className={buttonStyles({ className: 'h-10 px-4' })}>
                   Sign in to write a review
                 </Link>
               </div>

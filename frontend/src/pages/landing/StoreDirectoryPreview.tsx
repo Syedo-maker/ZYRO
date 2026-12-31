@@ -42,7 +42,7 @@ export function StoreDirectoryPreview() {
           {stores.slice(0, 6).map((store) => (
             <li key={store.id}>
                 <Link
-                  to={`/store/${store.id}`}
+                  to={`/store/${store.slug}`}
                   className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-5 hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 >
                   <div className="flex items-center gap-3">

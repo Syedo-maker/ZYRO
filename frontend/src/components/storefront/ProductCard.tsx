@@ -1,5 +1,7 @@
+import { useStore } from '../../context/StoreContext'
 import { Link } from 'react-router-dom'
 import { Button, buttonStyles } from '../ui/Button'
+import { ProductPhoto } from './ProductPhoto'
 import { StarRating } from '../StarRating'
 import { PriceTag } from '../PriceTag'
 import type { Product } from '../../types/api'
@@ -11,29 +13,22 @@ import type { Product } from '../../types/api'
  */
 export function ProductCard({
   product,
-  storeId,
   currency,
   adding,
   onAdd,
 }: {
   product: Product
-  storeId: string
   currency: string
   adding: boolean
   onAdd: (product: Product) => void
 }) {
+  const { slug } = useStore()
   const soldOut = product.stock < 1
   return (
     <li className="flex flex-col">
-      <Link to={`/store/${storeId}/products/${product.id}`} className="group flex flex-1 flex-col gap-2 rounded-2xl">
-        <div className="relative mb-1 aspect-square overflow-hidden rounded-2xl bg-surface">
-          {product.images[0] ? (
-            <img src={product.images[0]} alt="" loading="lazy" className="h-full w-full object-cover" />
-          ) : (
-            <span aria-hidden="true" className="flex h-full items-center justify-center font-display text-3xl font-bold text-border">
-              {product.title.slice(0, 1).toUpperCase()}
-            </span>
-          )}
+      <Link to={`/store/${slug}/products/${product.id}`} className="group flex flex-1 flex-col gap-2 rounded-2xl">
+        <div className="relative mb-1 @container aspect-square overflow-hidden rounded-2xl bg-surface">
+          <ProductPhoto small src={product.images[0]} title={product.title} />
           {soldOut && (
             <span className="absolute left-2 top-2 rounded-full bg-text px-3 py-1 text-xs font-semibold text-bg">Sold out</span>
           )}
@@ -45,7 +40,7 @@ export function ProductCard({
       <div className="pt-3">
         {product.variants.length > 0 && !soldOut ? (
           // Which one is a choice made on its page, where its price and picture show.
-          <Link to={`/store/${storeId}/products/${product.id}`} aria-label={`Choose options for ${product.title}`} className={buttonStyles({ variant: 'secondary', className: 'h-11 w-full' })}>
+          <Link to={`/store/${slug}/products/${product.id}`} aria-label={`Choose options for ${product.title}`} className={buttonStyles({ variant: 'secondary', className: 'h-11 w-full' })}>
             Choose options
           </Link>
         ) : (

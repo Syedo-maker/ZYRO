@@ -11,8 +11,8 @@ import { usePageMeta } from '../../../lib/pageMeta'
 import { SessionPending } from '../../../components/ui/RequestStates'
 
 /** Only ever send the shopper back to a page of this store, never to an address taken from the link. */
-function safeNext(next: string | null, storeId: string): string | null {
-  return next && next.startsWith(`/store/${storeId}/`) && !next.startsWith('//') ? next : null
+function safeNext(next: string | null, slug: string): string | null {
+  return next && next.startsWith(`/store/${slug}/`) && !next.startsWith('//') ? next : null
 }
 
 /** Sign in or create an account at a store. The same page serves both, chosen by `mode`. */
@@ -22,14 +22,14 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
   const { login, registerCustomer, isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
-  const next = safeNext(params.get('next'), store.id)
+  const next = safeNext(params.get('next'), store.slug)
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const register = mode === 'register'
-  const where = next ?? `/store/${store.id}/account`
+  const where = next ?? `/store/${store.slug}/account`
   const suffix = next ? `?next=${encodeURIComponent(next)}` : ''
 
   if (isLoading) return <SessionPending inline label="Loading" />
@@ -95,7 +95,7 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
       </form>
       <p className="mt-5 text-center text-sm text-text-secondary">
         {register ? 'Already have an account? ' : 'New here? '}
-        <Link to={`/store/${store.id}/account/${register ? 'login' : 'register'}${suffix}`} className="font-semibold text-brand-ink">
+        <Link to={`/store/${store.slug}/account/${register ? 'login' : 'register'}${suffix}`} className="font-semibold text-brand-ink">
           {register ? 'Sign in' : 'Create an account'}
         </Link>
       </p>

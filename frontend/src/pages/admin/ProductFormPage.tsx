@@ -95,7 +95,7 @@ function ProductFormContent() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title={product ? `Edit ${product.title}` : 'Add product'}>
-        {product?.status === 'active' && <Link to={`/store/${storeId}/products/${product.id}`} className={buttonStyles({ variant: 'secondary' })}>View in shop</Link>}
+        {product?.status === 'active' && <Link to={`/store/${activeStore.slug}/products/${product.id}`} className={buttonStyles({ variant: 'secondary' })}>View in shop</Link>}
         {product && <Button variant="danger" onClick={() => setDeleting('ask')}>Delete product</Button>}
       </PageHeader>
       {error && <Alert>{error}</Alert>}

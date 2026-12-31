@@ -5,9 +5,10 @@ import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
 import { OrderStatusBadge } from '../../../components/OrderStatusBadge'
 import { Alert } from '../../../components/ui/Alert'
-import { Button } from '../../../components/ui/Button'
+import { Button, rowActionStyles } from '../../../components/ui/Button'
 import { Spinner } from '../../../components/ui/Spinner'
 import { formatDate, formatMoney } from '../../../lib/format'
+import { addressLine, addressesApi, type SavedAddress } from '../../../lib/addressesApi'
 import { errorMessage } from '../../../lib/ordersApi'
 import { accountApi } from '../../../lib/shopApi'
 import type { Order } from '../../../types/commerce'
@@ -15,6 +16,44 @@ import { usePageMeta } from '../../../lib/pageMeta'
 import { SessionPending } from '../../../components/ui/RequestStates'
 
 const PAGE = 10
+
+/** Kept at checkout, to pick from next time. Nothing is shown until there is one. */
+function Addresses() {
+  const [list, setList] = useState<SavedAddress[]>([])
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    addressesApi.list().then(setList).catch((e) => setError(errorMessage(e, 'Could not load your addresses.')))
+  }, [])
+
+  async function remove(address: SavedAddress) {
+    setError(null)
+    try {
+      await addressesApi.remove(address.id)
+      setList((cur) => cur.filter((a) => a.id !== address.id))
+    } catch (e) {
+      setError(errorMessage(e, 'Could not delete the address.'))
+    }
+  }
+
+  if (list.length === 0 && !error) return null
+  return (
+    <section aria-labelledby="addresses-heading" className="flex flex-col gap-4">
+      <h2 id="addresses-heading" className="font-serif text-4xl leading-none tracking-tight">Your addresses</h2>
+      {error && <Alert>{error}</Alert>}
+      <ul className="flex flex-col divide-y divide-border rounded-2xl border border-border bg-surface px-4">
+        {list.map((a) => (
+          <li key={a.id} className="flex items-center justify-between gap-4 py-4 text-sm">
+            <div className="min-w-0 break-words">
+              <p className="font-semibold">{a.name}</p>
+              <p className="text-text-secondary">{addressLine(a)}</p>
+            </div>
+            <button type="button" onClick={() => void remove(a)} aria-label={`Delete the address ${a.line1}`} className={rowActionStyles('danger')}>Delete</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
 
 /** The signed-in shopper's page: who they are, and every order they have placed at this store. */
 export function AccountPage() {
@@ -42,7 +81,7 @@ export function AccountPage() {
   }, [isAuthenticated, load])
 
   if (isLoading || sessionError) return <SessionPending inline label="Loading your account" />
-  if (!isAuthenticated) return <Navigate to={`/store/${store.id}/account/login?next=${encodeURIComponent(`/store/${store.id}/account`)}`} replace />
+  if (!isAuthenticated) return <Navigate to={`/store/${store.slug}/account/login?next=${encodeURIComponent(`/store/${store.slug}/account`)}`} replace />
 
   async function showMore() {
     setLoadingMore(true)
@@ -67,7 +106,7 @@ export function AccountPage() {
           variant="secondary"
           onClick={async () => {
             await logout()
-            navigate(`/store/${store.id}`)
+            navigate(`/store/${store.slug}`)
           }}
         >
           Sign out
@@ -83,7 +122,7 @@ export function AccountPage() {
         {orders?.length === 0 && (
           <div className="rounded-2xl border border-border bg-surface px-6 py-12 text-center">
             <p className="text-sm text-text-secondary">You have no orders at {store.name} yet.</p>
-            <Link to={`/store/${store.id}/products`} className="mt-3 inline-block text-sm font-semibold text-brand-ink">
+            <Link to={`/store/${store.slug}/products`} className="mt-3 inline-block text-sm font-semibold text-brand-ink">
               Start shopping
             </Link>
           </div>
@@ -91,7 +130,7 @@ export function AccountPage() {
         <ul className="flex flex-col gap-3">
           {orders?.map((o) => (
             <li key={o.id}>
-              <Link to={`/store/${store.id}/account/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 hover:border-brand-ink">
+              <Link to={`/store/${store.slug}/account/orders/${o.id}`} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-4 hover:border-brand-ink">
                 <div>
                   <p className="text-sm font-bold">
                     Order #{o.orderNumber} <span className="ml-2 font-normal text-text-secondary">{formatDate(o.createdAt)}</span>
@@ -114,6 +153,8 @@ export function AccountPage() {
           </Button>
         )}
       </section>
+
+      <Addresses />
     </div>
   )
 }

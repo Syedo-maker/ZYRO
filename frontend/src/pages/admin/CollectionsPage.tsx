@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { smallPhoto } from '../../components/storefront/ProductPhoto'
 import { Link } from 'react-router-dom'
 import { ChevronRight, ImageIcon } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -51,7 +52,7 @@ function CollectionsContent() {
               <li key={c.id}>
                 <Link to={`/admin/collections/${c.id}`} className="flex min-h-16 items-center gap-3 px-4 py-2.5 -outline-offset-2 hover:bg-subtle">
                   <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-md bg-subtle text-text-muted">
-                    {c.image ? <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon aria-hidden="true" className="h-4 w-4" />}
+                    {c.image ? <img src={smallPhoto(c.image)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon aria-hidden="true" className="h-4 w-4" />}
                   </span>
                   <span className="min-w-0 flex-1 truncate font-medium">{c.title}</span>
                   {!c.visible && <Badge tone="neutral">Hidden</Badge>}

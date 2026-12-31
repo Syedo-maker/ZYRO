@@ -1,3 +1,5 @@
+import { ProductPhoto } from './ProductPhoto'
+import { useStore } from '../../context/StoreContext'
 import { MessageCircle, SendHorizontal, X } from 'lucide-react'
 import { FIELD } from '../ui/Input'
 import { useRef, useState, type FormEvent } from 'react'
@@ -36,7 +38,8 @@ function friendlyError(err: unknown): string {
  * widget's own visible message list is deliberately kept in component state only, not
  * re-fetched from a transcript endpoint - a simpler prototype scope, noted in the module's docs.
  */
-export function AssistantWidget({ storeId, currency }: { storeId: string; currency: string }) {
+export function AssistantWidget() {
+  const { id: storeId, slug, currency } = useStore()
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([GREETING])
   const [input, setInput] = useState('')
@@ -102,11 +105,11 @@ export function AssistantWidget({ storeId, currency }: { storeId: string; curren
                     {m.suggestedProducts.map((p) => (
                       <Link
                         key={p.id}
-                        to={`/store/${storeId}/products/${p.id}`}
+                        to={`/store/${slug}/products/${p.id}`}
                         className="flex w-32 shrink-0 flex-col gap-1 rounded-xl border border-border bg-bg p-2 transition-colors duration-150 hover:border-brand-ink"
                       >
-                        <div className="aspect-square w-full overflow-hidden rounded-lg bg-subtle">
-                          {p.images[0] && <img src={p.images[0]} alt="" className="h-full w-full object-cover" />}
+                        <div className="@container aspect-square w-full overflow-hidden rounded-lg bg-subtle">
+                          <ProductPhoto small src={p.images[0]} title={p.title} />
                         </div>
                         <span className="line-clamp-2 text-xs font-semibold">{p.title}</span>
                         <span className="text-xs font-bold">{p.stock > 0 ? formatMoney(p.salePrice ?? p.price, currency) : 'Sold out'}</span>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { smallPhoto } from '../../components/storefront/ProductPhoto'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ImageIcon, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -32,6 +33,7 @@ let nextKey = 0
 const newRule = (field: CollectionField = 'category', value = ''): Rule => ({ key: nextKey++, field, value })
 
 function CollectionForm({ storeId, initial }: { storeId: string; initial: OwnerCollection | null }) {
+  const { activeStore } = useAuth()
   const navigate = useNavigate()
   const toast = useToast()
   const [title, setTitle] = useState(initial?.title ?? '')
@@ -88,7 +90,7 @@ function CollectionForm({ storeId, initial }: { storeId: string; initial: OwnerC
   return (
     <form onSubmit={save} className="flex flex-col gap-5">
       <PageHeader title={initial ? initial.title : 'Create collection'}>
-        {initial?.visible && initial.productCount > 0 && <Link to={`/store/${storeId}/products?collection=${initial.id}`} className={buttonStyles({ variant: 'secondary' })}>View in shop</Link>}
+        {initial?.visible && initial.productCount > 0 && <Link to={`/store/${activeStore?.slug}/products?collection=${initial.id}`} className={buttonStyles({ variant: 'secondary' })}>View in shop</Link>}
         {initial && <Button type="button" variant="danger" onClick={() => setDeleting(true)}>Delete</Button>}
         <Button type="submit" loading={busy === 'save'} disabled={busy !== null}>Save</Button>
       </PageHeader>
@@ -132,7 +134,7 @@ function CollectionForm({ storeId, initial }: { storeId: string; initial: OwnerC
                     {(all ? products : products.slice(0, SHOWN)).map((p) => (
                       <li key={p.id} className="flex min-h-14 items-center gap-3 py-2">
                         <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md bg-subtle text-text-muted">
-                          {p.image ? <img src={p.image} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon aria-hidden="true" className="h-4 w-4" />}
+                          {p.image ? <img src={smallPhoto(p.image)} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon aria-hidden="true" className="h-4 w-4" />}
                         </span>
                         <span className="min-w-0 flex-1 truncate">{p.title}</span>
                         <button type="button" aria-label={`Remove ${p.title}`} onClick={() => setProducts((ps) => ps.filter((x) => x.id !== p.id))} className={rowActionStyles()}>Remove</button>

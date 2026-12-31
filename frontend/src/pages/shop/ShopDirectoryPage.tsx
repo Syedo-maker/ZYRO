@@ -197,7 +197,7 @@ export function ShopDirectoryPage() {
                   <span className="text-xs text-text-secondary">
                     {store.productCount} {store.productCount === 1 ? 'product' : 'products'}
                   </span>
-                  <Link to={`/store/${store.id}`} className="text-sm font-semibold text-brand-ink after:absolute after:inset-0 after:rounded-3xl hover:text-brand-ink-hover">
+                  <Link to={`/store/${store.slug}`} className="text-sm font-semibold text-brand-ink after:absolute after:inset-0 after:rounded-3xl hover:text-brand-ink-hover">
                     Visit shop
                   </Link>
                 </div>

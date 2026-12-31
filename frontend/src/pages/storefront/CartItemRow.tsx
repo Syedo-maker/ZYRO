@@ -1,4 +1,5 @@
 import { Trash2 } from 'lucide-react'
+import { ProductPhoto } from '../../components/storefront/ProductPhoto'
 import { formatMoney } from '../../lib/format'
 import type { CartItem } from '../../types/commerce'
 
@@ -15,8 +16,8 @@ export function CartItemRow({ item, currency, busy, onSetQuantity, onRemove }: C
 
   return (
     <li className="flex gap-3 rounded-lg border border-border bg-surface p-3 sm:gap-4 sm:p-4">
-      <div className="h-16 w-16 shrink-0 overflow-hidden rounded-control bg-bg sm:h-[84px] sm:w-[84px]">
-        {item.imageUrl && <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />}
+      <div className="@container h-16 w-16 shrink-0 overflow-hidden rounded-control bg-subtle sm:h-[84px] sm:w-[84px]">
+        <ProductPhoto small src={item.imageUrl} title={item.title} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">

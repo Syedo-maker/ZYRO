@@ -2,6 +2,7 @@ import { Star } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { buttonStyles } from '../../components/ui/Button'
+import { ProductPhoto } from '../../components/storefront/ProductPhoto'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
 import { ProductCard } from '../../components/storefront/ProductCard'
@@ -81,7 +82,7 @@ export function StorefrontHome() {
           {theme?.heroHeadline || store.name}
         </h1>
         {(theme?.heroText || store.description) && <p className="max-w-xl text-lg">{theme?.heroText || store.description}</p>}
-        <Link to={`/store/${store.id}/products`} className={buttonStyles({ className: 'h-14 px-8 text-base' })}>
+        <Link to={`/store/${store.slug}/products`} className={buttonStyles({ className: 'h-14 px-8 text-base' })}>
           Shop all products
         </Link>
       </div>
@@ -95,7 +96,7 @@ export function StorefrontHome() {
         <h2 id="new-heading" className="font-serif text-4xl leading-none tracking-tight">
           New arrivals
         </h2>
-        <Link to={`/store/${store.id}/products`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
+        <Link to={`/store/${store.slug}/products`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
           See all
         </Link>
       </div>
@@ -105,7 +106,7 @@ export function StorefrontHome() {
       )}
       <ul className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
         {products?.map((p) => (
-          <ProductCard key={p.id} product={p} storeId={store.id} currency={store.currency} adding={addingId === p.id} onAdd={(x) => void addToCart(x)} />
+          <ProductCard key={p.id} product={p} currency={store.currency} adding={addingId === p.id} onAdd={(x) => void addToCart(x)} />
         ))}
       </ul>
     </section>
@@ -120,9 +121,9 @@ export function StorefrontHome() {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {collections.slice(0, 6).map((c) => (
             <li key={c.id}>
-              <Link to={`/store/${store.id}/products?collection=${c.id}`} className="group flex h-full flex-col gap-3 rounded-2xl">
-                <span className="block aspect-[4/3] overflow-hidden rounded-2xl bg-surface">
-                  {c.image && <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover" />}
+              <Link to={`/store/${store.slug}/products?collection=${c.id}`} className="group flex h-full flex-col gap-3 rounded-2xl">
+                <span className="@container block aspect-[4/3] overflow-hidden rounded-2xl bg-surface">
+                  <ProductPhoto small src={c.image} title={c.title} />
                 </span>
                 <span className="font-serif text-3xl leading-none tracking-tight group-hover:text-brand-ink">{c.title}</span>
               </Link>
@@ -142,7 +143,7 @@ export function StorefrontHome() {
           {categories.map((c) => (
             <li key={c.name}>
               <Link
-                to={`/store/${store.id}/products?category=${encodeURIComponent(c.name)}`}
+                to={`/store/${store.slug}/products?category=${encodeURIComponent(c.name)}`}
                 className="flex h-full min-h-28 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-5 hover:bg-subtle"
               >
                 <span className="font-serif text-3xl leading-none tracking-tight">{c.name}</span>
@@ -173,7 +174,7 @@ export function StorefrontHome() {
               <p className="text-sm text-text">{r.comment}</p>
               <p className="mt-auto text-xs text-text-secondary">
                 {r.authorName}, on{' '}
-                <Link to={`/store/${store.id}/products/${r.productId}`} className="font-semibold text-brand-ink hover:text-brand-ink-hover">
+                <Link to={`/store/${store.slug}/products/${r.productId}`} className="font-semibold text-brand-ink hover:text-brand-ink-hover">
                   {r.productTitle}
                 </Link>
               </p>

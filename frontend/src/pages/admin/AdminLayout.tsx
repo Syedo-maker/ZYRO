@@ -171,7 +171,7 @@ export function AdminLayout() {
             </Link>
           )}
           {activeStore && (
-            <Link to={`/store/${activeStore.id}`} className={`${ROW} ${QUIET}`}>
+            <Link to={`/store/${activeStore.slug}`} className={`${ROW} ${QUIET}`}>
               <Icon of={Store} />
               View storefront
             </Link>

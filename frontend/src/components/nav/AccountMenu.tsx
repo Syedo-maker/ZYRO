@@ -91,7 +91,7 @@ export function AccountMenu({ tone = 'default', inDashboard = false, children }:
             )}
             {!inDashboard && activeStore && (
               <li>
-                <Link to={`/store/${activeStore.id}`} onClick={close} className={item}>
+                <Link to={`/store/${activeStore.slug}`} onClick={close} className={item}>
                   View {activeStore.name}
                 </Link>
               </li>

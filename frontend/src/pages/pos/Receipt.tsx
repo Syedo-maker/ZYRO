@@ -60,7 +60,7 @@ export function Receipt({ sale }: { sale: Sale }) {
             <dd className="text-right tabular-nums">-{money(sale.discountAmount)}</dd>
           </>
         )}
-        <dt>Tax</dt>
+        <dt>{sale.taxIncluded ? 'Tax included' : 'Tax'}</dt>
         <dd className="text-right tabular-nums">{money(sale.taxAmount)}</dd>
         <dt className="font-bold text-base">Total</dt>
         <dd className="text-right font-bold text-base tabular-nums">{money(sale.total)}</dd>

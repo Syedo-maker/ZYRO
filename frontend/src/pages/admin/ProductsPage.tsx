@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { smallPhoto } from '../../components/storefront/ProductPhoto'
 import { Link } from 'react-router-dom'
 import { ImageIcon } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -171,7 +172,7 @@ export function ProductsPage() {
                   <td className={`w-full max-w-0 py-2.5 pr-3 ${canEdit ? '' : 'pl-4'}`}>
                     <div className="flex items-center gap-3">
                       <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-md bg-subtle text-text-muted">
-                        {p.images[0] ? <img src={p.images[0]} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon aria-hidden="true" className="h-4 w-4" />}
+                        {p.images[0] ? <img src={smallPhoto(p.images[0])} alt="" loading="lazy" className="h-full w-full object-cover" /> : <ImageIcon aria-hidden="true" className="h-4 w-4" />}
                       </span>
                       <span className="flex min-w-0 flex-col">
                       {canEdit ? (

@@ -3,12 +3,16 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
 import { ShopBackLink } from '../../components/nav/ShopBackLink'
+import { PayToDetails } from '../../components/storefront/PayToDetails'
 import { ReceiptForm } from '../../components/storefront/ReceiptForm'
 import { Alert } from '../../components/ui/Alert'
 import { buttonStyles } from '../../components/ui/Button'
+import { trackingApi } from '../../lib/customersApi'
+import { deliveryDays } from '../../lib/delivery'
 import { paymentsApi } from '../../lib/paymentsApi'
 import { formatMoney } from '../../lib/format'
 import { usePageMeta } from '../../lib/pageMeta'
+import type { TrackedOrder } from '../../types/customers'
 
 /**
  * After a cash-on-delivery or bank-transfer order is placed (Part E). Cash on delivery just needs
@@ -27,7 +31,13 @@ export function OrderPlacedPage() {
   const saved = useLocation().state as { savings?: number; currency?: string } | null
 
   const [status, setStatus] = useState<{ status: string; reason?: string | null } | null>(null)
+  const [order, setOrder] = useState<TrackedOrder | null>(null)
   const refreshed = useRef(false)
+
+  useEffect(() => {
+    // The account to pay into and how long delivery takes; the order is placed whether or not this loads.
+    if (track) trackingApi.get(track).then(setOrder).catch(() => undefined)
+  }, [track])
 
   useEffect(() => {
     // The order already took the items, so the cart badge should empty.
@@ -41,7 +51,7 @@ export function OrderPlacedPage() {
   }, [store.id, orderId, method, reload])
 
   const keepShopping = (
-    <Link to={`/store/${store.id}/products`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
+    <Link to={`/store/${store.slug}/products`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
       Keep shopping
     </Link>
   )
@@ -56,16 +66,19 @@ export function OrderPlacedPage() {
     )
   }
 
+  const days = order && deliveryDays({ minDays: order.deliveryMinDays, maxDays: order.deliveryMaxDays })?.toLowerCase()
+
   return (
     <div className="flex max-w-2xl flex-col gap-5">
       <ShopBackLink className="-mb-3" />
       <div className="brand-block flex min-h-52 flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8">
         <h1 className="title">Thank you, your order is placed</h1>
+        {order && <p>Order #{order.orderNumber}{days && `. Delivery: ${days}.`}</p>}
         {saved?.savings && saved.currency ? <p className="font-semibold">You saved {formatMoney(saved.savings, saved.currency)} on this order.</p> : null}
       </div>
 
       {method === 'cod' ? (
-        <Alert tone="success">Pay the courier in cash when your parcel arrives. The shop will be in touch to arrange delivery.</Alert>
+        <Alert tone="success">Pay the courier{order ? ` ${formatMoney(order.total, order.currency)}` : ''} in cash when your parcel arrives.</Alert>
       ) : status && status.status !== 'none' ? (
         <>
           {status.status === 'pending' && <Alert tone="info">Your receipt has been sent to the shop. They will check it and confirm your order.</Alert>}
@@ -77,9 +90,9 @@ export function OrderPlacedPage() {
           )}
         </>
       ) : (
-        <section aria-label="Send your receipt" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
-          <h2 className="text-base font-semibold">Send your receipt</h2>
-          <p className="text-sm text-text-secondary">Transfer the money using the details the shop gave you, then send a screenshot so they can confirm your order.</p>
+        <section aria-label="Bank transfer" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
+          <h2 className="text-lg font-bold tracking-tight">{order ? `Send ${formatMoney(order.total, order.currency)}, then upload your receipt` : 'Upload your receipt'}</h2>
+          {order?.payTo && <PayToDetails payTo={order.payTo} />}
           <ReceiptForm storeId={store.id} orderId={orderId} onSent={async () => setStatus(await paymentsApi.proofStatus(store.id, orderId))} />
         </section>
       )}

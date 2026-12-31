@@ -63,6 +63,7 @@ export interface PosQuote {
   discountAmount: number
   discountPercent: number
   taxAmount: number
+  taxIncluded: boolean
   total: number
   shortages: { productId: string; variantId: string; requested: number; available: number }[]
 }

@@ -14,6 +14,7 @@ import { useToast } from '../../components/ui/useToast'
 import { ApiError } from '../../lib/apiClient'
 import { countryName, formatDateTime, formatMoney } from '../../lib/format'
 import { METHOD_LABEL, canShip } from '../../lib/orderStatus'
+import { deliveryChosen } from '../../lib/delivery'
 import { errorMessage, ordersApi } from '../../lib/ordersApi'
 import { can } from '../../lib/permissions'
 import { trackingLink } from '../../lib/whatsapp'
@@ -125,8 +126,8 @@ function OrderView({ order, storeId, storeName, mayRefund, onChanged }: { order:
             <dl className="mt-5 flex flex-col gap-2 border-t border-border pt-4">
               <Row label="Subtotal" value={money(order.subtotal)} />
               {order.discountAmount > 0 && <Row label={order.discountCode ? `Discount (${order.discountCode})` : 'Discount'} value={`−${money(order.discountAmount)}`} />}
-              {online && <Row label="Delivery" value={money(order.shippingAmount)} />}
-              <Row label="Tax" value={money(order.taxAmount)} />
+              {online && <Row label={deliveryChosen(order) ? `Delivery (${deliveryChosen(order)})` : 'Delivery'} value={money(order.shippingAmount)} />}
+              {order.taxAmount > 0 && <Row label={order.taxIncluded ? 'Tax included' : 'Tax'} value={money(order.taxAmount)} />}
               <Row label="Total" value={money(order.total)} strong />
               {order.savings > 0 && <Row label="Saved on product discounts" value={money(order.savings)} />}
             </dl>

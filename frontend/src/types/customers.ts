@@ -58,6 +58,7 @@ export interface DraftOrder extends Omit<DraftInput, 'address' | 'items' | 'tags
   tags: string[]
   subtotal: number
   taxAmount: number
+  taxIncluded: boolean
   total: number
   currency: string
   updatedAt: string
@@ -90,6 +91,9 @@ export interface TrackedOrder {
   discountAmount: number
   shippingAmount: number
   taxAmount: number
+  taxIncluded: boolean
+  deliveryMinDays: number | null
+  deliveryMaxDays: number | null
   total: number
   refundedAmount: number
   currency: string

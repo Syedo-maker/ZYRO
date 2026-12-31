@@ -24,5 +24,5 @@ export function ShortStoreLinkPage() {
   }, [slug])
 
   if (!result || result.slug !== slug) return <Spinner label="Opening the store" />
-  return result.id ? <Navigate to={`/store/${result.id}`} replace /> : <NotFoundPage />
+  return result.id ? <Navigate to={`/store/${result.slug}`} replace /> : <NotFoundPage />
 }

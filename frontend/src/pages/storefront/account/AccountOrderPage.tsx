@@ -46,7 +46,7 @@ export function AccountOrderPage() {
   }, [store.id, orderId, isAuthenticated])
 
   if (isLoading || sessionError) return <SessionPending inline label="Loading your order" />
-  if (!isAuthenticated) return <Navigate to={`/store/${store.id}/account/login?next=${encodeURIComponent(`/store/${store.id}/account/orders/${orderId}`)}`} replace />
+  if (!isAuthenticated) return <Navigate to={`/store/${store.slug}/account/login?next=${encodeURIComponent(`/store/${store.slug}/account/orders/${orderId}`)}`} replace />
 
   const back = <ShopBackLink />
   if (missing) {
@@ -113,8 +113,8 @@ export function AccountOrderPage() {
         <div className="mt-2 flex flex-col gap-2 border-t border-border pt-4">
           <Row label="Subtotal" value={money(order.subtotal)} />
           {order.discountAmount > 0 && <Row label={`Discount${order.discountCode ? ` (${order.discountCode})` : ''}`} value={`-${money(order.discountAmount)}`} />}
-          <Row label="Shipping" value={money(order.shippingAmount)} />
-          <Row label="Tax" value={money(order.taxAmount)} />
+          <Row label="Delivery" value={money(order.shippingAmount)} />
+          {order.taxAmount > 0 && <Row label={order.taxIncluded ? 'Tax included' : 'Tax'} value={money(order.taxAmount)} />}
           <Row label="Total" value={money(order.total)} strong />
           {order.savings > 0 && <Row label="You saved" value={money(order.savings)} />}
           {refunded > 0 && <Row label="Refunded" value={money(refunded)} />}

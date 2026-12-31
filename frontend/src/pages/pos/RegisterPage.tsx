@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { smallPhoto } from '../../components/storefront/ProductPhoto'
 import { saleItems, usePos } from '../../context/PosContext'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
@@ -189,7 +190,7 @@ function Register() {
                 <dd className="text-right tabular-nums">-{money(quote.discountAmount)}</dd>
               </>
             )}
-            <dt className="text-text-secondary">Tax</dt>
+            <dt className="text-text-secondary">{quote?.taxIncluded ? 'Tax included' : 'Tax'}</dt>
             <dd className="text-right tabular-nums">{quote ? money(quote.taxAmount) : '-'}</dd>
             <dt className="self-end pt-2 text-lg font-bold">Total</dt>
             <dd className="pt-2 text-right font-serif text-5xl leading-none tracking-tight">{quote ? money(quote.total) : '-'}</dd>
@@ -394,7 +395,7 @@ function ProductPane({
                   className="w-full h-full text-left rounded-2xl border border-border bg-surface p-3 flex flex-col gap-1 hover:bg-subtle disabled:opacity-60 disabled:hover:border-border"
                 >
                   {p.image ? (
-                    <img src={p.image} alt="" className="h-28 w-full object-cover rounded-xl mb-1" />
+                    <img src={smallPhoto(p.image)} alt="" className="h-28 w-full object-cover rounded-xl mb-1" />
                   ) : (
                     <span aria-hidden="true" className="h-28 w-full rounded-xl bg-bg mb-1" />
                   )}

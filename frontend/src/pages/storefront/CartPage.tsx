@@ -6,6 +6,8 @@ import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
 import { Spinner } from '../../components/ui/Spinner'
+import { deliverySummary } from '../../lib/delivery'
+import { useDeliveryAreas } from '../../lib/useDeliveryAreas'
 import { formatMoney } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
 import { CartItemRow } from './CartItemRow'
@@ -15,6 +17,7 @@ export function CartPage() {
   const store = useStore()
   usePageMeta({ title: `Cart | ${store.name}`, description: `Your cart at ${store.name}.`, robots: 'noindex' })
   const { cart, isLoading, setQuantity, remove } = useCart()
+  const areas = useDeliveryAreas(store.id)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -40,7 +43,7 @@ export function CartPage() {
         <h1 className="title">Your cart is empty</h1>
         <p className="mt-2 text-sm text-text-secondary">Add something you like and it will show up here.</p>
         <Link
-          to={`/store/${store.id}`}
+          to={`/store/${store.slug}`}
           className={buttonStyles({ className: 'mt-6' })}
         >
           Continue shopping
@@ -80,19 +83,19 @@ export function CartPage() {
             <span>Subtotal</span>
             <span className="font-serif text-4xl leading-none text-text">{formatMoney(cart.subtotal, cart.currency)}</span>
           </div>
-          <p className="text-xs text-text-muted">Shipping, tax and any discount code are handled at checkout.</p>
+          {areas && <p className="text-sm">{deliverySummary(areas, (n) => formatMoney(n, cart.currency))}</p>}
 
           {hasStockProblem ? (
             <p className="text-xs font-semibold text-danger">Fix the items marked above to continue.</p>
           ) : (
             <Link
-              to={`/store/${store.id}/checkout`}
+              to={`/store/${store.slug}/checkout`}
               className={buttonStyles({ size: 'lg', className: 'text-sm' })}
             >
-              Proceed to checkout
+              Check out
             </Link>
           )}
-          <Link to={`/store/${store.id}`} className="text-center text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
+          <Link to={`/store/${store.slug}`} className="text-center text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
             Continue shopping
           </Link>
         </aside>

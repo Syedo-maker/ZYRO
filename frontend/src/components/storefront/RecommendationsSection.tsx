@@ -37,7 +37,7 @@ export function RecommendationsSection({ productId, heading, headingId }: { prod
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {products.map((p) => (
-          <ProductCard key={p.id} product={p} storeId={store.id} currency={store.currency} adding={addingId === p.id} onAdd={(x) => void addToCart(x)} />
+          <ProductCard key={p.id} product={p} currency={store.currency} adding={addingId === p.id} onAdd={(x) => void addToCart(x)} />
         ))}
       </ul>
     </section>

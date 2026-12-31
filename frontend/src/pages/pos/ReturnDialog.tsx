@@ -18,7 +18,7 @@ const cents = (n: number) => Math.round(n * 100)
 function estimateRefund(sale: Sale, picks: Map<string, number>): number {
   const subtotal = cents(sale.subtotal)
   const discount = cents(sale.discountAmount)
-  const tax = cents(sale.taxAmount)
+  const tax = sale.taxIncluded ? 0 : cents(sale.taxAmount)
   const taxBase = subtotal - discount
   let total = 0
   let unitsAfter = 0

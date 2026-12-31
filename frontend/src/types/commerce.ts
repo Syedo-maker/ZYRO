@@ -35,15 +35,19 @@ export interface Cart {
 export interface ShippingZone {
   id: string
   name: string
-  region: string
+  /** The cities it covers; none means everywhere no other area names. */
+  cities: string[]
   rateAmount: number
+  /** Free when the goods come to at least this; null for never. */
+  freeAbove: number | null
+  minDays: number | null
+  maxDays: number | null
 }
 
-export interface ShippingZoneInput {
-  name: string
-  region: string
-  rateAmount: number
-}
+export type ShippingZoneInput = Omit<ShippingZone, 'id'>
+
+/** An area that covers the shopper's city, with what it costs for this cart. */
+export type DeliveryOption = Omit<ShippingZone, 'cities'> & { amount: number }
 
 export interface Quote {
   currency: string
@@ -52,7 +56,11 @@ export interface Quote {
   subtotal: number
   discountAmount: number
   taxAmount: number
+  /** The prices already hold the tax: it is shown, not added. */
+  taxIncluded: boolean
   shippingAmount: number
+  /** What delivery to the city costs; before a city is given, every area of the shop. */
+  delivery: { delivers: boolean; options: DeliveryOption[]; chosenId: string | null }
   total: number
 }
 
@@ -201,6 +209,11 @@ export interface Order {
   /** The discount code the order used, when it used one. */
   discountCode?: string | null
   taxAmount: number
+  taxIncluded: boolean
+  /** The delivery chosen, and the days it promised. */
+  shippingMethod: string | null
+  deliveryMinDays: number | null
+  deliveryMaxDays: number | null
   shippingAmount: number
   total: number
   currency: string

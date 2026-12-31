@@ -1,9 +1,9 @@
 import { ShoppingBag } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useState, type CSSProperties, Suspense } from 'react'
-import { Link, Outlet, useLocation, useParams } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, Suspense } from 'react'
+import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { CartProvider, useCart } from '../../context/CartContext'
 import { useAuth } from '../../context/AuthContext'
-import { StoreContext } from '../../context/StoreContext'
+import { StoreContext, useStore } from '../../context/StoreContext'
 import { Spinner } from '../../components/ui/Spinner'
 import { SearchBox } from '../../components/storefront/SearchBox'
 import { AssistantWidget } from '../../components/storefront/AssistantWidget'
@@ -26,11 +26,12 @@ import { AccountMenu } from '../../components/nav/AccountMenu'
 import { backLabel, browsingMessage, ownStore, shopHome } from '../../lib/navigation'
 import { HomeBar } from '../../components/nav/HomeBar'
 
-function CartLink({ storeId }: { storeId: string }) {
+function CartLink() {
+  const { slug } = useStore()
   const { itemCount } = useCart()
   return (
     <Link
-      to={`/store/${storeId}/cart`}
+      to={`/store/${slug}/cart`}
       aria-label={`Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
       className="relative inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-text hover:bg-bg"
     >
@@ -43,7 +44,8 @@ function CartLink({ storeId }: { storeId: string }) {
   )
 }
 
-function AccountLink({ storeId }: { storeId: string }) {
+function AccountLink() {
+  const { id: storeId, slug } = useStore()
   const { isAuthenticated, isLoading, user, stores } = useAuth()
   if (isLoading) return null
   // The owner or staff of this store is not one of its shoppers: their name opens the account menu
@@ -51,11 +53,11 @@ function AccountLink({ storeId }: { storeId: string }) {
   // A platform admin gets the same menu (Platform, Feedback inbox, Security); "My account" stays in the footer.
   if (ownStore(stores, storeId) || user?.platformAdmin) return <AccountMenu />
   return isAuthenticated ? (
-    <Link to={`/store/${storeId}/account`} className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
+    <Link to={`/store/${slug}/account`} className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
       {user?.name?.split(' ')[0] ?? 'Account'}
     </Link>
   ) : (
-    <Link to={`/store/${storeId}/account/login`} className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
+    <Link to={`/store/${slug}/account/login`} className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
       Sign in
     </Link>
   )
@@ -83,9 +85,10 @@ function BackToDashboard({ storeId }: { storeId: string }) {
 }
 
 /** Category links: the one being browsed (from the address) is marked as the current page. */
-function CategoryNav({ storeId, categories }: { storeId: string; categories: CategoryCount[] }) {
+function CategoryNav({ categories }: { categories: CategoryCount[] }) {
+  const { slug } = useStore()
   const { pathname, search } = useLocation()
-  const onCatalog = pathname === `/store/${storeId}/products`
+  const onCatalog = pathname === `/store/${slug}/products`
   const current = onCatalog ? new URLSearchParams(search).get('category') : null
   const isAll = onCatalog && !current && !new URLSearchParams(search).get('q')
   const link = (active: boolean) =>
@@ -95,14 +98,14 @@ function CategoryNav({ storeId, categories }: { storeId: string; categories: Cat
     <nav aria-label="Categories" className="border-t border-border">
       <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1 sm:px-10">
         <li>
-          <Link to={`/store/${storeId}/products`} aria-current={isAll ? 'page' : undefined} className={link(isAll)}>
+          <Link to={`/store/${slug}/products`} aria-current={isAll ? 'page' : undefined} className={link(isAll)}>
             All products
           </Link>
         </li>
         {categories.slice(0, 8).map((c) => (
           <li key={c.name}>
             <Link
-              to={`/store/${storeId}/products?category=${encodeURIComponent(c.name)}`}
+              to={`/store/${slug}/products?category=${encodeURIComponent(c.name)}`}
               aria-current={current === c.name ? 'page' : undefined}
               className={link(current === c.name)}
             >
@@ -148,12 +151,12 @@ function useDocumentTheme(style: CSSProperties | undefined) {
 }
 
 /** The footer the owner chose: simple (the default), detailed (with links and their about text) or minimal. */
-function StoreFooter({ store, footer }: { store: { id: string; name: string; slug?: string; description?: string | null; cardPayments?: boolean }; footer: StoreTheme['footerStyle'] }) {
+function StoreFooter({ store, footer }: { store: { id: string; name: string; slug: string; description?: string | null; cardPayments?: boolean }; footer: StoreTheme['footerStyle'] }) {
   const legal = (
     <span className="flex flex-wrap gap-x-4">
       {/* Only when card payment is really offered: a cash-on-delivery-only shop must not claim it. */}
       {store.cardPayments && <span>Secure checkout by Stripe</span>}
-      <Link to={`/store/${store.id}/policies`} className="underline underline-offset-2 hover:text-text">Shop policies</Link>
+      <Link to={`/store/${store.slug}/policies`} className="underline underline-offset-2 hover:text-text">Shop policies</Link>
       <Link to="/privacy" className="underline underline-offset-2 hover:text-text">Privacy</Link>
       <Link to="/terms" className="underline underline-offset-2 hover:text-text">Terms</Link>
       {/* Demo stores only: early testers tell Zyro what they think. A real merchant's shop stays the merchant's. */}
@@ -179,9 +182,9 @@ function StoreFooter({ store, footer }: { store: { id: string; name: string; slu
             {store.description && <p className="text-text-secondary">{store.description}</p>}
           </div>
           <nav aria-label="Shop" className="flex flex-col gap-2 text-text-secondary">
-            <Link to={`/store/${store.id}/products`} className="hover:text-text">All products</Link>
-            <Link to={`/store/${store.id}/cart`} className="hover:text-text">Cart</Link>
-            <Link to={`/store/${store.id}/account`} className="hover:text-text">My account</Link>
+            <Link to={`/store/${store.slug}/products`} className="hover:text-text">All products</Link>
+            <Link to={`/store/${store.slug}/cart`} className="hover:text-text">Cart</Link>
+            <Link to={`/store/${store.slug}/account`} className="hover:text-text">My account</Link>
             <Link to="/shop" className="hover:text-text">All shops</Link>
           </nav>
           <div className="flex flex-col gap-2 text-xs text-text-secondary">
@@ -204,10 +207,17 @@ function StoreFooter({ store, footer }: { store: { id: string; name: string; slu
   )
 }
 
-/** Header, category navigation, search and footer shared by every storefront page under /store/:storeId. */
+/**
+ * Header, category navigation, search and footer shared by every storefront page under /store/:storeId.
+ * That part of the address is the shop's short name. An older link holding its id still opens the shop,
+ * and its address is changed to the name.
+ */
 export function StorefrontLayout() {
   const { theme } = useTheme()
   const { storeId = '' } = useParams()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const loaded = useRef<{ store: StoreProfile; attempt: number } | null>(null)
   const [store, setStore] = useState<StoreProfile | null>(null)
   const [categories, setCategories] = useState<CategoryCount[]>([])
   const [notFound, setNotFound] = useState(false)
@@ -239,15 +249,21 @@ export function StorefrontLayout() {
   }, [inPreview])
 
   useEffect(() => {
+    // The same shop by its other address: nothing to load again.
+    const had = loaded.current
+    if (had && had.attempt === attempt && (storeId === had.store.id || storeId === had.store.slug)) return
     let cancelled = false
+    loaded.current = null
     setStore(null)
+    setCategories([])
     setNotFound(false)
     setLoadError(null)
     storefrontApi
       .getStore(storeId)
       .then((s) => {
         if (cancelled) return
-        if (!inPreview) writeCachedTokens(storeId, s.theme?.tokens ?? null)
+        if (!inPreview) writeCachedTokens(s.slug, s.theme?.tokens ?? null)
+        loaded.current = { store: s, attempt }
         loadThemeFont(s.theme?.theme.font)
         setStore(s)
       })
@@ -256,14 +272,25 @@ export function StorefrontLayout() {
         if (err instanceof ApiError && err.status === 404) setNotFound(true)
         else setLoadError(errorMessage(err))
       })
-    catalogApi
-      .categories(storeId)
-      .then((c) => !cancelled && setCategories(c))
-      .catch(() => !cancelled && setCategories([]))
     return () => {
       cancelled = true
     }
   }, [storeId, inPreview, attempt])
+
+  const shopId = store?.id
+  useEffect(() => {
+    if (!shopId) return
+    let cancelled = false
+    catalogApi.categories(shopId).then((c) => !cancelled && setCategories(c)).catch(() => undefined) // the shop works without its menu
+    return () => {
+      cancelled = true
+    }
+  }, [shopId])
+
+  const byId = Boolean(store && !inPreview && storeId === store.id && store.slug !== store.id)
+  useEffect(() => {
+    if (byId) navigate({ pathname: location.pathname.replace(`/store/${storeId}`, `/store/${store!.slug}`), search: location.search, hash: location.hash }, { replace: true, state: location.state })
+  }, [byId, navigate, location, storeId, store])
 
   const published = previewTheme ?? store?.theme ?? null
   const shownStore = useMemo(() => (store && previewTheme ? { ...store, theme: previewTheme } : store), [store, previewTheme])
@@ -289,7 +316,7 @@ export function StorefrontLayout() {
     )
   }
 
-  if (!store) {
+  if (!store || byId) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg text-text" style={rootStyle}>
         <Spinner label="Loading store" />
@@ -307,14 +334,14 @@ export function StorefrontLayout() {
           <BackToDashboard storeId={store.id} />
           <header className="border-b border-border bg-surface">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-10">
-              <Link to={`/store/${store.id}`} className="flex min-h-11 items-center gap-3 font-display text-2xl font-extrabold tracking-tight text-text">
+              <Link to={`/store/${store.slug}`} className="flex min-h-11 items-center gap-3 font-display text-2xl font-extrabold tracking-tight text-text">
                 {(published?.theme.logoUrl ?? store.logoUrl) && (
                   <img src={published?.theme.logoUrl ?? store.logoUrl ?? undefined} alt="" className="h-9 w-9 rounded-md object-cover" />
                 )}
                 {store.name}
               </Link>
               <div className="order-last w-full sm:order-none sm:max-w-md sm:flex-1">
-                <SearchBox storeId={store.id} />
+                <SearchBox />
               </div>
               <div className="ml-auto flex items-center gap-1">
                 {/* Issue 2: the way back out of this shop. Each shop is its own tenant with its own
@@ -322,11 +349,11 @@ export function StorefrontLayout() {
                 <Link to="/shop" className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
                   All shops
                 </Link>
-                <AccountLink storeId={store.id} />
-                <CartLink storeId={store.id} />
+                <AccountLink />
+                <CartLink />
               </div>
             </div>
-            {categories.length > 0 && <CategoryNav storeId={store.id} categories={categories} />}
+            {categories.length > 0 && <CategoryNav categories={categories} />}
           </header>
           <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-10">
             {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
@@ -335,7 +362,7 @@ export function StorefrontLayout() {
             </Suspense>
           </main>
           <StoreFooter store={store} footer={published?.theme.footerStyle ?? 'simple'} />
-          <AssistantWidget storeId={store.id} currency={store.currency} />
+          <AssistantWidget />
         </div>
       </CartProvider>
     </StoreContext.Provider>

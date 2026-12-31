@@ -1,3 +1,4 @@
+import { useStore } from '../../context/StoreContext'
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { catalogApi } from '../../lib/shopApi'
@@ -8,7 +9,8 @@ import type { Suggestion } from '../../types/shop'
  * have a word starting with what was typed), and Enter searches the whole catalog. It is a
  * standard combobox: arrow keys move through suggestions, Enter opens one, Escape closes.
  */
-export function SearchBox({ storeId }: { storeId: string }) {
+export function SearchBox() {
+  const { id: storeId, slug } = useStore()
   const navigate = useNavigate()
   const location = useLocation()
   const listId = useId()
@@ -54,13 +56,13 @@ export function SearchBox({ storeId }: { storeId: string }) {
     e?.preventDefault()
     const q = text.trim()
     setOpen(false)
-    navigate(q ? `/store/${storeId}/products?q=${encodeURIComponent(q)}` : `/store/${storeId}/products`)
+    navigate(q ? `/store/${slug}/products?q=${encodeURIComponent(q)}` : `/store/${slug}/products`)
   }
 
   function choose(s: Suggestion) {
     setOpen(false)
     setText(s.title)
-    navigate(`/store/${storeId}/products/${s.id}`)
+    navigate(`/store/${slug}/products/${s.id}`)
   }
 
   function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {

@@ -1,3 +1,4 @@
+import { useStore } from '../../context/StoreContext'
 import { Link } from 'react-router-dom'
 import type { SearchInterpretation } from '../../types/shop'
 
@@ -8,10 +9,11 @@ import type { SearchInterpretation } from '../../types/shop'
  * It always offers a way back to exactly what was typed. A search engine that silently changes the
  * question is worse than one that finds nothing, because the shopper cannot tell it has happened.
  */
-export function SearchNote({ interpretation, query, storeId }: { interpretation?: SearchInterpretation; query: string; storeId: string }) {
+export function SearchNote({ interpretation, query }: { interpretation?: SearchInterpretation; query: string }) {
+  const { slug } = useStore()
   if (!interpretation || !query) return null
 
-  const exactHref = `/store/${storeId}/products?q=${encodeURIComponent(query)}&exact=1`
+  const exactHref = `/store/${slug}/products?q=${encodeURIComponent(query)}&exact=1`
 
   if (interpretation.step === 'corrected' && interpretation.correctedTo) {
     return (

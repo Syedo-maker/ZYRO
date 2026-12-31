@@ -2,6 +2,16 @@ import { apiFetch } from './apiClient'
 import { getGuestSessionId } from './guestSession'
 import type { Cart, CheckoutSessionStatus, Quote, ShippingZone, StoreProfile } from '../types/commerce'
 import type { Review } from '../types/shop'
+import type { deliveryBody } from './delivery'
+
+/** What an order carries besides the address, however it is paid. */
+export interface CheckoutExtras {
+  shippingZoneId?: string
+  discountCode?: string
+  /** The total on screen; the order is refused if it is no longer that. */
+  expectedTotal?: number
+  saveAddress?: boolean
+}
 
 // Cart and checkout calls identify the shopper by login when there is one, otherwise by
 // the guest session id (the API prefers the bearer token when both are present).
@@ -28,14 +38,11 @@ export const cartApi = {
 }
 
 export const checkoutApi = {
-  quote: (storeId: string, shippingZoneId?: string, discountCode?: string) =>
-    apiFetch<Quote>(`/stores/${storeId}/checkout/quote`, { method: 'POST', body: { shippingZoneId, discountCode }, headers: guest() }),
-  createSession: (storeId: string, shippingZoneId?: string, discountCode?: string) =>
-    apiFetch<{ checkoutUrl: string }>(`/stores/${storeId}/checkout/session`, {
-      method: 'POST',
-      body: { shippingZoneId, discountCode },
-      headers: guest(),
-    }),
+  quote: (storeId: string, body: { city?: string; shippingZoneId?: string; discountCode?: string }) =>
+    apiFetch<Quote>(`/stores/${storeId}/checkout/quote`, { method: 'POST', body, headers: guest() }),
+  /** A card payment: answers with the address of the payment page. */
+  createSession: (storeId: string, body: { delivery: ReturnType<typeof deliveryBody> } & CheckoutExtras) =>
+    apiFetch<{ checkoutUrl: string }>(`/stores/${storeId}/checkout/session`, { method: 'POST', body, headers: guest() }),
   getSessionStatus: (storeId: string, sessionId: string) =>
     apiFetch<CheckoutSessionStatus>(`/stores/${storeId}/checkout/sessions/${encodeURIComponent(sessionId)}`),
 }
