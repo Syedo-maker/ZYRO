@@ -17,8 +17,8 @@ export interface CheckoutSessionParams {
    * exactly the discount and Stripe's total equals the total ZYRO priced.
    */
   discount?: { name: string; amountOffCents: number };
-  /** ISO country codes Stripe may collect a shipping address for. */
-  shippingCountries: string[];
+  /** ISO country codes Stripe may collect a shipping address for. Null: the address is already known. */
+  shippingCountries: string[] | null;
   successUrl: string;
   cancelUrl: string;
   expiresAt: Date;
@@ -162,10 +162,10 @@ function createRealGateway(): StripeGateway {
         // offers the shopper a converted local currency, but ZYRO prices, taxes and records
         // orders in the store currency and refuses an order whose charged amount differs.
         adaptive_pricing: { enabled: false },
-        // Stripe's page collects the address; the webhook copies it onto the order.
-        shipping_address_collection: {
-          allowed_countries: p.shippingCountries as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[],
-        },
+        // With no address yet, Stripe's page collects one; the webhook copies it onto the order.
+        ...(p.shippingCountries
+          ? { shipping_address_collection: { allowed_countries: p.shippingCountries as Stripe.Checkout.SessionCreateParams.ShippingAddressCollection.AllowedCountry[] } }
+          : {}),
         line_items: p.lineItems.map((item) => ({
           quantity: item.quantity,
           price_data: {

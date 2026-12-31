@@ -2,14 +2,14 @@ import { shopperCardsAvailable } from "../../lib/stripe";
 import { prisma } from "../../lib/prisma";
 import { getRedis } from "../../lib/redis";
 import { Errors } from "../../errors/AppError";
-import { cartLines } from "../cart/cart.lines";
-import { calculateTotals } from "../commerce/pricing.service";
-import { discountService, type ResolvedDiscount } from "../discounts/discount.service";
-import { createOrder, priceSnapshot, type OrderSnapshot } from "../commerce/order.service";
+import { createOrder, priceSnapshot } from "../commerce/order.service";
 import { savingsOf } from "../orders/order.presenter";
-import { cartKey, type CartOwner } from "../cart/cart.service";
+import type { CartOwner } from "../cart/cart.service";
 import { paymentsService, type CodRiskSubject } from "./payments.service";
 import { customerService } from "../customers/customer.service";
+import { addressOf } from "../checkout/checkout.service";
+import { assertExpectedTotal, priceCart } from "../checkout/cart.pricing";
+import { addressService } from "../users/address.service";
 import type { PlaceLocalOrderInput } from "./payments.validation";
 
 /**
@@ -23,40 +23,8 @@ import type { PlaceLocalOrderInput } from "./payments.validation";
  * owed rather than received, which the PENDING payment and the PENDING order status both say.
  */
 
-/** Prices the cart from the live catalog, the same checks a card checkout makes. */
-async function priceCart(storeId: string, owner: CartOwner, discountCode?: string) {
-  const key = cartKey(storeId, owner);
-  const lines = await cartLines(storeId, key);
-  const tenant = await prisma.tenant.findUnique({ where: { id: storeId } });
-  if (!tenant) throw Errors.notFound("Store");
-
-  const subtotalCents = lines.reduce((sum, l) => sum + Math.round(l.unitPrice * 100) * l.quantity, 0);
-  const discount: ResolvedDiscount | null = discountCode
-    ? await discountService.resolve(prisma, storeId, discountCode, subtotalCents, { excludeCartKey: key })
-    : null;
-
-  return { key, tenant, lines, subtotalCents, discount };
-}
-
-async function priceWithShipping(storeId: string, owner: CartOwner, input: { discountCode?: string; shippingZoneId?: string }) {
-  const { key, tenant, lines, discount } = await priceCart(storeId, owner, input.discountCode);
-
-  let shipping: { name: string; amount: number } | undefined;
-  if (input.shippingZoneId) {
-    const zone = await prisma.shippingZone.findFirst({ where: { id: input.shippingZoneId, tenantId: storeId } });
-    if (!zone) throw Errors.notFound("Shipping zone");
-    shipping = { name: zone.name, amount: Number(zone.rateAmount.toString()) };
-  }
-
-  const totals = calculateTotals({
-    lines,
-    discount: discount ? { type: discount.type, value: discount.value } : null,
-    shippingAmount: shipping?.amount,
-    taxRatePercent: Number(tenant.taxRate.toString()),
-  });
-  const snapshot: OrderSnapshot = { lines, totals };
-  return { key, tenant, snapshot, discount, shipping };
-}
+const priced = (storeId: string, owner: CartOwner, input: PlaceLocalOrderInput, placing: boolean) =>
+  priceCart(storeId, owner, { discountCode: input.discountCode, shippingZoneId: input.shippingZoneId, city: input.address.city }, placing);
 
 const subjectFrom = (input: PlaceLocalOrderInput, total: number, itemCount: number, customerId: string | null): CodRiskSubject => ({
   orderTotal: total,
@@ -76,7 +44,7 @@ export const localCheckoutService = {
    * reasons behind it, only whether the option is there.
    */
   async options(storeId: string, owner: CartOwner, input: PlaceLocalOrderInput) {
-    const { tenant, snapshot } = await priceWithShipping(storeId, owner, input);
+    const { tenant, snapshot } = await priced(storeId, owner, input, false);
     const settings = await paymentsService.getSettings(storeId);
     const total = Number(snapshot.totals.total);
     const customerId = await customerIdFor(storeId, owner, input.email);
@@ -108,7 +76,8 @@ export const localCheckoutService = {
    * stock and the discount are written exactly as any other order, by the one createOrder.
    */
   async place(storeId: string, owner: CartOwner, input: PlaceLocalOrderInput) {
-    const { key, tenant, snapshot, discount } = await priceWithShipping(storeId, owner, input);
+    const { key, tenant, snapshot, discount } = await priced(storeId, owner, input, true);
+    assertExpectedTotal(input.expectedTotal, snapshot.totals.totalCents, tenant.currency);
     const total = Number(snapshot.totals.total);
     const customerId = await customerIdFor(storeId, owner, input.email);
     const settings = await paymentsService.getSettings(storeId);
@@ -153,7 +122,7 @@ export const localCheckoutService = {
       shipping: {
         name: input.name,
         // The phone goes with the address because that is what it is for: the courier calls it.
-        address: { ...input.address, line2: input.address.line2 ?? null, state: input.address.state ?? null, postalCode: input.address.postalCode ?? null, phone: input.phone },
+        address: addressOf(input),
       },
       snapshot,
       discountCodeId: discount?.codeId,
@@ -165,6 +134,8 @@ export const localCheckoutService = {
     });
 
     if (assessment) await paymentsService.recordAssessment(storeId, assessment, outcome, order.id);
+
+    if (input.saveAddress && owner.kind === "user") await addressService.remember(owner.id, { ...input.address, name: input.name, phone: input.phone });
 
     // The cart is the shopper's, and the order now holds the stock.
     await getRedis().del(key);

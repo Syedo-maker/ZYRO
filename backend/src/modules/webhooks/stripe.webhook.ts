@@ -58,7 +58,9 @@ async function fulfil(session: Stripe.Checkout.Session): Promise<WebhookOutcome>
 
     const email = session.customer_details?.email ?? session.customer_email ?? undefined;
     const collected = session.collected_information?.shipping_details;
-    const shipping = collected?.address
+    const shipping = snapshot.delivery
+      ? { name: snapshot.delivery.name, address: snapshot.delivery.address }
+      : collected?.address
       ? {
           name: collected.name,
           address: {
@@ -84,7 +86,8 @@ async function fulfil(session: Stripe.Checkout.Session): Promise<WebhookOutcome>
           tenantId,
           userId: record.userId ?? undefined,
           email,
-          name: session.customer_details?.name ?? undefined,
+          name: snapshot.delivery?.name ?? session.customer_details?.name ?? undefined,
+          phone: snapshot.delivery?.phone,
         });
 
         const order = await createOrder(

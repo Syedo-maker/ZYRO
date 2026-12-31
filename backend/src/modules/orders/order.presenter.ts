@@ -84,7 +84,13 @@ export function toOrderView(o: OrderWithRelations) {
     subtotal: num(o.subtotal),
     discountAmount: num(o.discountAmount),
     taxAmount: num(o.taxAmount),
+    /** Whether the tax is already inside the prices, so it is not added to the total. */
+    taxIncluded: o.taxIncluded,
     shippingAmount: num(o.shippingAmount),
+    /** The delivery chosen at checkout, and the days it promised. */
+    shippingMethod: o.shippingMethod,
+    deliveryMinDays: o.deliveryMinDays,
+    deliveryMaxDays: o.deliveryMaxDays,
     total: num(o.total),
     currency: o.currency,
     items: o.items.map((i) => {

@@ -262,6 +262,8 @@ async function main() {
     check("fulfil: the same webhook again does not count a second use", (await sendEvent("checkout.session.completed", { id: stripeId1, object: "checkout.session", payment_status: "paid", amount_total: 5338, currency: "usd", payment_intent: `pi_${stripeId1}` })).json.outcome === "already-processed" && (await usageOf("SAVE10")) === 1);
 
     // ---- Free and tiny orders ----
+    // Without a delivery charge, which a shop with an area always adds.
+    await prismaUnscoped.shippingZone.deleteMany({ where: { tenantId: A.storeId } });
     const gBig = newGuest();
     await standardCart(gBig);
     await makeCode({ code: "HUNDRED", type: "percentage", value: 100 });

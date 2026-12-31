@@ -3,7 +3,7 @@ import { prisma } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
 import { usageService } from "../usage/usage.service";
-import { refundForUnits } from "../commerce/refundMath";
+import { addedTaxCents, refundForUnits } from "../commerce/refundMath";
 import { assertNoOpenRefund, lockOrder } from "../orders/order.lock";
 import { recordEvent } from "../orders/order.events";
 import { toCents } from "../../lib/money";
@@ -55,7 +55,7 @@ export const returnService = {
       const orderMoney = {
         subtotalCents: toCents(order.subtotal),
         discountCents: toCents(order.discountAmount),
-        taxCents: toCents(order.taxAmount),
+        taxCents: addedTaxCents(order),
       };
 
       let amountCents = 0;

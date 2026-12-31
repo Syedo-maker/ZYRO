@@ -16,11 +16,12 @@ let env: typeof import("../../src/config/env").env;
 
 const suffix = Date.now().toString(36);
 const created = { tenantIds: [] as string[], userIds: [] as string[] };
-let listed: { storeId: string; token: string; productIds: string[] };
-let hidden: { storeId: string; token: string; productIds: string[] };
+let listed: { storeId: string; slug: string; token: string; productIds: string[] };
+let hidden: { storeId: string; slug: string; token: string; productIds: string[] };
 
 async function shop(tag: string, products: string[]) {
-  const reg = await request(app).post("/api/v1/auth/register").send({ email: `verify-seo-${tag}-${suffix}@example.com`, password: "password123", storeName: `SEO ${tag} "Chai" & <Co>`, storeSlug: `verify-seo-${tag}-${suffix}`, currency: "PKR" });
+  const slug = `verify-seo-${tag}-${suffix}`;
+  const reg = await request(app).post("/api/v1/auth/register").send({ email: `verify-seo-${tag}-${suffix}@example.com`, password: "password123", storeName: `SEO ${tag} "Chai" & <Co>`, storeSlug: slug, currency: "PKR" });
   const token = reg.body.accessToken as string;
   const storeId = (await request(app).get("/api/v1/users/me/stores").set("Authorization", `Bearer ${token}`)).body[0].id as string;
   created.tenantIds.push(storeId);
@@ -30,7 +31,7 @@ async function shop(tag: string, products: string[]) {
     const res = await request(app).post(`/api/v1/stores/${storeId}/products`).set("Authorization", `Bearer ${token}`).send({ title, description: "Hand-thrown clay cup, fired in Multan. Holds 200 ml.", price: 450, stock: 5, category: "kitchen" });
     productIds.push(res.body.id);
   }
-  return { storeId, token, productIds };
+  return { storeId, slug, token, productIds };
 }
 
 beforeAll(async () => {
@@ -84,9 +85,9 @@ describe("sitemap.xml", () => {
     expect(res.headers["content-type"]).toMatch(/application\/xml/);
     expect(res.text).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
     for (const p of ["/shop</loc>", "/privacy</loc>", "/contact</loc>"]) expect(res.text).toContain(p);
-    expect(res.text).toContain(`/store/${listed.storeId}</loc>`);
-    for (const id of listed.productIds) expect(res.text).toContain(`/store/${listed.storeId}/products/${id}</loc>`);
-    expect(res.text).not.toContain(hidden.storeId);
+    expect(res.text).toContain(`/store/${listed.slug}</loc>`);
+    for (const id of listed.productIds) expect(res.text).toContain(`/store/${listed.slug}/products/${id}</loc>`);
+    expect(res.text).not.toContain(hidden.slug);
     // Cart, checkout and account pages are never in it.
     expect(res.text).not.toMatch(/\/(cart|checkout|account)<\/loc>/);
   });
@@ -94,7 +95,7 @@ describe("sitemap.xml", () => {
   it("adds a shop's policies page once it has written one", async () => {
     await request(app).put(`/api/v1/stores/${listed.storeId}/policies/refund`).set("Authorization", `Bearer ${listed.token}`).send({ body: "Returns within 7 days." });
     seo.clearSitemapCache();
-    expect((await request(app).get("/api/v1/seo/sitemap.xml")).text).toContain(`/store/${listed.storeId}/policies</loc>`);
+    expect((await request(app).get("/api/v1/seo/sitemap.xml")).text).toContain(`/store/${listed.slug}/policies</loc>`);
   });
 });
 
@@ -107,7 +108,7 @@ describe("link previews", () => {
     expect(res.text).toMatch(/<meta property="og:description" content="Rs\s?450\. Hand-thrown clay cup/);
     expect(res.text).toContain("Clay cup &lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt; | SEO listed &quot;Chai&quot; &amp; &lt;Co&gt;");
     expect(res.text).not.toContain("<script>");
-    expect(res.text).toContain(`<link rel="canonical" href="${env.storefrontUrl.replace(/\/+$/, "")}/store/${listed.storeId}/products/${listed.productIds[0]}">`);
+    expect(res.text).toContain(`<link rel="canonical" href="${env.storefrontUrl.replace(/\/+$/, "")}/store/${listed.slug}/products/${listed.productIds[0]}">`);
   });
 
   it("a shop's card has the shop's name", async () => {

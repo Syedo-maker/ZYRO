@@ -5,7 +5,7 @@ import { fromCents, toCents } from "../../lib/money";
 import { getStripeGateway } from "../../lib/stripe";
 import { AppError, Errors } from "../../errors/AppError";
 import { errorMessage, logger } from "../../lib/logger";
-import { refundForUnits } from "../commerce/refundMath";
+import { addedTaxCents, refundForUnits } from "../commerce/refundMath";
 import { inventoryService } from "../inventory/inventory.service";
 import { queueEmail } from "../messages/outbox.service";
 import { usageService } from "../usage/usage.service";
@@ -105,7 +105,7 @@ export function planRefund(order: RefundableOrder, input: RefundInput) {
     for (const row of wanted.values()) add(row.id, row.quantity, row.shipped);
   }
 
-  const money = { subtotalCents: toCents(order.subtotal), discountCents: toCents(order.discountAmount), taxCents: toCents(order.taxAmount) };
+  const money = { subtotalCents: toCents(order.subtotal), discountCents: toCents(order.discountAmount), taxCents: addedTaxCents(order) };
   const shippingCents = Math.min(toCents(order.shippingAmount), remainingCents);
   const refundedNow = (id: string) => items.filter((i) => i.orderItemId === id).reduce((s, i) => s + i.quantity, 0);
   const allGoods = order.items.every((i) => i.returnedQuantity + refundedNow(i.id) >= i.quantity);

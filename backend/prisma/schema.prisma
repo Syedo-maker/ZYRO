@@ -192,6 +192,7 @@ model User {
   planRequests     PlanPaymentRequest[] @relation("PlanRequestOwner")
   feedback         Feedback[]
   adminTwoFactor   AdminTwoFactor?
+  savedAddresses   SavedAddress[]
   recoveryCodes    AdminRecoveryCode[]
 
   /// The currency this owner pays Zyro in (Pro plan payments, 2026-11). Null until first set: it is
@@ -246,8 +247,10 @@ model Tenant {
   themeColor            String?
   ownerId               String
   currency              String   @default("USD")
-  /// Percentage, e.g. 8.25 for 8.25%. Prices are treated as tax-exclusive.
+  /// Percentage, e.g. 8.25 for 8.25%.
   taxRate               Decimal  @default(0) @db.Decimal(5, 2)
+  /// True when the prices already hold the tax, so it is shown but not added.
+  pricesIncludeTax      Boolean  @default(false)
   /// Last order number issued for this tenant; incremented atomically inside createOrder.
   orderCounter          Int      @default(0)
   /// Largest manual discount, as a percentage of the subtotal, a cashier may give at the
@@ -458,6 +461,27 @@ model Customer {
   @@index([tenantId, phoneKey])
 }
 
+/// An address a signed-in shopper chose to keep. It belongs to the person, so it is offered in any shop,
+/// and a shop sees it only on an order.
+model SavedAddress {
+  id         String   @id @default(cuid())
+  userId     String
+  name       String
+  phone      String
+  line1      String
+  line2      String?
+  city       String
+  state      String?
+  postalCode String?
+  country    String
+  createdAt  DateTime @default(now())
+  usedAt     DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+}
+
 /// The priced cart, frozen at the moment a Stripe Checkout Session is created. The webhook
 /// builds the order from this snapshot, so the order always matches what the shopper was
 /// actually charged even if catalog prices or tax settings change in the meantime. It also
@@ -525,7 +549,13 @@ model Order {
   /// POS only: a key the register generates per sale attempt, so a retried or double
   /// submitted "Charge" returns the same order instead of creating a second one.
   clientRequestId         String?
-  /// Where an online order ships, collected by Stripe Checkout: name and a normalized
+  /// True when the tax was already inside the prices: taxAmount is then part of the subtotal, not added to it.
+  taxIncluded             Boolean      @default(false)
+  /// The delivery area chosen, and the days it promised, as they were then.
+  shippingMethod          String?
+  deliveryMinDays         Int?
+  deliveryMaxDays         Int?
+  /// Where an online order ships: name and a normalized
   /// { line1, line2, city, state, postalCode, country } object. Null for POS orders.
   shippingName            String?
   shippingAddress         Json?
@@ -931,8 +961,14 @@ model ShippingZone {
   id         String   @id @default(cuid())
   tenantId   String
   name       String
-  region     String
+  region     String   @default("")
+  /// The cities it covers. None: everywhere no other area names.
+  cities     String[] @default([])
   rateAmount Decimal  @db.Decimal(10, 2)
+  /// Free from this much, after any discount. Null: never free.
+  freeAbove  Decimal? @db.Decimal(10, 2)
+  minDays    Int?
+  maxDays    Int?
   createdAt  DateTime @default(now())
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)

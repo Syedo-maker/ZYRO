@@ -5,7 +5,7 @@ import { hasStorePermission } from "../../lib/permissions";
 import { Errors } from "../../errors/AppError";
 import { lineKey, sellablesFor } from "../cart/cart.lines";
 import { createOrder, priceFromCatalog, type CreateOrderInput, type OrderItemInput, type ShippingAddress } from "../commerce/order.service";
-import { calculateTotals } from "../commerce/pricing.service";
+import { calculateTotals, taxOf } from "../commerce/pricing.service";
 import { customerService } from "../customers/customer.service";
 import { inventoryService } from "../inventory/inventory.service";
 import { recordEvent } from "../orders/order.events";
@@ -40,7 +40,7 @@ async function present(tenantId: string, d: DraftOrder) {
   const items = d.items as unknown as Items;
   const [sold, tenant, locationId] = await Promise.all([
     sellablesFor(tenantId, items.map(lineKey)),
-    prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { currency: true, taxRate: true } }),
+    prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { currency: true, taxRate: true, pricesIncludeTax: true } }),
     inventoryService.getDefaultLocationId(prisma, tenantId),
   ]);
   const stock = await inventoryService.getVariantTotals(prisma, tenantId, [...sold.values()].map((s) => s.variantId), locationId);
@@ -52,7 +52,7 @@ async function present(tenantId: string, d: DraftOrder) {
     lines,
     discount: Number(d.discountAmount) > 0 ? { type: "FIXED", value: Number(d.discountAmount) } : null,
     shippingAmount: Number(d.shippingAmount),
-    taxRatePercent: Number(tenant.taxRate.toString()),
+    ...taxOf(tenant),
   });
   return {
     id: d.id,
@@ -71,6 +71,7 @@ async function present(tenantId: string, d: DraftOrder) {
     tags: d.tags,
     subtotal: Number(totals.subtotal),
     taxAmount: Number(totals.taxAmount),
+    taxIncluded: tenant.pricesIncludeTax,
     total: Number(totals.total),
     currency: tenant.currency,
     createdAt: d.createdAt,
@@ -139,11 +140,11 @@ export const draftService = {
       throw Errors.validation("Cash on delivery needs a phone number, a street address and a city");
     }
 
-    const tenant = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { taxRate: true, posMaxDiscountPercent: true } });
+    const tenant = await prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { taxRate: true, pricesIncludeTax: true, posMaxDiscountPercent: true } });
     const discount = Number(draft.discountAmount) > 0 ? { type: "FIXED" as const, value: Number(draft.discountAmount) } : null;
     const snapshot = await priceFromCatalog(
       { tenantId, items: draft.items as unknown as Items, discount, shippingAmount: Number(draft.shippingAmount) },
-      Number(tenant.taxRate.toString())
+      taxOf(tenant)
     );
     // The same limit as a cashier's discount at the register.
     const limitCents = Math.round((toCents(snapshot.totals.subtotal) * Math.round(Number(tenant.posMaxDiscountPercent) * 100)) / 10000);

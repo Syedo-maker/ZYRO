@@ -1,23 +1,12 @@
 import { z } from "zod";
+import { deliveryFields, orderExtras } from "../checkout/checkout.validation";
 
 /** Mirrors the Part E request bodies in backend/openapi.yaml. */
 
-const address = z.object({
-  line1: z.string().trim().min(1).max(200),
-  line2: z.string().trim().max(200).optional().nullable(),
-  city: z.string().trim().min(1).max(100),
-  state: z.string().trim().max(100).optional().nullable(),
-  postalCode: z.string().trim().max(32).optional().nullable(),
-  country: z.string().trim().min(2).max(2).toUpperCase(),
-});
-
 export const placeLocalOrderSchema = z.object({
   method: z.enum(["cod", "bank_transfer"]),
-  name: z.string().trim().min(1).max(120),
-  /** Needed for a courier to call ahead; the trust rules only check it looks like a number. */
-  phone: z.string().trim().min(5).max(32),
-  email: z.string().email().max(254).optional().nullable(),
-  address,
+  ...deliveryFields,
+  ...orderExtras,
   shippingZoneId: z.string().min(1).optional(),
   discountCode: z.string().trim().min(1).max(64).optional(),
 });

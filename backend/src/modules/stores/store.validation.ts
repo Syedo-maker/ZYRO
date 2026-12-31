@@ -49,3 +49,7 @@ export const updateDomainSchema = z.object({
     .nullable(),
 });
 export type UpdateDomainInput = z.infer<typeof updateDomainSchema>;
+
+/** The tax rate on the store's taxable products, and whether its prices already hold it. */
+export const taxSchema = z.object({ taxRate: z.number().min(0).max(100), pricesIncludeTax: z.boolean() });
+export type TaxInput = z.infer<typeof taxSchema>;

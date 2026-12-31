@@ -7,12 +7,27 @@ const toView = (z: ShippingZone) => ({
   id: z.id,
   name: z.name,
   region: z.region,
+  cities: z.cities,
   rateAmount: Number(z.rateAmount.toString()),
+  freeAbove: z.freeAbove === null ? null : Number(z.freeAbove.toString()),
+  minDays: z.minDays,
+  maxDays: z.maxDays,
+});
+
+const toRow = (input: ShippingZoneInput) => ({
+  name: input.name,
+  ...(input.region === undefined ? {} : { region: input.region }),
+  cities: input.cities,
+  rateAmount: input.rateAmount.toFixed(2),
+  freeAbove: input.freeAbove === null ? null : input.freeAbove.toFixed(2),
+  minDays: input.minDays,
+  maxDays: input.maxDays,
 });
 
 /**
- * Flat-rate shipping per region. Checkout snapshots the zone's name and rate into the
- * order, so editing or deleting a zone never changes an order that was already placed.
+ * The shop's delivery areas. Checkout copies the name, cost and days into the order, so editing or
+ * deleting an area never changes an order that was already placed. Which area an address gets is
+ * decided in delivery.ts.
  */
 export const shippingService = {
   async list(tenantId: string) {
@@ -21,17 +36,11 @@ export const shippingService = {
   },
 
   async create(tenantId: string, input: ShippingZoneInput) {
-    const zone = await prisma.shippingZone.create({
-      data: { tenantId, name: input.name, region: input.region, rateAmount: input.rateAmount.toFixed(2) },
-    });
-    return toView(zone);
+    return toView(await prisma.shippingZone.create({ data: { tenantId, ...toRow(input) } }));
   },
 
   async update(tenantId: string, zoneId: string, input: ShippingZoneInput) {
-    const { count } = await prisma.shippingZone.updateMany({
-      where: { id: zoneId, tenantId },
-      data: { name: input.name, region: input.region, rateAmount: input.rateAmount.toFixed(2) },
-    });
+    const { count } = await prisma.shippingZone.updateMany({ where: { id: zoneId, tenantId }, data: toRow(input) });
     if (count === 0) throw Errors.notFound("Shipping zone");
     const zone = await prisma.shippingZone.findFirst({ where: { id: zoneId, tenantId } });
     return toView(zone!);

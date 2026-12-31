@@ -47,7 +47,7 @@ export async function renderOrderEmail(row: Pick<OutboxEmail, "orderId" | "kind"
   const totals = [
     ...(Number(order.discountAmount) > 0 ? [{ label: "Discount", value: `-${money(order.discountAmount)}` }] : []),
     ...(Number(order.shippingAmount) > 0 ? [{ label: "Shipping", value: money(order.shippingAmount) }] : []),
-    ...(Number(order.taxAmount) > 0 ? [{ label: "Tax", value: money(order.taxAmount) }] : []),
+    ...(Number(order.taxAmount) > 0 ? [{ label: order.taxIncluded ? "Tax included" : "Tax", value: money(order.taxAmount) }] : []),
     { label: "Total", value: money(order.total) },
   ];
   const shipment = order.shipments.find((s) => s.id === data.shipmentId);

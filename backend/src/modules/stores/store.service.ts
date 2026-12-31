@@ -5,7 +5,7 @@ import { FOR_SALE, Product } from "../../models/Product.model";
 import { MIN_PRODUCTS, NEW_STORE_BELOW } from "./directory.service";
 import { themeService } from "../themes/theme.service";
 import { shopperCardsAvailable } from "../../lib/stripe";
-import type { UpdateBrandingInput, UpdateContactInput, UpdateCurrencyInput, UpdateDomainInput, UpdateTrendSharingInput } from "./store.validation";
+import type { TaxInput, UpdateBrandingInput, UpdateContactInput, UpdateCurrencyInput, UpdateDomainInput, UpdateTrendSharingInput } from "./store.validation";
 
 const toPublicProfile = (t: {
   id: string;
@@ -28,13 +28,14 @@ const toPublicProfile = (t: {
 });
 
 export const storeService = {
-  async getPublicProfile(storeId: string) {
-    const tenant = await prisma.tenant.findUnique({ where: { id: storeId } });
+  /** By id, or by the short name in the shop's address. An id always wins, so no shop can take another's by its name. */
+  async getPublicProfile(idOrSlug: string) {
+    const tenant = (await prisma.tenant.findUnique({ where: { id: idOrSlug } })) ?? (await prisma.tenant.findUnique({ where: { slug: idOrSlug.toLowerCase() } }));
     if (!tenant) throw Errors.notFound("Store");
     // Store Themes: the published theme only (never the owner's draft), or null for the default look.
     return {
       ...toPublicProfile(tenant),
-      theme: await themeService.publishedFor(storeId),
+      theme: await themeService.publishedFor(tenant.id),
       // The same rule as checkout's payment options. The storefront footer says "Secure checkout by
       // Stripe" only then.
       cardPayments: shopperCardsAvailable(),
@@ -55,6 +56,18 @@ export const storeService = {
   async setTrendSharing(storeId: string, input: UpdateTrendSharingInput) {
     const tenant = await prisma.tenant.update({ where: { id: storeId }, data: { shareSalesInTrends: input.shareSalesInTrends }, select: { shareSalesInTrends: true } });
     return { shareSalesInTrends: tenant.shareSalesInTrends };
+  },
+
+  async tax(storeId: string) {
+    const tenant = await prisma.tenant.findUnique({ where: { id: storeId }, select: { taxRate: true, pricesIncludeTax: true } });
+    if (!tenant) throw Errors.notFound("Store");
+    return { taxRate: Number(tenant.taxRate.toString()), pricesIncludeTax: tenant.pricesIncludeTax };
+  },
+
+  /** From the next order on; every order keeps the tax it was sold with. */
+  async setTax(storeId: string, input: TaxInput) {
+    await prisma.tenant.update({ where: { id: storeId }, data: { taxRate: input.taxRate.toFixed(2), pricesIncludeTax: input.pricesIncludeTax } });
+    return this.tax(storeId);
   },
 
   async contact(storeId: string) {

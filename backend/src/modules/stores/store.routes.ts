@@ -3,7 +3,7 @@ import { requireAuth } from "../../middleware/requireAuth.middleware";
 import { requireOwner } from "../../middleware/requireOwner.middleware";
 import { answer, parse } from "../../lib/http";
 import { storeService } from "./store.service";
-import { updateContactSchema } from "./store.validation";
+import { taxSchema, updateContactSchema } from "./store.validation";
 import { storeController } from "./store.controller";
 import { policyController } from "./policy.controller";
 
@@ -24,6 +24,9 @@ storeRouter.patch("/currency", requireAuth, requireOwner, storeController.update
 // How customers reach the shop; shown on order emails and the tracking page.
 storeRouter.get("/contact", requireAuth, requireOwner, answer(async (req) => storeService.contact(req.params.storeId)));
 storeRouter.put("/contact", requireAuth, requireOwner, answer(async (req) => storeService.updateContact(req.params.storeId, parse(updateContactSchema, req.body))));
+// The tax on what it sells, online and at the register.
+storeRouter.get("/tax", requireAuth, requireOwner, answer((req) => storeService.tax(req.params.storeId)));
+storeRouter.put("/tax", requireAuth, requireOwner, answer((req) => storeService.setTax(req.params.storeId, parse(taxSchema, req.body))));
 // The shop's own policy pages: anyone may read them; only the owner writes them.
 storeRouter.get("/policies", policyController.list);
 storeRouter.put("/policies/:kind", requireAuth, requireOwner, policyController.set);

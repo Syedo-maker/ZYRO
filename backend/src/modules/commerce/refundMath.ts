@@ -1,3 +1,5 @@
+import { toCents } from "../../lib/money";
+
 /**
  * The refund for some units of one order line: the units' price, less their share of the order's
  * discount, plus their share of its tax. In cents; whoever returns the last units settles to the exact
@@ -15,3 +17,6 @@ export function refundForUnits(
   const taxShare = taxBase > 0 ? Math.round((net * order.taxCents) / taxBase) : 0;
   return net + taxShare;
 }
+
+/** The tax that was added on top of the prices. Tax already inside them comes back with the price itself. */
+export const addedTaxCents = (order: { taxAmount: { toString(): string }; taxIncluded: boolean }) => (order.taxIncluded ? 0 : toCents(order.taxAmount.toString()));

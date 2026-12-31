@@ -4,7 +4,7 @@ import { hasStorePermission } from "../../lib/permissions";
 import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
 import { createOrder, priceFromCatalog, OrderSnapshot, type OrderItemInput } from "../commerce/order.service";
-import { calculateTotals } from "../commerce/pricing.service";
+import { calculateTotals, taxOf } from "../commerce/pricing.service";
 import { discountService, type ResolvedDiscount } from "../discounts/discount.service";
 import { orderInclude, toOrderView } from "../orders/order.presenter";
 import { posCatalogService } from "./catalog.service";
@@ -56,7 +56,7 @@ export const saleService = {
 
     let priced: OrderSnapshot = await priceFromCatalog(
       { tenantId, items, discount: discount ? { type: discount.type, value: discount.value } : null },
-      Number(tenant.taxRate.toString())
+      taxOf(tenant)
     );
 
     // A store code is set by the merchant, so it is not held to the cashier's manual-discount
@@ -69,7 +69,7 @@ export const saleService = {
         totals: calculateTotals({
           lines: priced.lines,
           discount: { type: code.type, value: code.value },
-          taxRatePercent: Number(tenant.taxRate.toString()),
+          ...taxOf(tenant),
         }),
       };
     }
@@ -120,6 +120,7 @@ export const saleService = {
         discountCode: code?.code ?? null,
         discountPercent,
         taxAmount: Number(t.taxAmount),
+        taxIncluded: tenant.pricesIncludeTax,
         total: Number(t.total),
         shortages,
       },

@@ -3,55 +3,24 @@ import { getStripeGateway, shopperCardsAvailable } from "../../lib/stripe";
 import { minChargeMinor } from "../../lib/currencies";
 import { env } from "../../config/env";
 import { Errors } from "../../errors/AppError";
-import { calculateTotals } from "../commerce/pricing.service";
-import { discountService, type ResolvedDiscount } from "../discounts/discount.service";
+import { discountService } from "../discounts/discount.service";
 import type { OrderSnapshot } from "../commerce/order.service";
 import { savingsOf } from "../orders/order.presenter";
-import { cartLines } from "../cart/cart.lines";
-import { cartKey, CartOwner } from "../cart/cart.service";
-import type { CreateSessionInput, QuoteInput } from "./checkout.validation";
+import type { CartOwner } from "../cart/cart.service";
+import { addressService } from "../users/address.service";
+import { assertExpectedTotal, priceCart } from "./cart.pricing";
+import type { CreateSessionInput, DeliveryInput, QuoteInput } from "./checkout.validation";
 
 /** Stripe requires a Checkout Session to stay open for at least 30 minutes. */
 const SESSION_MINUTES = 31;
 
-/**
- * Prices the shopper's cart from the live catalog and the store's settings. Used by both
- * the quote (a preview) and the checkout session (which freezes the same numbers), so the
- * total a shopper sees is by construction the total they are charged.
- */
-async function priceCart(storeId: string, owner: CartOwner, input: QuoteInput) {
-  const key = cartKey(storeId, owner);
-  const lines = await cartLines(storeId, key);
-  const tenant = await prisma.tenant.findUnique({ where: { id: storeId } });
-  if (!tenant) throw Errors.notFound("Store");
-
-  let shipping: { name: string; amount: number } | undefined;
-  if (input.shippingZoneId) {
-    const zone = await prisma.shippingZone.findFirst({ where: { id: input.shippingZoneId, tenantId: storeId } });
-    if (!zone) throw Errors.notFound("Shipping zone");
-    shipping = { name: zone.name, amount: Number(zone.rateAmount.toString()) };
-  }
-
-  // One code per order, checked against the cart's subtotal (before discount, tax and shipping).
-  const subtotalCents = lines.reduce((sum, l) => sum + Math.round(l.unitPrice * 100) * l.quantity, 0);
-  const discount: ResolvedDiscount | null = input.discountCode
-    ? await discountService.resolve(prisma, storeId, input.discountCode, subtotalCents, { excludeCartKey: key })
-    : null;
-
-  const totals = calculateTotals({
-    lines,
-    discount: discount ? { type: discount.type, value: discount.value } : null,
-    shippingAmount: shipping?.amount,
-    taxRatePercent: Number(tenant.taxRate.toString()),
-  });
-  const snapshot: OrderSnapshot = { lines, totals };
-  return { key, tenant, shipping, snapshot, discount, subtotalCents };
-}
+/** As the order keeps it: every field present, with the phone the courier calls. */
+export const addressOf = (d: DeliveryInput) => ({ line1: d.address.line1, line2: d.address.line2 || null, city: d.address.city, state: d.address.state || null, postalCode: d.address.postalCode || null, country: d.address.country, phone: d.phone });
 
 export const checkoutService = {
   /** A price preview for the checkout page: same math as the real session, nothing saved. */
   async quote(storeId: string, owner: CartOwner, input: QuoteInput) {
-    const { tenant, snapshot, discount } = await priceCart(storeId, owner, input);
+    const { tenant, snapshot, discount, options, chosen, delivers } = await priceCart(storeId, owner, input);
     const t = snapshot.totals;
     return {
       currency: tenant.currency,
@@ -59,7 +28,11 @@ export const checkoutService = {
       subtotal: Number(t.subtotal),
       discountAmount: Number(t.discountAmount),
       taxAmount: Number(t.taxAmount),
+      /** True when the prices already hold the tax: it is shown, not added. */
+      taxIncluded: tenant.pricesIncludeTax,
       shippingAmount: Number(t.shippingAmount),
+      /** What delivery to this city costs; before a city is given, every area of the shop. */
+      delivery: { delivers, options, chosenId: chosen?.id ?? null },
       total: Number(t.total),
     };
   },
@@ -75,8 +48,12 @@ export const checkoutService = {
     if (!shopperCardsAvailable()) throw Errors.serviceUnavailable("Card payment is not available. Choose another way to pay.");
     const stripe = getStripeGateway();
 
-    const { key, tenant, shipping, snapshot, discount, subtotalCents } = await priceCart(storeId, owner, input);
-    const { lines, totals } = snapshot;
+    const { delivery } = input;
+    const priced = await priceCart(storeId, owner, { ...input, city: delivery?.address.city }, true);
+    const { key, tenant, discount, subtotalCents } = priced;
+    const snapshot: OrderSnapshot = { ...priced.snapshot, ...(delivery ? { delivery: { name: delivery.name, phone: delivery.phone, address: addressOf(delivery) } } : {}) };
+    const { lines, totals, shipping } = snapshot;
+    assertExpectedTotal(input.expectedTotal, totals.totalCents, tenant.currency);
 
     // Stripe refuses a card payment under its minimum (lib/currencies.ts), so say so here, before
     // the shopper is sent to a payment page that would fail. A discount must never cause it either.
@@ -134,7 +111,8 @@ export const checkoutService = {
       });
     });
 
-    const taxCents = Math.round(Number(totals.taxAmount) * 100);
+    const taxCents = totals.taxIncluded ? 0 : Math.round(Number(totals.taxAmount) * 100);
+    if (delivery && input.saveAddress && owner.kind === "user") await addressService.remember(owner.id, { ...delivery.address, name: delivery.name, phone: delivery.phone });
     try {
       const customerEmail =
         owner.kind === "user"
@@ -145,7 +123,7 @@ export const checkoutService = {
         checkoutSessionId: record.id,
         tenantId: storeId,
         currency: tenant.currency,
-        customerEmail,
+        customerEmail: delivery?.email ?? customerEmail,
         lineItems: [
           ...lines.map((l) => ({
             name: l.title,
@@ -159,7 +137,8 @@ export const checkoutService = {
           discount && Number(totals.discountAmount) > 0
             ? { name: `Discount ${discount.code}`, amountOffCents: Math.round(Number(totals.discountAmount) * 100) }
             : undefined,
-        shippingCountries: env.shippingCountries,
+        // The address typed here is the one that was priced; the card page asks for one only without it.
+        shippingCountries: delivery ? null : env.shippingCountries,
         successUrl: `${env.storefrontUrl}/store/${storeId}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
         cancelUrl: `${env.storefrontUrl}/store/${storeId}/cart`,
         expiresAt,

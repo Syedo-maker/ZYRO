@@ -467,6 +467,30 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
 
+  /users/me/addresses:
+    get:
+      tags: [users]
+      operationId: users_me_addresses_list
+      summary: The addresses this shopper kept
+      description: Kept at checkout with `saveAddress`, for any shop. Last used first, at most 10.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/SavedAddress" } }
+
+  /users/me/addresses/{addressId}:
+    parameters:
+      - { name: addressId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [users]
+      operationId: users_me_addresses_delete
+      summary: Forget an address
+      responses:
+        "204": { description: Forgotten }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /users/me/preference:
     patch:
       tags: [users]
@@ -645,7 +669,7 @@ paths:
       tags: [stores]
       operationId: stores_get
       summary: Get a store's public profile
-      description: Public; used by the storefront to render branding before any auth check.
+      description: Public; used by the storefront to render branding before any auth check. `storeId` may also be the shop's short name (`slug`), as in its address.
       security: []
       responses:
         "200":
@@ -2257,6 +2281,11 @@ paths:
               properties:
                 discountCode: { type: string, maxLength: 30, description: One code per order; case does not matter. }
                 shippingZoneId: { type: string }
+                delivery:
+                  description: "Where it goes and who to call. Without it Stripe's page asks for the address."
+                  allOf: [{ $ref: "#/components/schemas/CheckoutDelivery" }]
+                expectedTotal: { type: number, description: "The total on the shopper's screen. Refused (409) if it is no longer that." }
+                saveAddress: { type: boolean, description: "Keep the address for this signed-in shopper's next checkout." }
       responses:
         "201":
           description: Checkout session created
@@ -2309,6 +2338,7 @@ paths:
               type: object
               properties:
                 shippingZoneId: { type: string }
+                city: { type: string, maxLength: 100, description: "Where it goes. With it the answer offers only the areas that cover it, and picks the first when none is chosen." }
                 discountCode: { type: string, maxLength: 30, description: One code per order; case does not matter. }
       responses:
         "200":
@@ -2317,7 +2347,7 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [currency, subtotal, taxAmount, shippingAmount, total]
+                required: [currency, subtotal, taxAmount, taxIncluded, shippingAmount, delivery, total]
                 properties:
                   currency: { type: string }
                   discount:
@@ -2330,7 +2360,27 @@ paths:
                   subtotal: { type: number }
                   discountAmount: { type: number }
                   taxAmount: { type: number }
+                  taxIncluded: { type: boolean, description: "The prices already hold the tax, so it is not added to the total." }
                   shippingAmount: { type: number }
+                  delivery:
+                    type: object
+                    required: [delivers, options, chosenId]
+                    properties:
+                      delivers: { type: boolean, description: "False when the shop has delivery areas and none covers the city." }
+                      chosenId: { type: [string, "null"] }
+                      options:
+                        type: array
+                        items:
+                          type: object
+                          required: [id, name, amount, rateAmount, freeAbove, minDays, maxDays]
+                          properties:
+                            id: { type: string }
+                            name: { type: string }
+                            amount: { type: number, description: "What it costs for this cart: 0 when the cart reaches `freeAbove`." }
+                            rateAmount: { type: number }
+                            freeAbove: { type: [number, "null"] }
+                            minDays: { type: [integer, "null"] }
+                            maxDays: { type: [integer, "null"] }
                   total: { type: number }
         "400":
           description: Empty cart, an item no longer available, or a discount code that cannot be used (see `checkout_session_create`)
@@ -3251,6 +3301,44 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/StoreContact" }
+        "400":
+          description: A value breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/tax:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: store_tax_get
+      summary: The tax on what the shop sells
+      description: Owner only.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreTax" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [stores]
+      operationId: store_tax_update
+      summary: Set the tax on what the shop sells
+      description: Owner only. Counts from the next order on, online and at the register; past orders keep the tax they were sold with.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StoreTax" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreTax" }
         "400":
           description: A value breaks the rules
           content:
@@ -7448,8 +7536,28 @@ components:
             state: { type: [string, "null"], maxLength: 100 }
             postalCode: { type: [string, "null"], maxLength: 32 }
             country: { type: string, minLength: 2, maxLength: 2 }
-        shippingZoneId: { type: string }
+        shippingZoneId: { type: string, description: "One of the quote's `delivery.options`. May be left out when only one covers the city." }
         discountCode: { type: string, maxLength: 64 }
+        expectedTotal: { type: number, description: "The total on the shopper's screen. The order is refused (409) if it is no longer that." }
+        saveAddress: { type: boolean, description: "Keep the address for this signed-in shopper's next checkout." }
+
+    CheckoutDelivery:
+      type: object
+      required: [name, phone, address]
+      properties:
+        name: { type: string, maxLength: 120 }
+        phone: { type: string, maxLength: 32 }
+        email: { type: [string, "null"], format: email }
+        address:
+          type: object
+          required: [line1, city, country]
+          properties:
+            line1: { type: string, maxLength: 200 }
+            line2: { type: [string, "null"], maxLength: 200 }
+            city: { type: string, maxLength: 100 }
+            state: { type: [string, "null"], maxLength: 100 }
+            postalCode: { type: [string, "null"], maxLength: 32 }
+            country: { type: string, minLength: 2, maxLength: 2 }
 
     PaymentOptions:
       type: object
@@ -8367,7 +8475,11 @@ components:
         subtotal: { type: number }
         discountAmount: { type: number }
         taxAmount: { type: number }
+        taxIncluded: { type: boolean, description: "The tax was already inside the prices, so it is part of the subtotal." }
         shippingAmount: { type: number }
+        shippingMethod: { type: [string, "null"], description: "The delivery area chosen, as it was called then." }
+        deliveryMinDays: { type: [integer, "null"] }
+        deliveryMaxDays: { type: [integer, "null"] }
         total: { type: number }
         savings: { type: number, minimum: 0, description: "What the shopper saved on the products' own discounts (MRP minus price paid, for every unit bought), for a receipt's \"you saved\" line. Separate from discountAmount (a code or a manual discount)." }
         currency: { type: string }
@@ -8552,6 +8664,7 @@ components:
         discountCode: { type: [string, "null"], description: "The store code applied, if any." }
         discountPercent: { type: number }
         taxAmount: { type: number }
+        taxIncluded: { type: boolean }
         total: { type: number }
         shortages:
           type: array
@@ -8850,6 +8963,7 @@ components:
         tags: { type: array, items: { type: string } }
         subtotal: { type: number }
         taxAmount: { type: number }
+        taxIncluded: { type: boolean }
         total: { type: number }
         currency: { type: string }
         createdAt: { type: string, format: date-time }
@@ -8939,6 +9053,9 @@ components:
         discountAmount: { type: number }
         shippingAmount: { type: number }
         taxAmount: { type: number }
+        taxIncluded: { type: boolean }
+        deliveryMinDays: { type: [integer, "null"] }
+        deliveryMaxDays: { type: [integer, "null"] }
         total: { type: number }
         refundedAmount: { type: number }
         currency: { type: string }
@@ -8947,13 +9064,42 @@ components:
         payTo: { type: [object, "null"], description: "Where to send the money, while a transfer is still owed.", properties: { bankName: { type: [string, "null"] }, accountName: { type: [string, "null"] }, accountNumber: { type: [string, "null"] }, instructions: { type: [string, "null"] } } }
         receipt: { type: [object, "null"], properties: { status: { type: string, enum: [none, pending, accepted, rejected] }, reason: { type: [string, "null"] } } }
 
+    StoreTax:
+      type: object
+      required: [taxRate, pricesIncludeTax]
+      properties:
+        taxRate: { type: number, minimum: 0, maximum: 100, description: "A percentage of the price, on products marked as taxable." }
+        pricesIncludeTax: { type: boolean, description: "True: the prices already hold it. False: it is added at checkout and at the register." }
+
+    SavedAddress:
+      type: object
+      required: [id, name, phone, line1, line2, city, state, postalCode, country]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        phone: { type: string }
+        line1: { type: string }
+        line2: { type: [string, "null"] }
+        city: { type: string }
+        state: { type: [string, "null"] }
+        postalCode: { type: [string, "null"] }
+        country: { type: string }
+
     ShippingZoneInput:
       type: object
-      required: [name, region, rateAmount]
+      required: [name, rateAmount]
       properties:
-        name: { type: string }
-        region: { type: string }
+        name: { type: string, maxLength: 100, description: "What the shopper sees at checkout." }
+        region: { type: string, maxLength: 100, description: "From before areas named their cities; not shown to shoppers." }
+        cities:
+          type: array
+          maxItems: 200
+          items: { type: string, maxLength: 60 }
+          description: "The cities this area covers. Empty: everywhere no other area names. An area that names a shopper's city is offered before those that do not."
         rateAmount: { type: number, minimum: 0 }
+        freeAbove: { type: [number, "null"], minimum: 0, description: "Free when the goods, after any discount, come to at least this. Null: never." }
+        minDays: { type: [integer, "null"], minimum: 0, maximum: 60 }
+        maxDays: { type: [integer, "null"], minimum: 0, maximum: 60 }
 
     ShippingZone:
       allOf:

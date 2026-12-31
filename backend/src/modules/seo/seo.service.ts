@@ -65,13 +65,14 @@ export async function sitemapXml(): Promise<string> {
     shops.push(...page.stores);
     if (offset + 60 >= page.total) break;
   }
-  const tenants = await prismaUnscoped.tenant.findMany({ where: { id: { in: shops.map((s) => s.id) } }, select: { id: true, updatedAt: true } });
+  const tenants = await prismaUnscoped.tenant.findMany({ where: { id: { in: shops.map((s) => s.id) } }, select: { id: true, slug: true, updatedAt: true } });
+  const slugOf = new Map(tenants.map((t) => [t.id, t.slug]));
   const policies = await prismaUnscoped.storePolicy.groupBy({ by: ["tenantId"], where: { tenantId: { in: shops.map((s) => s.id) } }, _max: { updatedAt: true } });
   const policyDate = new Map(policies.map((p) => [p.tenantId, p._max.updatedAt]));
   for (const t of tenants) {
-    urls.push({ loc: `${base()}/store/${t.id}`, lastmod: t.updatedAt }, { loc: `${base()}/store/${t.id}/products` });
+    urls.push({ loc: `${base()}/store/${t.slug}`, lastmod: t.updatedAt }, { loc: `${base()}/store/${t.slug}/products` });
     const policiesUpdated = policyDate.get(t.id);
-    if (policiesUpdated) urls.push({ loc: `${base()}/store/${t.id}/policies`, lastmod: policiesUpdated });
+    if (policiesUpdated) urls.push({ loc: `${base()}/store/${t.slug}/policies`, lastmod: policiesUpdated });
   }
 
   if (shops.length > 0) {
@@ -81,7 +82,7 @@ export async function sitemapXml(): Promise<string> {
       { $limit: MAX_URLS },
       { $project: { _id: 1, storeId: 1, updatedAt: 1 } },
     ]);
-    for (const p of products) urls.push({ loc: `${base()}/store/${p.storeId}/products/${String(p._id)}`, lastmod: p.updatedAt });
+    for (const p of products) urls.push({ loc: `${base()}/store/${slugOf.get(p.storeId) ?? p.storeId}/products/${String(p._id)}`, lastmod: p.updatedAt });
   }
   if (urls.length > MAX_URLS) {
     logger.warn({ urls: urls.length, max: MAX_URLS }, "the sitemap is full; some products are left out until a sitemap index is added");
@@ -101,7 +102,8 @@ export function clearSitemapCache() {
   cached = null;
 }
 
-const SHOP_PATH = /^\/store\/([a-z0-9]{10,40})(?:\/products\/([a-f0-9]{24}))?\/?$/;
+/** By the shop's short name, or by its id as links were written before 2027. */
+const SHOP_PATH = /^\/store\/([a-z0-9-]{3,50})(?:\/products\/([a-f0-9]{24}))?\/?$/;
 const PLATFORM = {
   title: "ZYRO: a free online shop with AI built in",
   description: "Open a free online shop and let AI write your product titles and descriptions from what shoppers are really searching for.",
@@ -114,19 +116,20 @@ export async function previewHtml(path: unknown): Promise<string> {
   let card = { ...PLATFORM, url: `${base()}/`, type: "website" };
   const match = SHOP_PATH.exec(p);
   if (match) {
-    const [, storeId, productId] = match;
-    const store = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { id: true, name: true, description: true, logoUrl: true, currency: true } });
+    const [, shop, productId] = match;
+    const select = { id: true, slug: true, name: true, description: true, logoUrl: true, currency: true };
+    const store = (await prismaUnscoped.tenant.findUnique({ where: { id: shop }, select })) ?? (await prismaUnscoped.tenant.findUnique({ where: { slug: shop }, select }));
     if (store) {
-      card = { title: store.name, description: clamp(store.description || `Shop ${store.name} online on ZYRO.`), image: store.logoUrl ?? PLATFORM.image, url: `${base()}/store/${store.id}`, type: "website" };
+      card = { title: store.name, description: clamp(store.description || `Shop ${store.name} online on ZYRO.`), image: store.logoUrl ?? PLATFORM.image, url: `${base()}/store/${store.slug}`, type: "website" };
       if (productId) {
-        const product = await Product.findOne({ storeId, _id: productId, ...FOR_SALE }).select({ title: 1, description: 1, images: 1, salePrice: 1 }).lean();
+        const product = await Product.findOne({ storeId: store.id, _id: productId, ...FOR_SALE }).select({ title: 1, description: 1, images: 1, salePrice: 1 }).lean();
         if (product) {
           const price = product.salePrice ? shownPrice(Number(product.salePrice.toString()), store.currency) : null;
           card = {
             title: `${product.title} | ${store.name}`,
             description: clamp(`${price ? `${price}. ` : ""}${product.description ?? ""}`) || `${product.title} at ${store.name}.`,
             image: product.images?.[0] ?? card.image,
-            url: `${base()}/store/${store.id}/products/${productId}`,
+            url: `${base()}/store/${store.slug}/products/${productId}`,
             type: "product",
           };
         }

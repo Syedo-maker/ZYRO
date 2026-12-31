@@ -5,7 +5,7 @@
  *
  * All arithmetic is done in integer cents to avoid floating-point rounding drift; only
  * the final result is converted back to a two-decimal string for Prisma's Decimal columns.
- * Prices are treated as tax-exclusive. Discount validity (expiry, usage limits) is checked
+ * Tax is added to the prices, or, for a shop whose prices already hold it, only worked out. Discount validity (expiry, usage limits) is checked
  * elsewhere; this function only applies an already-validated discount.
  */
 export interface PricingLine {
@@ -25,7 +25,16 @@ export interface PricingInput {
   shippingAmount?: number;
   /** Percentage, e.g. 8.25 for 8.25%. */
   taxRatePercent: number;
+  /** The prices already hold the tax: it is reported but not added to the total. */
+  taxIncluded?: boolean;
 }
+
+/** A store's tax settings, as calculateTotals takes them. */
+export type TaxRule = Pick<PricingInput, "taxRatePercent" | "taxIncluded">;
+export const taxOf = (tenant: { taxRate: { toString(): string }; pricesIncludeTax: boolean }): TaxRule => ({
+  taxRatePercent: Number(tenant.taxRate.toString()),
+  taxIncluded: tenant.pricesIncludeTax,
+});
 
 export interface PricingResult {
   lineTotals: string[];
@@ -35,6 +44,8 @@ export interface PricingResult {
   shippingAmount: string;
   total: string;
   totalCents: number;
+  /** Whether taxAmount is already inside the subtotal. Absent from a checkout frozen before 2027. */
+  taxIncluded?: boolean;
 }
 
 const toCents = (amount: number) => Math.round(amount * 100);
@@ -64,10 +75,11 @@ export function calculateTotals(input: PricingInput): PricingResult {
   // The discount reduces the taxable base in proportion to the taxable share of the order.
   const taxableDiscount = subtotal > 0 ? Math.round((discount * taxableSubtotal) / subtotal) : 0;
   const taxableBase = taxableSubtotal - taxableDiscount;
-  const tax = Math.round((taxableBase * Math.round(input.taxRatePercent * 100)) / 10000);
+  const rate = Math.round(input.taxRatePercent * 100);
+  const tax = Math.round((taxableBase * rate) / (input.taxIncluded ? 10000 + rate : 10000));
 
   const shipping = toCents(input.shippingAmount ?? 0);
-  const total = subtotal - discount + tax + shipping;
+  const total = subtotal - discount + (input.taxIncluded ? 0 : tax) + shipping;
 
   return {
     lineTotals: lineCents.map(fromCents),
@@ -77,5 +89,6 @@ export function calculateTotals(input: PricingInput): PricingResult {
     shippingAmount: fromCents(shipping),
     total: fromCents(total),
     totalCents: total,
+    taxIncluded: input.taxIncluded ?? false,
   };
 }

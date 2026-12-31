@@ -156,7 +156,8 @@ export async function exportCustomer(email: string) {
     where: feedbackOf(normalized, user?.id),
     select: { createdAt: true, rating: true, type: true, message: true, contactEmail: true, pagePath: true },
   });
-  return { exportedAt: new Date().toISOString(), email: normalized, account: user, customerRecords: customers, orders, reviews, chats, recoveryEmails, feedback };
+  const savedAddresses = user ? await prismaUnscoped.savedAddress.findMany({ where: { userId: user.id } }) : [];
+  return { exportedAt: new Date().toISOString(), email: normalized, account: user, savedAddresses, customerRecords: customers, orders, reviews, chats, recoveryEmails, feedback };
 }
 
 export async function eraseCustomer(email: string) {
@@ -197,6 +198,7 @@ export async function eraseCustomer(email: string) {
       account = "deleted";
     } else {
       await prismaUnscoped.refreshToken.deleteMany({ where: { userId: user.id } });
+      await prismaUnscoped.savedAddress.deleteMany({ where: { userId: user.id } });
       account = "kept: owns or works in a store";
     }
   }

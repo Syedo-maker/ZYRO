@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import { Types } from "mongoose";
 import { prisma } from "../../lib/prisma";
 import { Product } from "../../models/Product.model";
@@ -43,6 +44,9 @@ interface Bucket {
   refundCount: number;
 }
 const emptyBucket = (): Bucket => ({ orders: 0, grossCents: 0, refundCents: 0, refundCount: 0 });
+
+/** The share of a price that is the shop's own: all of it, or what is left once the tax inside it is taken out. */
+const WITHOUT_TAX = Prisma.sql`(CASE WHEN o."taxIncluded" AND o."subtotal" > o."discountAmount" THEN 1 - o."taxAmount" / (o."subtotal" - o."discountAmount") ELSE 1 END)`;
 
 /** The window to report on. With none given: the last 30 days up to the next five-minute mark, so requests in the same slot share one cache entry. */
 export function resolveRange(q: Pick<SummaryQuery, "from" | "to">, now = new Date()) {
@@ -137,7 +141,7 @@ async function compute(tenantId: string, from: Date, to: Date, tz: number) {
              COALESCE(sum(oi."lineTotal" * (oi."quantity" - oi."returnedQuantity")::numeric / oi."quantity"), 0)::text AS revenue,
              COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE o."channel" = 'ONLINE'), 0)::int AS units_online,
              COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE o."channel" = 'POS'), 0)::int AS units_pos,
-             COALESCE(sum((oi."unitPrice" - oi."unitCostSnapshot") * (oi."quantity" - oi."returnedQuantity")) FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::text AS margin,
+             COALESCE(sum((oi."unitPrice" * ${WITHOUT_TAX} - oi."unitCostSnapshot") * (oi."quantity" - oi."returnedQuantity")) FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::text AS margin,
              COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::int AS units_with_cost
       FROM "OrderItem" oi JOIN "Order" o ON o."id" = oi."orderId"
       WHERE o."tenantId" = ${tenantId}
@@ -151,7 +155,7 @@ async function compute(tenantId: string, from: Date, to: Date, tz: number) {
 
     prisma.$queryRaw<{ units: number; margin: string; units_with_cost: number }[]>`
       SELECT COALESCE(sum(oi."quantity" - oi."returnedQuantity"), 0)::int AS units,
-             COALESCE(sum((oi."unitPrice" - oi."unitCostSnapshot") * (oi."quantity" - oi."returnedQuantity")) FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::text AS margin,
+             COALESCE(sum((oi."unitPrice" * ${WITHOUT_TAX} - oi."unitCostSnapshot") * (oi."quantity" - oi."returnedQuantity")) FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::text AS margin,
              COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::int AS units_with_cost
       FROM "OrderItem" oi JOIN "Order" o ON o."id" = oi."orderId"
       WHERE o."tenantId" = ${tenantId}

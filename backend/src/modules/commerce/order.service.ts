@@ -8,7 +8,7 @@ import { discountService } from "../discounts/discount.service";
 import { usageService } from "../usage/usage.service";
 import { queueEmail, queueMerchantEmail } from "../messages/outbox.service";
 import { recordEvent } from "../orders/order.events";
-import { calculateTotals, PricingDiscount, PricingResult } from "./pricing.service";
+import { calculateTotals, PricingDiscount, PricingResult, taxOf, type TaxRule } from "./pricing.service";
 
 export type OrderChannel = "ONLINE" | "POS";
 export type OrderPaymentMethod = "CASH" | "CARD" | "STRIPE" | "OTHER" | "COD" | "BANK_TRANSFER" | "GATEWAY";
@@ -47,6 +47,10 @@ export function priceSnapshot(line: Pick<PricedLine, "unitPrice" | "unitMrp">) {
 export interface OrderSnapshot {
   lines: PricedLine[];
   totals: PricingResult;
+  /** The delivery area chosen, as it was called and promised then. */
+  shipping?: { name: string; amount: number; minDays: number | null; maxDays: number | null };
+  /** Where a card order goes, when the shopper told ZYRO and not the card page. */
+  delivery?: { name: string; phone: string; address: ShippingAddress };
 }
 
 export interface ShippingAddress {
@@ -57,8 +61,8 @@ export interface ShippingAddress {
   postalCode: string | null;
   country: string | null;
   /**
-   * The number the courier rings before delivering (Part E). Stripe does not collect one, so this is
-   * set only for orders placed through the local methods, where a courier carrying cash needs it.
+   * The number the courier rings before delivering. The card page does not collect one, so an order whose
+   * address was typed there has none.
    */
   phone?: string | null;
 }
@@ -141,7 +145,7 @@ export interface CreateOrderInput {
  */
 export async function priceFromCatalog(
   input: Pick<CreateOrderInput, "tenantId" | "items" | "discount" | "shippingAmount">,
-  tenantTaxRate: number
+  tax: TaxRule
 ): Promise<OrderSnapshot> {
   const items = input.items ?? [];
   if (items.length === 0) throw Errors.validation("An order needs at least one item");
@@ -169,7 +173,7 @@ export async function priceFromCatalog(
     lines,
     discount: input.discount ?? null,
     shippingAmount: input.shippingAmount,
-    taxRatePercent: tenantTaxRate,
+    ...tax,
   });
   return { lines, totals };
 }
@@ -196,7 +200,7 @@ export async function createOrder(input: CreateOrderInput, outerTx?: PrismaTx) {
     : await prisma.tenant.findUnique({ where: { id: input.tenantId } });
   if (!input.snapshot && !tenantPreview) throw Errors.notFound("Store");
   const priced =
-    input.snapshot ?? (await priceFromCatalog(input, Number(tenantPreview!.taxRate.toString())));
+    input.snapshot ?? (await priceFromCatalog(input, taxOf(tenantPreview!)));
 
   const run = async (tx: PrismaTx) => {
     const tenant = await tx.tenant.findUnique({ where: { id: input.tenantId } });
@@ -240,7 +244,11 @@ export async function createOrder(input: CreateOrderInput, outerTx?: PrismaTx) {
         subtotal: totals.subtotal,
         discountAmount: totals.discountAmount,
         taxAmount: totals.taxAmount,
+        taxIncluded: totals.taxIncluded ?? false,
         shippingAmount: totals.shippingAmount,
+        shippingMethod: priced.shipping?.name,
+        deliveryMinDays: priced.shipping?.minDays,
+        deliveryMaxDays: priced.shipping?.maxDays,
         total: totals.total,
         currency: tenant.currency,
         discountCodeId: input.discountCodeId ?? input.discount?.discountCodeId,
