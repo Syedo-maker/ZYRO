@@ -65,7 +65,7 @@ try {
   const shopper = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
   shopper.on('pageerror', (e) => problems.push(e.message))
   await shopper.goto(`${WEB}/s/${mine}`)
-  await shopper.waitForURL(/\/store\/[a-z0-9]+$/)
+  await shopper.waitForURL(`**/store/${mine}`)
   check('the short link opens the store page', await visible(shopper.getByRole('heading', { name: 'Something else' })), shopper.url())
   await shopper.goto(`${WEB}/s/e2e-nobody-${suffix}`)
   check('an unknown short link is the 404 page', await visible(shopper.getByRole('heading', { name: /not found|can.t find|doesn.t exist/i })))

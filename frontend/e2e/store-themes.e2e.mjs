@@ -45,6 +45,7 @@ const reg = await api('POST', '/auth/register', {
 if (reg.status !== 201) throw new Error(`register: ${reg.status} ${JSON.stringify(reg.json)}`)
 const token = reg.json.accessToken
 const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
+const slug = `e2e-themes-${suffix}` // the shop's name in every page address
 for (const [title, price] of [['Ceramic Chai Cup', 450], ['Clay Teapot', 1800], ['Hand-painted Plate', 950]]) {
   await api('POST', `/stores/${storeId}/products`, { token, body: { title, price, stock: 5, category: 'home and kitchen' } })
 }
@@ -114,7 +115,7 @@ const context = await browser.newContext({ viewport: { width: 1280, height: 900 
 const page = await context.newPage()
 
 const openHome = async () => {
-  await page.goto(`${WEB}/store/${storeId}`)
+  await page.goto(`${WEB}/store/${slug}`)
   await page.getByRole('heading', { level: 1 }).waitFor()
   await page.getByText('Ceramic Chai Cup').first().waitFor()
   await page.evaluate(() => document.fonts.ready)
@@ -174,7 +175,7 @@ try {
   check('the storefront still wears the last published theme', m.page === 'rgb(10, 10, 10)', m.page)
 
   // 4. Checkout wears it; the platform does not.
-  await page.goto(`${WEB}/store/${storeId}/checkout`)
+  await page.goto(`${WEB}/store/${slug}/checkout`)
   await page.locator('main').waitFor()
   const checkoutBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor)
   check('checkout wears the shop theme', checkoutBg === 'rgb(10, 10, 10)', checkoutBg)
@@ -190,12 +191,12 @@ try {
   let releaseStore
   const storeHeld = new Promise((r) => (releaseStore = r))
   // The browser reaches the API through the web server, so match the path, not the API's own address.
-  const storeRequest = `**/api/v1/stores/${storeId}`
+  const storeRequest = `**/api/v1/stores/${slug}`
   await page.route(storeRequest, async (route) => {
     await storeHeld
     await route.continue()
   })
-  await page.goto(`${WEB}/store/${storeId}`)
+  await page.goto(`${WEB}/store/${slug}`)
   await page.getByText('Loading store').waitFor()
   // On a failure, say which part broke: the cached colours, the colours on <html>, or the whole page
   // hidden behind the app's loading screen (a suspended React boundary).
@@ -204,12 +205,12 @@ try {
     cached: (localStorage.getItem(`zyro-store-theme:${id}`) ?? '').slice(0, 40),
     rootBg: document.documentElement.style.getPropertyValue('--color-bg'),
     hidden: [...document.querySelectorAll('#root > *')].filter((el) => el.style.display === 'none').length,
-  }), storeId)
+  }), slug)
   check('the loading screen of a returning visit wears the shop background, not Zyro\'s', loading.bg === 'rgb(255, 255, 255)', JSON.stringify(loading))
   releaseStore()
   await page.unrouteAll({ behavior: 'wait' })
   // Before any app code runs: the before-paint script has already put the shop's colour on <html>.
-  await page.goto(`${WEB}/store/${storeId}`, { waitUntil: 'domcontentloaded' })
+  await page.goto(`${WEB}/store/${slug}`, { waitUntil: 'domcontentloaded' })
   const early = await page.evaluate(() => document.documentElement.style.getPropertyValue('--color-bg'))
   check('the shop colour is on the page before the app has even started', early === '#ffffff', early || '(none)')
 
@@ -228,7 +229,7 @@ try {
   {
     const fresh = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const p2 = await fresh.newPage()
-    await p2.goto(`${WEB}/store/${storeId}`)
+    await p2.goto(`${WEB}/store/${slug}`)
     await p2.getByText('Ceramic Chai Cup').first().waitFor()
     await p2.close()
     const p3 = await fresh.newPage()
@@ -243,7 +244,7 @@ try {
     })
     // The development server revalidates its source files on every request, so the home page's code
     // is requested again on this new page (and held back above).
-    await p3.goto(`${WEB}/store/${storeId}`, { waitUntil: 'commit' })
+    await p3.goto(`${WEB}/store/${slug}`, { waitUntil: 'commit' })
     await homeRequested
     // Two frames, so whatever React shows while the page's code downloads is on screen.
     await p3.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))

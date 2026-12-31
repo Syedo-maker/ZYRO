@@ -162,7 +162,7 @@ async function run(name, viewport) {
     const cookie = (await page.context().cookies()).find((c) => c.httpOnly)
     check(label('sign-in sets a protected cookie'), Boolean(cookie?.secure) && cookie?.sameSite === SAME_SITE, `${cookie?.sameSite}, secure ${cookie?.secure}`)
     await page.goto(`${WEB}/admin/dashboard`)
-    await page.getByRole('region', { name: 'To do' }).waitFor()
+    await page.getByRole('region', { name: /^(To do|Set up your shop|Your shop is closed)$/ }).waitFor()
     check(label('still signed in after a reload'), true)
     await page.context().close()
   })
@@ -182,7 +182,7 @@ async function run(name, viewport) {
 
   await step('dashboard and AI quota', op, async () => {
     await op.goto(`${WEB}/admin/dashboard`)
-    const toDo = op.getByRole('region', { name: 'To do' })
+    const toDo = op.getByRole('region', { name: /^(To do|Set up your shop|Your shop is closed)$/ })
     await toDo.waitFor()
     check(label('the dashboard fits'), await fits(op))
     await op.evaluate(() => localStorage.setItem('zyro-theme', 'light'))
@@ -222,6 +222,12 @@ async function run(name, viewport) {
     await op.getByRole('button', { name: /^(Save|Update)/ }).click()
     await op.getByText(/1,?500/).first().waitFor()
     check(label('the product is edited'), true)
+  })
+
+  await step('open the shop', op, async () => {
+    // A new shop opens once its owner has confirmed their email, which this check cannot do: it holds no mailbox.
+    const opened = await api('PUT', `/stores/${storeId}/open`, { token, body: { open: true } })
+    check(label('the new shop opens'), opened.status === 200, opened.status === 200 ? '' : `${opened.json?.detail ?? opened.status} (confirm ${owner.email} by hand, or run this where the address is confirmed)`)
   })
 
   await step('Theme Studio', op, async () => {

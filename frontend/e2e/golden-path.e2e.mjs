@@ -17,6 +17,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { requiredAddress } from './addresses.mjs'
 import { fillDelivery } from './delivery.mjs'
+import { openShop } from './openShop.mjs'
 
 const WEB = requiredAddress('WEB')
 const ROOT = requiredAddress('API_ROOT')
@@ -126,6 +127,11 @@ await step('add a product with the AI', op, async () => {
   await op.getByText(`Golden Lawn Suit ${suffix}`).first().waitFor({ timeout: 20000 })
   check('the product is saved and listed', await op.getByText(`Golden Lawn Suit ${suffix}`).first().isVisible())
   await op.screenshot({ path: path.join(SHOTS, 'golden-1-product.png') })
+})
+
+await step('open the shop', op, async () => {
+  await openShop(op, owner.email)
+  check('the owner confirms their email and opens the shop', true)
 })
 
 // ---- 3. A shopper buys it online ------------------------------------------------------------------

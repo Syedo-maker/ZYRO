@@ -240,6 +240,8 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 ### Phase 8: Setup, settings, team and security (medium)
 
+**Part 1 done, 2026-12-31:** setup guide, a shop that opens when it is ready, confirmed email, and an account page to change name, email and password. Shops that were already open stay open.
+
 - Setup guide after sign-up: add a product, set shipping, choose payments, open the shop
 - Settings in separate pages with one save bar
 - Verified email, staff invited by email, two-step login for owners, list of signed-in devices
