@@ -42,14 +42,14 @@ export function SiteFooter() {
             <li><Link to="/#pricing">Pricing</Link></li>
           </FooterGroup>
           <FooterGroup heading="Help">
-            <li><Link to="/#faq">Questions</Link></li>
+            <li><Link to="/help">Guides</Link></li>
             <li><Link to="/contact">Contact</Link></li>
             <li><FeedbackButton tone="link" /></li>
             <li><Link to="/terms">Terms of Service</Link></li>
             <li><Link to="/privacy">Privacy Policy</Link></li>
           </FooterGroup>
         </div>
-        <p className="mt-10 text-sm text-text-muted">&copy; 2026 ZYRO. Early access.</p>
+        <p className="mt-10 text-sm text-text-muted">&copy; {new Date().getFullYear()} ZYRO. Early access.</p>
       </div>
       {/* The name, as wide as the page, running off the bottom of it. */}
       <div aria-hidden="true" className="pointer-events-none mt-8 select-none text-center">

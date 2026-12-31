@@ -154,6 +154,21 @@ describe("sending feedback", () => {
     expect((await send(valid({ message: `${marker} `.padEnd(1000, "y") }))).status).toBe(201);
   });
 
+  it("takes a question or a report without stars, with an email to answer to", async () => {
+    const question = { type: "question", message: `${marker} how do I change my plan?`, contactEmail: "Shop@Example.com", pagePath: "/contact", appVersion: "1.0.0" };
+    expect((await send(question)).status).toBe(201);
+    expect((await mine()).find((r) => r.type === "question")).toMatchObject({ rating: null, contactEmail: "shop@example.com", status: "new" });
+    expect((await send({ ...question, contactEmail: "" })).body.detail).toMatch(/contactEmail/);
+    expect((await send({ ...question, type: "report", contactEmail: undefined })).status).toBe(400);
+    expect((await send({ ...question, rating: 5 })).body.detail).toMatch(/rating/);
+    // Feedback still needs its stars.
+    expect((await send(valid({ rating: undefined }))).body.detail).toMatch(/rating/);
+    const inbox = await as(admin).get(`/platform/feedback?type=question&q=${marker}`);
+    expect(inbox.body.items).toHaveLength(1);
+    expect(inbox.body.items[0].rating).toBeNull();
+    await prismaUnscoped.feedback.deleteMany({ where: { type: "question", message: { contains: marker } } });
+  });
+
   it("stores hostile text as plain text, exactly as typed", async () => {
     const hostile = `${marker} <script>alert(1)</script> [click](javascript:alert(1)) <img src=x onerror=alert(1)>`;
     expect((await send(valid({ message: hostile, type: "bug", rating: 1 }))).status).toBe(201);

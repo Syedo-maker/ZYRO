@@ -91,8 +91,7 @@ export function TrendingDemo() {
 
       {examples.length > 0 && (
         <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="text-xs text-text-muted">Or try:</span>
-          {examples.slice(0, 4).map((ex) => (
+          {examples.slice(0, 3).map((ex) => (
             <button
               key={ex.phrase}
               type="button"

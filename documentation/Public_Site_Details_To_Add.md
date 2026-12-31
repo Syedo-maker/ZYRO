@@ -1,6 +1,6 @@
 # Public site: details to add later
 
-The public website says "coming soon" for its contact details and names the operator only as "Zyro".
+The public website names the operator only as "ZYRO", and people write through the form on the Contact page.
 When these exist, add them in `frontend/src/lib/legal.ts` and to the pages that use it. Nothing here is
 published on the site.
 
@@ -11,7 +11,6 @@ published on the site.
 | Registration number, if any | [to be added] |
 | Public contact email | [to be added] |
 | Public contact phone or WhatsApp | [to be added] |
-| Help center address | [to be added] |
 | Social media accounts | [to be added] |
 
 After a lawyer has reviewed the Terms of Service and the Privacy Policy, set `reviewedByLawyer` to `true`

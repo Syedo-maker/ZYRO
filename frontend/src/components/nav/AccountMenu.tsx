@@ -7,7 +7,7 @@ import { dashboardPathFor, homePath, menuLabel, PLATFORM_LINKS } from '../../lib
 /**
  * The signed-in person's name, which opens a short menu (Prompt 9, Issue 3): their dashboard, their
  * store as shoppers see it, Settings (owner), their other stores, and Sign out. A platform admin also
- * gets Platform, Feedback inbox and Security. Everything listed comes from the user's own store list,
+ * gets Platform, Messages and Security. Everything listed comes from the user's own store list,
  * so it can never lead to another
  * store's dashboard; the server checks every page again anyway.
  *

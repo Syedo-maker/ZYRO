@@ -4,7 +4,7 @@
 // Run: npm test
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
-import { filterQuery, pagePathOf, ratingLabel, validateFeedback, type FeedbackForm } from '../src/lib/feedback.ts'
+import { contactMessage, filterQuery, pagePathOf, ratingLabel, validateContact, validateFeedback, type ContactForm, type FeedbackForm } from '../src/lib/feedback.ts'
 
 const ok: FeedbackForm = { rating: 4, type: 'idea', message: 'Please add bulk upload', contactEmail: '' }
 
@@ -53,5 +53,22 @@ describe('inbox helpers', () => {
     assert.equal(filterQuery({ type: 'bug', rating: undefined, q: '', status: 'new' }), '?type=bug&status=new')
     assert.equal(filterQuery({}), '')
     assert.equal(filterQuery({ q: 'a&b' }), '?q=a%26b')
+  })
+})
+
+describe('the contact form', () => {
+  const form: ContactForm = { about: 'question', shop: '', message: 'How do I change my plan?', email: 'me@example.com' }
+
+  it('needs a message and an email to answer to', () => {
+    assert.deepEqual(validateContact(form), {})
+    assert.ok(validateContact({ ...form, message: 'help' }).message)
+    assert.ok(validateContact({ ...form, email: ' ' }).email)
+    assert.ok(validateContact({ ...form, email: null }).email)
+  })
+
+  it('a report names its shop, above the message, and fits what the server accepts', () => {
+    assert.ok(validateContact({ ...form, about: 'report' }).shop)
+    assert.equal(contactMessage({ ...form, about: 'report', shop: ' clay-cups ' }), 'Shop: clay-cups\n\nHow do I change my plan?')
+    assert.ok(contactMessage({ ...form, about: 'report', shop: 's'.repeat(150), message: 'x'.repeat(800) }).length <= 1000)
   })
 })

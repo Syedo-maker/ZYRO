@@ -72,7 +72,7 @@ export const feedbackService = {
   async send(input: SendFeedback, userId: string | undefined) {
     await prismaUnscoped.feedback.create({
       data: {
-        rating: input.rating,
+        rating: input.rating ?? null,
         type: input.type,
         message: input.message,
         contactEmail: input.contactEmail || null,

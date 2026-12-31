@@ -85,6 +85,13 @@ await step('every section is present, in order', page, async () => {
   const skips = levels.filter((lvl, i) => i > 0 && lvl > levels[i - 1] + 1)
   check('no heading level is skipped anywhere on the page', skips.length === 0, levels.join(','))
   check('the page starts at h1', levels[0] === 1)
+  // Everything on the page, the menu and the footer included, but not the shops, whose words are their own.
+  const words = await page.evaluate(() => {
+    const count = (text) => text.trim().split(/\s+/).filter(Boolean).length
+    const shops = [...document.querySelectorAll('main section')].find((s) => /^Shops/.test(s.innerText))
+    return count(document.body.innerText) - (shops ? count(shops.innerText) : 0)
+  })
+  check('the whole page is under 450 words', words < 450, String(words))
 
   await page.screenshot({ path: path.join(SHOTS, 'landing-full.png'), fullPage: true })
 })

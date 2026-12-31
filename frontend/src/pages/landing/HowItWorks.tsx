@@ -1,12 +1,12 @@
 const STEPS = [
-  { title: 'Name your shop', body: 'Sign up with an email and choose your currency.' },
-  { title: 'Add a product', body: 'Upload a photo, pick a suggested listing and set the price.' },
+  { title: 'Name your shop', body: 'All it takes is an email and a password.' },
+  { title: 'Add a product', body: 'A photo and a price. ZYRO suggests the words.' },
   { title: 'Share your link', body: 'Post it on WhatsApp or Instagram and take orders.' },
 ]
 
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="scroll-mt-16 py-20 lg:py-32">
+    <section id="how-it-works" className="scroll-mt-16 py-20 lg:py-24">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="rise font-serif text-h1 font-normal tracking-tight">
           Open in <em className="italic text-accent-ink">three steps.</em>

@@ -129,7 +129,7 @@ export async function sitemapXml(host?: unknown): Promise<string> {
   }
   const listed = await prismaUnscoped.tenant.findMany({ where: { id: { in: shops } }, select: fields });
   const xml = urlSet([
-    ...["/", "/shop", "/register", "/terms", "/privacy", "/contact"].map((p) => ({ loc: `${base()}${p}` })),
+    ...["/", "/shop", "/register", "/terms", "/privacy", "/contact", "/help"].map((p) => ({ loc: `${base()}${p}` })),
     ...(await shopPages(listed.filter((s) => liveDomain(s) === null))),
   ]);
   cached = { xml, at: Date.now() };

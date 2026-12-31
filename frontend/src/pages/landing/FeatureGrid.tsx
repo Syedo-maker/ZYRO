@@ -21,14 +21,14 @@ function Card({ title, body, look, children }: { title: string; body: string; lo
 
 export function FeatureGrid() {
   return (
-    <section id="features" className="relative scroll-mt-16 py-20 [overflow-x:clip] lg:py-32">
+    <section id="features" className="relative scroll-mt-16 py-20 [overflow-x:clip] lg:py-24">
       <div aria-hidden="true" className="pointer-events-none absolute -left-60 top-80 h-[44rem] w-[44rem] rounded-full bg-landing-cobalt/30 blur-[150px]" />
       <div className="relative mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <h2 className="rise font-serif text-h1 font-normal tracking-tight">
           Run the whole shop <em className="italic text-accent-ink">in one place.</em>
         </h2>
         <ul role="list" className="mt-12 grid gap-5 lg:grid-cols-4">
-          <Card title="Reports" body="Sales by day, best sellers, and online against in-store." look={`${DARK} lg:col-span-4`}>
+          <Card title="Reports" body="Sales by day, and your best sellers." look={`${DARK} lg:col-span-4`}>
             <picture>
               <source media="(max-width: 639px)" srcSet="/landing/home-phone.webp" width={780} height={1560} />
               <img
@@ -41,7 +41,7 @@ export function FeatureGrid() {
               />
             </picture>
           </Card>
-          <Card title="Online shop" body="Your own link, theme and categories. Shoppers buy without an account." look="brand-block lg:col-span-2">
+          <Card title="Online shop" body="Your own link and look. Shoppers need no account." look="brand-block lg:col-span-2">
             <img src="/landing/shop.webp" alt="" width={780} height={1560} loading="lazy" className="mx-auto -mb-44 h-auto w-64 rounded-[2rem] border-[6px] border-on-accent sm:w-72" />
           </Card>
           <Card title="Counter sales" body="Sell in person from the same stock, on a phone or tablet." look={`${DARK} lg:col-span-2`}>

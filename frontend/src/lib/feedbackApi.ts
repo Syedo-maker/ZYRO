@@ -1,12 +1,13 @@
 import { apiFetch } from './apiClient'
-import type { FeedbackStatus, FeedbackType } from './feedback'
+import type { FeedbackStatus, MessageType } from './feedback'
 
 /** Send feedback (2026-12): sending from any page, and the platform admins' inbox. */
 
 export interface FeedbackItem {
   id: string
-  rating: number
-  type: FeedbackType
+  /** Null for a question or a report. */
+  rating: number | null
+  type: MessageType
   message: string
   contactEmail: string | null
   accountEmail: string | null
@@ -22,7 +23,7 @@ export interface FeedbackSummary {
   total: number
   averageRating: number | null
   byStatus: Record<FeedbackStatus, number>
-  byType: Record<FeedbackType, number>
+  byType: Record<MessageType, number>
 }
 
 export interface FeedbackPage {
@@ -34,8 +35,8 @@ export interface FeedbackPage {
 }
 
 export interface SendFeedbackInput {
-  rating: number
-  type: FeedbackType
+  rating?: number
+  type: MessageType
   message: string
   contactEmail?: string
   pagePath: string

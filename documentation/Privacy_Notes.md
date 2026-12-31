@@ -13,9 +13,10 @@ Once a week ZYRO runs automated checks on your store's own totals, such as sales
 
 ## Feedback sent from the site (Send feedback, 2026-12)
 
-Anyone can send feedback from the landing page, the owner dashboard or a demo store.
+Anyone can send feedback from the landing page, the owner dashboard or a demo store, and a question or a
+report about a shop from the Contact page. Those two need an email, so that ZYRO can answer.
 
-- **What is stored:** the rating, the type (bug, idea, confusing, praise), the message, an email only
+- **What is stored:** the rating, the type (bug, idea, confusing, praise, question, report), the message, an email only
   if the sender gives one for a reply, the page's path (never a query string) and the app version. If
   the sender is signed in, their account is linked.
 - **No IP address is stored.** The limit on how often one address may send uses a keyed hash of the

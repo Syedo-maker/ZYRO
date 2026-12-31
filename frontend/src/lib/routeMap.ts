@@ -67,7 +67,9 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { path: '/unsubscribe', area: 'sign-in', title: 'Unsubscribe', back: SITE },
   { path: '/pos/login', area: 'sign-in', title: 'Register log in', back: SITE },
 
-  // ---- Legal pages
+  // ---- Help and legal pages
+  { path: '/help', area: 'legal', title: 'Help', back: SITE },
+  { path: '/help/:guide', area: 'legal', title: 'One guide', back: SITE },
   { path: '/terms', area: 'legal', title: 'Terms of Service', back: SITE },
   { path: '/privacy', area: 'legal', title: 'Privacy Policy', back: SITE },
   { path: '/contact', area: 'legal', title: 'Contact', back: SITE },
@@ -130,8 +132,8 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { path: '/admin/platform/plan-requests', area: 'platform', title: 'Plan payments', back: SIDEBAR },
   { path: '/admin/platform/plan-requests/review', area: 'platform', title: 'Review a plan payment from a link', back: { kind: 'fixed', to: '/admin/platform/plan-requests', label: 'Back to plan payments' } },
   { path: '/admin/platform/plan-requests/:id', area: 'platform', title: 'One plan payment', back: { kind: 'fixed', to: '/admin/platform/plan-requests', label: 'Back to plan payments' } },
-  { path: '/admin/platform/feedback', area: 'platform', title: 'Feedback inbox', back: SIDEBAR },
-  { path: '/admin/platform/feedback/:id', area: 'platform', title: 'One feedback message', back: { kind: 'fixed', to: '/admin/platform/feedback', label: 'Back to Feedback inbox' } },
+  { path: '/admin/platform/feedback', area: 'platform', title: 'Messages', back: SIDEBAR },
+  { path: '/admin/platform/feedback/:id', area: 'platform', title: 'One message', back: { kind: 'fixed', to: '/admin/platform/feedback', label: 'Back to messages' } },
   { path: '/admin/platform/security', area: 'platform', title: 'Security', back: SIDEBAR },
 
   // ---- Register (point of sale)

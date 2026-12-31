@@ -13,7 +13,7 @@ const LINKS = [
   { label: 'Browse shops', to: '/shop' },
   { label: 'Features', to: '/#features' },
   { label: 'Pricing', to: '/#pricing' },
-  { label: 'Questions', to: '/#faq' },
+  { label: 'Help', to: '/help' },
 ]
 
 /**

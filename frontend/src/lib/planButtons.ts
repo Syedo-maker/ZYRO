@@ -58,9 +58,9 @@ export function packButton(payments: PaymentsAvailable): { enabled: true } | { e
 
 /** The one line under the landing page's prices: how paid plans are paid today, and nothing more. */
 export function landingPaymentsNote(payments: PaymentsAvailable): string {
-  if (payments.card) return 'Paid plans are billed in US dollars through Stripe; the rupee figures are an approximation at the rate shown.'
-  if (payments.transfer) return 'Pro is paid by bank or wallet transfer from your dashboard, and a person confirms it. Card payments are not set up yet.'
-  return 'Paid plans are not on sale yet. Every shop starts on Free, and upgrades open in your dashboard once payments are set up.'
+  if (payments.card) return 'Paid plans are billed in US dollars through Stripe.'
+  if (payments.transfer) return 'Pro is paid by bank or wallet transfer.'
+  return 'Paid plans are not on sale yet.'
 }
 
 /** Where a landing page plan button goes: an owner to their own plans, anyone who may open a shop to sign-up. Staff buy no plan: no button. */

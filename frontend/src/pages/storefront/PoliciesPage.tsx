@@ -74,6 +74,9 @@ export function PoliciesPage() {
           </p>
         </>
       )}
+      <p className="mt-6 text-sm">
+        <Link to={`/contact?about=report&shop=${store.slug}`} className="inline-flex min-h-11 items-center text-text-muted underline underline-offset-2 hover:text-text">Report this shop to ZYRO</Link>
+      </p>
     </div>
   )
 }

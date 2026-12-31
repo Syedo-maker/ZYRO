@@ -1,7 +1,19 @@
 # Send feedback (2026-12)
 
-Early testers can tell us what they think without leaving the site. A platform admin reads it in the
-feedback inbox.
+People can tell ZYRO what they think, ask a question or report a shop without leaving the site. A platform
+admin reads it all in one inbox, **Messages**.
+
+## The contact page (2027-01)
+
+`/contact` has one short form with two choices, and no published address:
+
+- **Ask a question:** a message and an email to answer to. For someone signed in, the email is filled in.
+- **Report a shop:** the same, and the shop's name or link. A shop's policies page has "Report this shop to
+  ZYRO", which fills that in.
+
+Both land in the same inbox as feedback, as the types **Question** and **Report**, without stars (`rating` is
+empty). The limits, the honeypot and the privacy rules below are the same. An admin answers from their own mail
+program: the email in an open message starts one.
 
 ## Where the button is
 
@@ -80,7 +92,7 @@ Feedback text comes from anyone, so it is treated as untrusted everywhere.
 
 ## The inbox (platform admins)
 
-Go to **Platform**, then **Feedback inbox** (`/admin/platform/feedback`).
+Go to **Platform**, then **Messages** (`/admin/platform/feedback`).
 
 - **At the top:** the total, how many are New, Seen and Done, the average rating, and a count by type,
   across all feedback.
@@ -109,7 +121,7 @@ Details are in `backend/openapi.yaml`.
 
 ## Data
 
-- One new table, `Feedback` (migration `20261203120000_feedback`). No existing table changes.
+- One table, `Feedback` (migration `20261203120000_feedback`). `20270315090000_contact_messages` lets `rating` be empty.
 - The link to the account is cleared if the account is deleted.
 - To undo the migration: `backend/prisma/rollbacks/20261203120000_feedback.down.sql`. Export the inbox
   first, because the rollback deletes every message.

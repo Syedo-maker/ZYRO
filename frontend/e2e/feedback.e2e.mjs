@@ -227,15 +227,15 @@ await api('POST', '/feedback', { body: { rating: 2, type: 'confusing', message: 
   const p = await page()
   await signIn(p, admin.email)
   await p.goto(`${WEB}/admin/platform`)
-  await p.getByRole('link', { name: 'Feedback inbox' }).click()
+  await p.getByRole('link', { name: 'Messages' }).click()
   await p.waitForURL(/\/admin\/platform\/feedback/)
-  check('the platform page links to the inbox', await visible(p.getByRole('heading', { name: 'Feedback' })))
-  check('it shows the totals and the average rating', (await visible(p.getByRole('region', { name: 'Feedback totals' }))) && (await visible(p.getByText('Average rating'))))
+  check('the platform page links to the inbox', await visible(p.getByRole('heading', { name: 'Messages' })))
+  check('it shows the totals and the average rating', (await visible(p.getByRole('region', { name: 'Totals' }))) && (await visible(p.getByText('Average rating'))))
 
-  await p.getByLabel('Search feedback').fill(marker)
+  await p.getByLabel('Search messages').fill(marker)
   await p.getByRole('button', { name: 'Search', exact: true }).click()
   await p.waitForURL(new RegExp(`q=${marker}`))
-  const list = p.getByRole('list', { name: 'Feedback messages' })
+  const list = p.getByRole('list', { name: 'Messages' })
   await visible(list)
   check('search finds this run\'s messages', await countIs(list.getByRole('listitem'), 6), String(await list.getByRole('listitem').count()))
   check('hostile text shows as plain text', await visible(list.getByText('<img src=x onerror=', { exact: false })))
@@ -260,8 +260,8 @@ await api('POST', '/feedback', { body: { rating: 2, type: 'confusing', message: 
   const saved = (await mine('&status=done')).items
   check('the API shows it Done with the note', saved.length === 1 && saved[0].adminNote === 'Fixed the slow query')
 
-  await p.getByRole('link', { name: 'Back to Feedback inbox' }).click()
-  await p.getByLabel('Search feedback').fill(marker)
+  await p.getByRole('link', { name: 'Back to messages' }).click()
+  await p.getByLabel('Search messages').fill(marker)
   await p.getByRole('button', { name: 'Search', exact: true }).click()
   await p.waitForURL(new RegExp(`q=${marker}`))
   // Straight after the search, on purpose: a filter changed at once must keep the search.
@@ -271,7 +271,7 @@ await api('POST', '/feedback', { body: { rating: 2, type: 'confusing', message: 
   check('filtering by status shows it',await countIs(list.getByRole('listitem'), 1), `${await list.getByRole('listitem').count()} shown at ${p.url().replace(WEB, '')}`)
 
   await p.getByRole('button', { name: 'Clear filters' }).click()
-  await p.getByLabel('Search feedback').fill(marker)
+  await p.getByLabel('Search messages').fill(marker)
   await p.getByRole('button', { name: 'Search', exact: true }).click()
   await p.waitForURL(new RegExp(`q=${marker}`))
   const [download] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: 'Export CSV' }).click()])

@@ -1763,9 +1763,9 @@ model ShopActivity {
 /// person was signed in, and the link is cleared if the account is deleted.
 model Feedback {
   id           String   @id @default(cuid())
-  /// 1 to 5 stars.
-  rating       Int
-  /// bug, idea, confusing or praise.
+  /// 1 to 5 stars. Empty for a question or a report.
+  rating       Int?
+  /// bug, idea, confusing or praise from the feedback form; question or report from the contact page.
   type         String
   /// 10 to 1000 characters of untrusted text: shown as plain text only, escaped in the CSV export.
   message      String

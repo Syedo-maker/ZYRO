@@ -4,10 +4,15 @@
  */
 export const FEEDBACK_TYPES = ['bug', 'idea', 'confusing', 'praise'] as const
 export type FeedbackType = (typeof FEEDBACK_TYPES)[number]
+/** What the contact page sends: no stars, and always an email to answer to. */
+export type ContactType = 'question' | 'report'
+export type MessageType = FeedbackType | ContactType
+/** Everything the inbox holds, what needs an answer first. */
+export const MESSAGE_TYPES: readonly MessageType[] = ['question', 'report', ...FEEDBACK_TYPES]
 export const FEEDBACK_STATUSES = ['new', 'seen', 'done'] as const
 export type FeedbackStatus = (typeof FEEDBACK_STATUSES)[number]
 
-export const TYPE_LABELS: Record<FeedbackType, string> = { bug: 'Bug', idea: 'Idea', confusing: 'Confusing', praise: 'Praise' }
+export const TYPE_LABELS: Record<MessageType, string> = { question: 'Question', report: 'Report', bug: 'Bug', idea: 'Idea', confusing: 'Confusing', praise: 'Praise' }
 export const STATUS_LABELS: Record<FeedbackStatus, string> = { new: 'New', seen: 'Seen', done: 'Done' }
 
 export const MESSAGE_MIN = 10
@@ -34,6 +39,25 @@ export function validateFeedback(form: FeedbackForm): FeedbackErrors {
   else if (length > MESSAGE_MAX) errors.message = `Keep it to ${MESSAGE_MAX} characters (${length} now).`
   const email = form.contactEmail.trim()
   if (email && (email.length > 254 || !EMAIL.test(email))) errors.contactEmail = 'This does not look like an email address. Leave it empty if you do not want a reply.'
+  return errors
+}
+
+export interface ContactForm {
+  about: ContactType
+  shop: string
+  message: string
+  email: string | null
+}
+export type ContactErrors = Partial<Record<'shop' | 'message' | 'email', string>>
+
+/** The shop of a report goes above the message, on its own line. */
+export const contactMessage = (form: ContactForm) => (form.about === 'report' ? `Shop: ${form.shop.trim()}\n\n${form.message.trim()}` : form.message.trim())
+
+export function validateContact(form: ContactForm): ContactErrors {
+  const errors: ContactErrors = {}
+  if (form.about === 'report' && !form.shop.trim()) errors.shop = 'Which shop is it?'
+  if (form.message.trim().length < MESSAGE_MIN) errors.message = 'Tell us a little more.'
+  if (!EMAIL.test(form.email?.trim() ?? '')) errors.email = 'Enter an email address we can answer to.'
   return errors
 }
 

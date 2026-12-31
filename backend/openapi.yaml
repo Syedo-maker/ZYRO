@@ -7655,7 +7655,7 @@ paths:
     post:
       tags: [platform]
       operationId: platform_feedback_send
-      summary: Send feedback from the site
+      summary: Send feedback, a question or a report from the site
       description: |
         Anyone, signed in or not. The account is linked only when a valid bearer token is sent. No IP
         address is stored: the limits per address (5 an hour) use a keyed hash that lives for the hour,
@@ -7669,12 +7669,12 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [rating, type, message, pagePath, appVersion]
+              required: [type, message, pagePath, appVersion]
               properties:
-                rating: { type: integer, minimum: 1, maximum: 5 }
-                type: { type: string, enum: [bug, idea, confusing, praise] }
+                rating: { type: integer, minimum: 1, maximum: 5, description: "Needed for feedback; not allowed with a question or a report." }
+                type: { type: string, enum: [bug, idea, confusing, praise, question, report] }
                 message: { type: string, minLength: 10, maxLength: 1000, description: Plain text; never shown as HTML. }
-                contactEmail: { type: string, maxLength: 254, description: "Optional, only if a reply is wanted. Empty means none." }
+                contactEmail: { type: string, maxLength: 254, description: "Where to answer. Needed for a question or a report, optional with feedback. Empty means none." }
                 pagePath: { type: string, maxLength: 300, description: "The page's path only, such as /store/abc (no query string)." }
                 appVersion: { type: string, maxLength: 40 }
                 website: { type: string, maxLength: 500, description: Hidden honeypot. People leave it empty. }
@@ -7740,7 +7740,7 @@ paths:
       summary: The feedback inbox
       description: Platform administrators only. Newest first, filtered and searched, with totals across all feedback.
       parameters:
-        - { name: type, in: query, schema: { type: string, enum: [bug, idea, confusing, praise] } }
+        - { name: type, in: query, schema: { type: string, enum: [bug, idea, confusing, praise, question, report] } }
         - { name: rating, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
         - { name: status, in: query, schema: { type: string, enum: [new, seen, done] } }
         - { name: from, in: query, description: "First day (UTC), such as 2026-12-01", schema: { type: string, format: date } }
@@ -7780,7 +7780,7 @@ paths:
         A cell that a spreadsheet would run as a formula (starting with =, +, -, @, |, % or a tab) gets a
         ' in front, so it opens as text.
       parameters:
-        - { name: type, in: query, schema: { type: string, enum: [bug, idea, confusing, praise] } }
+        - { name: type, in: query, schema: { type: string, enum: [bug, idea, confusing, praise, question, report] } }
         - { name: rating, in: query, schema: { type: integer, minimum: 1, maximum: 5 } }
         - { name: status, in: query, schema: { type: string, enum: [new, seen, done] } }
         - { name: from, in: query, schema: { type: string, format: date } }
@@ -8492,13 +8492,13 @@ components:
 
   schemas:
     Feedback:
-      description: One "Send feedback" message. All text is untrusted and shown as plain text only. No IP address is stored.
+      description: One message from the feedback form or the contact page. All text is untrusted and shown as plain text only. No IP address is stored.
       type: object
       required: [id, rating, type, message, contactEmail, accountEmail, pagePath, appVersion, status, adminNote, createdAt, updatedAt]
       properties:
         id: { type: string }
-        rating: { type: integer, minimum: 1, maximum: 5 }
-        type: { type: string, enum: [bug, idea, confusing, praise] }
+        rating: { type: integer, nullable: true, minimum: 1, maximum: 5, description: Null for a question or a report }
+        type: { type: string, enum: [bug, idea, confusing, praise, question, report] }
         message: { type: string }
         contactEmail: { type: string, nullable: true }
         accountEmail: { type: string, nullable: true, description: The sender's account when they were signed in }
@@ -8524,12 +8524,14 @@ components:
             done: { type: integer }
         byType:
           type: object
-          required: [bug, idea, confusing, praise]
+          required: [bug, idea, confusing, praise, question, report]
           properties:
             bug: { type: integer }
             idea: { type: integer }
             confusing: { type: integer }
             praise: { type: integer }
+            question: { type: integer }
+            report: { type: integer }
     PlanPaymentOwnerRequest:
       type: object
       required: [id, referenceCode, status, amountMinor, currency]

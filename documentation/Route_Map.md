@@ -52,10 +52,12 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | `/unsubscribe` | Unsubscribe | None: the logo and the links in the header |
 | `/pos/login` | Register log in | None: the logo and the links in the header |
 
-### Legal pages
+### Help and legal pages
 
 | Address | Page | Way back |
 |---|---|---|
+| `/help` | Help | None: the logo and the links in the header |
+| `/help/:guide` | One guide | None: the logo and the links in the header |
 | `/terms` | Terms of Service | None: the logo and the links in the header |
 | `/privacy` | Privacy Policy | None: the logo and the links in the header |
 | `/contact` | Contact | None: the logo and the links in the header |
@@ -123,8 +125,8 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | `/admin/platform/plan-requests` | Plan payments | None: it is in the sidebar, where Home is too |
 | `/admin/platform/plan-requests/review` | Review a plan payment from a link | "Back to plan payments" (/admin/platform/plan-requests) |
 | `/admin/platform/plan-requests/:id` | One plan payment | "Back to plan payments" (/admin/platform/plan-requests) |
-| `/admin/platform/feedback` | Feedback inbox | None: it is in the sidebar, where Home is too |
-| `/admin/platform/feedback/:id` | One feedback message | "Back to Feedback inbox" (/admin/platform/feedback) |
+| `/admin/platform/feedback` | Messages | None: it is in the sidebar, where Home is too |
+| `/admin/platform/feedback/:id` | One message | "Back to messages" (/admin/platform/feedback) |
 | `/admin/platform/security` | Security | None: it is in the sidebar, where Home is too |
 
 ### Register (point of sale)

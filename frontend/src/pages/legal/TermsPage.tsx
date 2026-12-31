@@ -13,7 +13,7 @@ export function TermsPage() {
         <>
           <p>
             These terms are the agreement between you and {LEGAL.operator} ("we"). By opening a shop or an account on ZYRO you accept them. They
-            are written to be read. {LEGAL.contactEmail}.
+            are written to be read.
           </p>
           <p>
             How we handle personal data is in the <Link to="/privacy" className="text-text underline underline-offset-4">Privacy Policy</Link>,

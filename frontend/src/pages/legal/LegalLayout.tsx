@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { FRAME } from '../../components/frame/frame'
 import { SiteFrame } from '../../components/frame/SiteFrame'
 import { LEGAL } from '../../lib/legal'
@@ -7,7 +8,7 @@ import { LEGAL } from '../../lib/legal'
  * The frame for the Terms of Service and the Privacy Policy: plain text, set to be read, with every
  * section reachable from a list at the top. Written for the people they bind, so in plain words.
  */
-export function LegalLayout({ title, intro, sections, template = true }: { title: string; intro: ReactNode; sections: { id: string; heading: string; body: ReactNode }[]; template?: boolean }) {
+export function LegalLayout({ title, intro, sections }: { title: string; intro: ReactNode; sections: { id: string; heading: string; body: ReactNode }[] }) {
   return (
     <SiteFrame>
       <div className={`${FRAME} pb-20 pt-10 lg:pt-14`}>
@@ -15,7 +16,7 @@ export function LegalLayout({ title, intro, sections, template = true }: { title
         <div className="min-w-0">
         <h1 className="title">{title}</h1>
         <p className="mt-2 text-sm text-text-muted">Last updated {LEGAL.updated}</p>
-        {template && !LEGAL.reviewedByLawyer && (
+        {!LEGAL.reviewedByLawyer && (
           <p role="note" className="mt-4 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-text">
             <strong>Template.</strong> This page is a starting point written in plain words and has not yet been reviewed by a lawyer. It will be
             reviewed before ZYRO opens to the public.
@@ -46,7 +47,7 @@ export function LegalLayout({ title, intro, sections, template = true }: { title
         ))}
 
         <p className="mt-12 border-t border-border pt-6 text-sm text-text-muted">
-          Questions about this page? {LEGAL.contactEmail}.
+          Questions about this page? <Link to="/contact" className="underline underline-offset-4 hover:text-text">Write to us</Link>
         </p>
         </div>
         </div>

@@ -109,8 +109,8 @@ test('the browsing bar: Platform for a platform admin, the dashboard or register
   assert.equal(browsingHome({}, [CASHIER]), '/pos/store-c')
 })
 
-test('the platform admin menu: Platform, Feedback inbox and Security, all inside /admin/platform', () => {
-  assert.deepEqual(PLATFORM_LINKS.map((l) => l.label), ['Platform', 'Feedback inbox', 'Security'])
+test('the platform admin menu: Platform, Messages and Security, all inside /admin/platform', () => {
+  assert.deepEqual(PLATFORM_LINKS.map((l) => l.label), ['Platform', 'Messages', 'Security'])
   assert.ok(PLATFORM_LINKS.every((l) => l.to.startsWith('/admin/platform')))
   assert.ok(PLATFORM_LINKS.every((l) => !/[\u2013\u2014]/.test(l.label)))
 })
@@ -134,7 +134,7 @@ test('platform pages lead back up the platform pages, never into a shop', () => 
   for (const p of ['/admin/platform/feedback', '/admin/platform/security', '/admin/platform/plan-requests']) {
     assert.equal(adminParent(p, '/admin/dashboard'), null, 'it is in the sidebar')
   }
-  assert.deepEqual(adminParent('/admin/platform/feedback/abc', null), { to: '/admin/platform/feedback', label: 'Back to Feedback inbox' })
+  assert.deepEqual(adminParent('/admin/platform/feedback/abc', null), { to: '/admin/platform/feedback', label: 'Back to messages' })
   assert.deepEqual(adminParent('/admin/platform/plan-requests/abc', null), { to: '/admin/platform/plan-requests', label: 'Back to plan payments' })
   assert.deepEqual(adminParent('/admin/platform/plan-requests/review', null), { to: '/admin/platform/plan-requests', label: 'Back to plan payments' })
 })

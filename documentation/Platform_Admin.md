@@ -10,7 +10,7 @@ no shop. This guide says how it is made, how it is protected, and how to get bac
   is theirs (or that they are staff with the right permission). One owner can never see another
   owner's shop.
 - **The platform admin** runs ZYRO. They see how each shop is set up and what it pays (never its
-  customers or orders), the feedback inbox, the background jobs and the market trends, and approve plan
+  customers or orders), the messages people sent, the background jobs and the market trends, and approve plan
   payments. They do **not** get into anyone's shop: a store's own pages return 403 for them too.
 - **How the role is stored:** a field on the account, `platformRole` (`USER` or `SUPER_ADMIN`). It is
   read from the database on every admin request, so taking it away works at once.
@@ -30,7 +30,7 @@ Sign in, then **Platform** in the left menu (only the admin sees it).
 | **Platform** | What waits for you, this month beside last month, and the shops that sold in each of the last 12 months |
 | **Shops** | Find a shop by its name, link, domain or its owner's email. "Need help" lists the ones to call |
 | **Plan payments** | Approve or reject transfers |
-| **Feedback inbox** | What people sent with "Send feedback" |
+| **Messages** | Questions, reports about shops, and feedback |
 | **Background jobs** | Emails, reminders and clean-up that failed, and why. "Try again" does them again |
 | **Market trends** | The weekly reports shops see, and Google Trends files for them |
 | **Security** | The security log |

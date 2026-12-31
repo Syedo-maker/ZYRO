@@ -128,7 +128,7 @@ async function run(role) {
       await button.click()
       const panel = page.locator(`[id="${await button.getAttribute('aria-controls')}"]`)
       const names = await panel.getByRole('link').allInnerTexts()
-      const platform = ['Platform', 'Feedback inbox', 'Security']
+      const platform = ['Platform', 'Messages', 'Security']
       check(`${tag}: the menu ${role === 'admin' ? 'offers' : 'has no'} platform pages`, role === 'admin' ? platform.every((n) => names.includes(n)) : !names.some((n) => platform.includes(n)), names.join(', '))
       if (role === 'shopper') check(`${tag}: the menu has no dashboard, register or settings`, !names.some((n) => /Dashboard|Register|Settings/.test(n)), names.join(', '))
       await page.keyboard.press('Escape')

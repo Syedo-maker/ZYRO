@@ -8,6 +8,13 @@ platforms' prices and complexity.
 
 ---
 
+**Now (2027-01-01):** hero with the live demo, a band of what people sell, features with real pictures of the
+product, three steps, prices with every limit in a table that opens, real shops, five questions, and one last
+button. Under 450 words in all, checked by the browser test. The Help page answers the rest. The sections
+below describe the first version, for the reasons behind the demo and the prices.
+
+---
+
 ## What it replaced
 
 `/` previously showed a plain two-button screen asking "Shop, or start a store?". That question is

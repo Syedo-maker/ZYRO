@@ -261,6 +261,8 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 ### Phase 9: ZYRO's own side (medium)
 
+**Done 2027-01-01.** The Platform page says what waits and which shops need help and why. One page per shop gives a plan, pauses a shop with a reason, and helps an owner who is locked out; the owner sees all of it in their own activity. Failed background jobs can be tried again, and plan payments have receipts. The help centre has 16 short guides, the Contact page sends questions and reports to one inbox, and the home page is under 450 words, checked by `frontend/e2e/landing.e2e.mjs`.
+
 - Platform dashboard: growth, revenue, AI cost, failed jobs, shops needing help
 - Shop page for support, with plan, limits, pause and activity. Any support access is logged.
 - Plan payments, invoices, renewals and reminders

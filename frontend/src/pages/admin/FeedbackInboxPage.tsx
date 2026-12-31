@@ -11,7 +11,7 @@ import { formatDateTime } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
 import { downloadFile } from '../../lib/download'
 import { feedbackApi, type FeedbackItem, type FeedbackPage } from '../../lib/feedbackApi'
-import { FEEDBACK_STATUSES, FEEDBACK_TYPES, STATUS_LABELS, TYPE_LABELS, filterQuery, ratingLabel, type FeedbackStatus } from '../../lib/feedback'
+import { FEEDBACK_STATUSES, MESSAGE_TYPES, STATUS_LABELS, TYPE_LABELS, filterQuery, ratingLabel, type FeedbackStatus } from '../../lib/feedback'
 
 const PAGE_SIZE = 25
 const FILTERS = ['type', 'rating', 'status', 'from', 'to', 'q'] as const
@@ -39,7 +39,7 @@ function Tile({ label, value }: { label: string; value: string }) {
 }
 
 /**
- * The feedback inbox (Send feedback, 2026-12). Platform admins only: the server checks that on every
+ * The inbox: feedback, and the questions and reports of the contact page. Platform admins only: the server checks that on every
  * request; this page only avoids showing an empty screen to anyone else. Every message is shown as
  * plain text, never as HTML or a link.
  */
@@ -106,8 +106,7 @@ export function FeedbackInboxPage() {
     <div className="flex max-w-6xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="title">Feedback</h1>
-          <p className="mt-1 text-sm text-text-secondary">What testers sent with "Send feedback". Only platform admins can see this.</p>
+          <h1 className="title">Messages</h1>
         </div>
         <Button variant="secondary" onClick={() => void exportCsv()} loading={exporting}>
           <Download aria-hidden="true" className="h-4 w-4" />
@@ -116,7 +115,7 @@ export function FeedbackInboxPage() {
       </div>
 
       {s && (
-        <section aria-label="Feedback totals" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+        <section aria-label="Totals" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
           <Tile label="Total" value={String(s.total)} />
           <Tile label="New" value={String(s.byStatus.new)} />
           <Tile label="Seen" value={String(s.byStatus.seen)} />
@@ -126,14 +125,14 @@ export function FeedbackInboxPage() {
       )}
       {s && (
         <p className="-mt-3 text-xs text-text-muted">
-          {FEEDBACK_TYPES.map((t) => `${TYPE_LABELS[t]}: ${s.byType[t]}`).join(', ')}
+          {MESSAGE_TYPES.map((t) => `${TYPE_LABELS[t]}: ${s.byType[t]}`).join(', ')}
         </p>
       )}
 
       <section aria-label="Filters" className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-4">
         <form onSubmit={submitSearch} role="search" className="flex gap-2">
           <label htmlFor="feedback-search" className="sr-only">
-            Search feedback
+            Search messages
           </label>
           <input id="feedback-search" type="search" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search messages, emails, pages and notes" maxLength={100} className={`${SELECT} min-w-0 flex-1`} />
           <Button type="submit" variant="secondary">
@@ -145,7 +144,7 @@ export function FeedbackInboxPage() {
             Type
             <select value={filters.type ?? ''} onChange={(e) => setFilter('type', e.target.value)} className={SELECT}>
               <option value="">All types</option>
-              {FEEDBACK_TYPES.map((t) => (
+              {MESSAGE_TYPES.map((t) => (
                 <option key={t} value={t}>
                   {TYPE_LABELS[t]}
                 </option>
@@ -199,19 +198,19 @@ export function FeedbackInboxPage() {
 
       {error && <Alert>{error}</Alert>}
       {!page ? (
-        !error && <Spinner label="Loading feedback" />
+        !error && <Spinner label="Loading messages" />
       ) : page.items.length === 0 ? (
-        <p className="text-sm text-text-secondary">{anyFilter ? 'No feedback matches these filters.' : 'No feedback yet.'}</p>
+        <p className="text-sm text-text-secondary">{anyFilter ? 'No message matches these filters.' : 'No messages yet.'}</p>
       ) : (
         <>
           <p className="text-sm text-text-secondary" aria-live="polite">
             Showing {page.offset + 1} to {page.offset + page.items.length} of {page.total}
           </p>
-          <ul aria-label="Feedback messages" className="flex flex-col gap-3">
+          <ul aria-label="Messages" className="flex flex-col gap-3">
             {page.items.map((f) => (
               <li key={f.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                  <Stars rating={f.rating} />
+                  {f.rating !== null && <Stars rating={f.rating} />}
                   <Badge tone="neutral">{TYPE_LABELS[f.type]}</Badge>
                   <Badge tone={STATUS_TONE[f.status]}>{STATUS_LABELS[f.status]}</Badge>
                   <span className="text-text-muted">{formatDateTime(f.createdAt)}</span>
@@ -224,7 +223,7 @@ export function FeedbackInboxPage() {
                     {f.contactEmail ? ', wants a reply' : ''}
                   </span>
                   <Link to={`/admin/platform/feedback/${f.id}`} className="text-sm font-semibold text-text underline underline-offset-4">
-                    Open<span className="sr-only"> feedback from {formatDateTime(f.createdAt)}</span>
+                    Open<span className="sr-only"> message from {formatDateTime(f.createdAt)}</span>
                   </Link>
                 </div>
               </li>
@@ -295,16 +294,15 @@ export function FeedbackDetailPage() {
   if (!user?.platformAdmin) return <Alert tone="info">Platform administrators only.</Alert>
   return (
     <div className="flex max-w-3xl flex-col gap-6">
-      {/* The way back to the inbox is the "Back to Feedback inbox" link above the page (AdminLayout). */}
       {error && <Alert>{error}</Alert>}
       {!item ? (
-        !error && <Spinner label="Loading the feedback" />
+        !error && <Spinner label="Loading the message" />
       ) : (
         <>
           <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
             <div className="flex flex-wrap items-center gap-3">
               <h1 className="title">{TYPE_LABELS[item.type]}</h1>
-              <Stars rating={item.rating} />
+              {item.rating !== null && <Stars rating={item.rating} />}
               <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
             </div>
             <p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{item.message}</p>
@@ -316,7 +314,7 @@ export function FeedbackDetailPage() {
               <dt className="text-text-muted">App version</dt>
               <dd className="break-all">{item.appVersion}</dd>
               <dt className="text-text-muted">Reply to</dt>
-              <dd className="break-all">{item.contactEmail ?? 'No email given'}</dd>
+              <dd className="break-all">{item.contactEmail ? <a href={`mailto:${item.contactEmail}?subject=${encodeURIComponent('Your message to ZYRO')}`} className="underline underline-offset-4">{item.contactEmail}</a> : 'No email given'}</dd>
               <dt className="text-text-muted">Account</dt>
               <dd className="break-all">{item.accountEmail ?? 'Not logged in'}</dd>
             </dl>

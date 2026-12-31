@@ -98,7 +98,7 @@ const PLATFORM: NavSection = {
   pages: [
     { label: 'Shops', to: '/admin/platform/shops' },
     { label: 'Plan payments', to: '/admin/platform/plan-requests' },
-    { label: 'Feedback inbox', to: '/admin/platform/feedback' },
+    { label: 'Messages', to: '/admin/platform/feedback' },
     { label: 'Background jobs', to: '/admin/platform/jobs' },
     { label: 'Market trends', to: '/admin/platform/trends' },
     { label: 'Security', to: '/admin/platform/security' },

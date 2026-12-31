@@ -30,7 +30,7 @@ export function StoreDirectoryPreview() {
   if (stores === null || stores.length < MINIMUM_TO_SHOW) return null
 
   return (
-    <section className=" py-20 lg:py-32">
+    <section className=" py-20 lg:py-24">
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
           <h2 className="rise font-serif text-h1 font-normal tracking-tight">
             Shops <em className="italic text-accent-ink">on ZYRO.</em>

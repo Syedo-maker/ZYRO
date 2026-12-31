@@ -120,7 +120,7 @@ export function shopHome(user: NavUser | null, stores: readonly NavStore[], acti
 /** The platform admin's own pages, in the account menu on every page that has it. */
 export const PLATFORM_LINKS: readonly { to: string; label: string }[] = [
   { to: '/admin/platform', label: 'Platform' },
-  { to: '/admin/platform/feedback', label: 'Feedback inbox' },
+  { to: '/admin/platform/feedback', label: 'Messages' },
   { to: '/admin/platform/security', label: 'Security' },
 ]
 

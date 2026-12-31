@@ -1,5 +1,5 @@
 // The public website looks like a product: no student or university wording, no personal names, email
-// addresses or phone numbers, no demo logins, and contact details say "coming soon" without links.
+// addresses or phone numbers, no demo logins, and nothing "coming soon": people write through the contact form.
 // Every public page, at desktop and 390px: visible text, the whole HTML (hidden text, alt text, link
 // targets), the title and the meta tags. Also the code that writes the platform's emails.
 //
@@ -48,7 +48,7 @@ const storeId = await testStore()
 const PAGES = [
   ['landing', '/'], ['shop directory', '/shop'], ['login', '/login'], ['register', '/register'],
   ['forgot password', '/forgot-password'], ['reset password', '/reset-password?token=none'],
-  ['terms', '/terms'], ['privacy', '/privacy'], ['contact', '/contact'], ['404 page', '/no-such-page'],
+  ['terms', '/terms'], ['privacy', '/privacy'], ['contact', '/contact'], ['help', '/help'], ['a guide', '/help/open-your-shop'], ['404 page', '/no-such-page'],
   ['unsubscribe', '/unsubscribe?t=none'], ['storefront', `/store/${storeId}`], ['storefront products', `/store/${storeId}/products`],
   ['shop policies', `/store/${storeId}/policies`], ['shop sign-in', `/store/${storeId}/account/login`], ['shop 404', `/store/${storeId}/no-such-page`],
 ]
@@ -76,6 +76,7 @@ try {
       check(`${label} ${name}: no banned wording or names`, banned.length === 0, banned.slice(0, 4).join(', '))
       const emails = [...new Set(everything.match(EMAIL) ?? [])]
       check(`${label} ${name}: no email address`, emails.length === 0, `${emails.length} found`)
+      check(`${label} ${name}: nothing is "coming soon"`, !/coming soon/i.test(seen.text))
       check(`${label} ${name}: no phone number`, !PHONE.test(seen.text))
       const contactLinks = seen.hrefs.filter((h) => /^(mailto|tel|sms|whatsapp):|wa\.me|facebook\.com|instagram\.com|linkedin\.com|twitter\.com|\/\/x\.com/i.test(h))
       check(`${label} ${name}: no contact or social links`, contactLinks.length === 0, contactLinks.slice(0, 2).join(', '))
@@ -87,24 +88,19 @@ try {
     await footer.waitFor()
     const text = (await footer.innerText()).replace(/\s+/g, ' ')
     check(`${label} footer has the copyright line`, /© 20\d\d Zyro/i.test(text), text.slice(-80))
-    check(`${label} footer lists nothing that does not exist yet`, !/coming soon/i.test(text))
-    for (const [name, href] of [['Terms', '/terms'], ['Privacy', '/privacy'], ['Contact page', '/contact']])
+    for (const [name, href] of [['Terms', '/terms'], ['Privacy', '/privacy'], ['Contact page', '/contact'], ['Help', '/help']])
       check(`${label} footer keeps its ${name} link`, (await footer.locator(`a[href="${href}"]`).count()) === 1)
     await ctx.close()
   }
 
-  // Legal pages stay honest: still marked as templates, and contact says coming soon.
+  // Legal pages stay honest: still marked as templates, with a way to ask.
   const p = await browser.newPage()
   for (const url of ['/terms', '/privacy']) {
     await p.goto(WEB + url)
     await p.getByRole('heading', { level: 1 }).waitFor()
     check(`${url} is still marked as a template`, await p.getByRole('note').filter({ hasText: 'not yet been reviewed by a lawyer' }).isVisible())
-    check(`${url} says the email is coming soon`, (await p.locator('main').innerText()).includes('Email: coming soon'))
+    check(`${url} leads to the contact page`, (await p.locator('main a[href="/contact"]').count()) > 0)
   }
-  await p.goto(`${WEB}/contact`)
-  await p.getByRole('heading', { name: 'Contact', level: 1 }).waitFor()
-  const contact = await p.locator('main').innerText()
-  for (const line of ['Email: coming soon', 'Contact: coming soon', 'Help center: coming soon']) check(`contact page says "${line}"`, contact.includes(line))
 } catch (err) {
   check('browser journey', false, err.message.split('\n')[0])
 } finally {
