@@ -157,7 +157,7 @@ async function main() {
     check("checkout: snapshot saved as PENDING with the total", rec1?.status === "PENDING" && rec1.totalCents === 6000 && !!rec1.stripeSessionId);
     const sid1 = rec1!.stripeSessionId!;
     check("checkout: Stripe is told which countries it may collect a shipping address for", Array.isArray(sent.shippingCountries) && sent.shippingCountries.includes("US"));
-    check("checkout: success URL points at the storefront confirmation route", sent.successUrl.includes(`/store/${A.storeId}/checkout/success?session_id={CHECKOUT_SESSION_ID}`) && sent.cancelUrl.endsWith(`/store/${A.storeId}/cart`));
+    check("checkout: success URL points at the storefront confirmation route", sent.successUrl.includes(`/store/verify-co-a-${suffix}/checkout/success?session_id={CHECKOUT_SESSION_ID}`) && sent.cancelUrl.endsWith(`/store/verify-co-a-${suffix}/cart`));
     const quote = await api("POST", `/stores/${A.storeId}/checkout/quote`, { guest, body: { shippingZoneId: zone.id } });
     check("quote: same totals the session was priced with (subtotal 50, tax 5, shipping 5, total 60)", quote.status === 200 && quote.json.subtotal === 50 && quote.json.taxAmount === 5 && quote.json.shippingAmount === 5 && quote.json.total === 60 && quote.json.currency === "USD");
     check("quote: saves nothing (still one checkout record)", (await prismaUnscoped.checkoutSession.count({ where: { tenantId: A.storeId } })) === 1);

@@ -35,7 +35,7 @@ import { logger } from "./logger";
  *     out as read-only SAS links. In Azure the API signs with its managed identity (a user
  *     delegation key), so there is no storage account key anywhere in its configuration.
  *
- * Keys are `<area>/<storeId>/<uuid>.<ext>`. The store id is in the key so a receipt can be checked
+ * Keys are `<area>/<storeId>/<uuid>.<ext>`; a photo kept in two sizes ends in `-l` or `-s` (lib/photo.ts). The store id is in the key so a receipt can be checked
  * to belong to the store that is asking for it, and the name is a random UUID so nothing about a
  * file can be guessed from another's.
  */
@@ -43,7 +43,7 @@ import { logger } from "./logger";
 // "plans": an owner's proof of paying the platform for a plan (Pro plan payments, 2026-11). Private.
 export type FileArea = "products" | "receipts" | "voice" | "plans";
 const PRIVATE_AREAS = new Set<FileArea>(["receipts", "voice", "plans"]);
-const KEY_PATTERN = /^(products|receipts|voice|plans)\/[A-Za-z0-9_-]{1,64}\/[0-9a-f-]{36}\.[a-z0-9]{2,4}$/;
+const KEY_PATTERN = /^(products|receipts|voice|plans)\/[A-Za-z0-9_-]{1,64}\/[0-9a-f-]{36}(-[ls])?\.[a-z0-9]{2,4}$/;
 
 export const isPrivateArea = (area: FileArea) => PRIVATE_AREAS.has(area);
 

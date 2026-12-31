@@ -78,7 +78,7 @@ async function recoverOneInContext(storeId: string, userId: string, key: string)
 
   // Before the cart is read: a cart outlives a deleted store in Redis (up to its 7-day TTL), and
   // reading it would fail with "Store not found" on every scan until then.
-  const tenant = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { name: true, currency: true } });
+  const tenant = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { name: true, currency: true, slug: true } });
   if (!tenant) return "skipped";
 
   const owner: CartOwner = { kind: "user", id: userId };
@@ -135,7 +135,7 @@ async function recoverOneInContext(storeId: string, userId: string, key: string)
 
   try {
     const links = unsubscribeLinks(storeId, userId);
-    const cartUrl = `${env.storefrontUrl.replace(/\/+$/, "")}/store/${storeId}/cart`;
+    const cartUrl = `${env.storefrontUrl.replace(/\/+$/, "")}/store/${tenant.slug}/cart`;
     const why = `You are getting this because you have an account at ${tenant.name}.`;
     await email.send({
       to: user.email,

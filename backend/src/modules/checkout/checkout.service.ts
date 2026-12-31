@@ -139,8 +139,8 @@ export const checkoutService = {
             : undefined,
         // The address typed here is the one that was priced; the card page asks for one only without it.
         shippingCountries: delivery ? null : env.shippingCountries,
-        successUrl: `${env.storefrontUrl}/store/${storeId}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${env.storefrontUrl}/store/${storeId}/cart`,
+        successUrl: `${env.storefrontUrl}/store/${tenant.slug}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
+        cancelUrl: `${env.storefrontUrl}/store/${tenant.slug}/cart`,
         expiresAt,
       });
 

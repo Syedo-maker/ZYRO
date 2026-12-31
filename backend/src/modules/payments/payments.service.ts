@@ -1,3 +1,4 @@
+import { formatPrice } from "../../lib/currencies";
 import { createHash } from "node:crypto";
 import { Prisma } from "@prisma/client";
 import { prisma, prismaUnscoped, type PrismaTx } from "../../lib/prisma";
@@ -115,17 +116,17 @@ export const paymentsService = {
   },
 
   /** Decides what checkout should offer for a COD order of this shape. */
-  async codOffer(tenantId: string, subject: CodRiskSubject) {
+  async codOffer(tenantId: string, subject: CodRiskSubject, currency: string) {
     const settings = await paymentsService.getSettings(tenantId);
     if (!settings.codEnabled) return { available: false as const, reason: "This store does not offer cash on delivery." };
 
     const min = settings.codMinAmount === null ? null : Number(settings.codMinAmount.toString());
     const max = settings.codMaxAmount === null ? null : Number(settings.codMaxAmount.toString());
     if (min !== null && subject.orderTotal < min) {
-      return { available: false as const, reason: `Cash on delivery is for orders of ${min.toFixed(2)} and above.` };
+      return { available: false as const, reason: `Cash on delivery is for orders of ${formatPrice(min, currency)} and above.` };
     }
     if (max !== null && subject.orderTotal > max) {
-      return { available: false as const, reason: `Cash on delivery is for orders up to ${max.toFixed(2)}.` };
+      return { available: false as const, reason: `Cash on delivery is for orders up to ${formatPrice(max, currency)}.` };
     }
 
     const assessment = await paymentsService.assessCod(tenantId, subject);

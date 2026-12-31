@@ -37,7 +37,7 @@ export const FOOTER_STYLES = ["simple", "detailed", "minimal"] as const;
  * which accepts only JPEG, PNG or WebP, checked by their bytes, so never SVG). Checked against the
  * store in theme.service.ts; here only the shape: an http(s) link ending in one of our image keys.
  */
-export const IMAGE_KEY_TAIL = /\/products\/([A-Za-z0-9_-]{1,64})\/[0-9a-f-]{36}\.(jpg|jpeg|png|webp)$/;
+export const IMAGE_KEY_TAIL = /\/products\/([A-Za-z0-9_-]{1,64})\/[0-9a-f-]{36}(-l)?\.(jpg|jpeg|png|webp)$/;
 const imageUrl = z
   .string()
   .trim()

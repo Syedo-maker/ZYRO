@@ -256,7 +256,7 @@ describe("the storefront's reviews section", () => {
 });
 
 describe("logo and banner uploads", () => {
-  const png = Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.alloc(64)]);
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
   const svg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><script>alert(document.cookie)</script></svg>');
   const upload = (s: { storeId: string; token: string }, bytes: Buffer, name: string, type: string) =>
     (request(app) as any).post(`/api/v1/stores/${s.storeId}/uploads/images`).set("Authorization", `Bearer ${s.token}`).attach("file", bytes, { filename: name, contentType: type });
@@ -270,7 +270,7 @@ describe("logo and banner uploads", () => {
   it("a real image uploaded to the store becomes its logo; the same file cannot be used by another store", async () => {
     const res = await upload(A, png, "logo.png", "image/png");
     expect(res.status).toBe(201);
-    expect(res.body.url).toMatch(new RegExp(`/products/${A.storeId}/[0-9a-f-]{36}\\.png$`));
+    expect(res.body.url).toMatch(new RegExp(`/products/${A.storeId}/[0-9a-f-]{36}-l\\.webp$`));
     const draft = await getDraft();
     expect((await saveDraft({ ...draft, logoUrl: res.body.url })).status).toBe(200);
     const bDraft = await getDraft(B);

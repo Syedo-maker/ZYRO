@@ -48,7 +48,7 @@ export const localCheckoutService = {
     const settings = await paymentsService.getSettings(storeId);
     const total = Number(snapshot.totals.total);
     const customerId = await customerIdFor(storeId, owner, input.email);
-    const cod = await paymentsService.codOffer(storeId, subjectFrom(input, total, snapshot.lines.length, customerId));
+    const cod = await paymentsService.codOffer(storeId, subjectFrom(input, total, snapshot.lines.length, customerId), tenant.currency);
 
     return {
       currency: tenant.currency,
@@ -58,7 +58,7 @@ export const localCheckoutService = {
       card: { available: shopperCardsAvailable() },
       cod: cod.available
         ? { available: true, advanceAmount: cod.advanceAmount, note: "reason" in cod ? cod.reason : null }
-        : { available: false, note: cod.reason },
+        : { available: false, note: settings.codEnabled ? cod.reason : null },
       bankTransfer: settings.bankTransferEnabled
         ? {
             available: true,
@@ -93,7 +93,7 @@ export const localCheckoutService = {
     let assessment: Awaited<ReturnType<typeof paymentsService.assessCod>> | null = null;
     let outcome = "allowed";
     if (input.method === "cod") {
-      const offer = await paymentsService.codOffer(storeId, subjectFrom(input, total, snapshot.lines.length, customerId));
+      const offer = await paymentsService.codOffer(storeId, subjectFrom(input, total, snapshot.lines.length, customerId), tenant.currency);
       if (!offer.available) throw Errors.validation(offer.reason);
       assessment = offer.assessment ?? null;
       outcome = offer.outcome ?? "allowed";

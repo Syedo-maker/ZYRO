@@ -288,7 +288,7 @@ describe("the COD Trust Agent", () => {
     await addToCart(A.storeId, g, cup, 4);
     const res = await api("POST", `/stores/${A.storeId}/payments/options`, { guest: g, body: { ...shopper, method: "cod" } });
     expect(res.json.cod).toMatchObject({ available: false });
-    expect(res.json.cod.note).toMatch(/up to 500/);
+    expect(res.json.cod.note).toMatch(/up to Rs 500/);
     await api("PATCH", `/stores/${A.storeId}/payments/settings`, { token: A.token, body: { codMaxAmount: null } });
   });
 
