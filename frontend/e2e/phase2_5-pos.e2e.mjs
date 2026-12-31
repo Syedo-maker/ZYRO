@@ -143,7 +143,7 @@ await step('owner: team, limit and product setup', owner.page, async () => {
   await page.getByRole('button', { name: 'Add category' }).click()
   await page.getByRole('row').filter({ hasText: 'kitchen' }).waitFor()
   await page.getByRole('link', { name: 'Products' }).click()
-  await page.getByRole('button', { name: '+ Add product' }).click()
+  await page.getByRole('link', { name: 'Add product' }).click()
   await page.getByLabel('Title', { exact: true }).fill('Scanner Mug')
   await page.getByLabel('Price (MRP)').fill('12')
   await page.getByLabel('Stock', { exact: true }).fill('5')

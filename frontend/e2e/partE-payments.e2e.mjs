@@ -151,7 +151,7 @@ await step('the merchant checks the receipt', op, async () => {
   const section = op.getByRole('region', { name: 'Payment screenshots' })
   await section.getByText(/Everything matches|Needs a look/).waitFor()
   check('payments page: the screenshot is shown with what was checked', await section.getByText(/The amount on the screenshot matches the order total/).isVisible())
-  check('payments page: it says the decision is the merchant\'s, not the check\'s', /You decide: the check is a help, not a verdict/.test(await section.innerText()))
+  check('payments page: the merchant decides, with Accept and Reject side by side', (await section.getByRole('button', { name: 'Accept payment' }).isVisible()) && (await section.getByRole('button', { name: /^Reject/ }).isVisible()))
   await op.screenshot({ path: path.join(SHOTS, 'pe-proof.png'), fullPage: true })
   await section.getByRole('button', { name: 'Accept payment' }).click()
   await op.getByText(/is marked paid/).waitFor()

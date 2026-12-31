@@ -110,7 +110,8 @@ function wayBack(pathname, role) {
     case 'store-home':
     case 'dashboard-fallback':
       if (pathname.startsWith('/admin/platform')) return { label: 'Back to Platform', to: '/admin/platform' }
-      return pathname === home ? null : { label: backLabel(home), to: home }
+      // Owners and Managers have Home in the sidebar; a Cashier's home is the register.
+      return pathname === home ? null : { label: home === '/admin/dashboard' ? 'Home' : backLabel(home), to: home }
     case 'fixed':
       return { label: b.label, to: fill(b.to, params) }
     case 'shop':

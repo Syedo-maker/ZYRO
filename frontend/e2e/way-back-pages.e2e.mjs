@@ -81,13 +81,13 @@ const privateLinks = (page) => page.locator('a[href^="/admin"], a[href^="/pos"]'
  * 44 px tall, and still there after a refresh. With `follow`, clicks it, checks where it lands and
  * that the browser back button returns.
  */
-async function wayBack(page, tag, url, name, to, { follow = false } = {}) {
+async function wayBack(page, tag, url, name, to, { follow = false, desktopNav = false } = {}) {
   await page.goto(`${WEB}${url}`)
   const link = page.getByRole('link', { name, exact: true })
   if (!(await appears(link))) return check(`${tag}: ${url} shows "${name}"`, false, 'did not appear')
   const box = await link.first().boundingBox()
   const href = await link.first().getAttribute('href')
-  check(`${tag}: ${url} shows "${name}", a real link to ${to}, 44 px or taller`, href === to && !!box && box.height >= 44 && (await link.first().isVisible()), `${href}, ${box ? Math.round(box.height) : 0} px`)
+  check(`${tag}: ${url} shows "${name}", a real link to ${to}, ${desktopNav ? 32 : 44} px or taller`, href === to && !!box && box.height >= (desktopNav ? 32 : 44) && (await link.first().isVisible()), `${href}, ${box ? Math.round(box.height) : 0} px`)
   await page.reload()
   check(`${tag}: ${url} still shows "${name}" after a refresh`, (await appears(link)) && (await link.first().getAttribute('href')) === to)
   if (!follow) return
@@ -122,9 +122,11 @@ try {
     {
       const tag = `${vw} owner`
       const { page, context } = await open(ownerEmail, viewport)
-      await noBackLink(page, tag, '/admin/dashboard', 'Dashboard')
-      await wayBack(page, tag, '/admin/products', 'Back to dashboard', '/admin/dashboard', { follow: true })
-      for (const p of ['/admin/orders', '/admin/team', '/admin/settings', '/admin/billing']) await wayBack(page, tag, p, 'Back to dashboard', '/admin/dashboard')
+      await noBackLink(page, tag, '/admin/dashboard', 'Home')
+      // The sidebar, or the bar at the bottom of a phone, always has Home.
+      const home = { desktopNav: vw === '1280' }
+      await wayBack(page, tag, '/admin/products', 'Home', '/admin/dashboard', { follow: true, ...home })
+      for (const p of ['/admin/orders', '/admin/team', '/admin/settings', '/admin/billing']) await wayBack(page, tag, p, 'Home', '/admin/dashboard', home)
       await wayBack(page, tag, '/admin/upgrade', 'Back to plan and billing', '/admin/billing')
       check(`${tag}: an owner never sees "Back to Platform"`, (await page.getByRole('link', { name: 'Back to Platform' }).count()) === 0)
       await wayBack(page, tag, '/terms', 'Back to dashboard', '/admin/dashboard')
@@ -134,7 +136,7 @@ try {
     {
       const tag = `${vw} manager`
       const { page, context } = await open(managerEmail, viewport)
-      await wayBack(page, tag, '/admin/orders', 'Back to dashboard', '/admin/dashboard', { follow: true })
+      await wayBack(page, tag, '/admin/orders', 'Home', '/admin/dashboard', { follow: true, desktopNav: vw === '1280' })
       await context.close()
     }
     // ---- Visitor and shopper: the storefront and the public pages, with no admin links anywhere

@@ -89,9 +89,9 @@ function expected(row, role) {
     case 'own-home':
       return { url, name: backLabel(r.home), to: r.home }
     case 'store-home':
-      return role === 'owner' && url !== r.home ? { url, name: backLabel(r.home), to: r.home } : null
+      return role === 'owner' && url !== r.home ? { url, name: 'Home', to: r.home, short: true } : null
     case 'dashboard-fallback':
-      return role === 'owner' ? { url, name: backLabel(r.home), to: r.home } : null
+      return role === 'owner' ? { url, name: 'Home', to: r.home, short: true } : null
     case 'fixed':
       if (/:(id|orderId)\b/.test(row.path) || row.path.endsWith('/review')) return null
       if (row.area === 'platform') return role === 'admin' ? { url, name: b.label, to: fill(b.to, params) } : null

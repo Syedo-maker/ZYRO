@@ -341,6 +341,8 @@ async function main() {
   });
   outer.post("/__e2e/trends-run", express.json(), async (req, res) => {
     const { trendsService } = await import("../src/modules/trends/trends.service");
+    // A market gets one report a week: drop the test market's own, so the same test can run twice in a week.
+    if ((req.body as { markets?: string[] }).markets?.join() === "XTS") await prismaUnscoped.trendReport.deleteMany({ where: { market: "XTS" } });
     res.json(await trendsService.runWeek(new Date(), req.body as { tenantIds?: string[]; markets?: string[]; categories?: string[] }));
   });
   outer.use(app);

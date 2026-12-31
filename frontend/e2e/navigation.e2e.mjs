@@ -89,9 +89,9 @@ try {
     await menuButton.click()
     check(`${vw}: the account menu opens`, (await menuButton.getAttribute('aria-expanded')) === 'true')
     const panel = page.locator(`[id="${await menuButton.getAttribute('aria-controls')}"]`)
-    for (const name of ['Dashboard', 'Settings', `View E2E Nav A Co.`]) {
-      check(`${vw}: the menu offers ${name}`, (await panel.getByRole('link', { name, exact: true }).count()) === 1)
-    }
+    check(`${vw}: the menu offers Browse shops`, (await panel.getByRole('link', { name: 'Browse shops', exact: true }).count()) === 1)
+    // In the dashboard these are in the sidebar already; the menu does not repeat them.
+    for (const name of ['Dashboard', 'Settings', `View E2E Nav A Co.`]) check(`${vw}: the menu does not repeat ${name}`, (await panel.getByRole('link', { name, exact: true }).count()) === 0)
     check(`${vw}: the menu offers Sign out`, (await panel.getByRole('button', { name: 'Sign out' }).count()) === 1)
     check(`${vw}: the menu never lists another owner's store`, (await page.getByText('E2E Nav B Co.').count()) === 0)
     await page.keyboard.press('Escape')
@@ -103,7 +103,7 @@ try {
     let held = 0
     let releasePage = () => {}
     const pageGate = new Promise((resolve) => { releasePage = resolve })
-    await page.route('**/src/pages/admin/DashboardPage.tsx*', async (route) => {
+    await page.route(/\/HomePage[.-][^/]*(js|tsx)/, async (route) => {
       held += 1
       await pageGate
       await route.continue()
@@ -113,7 +113,7 @@ try {
     check(`${vw}: the header shows while the page's code is still loading`, shellUp && held >= 1, `held ${held}`)
     if (shellUp) await menuButton.click()
     releasePage()
-    await page.getByRole('heading', { name: 'Dashboard', level: 1 }).waitFor({ timeout: 15000 }).catch(() => undefined)
+    await page.getByRole('heading', { name: 'Home', level: 1 }).waitFor({ timeout: 15000 }).catch(() => undefined)
     check(`${vw}: the account menu stays open once the page has loaded`, (await menuButton.getAttribute('aria-expanded').catch(() => null)) === 'true')
     await page.keyboard.press('Escape')
     await page.unrouteAll({ behavior: 'wait' })
@@ -148,6 +148,9 @@ try {
     check(`${vw}: the browser back button returns to the store`, page.url().endsWith(`/store/${A.storeId}/checkout`), page.url())
 
     // ---- On the owner's own store the account name opens the menu, not the shopper sign-in
+    await page.getByRole('button', { name: /^Account menu for / }).click()
+    for (const name of ['Dashboard', 'Settings', `View E2E Nav A Co.`]) check(`${vw}: on the store, the menu offers ${name}`, (await page.getByRole('link', { name, exact: true }).count()) === 1)
+    await page.keyboard.press('Escape')
     check(`${vw}: on their own store, the owner's name opens the account menu`, (await page.getByRole('button', { name: /^Account menu for / }).count()) === 1)
     check(`${vw}: no shopper "Sign in" prompt for the owner on their store`, (await page.getByRole('link', { name: 'Sign in', exact: true }).count()) === 0)
 

@@ -120,6 +120,9 @@ const MERCHANT = [
   ['admin-products', `${WEB}/admin/products`],
   ['admin-dashboard', `${WEB}/admin/dashboard`],
   ['admin-orders', `${WEB}/admin/orders`],
+  ['admin-shipping', `${WEB}/admin/shipping`],
+  ['admin-reports', `${WEB}/admin/reports`],
+  ['admin-trends', `${WEB}/admin/trends`],
   ['admin-settings', `${WEB}/admin/settings`],
   ['admin-billing', `${WEB}/admin/billing`],
   ['admin-payments', `${WEB}/admin/payments`],
@@ -167,7 +170,7 @@ for (const [label, width, height] of WIDTHS) {
   }
 
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: 'Add product' }).first().click().catch(() => undefined)
+  await page.getByRole('link', { name: 'Add product' }).first().click().catch(() => undefined)
   await shoot(page, 'admin-add-product', label)
 
   await page.goto(`${WEB}/pos/${storeId}`)

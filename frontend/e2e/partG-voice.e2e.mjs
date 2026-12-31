@@ -78,7 +78,7 @@ const op = await session('owner')
 await step('the product form has no haggling floor and no barcode', op, async () => {
   await login(op, ownerEmail)
   await op.goto(`${WEB}/admin/products`)
-  await op.getByRole('button', { name: 'Edit Clay Chai Cup' }).click()
+  await op.getByRole('link', { name: 'Edit Clay Chai Cup' }).click()
   await op.getByLabel('Price (MRP)').waitFor()
   const form = await op.locator('form').innerText()
   check('product form: no "Lowest price you will accept when haggling"', !/haggl|Lowest price/i.test(form))

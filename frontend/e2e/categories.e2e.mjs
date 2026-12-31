@@ -41,11 +41,11 @@ try {
   await page.locator('aside a', { hasText: 'Categories' }).waitFor({ timeout: 15000 })
   const labels = await page.locator('aside a').allInnerTexts()
   const at = (l) => labels.findIndex((x) => x.trim() === l)
-  check('the sidebar has Categories, between Products and Orders', at('Categories') === at('Products') + 1 && at('Orders') === at('Categories') + 1, labels.join(' | '))
+  check('the sidebar has Categories, right after Products', at('Products') >= 0 && at('Categories') === at('Products') + 1, labels.join(' | '))
 
   // ---- A store with no categories: the form says what to do
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: '+ Add product' }).click()
+  await page.getByRole('link', { name: 'Add product' }).click()
   const prompt = page.getByText('You have no categories yet.')
   await prompt.waitFor({ timeout: 15000 })
   check('with no categories, the form asks for one instead of offering a free-text box', (await page.locator('input#category').count()) === 0)
@@ -81,7 +81,7 @@ try {
 
   // ---- The product form: a dropdown of active categories
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: '+ Add product' }).click()
+  await page.getByRole('link', { name: 'Add product' }).click()
   const select = page.getByLabel('Category')
   await select.waitFor()
   check('the category is a dropdown, not a text box', (await select.evaluate((el) => el.tagName)) === 'SELECT')
@@ -119,7 +119,7 @@ try {
   await page.getByRole('button', { name: 'Disable Kids Toys' }).click()
   await page.getByText('Disabled', { exact: true }).waitFor()
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: '+ Add product' }).click()
+  await page.getByRole('link', { name: 'Add product' }).click()
   // The form opens at its own address, and its category list loads after it.
   await page.getByLabel('Category').locator('option', { hasText: 'Garden' }).waitFor({ state: 'attached' })
   const options = await page.getByLabel('Category').locator('option').allInnerTexts()

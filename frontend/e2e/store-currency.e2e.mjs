@@ -101,7 +101,7 @@ await step('settings: switch before any sale', op, async () => {
   await op.getByRole('link', { name: 'Settings' }).click()
   await op.getByRole('heading', { name: 'Settings' }).waitFor()
   const section = op.getByRole('region', { name: 'Currency' })
-  check('settings: shows an example price in the current currency', /Rs\s?450/.test(await section.innerText()))
+  check('settings: the current currency is chosen', (await section.getByLabel('Currency').inputValue()) === 'PKR')
   check('settings: Save is off until a different currency is picked', await section.getByRole('button', { name: 'Save currency' }).isDisabled())
   await section.getByLabel('Currency').selectOption('INR')
   await section.getByRole('button', { name: 'Save currency' }).click()

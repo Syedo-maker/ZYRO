@@ -292,8 +292,13 @@ async function tabFocusAudit(page, label, width, steps = 25) {
     const r = await page.evaluate(() => {
       const el = document.activeElement
       if (!el || el === document.body || el === document.documentElement) return null
+      // A frame is only a box around its own page: what is inside it shows the focus.
+      if (el.tagName === 'IFRAME') return null
       const c = getComputedStyle(el)
-      const ring = c.outlineStyle !== 'none' && c.outlineWidth !== '0px'
+      // A list row's link covers the whole row with its ::after, and the ring is drawn there.
+      const after = getComputedStyle(el, '::after')
+      const outlined = (s) => s.outlineStyle !== 'none' && s.outlineWidth !== '0px'
+      const ring = outlined(c) || (after.content !== 'none' && outlined(after))
       const shadow = c.boxShadow !== 'none'
       const tag = el.tagName.toLowerCase()
       const cls = (el.getAttribute('class') || '').split(/\s+/).filter(Boolean).slice(0, 3).join('.')
@@ -349,6 +354,14 @@ if (branding.status !== 200) {
 for (const [title, price] of [['Ceramic Chai Cup', 450], ['Lawn Suit Three Piece', 2500], ['Handmade Khussa', 1800]]) {
   await api('POST', `/stores/${storeId}/products`, { token, body: { title, price, stock: 12, category: 'home and kitchen' } })
 }
+// One paid order to open: sold at the register; its shift stays open for the register screen.
+const firstProduct = (await api('GET', `/stores/${storeId}/products?limit=1`)).json.data[0]
+await api('POST', `/stores/${storeId}/pos/shift/open`, { token, body: { openingFloat: 100 } })
+const sale = await api('POST', `/stores/${storeId}/pos/sales`, { token, body: { items: [{ productId: firstProduct.id, quantity: 1 }], payments: [{ method: 'cash', amount: firstProduct.price }] } })
+if (sale.status !== 201) {
+  console.log('setup failed: sale', sale.status, JSON.stringify(sale.json))
+  process.exit(1)
+}
 
 console.log('\nAuditing. Each line lists what was found on that screen.\n')
 
@@ -395,6 +408,13 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
     ['admin products', `${WEB}/admin/products`],
     ['admin dashboard', `${WEB}/admin/dashboard`],
     ['admin orders', `${WEB}/admin/orders`],
+    ['admin one order', `${WEB}/admin/orders/${sale.json.id}`],
+    ['admin edit product', `${WEB}/admin/products/${firstProduct.id}/edit`],
+    ['admin categories', `${WEB}/admin/categories`],
+    ['admin shipping', `${WEB}/admin/shipping`],
+    ['admin reports', `${WEB}/admin/reports`],
+    ['admin trends', `${WEB}/admin/trends`],
+    ['admin theme', `${WEB}/admin/theme`],
     ['admin settings', `${WEB}/admin/settings`],
     ['admin billing', `${WEB}/admin/billing`],
     ['admin payments', `${WEB}/admin/payments`],
@@ -409,7 +429,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
 
   // The add-product form, which carries the AI panel
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: 'Add product' }).first().click().catch(() => undefined)
+  await page.getByRole('link', { name: 'Add product' }).first().click().catch(() => undefined)
   await audit(page, 'admin add product form', width, minTarget)
 
   // The register is used on a phone or tablet at a counter, so it is held to the touch number too.

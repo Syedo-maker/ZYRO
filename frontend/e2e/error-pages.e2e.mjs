@@ -69,7 +69,7 @@ try {
 
   // ---- A page that fails to load: its code is blocked, so the page throws while loading
   const broken = await (await browser.newContext()).newPage()
-  await broken.route('**/src/pages/legal/TermsPage.tsx*', (route) => route.abort())
+  await broken.route(/\/src\/pages\/legal\/TermsPage\.tsx|\/assets\/TermsPage-[^/]+\.js/, (route) => route.abort())
   await broken.goto(`${WEB}/terms`)
   await broken.getByRole('heading', { name: 'Something went wrong' }).waitFor({ timeout: 15000 })
   check('a page that fails shows the error page instead of a blank screen', true)

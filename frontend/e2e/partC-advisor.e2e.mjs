@@ -77,10 +77,10 @@ await login(op, ownerEmail)
 const card = op.getByRole('region', { name: 'Growth tips' })
 
 await step('before the first check', op, async () => {
-  await op.goto(`${WEB}/admin/dashboard`)
+  await op.goto(`${WEB}/admin/trends`)
   await card.waitFor()
-  check('card: shows on the dashboard, saying where tips come from', await card.getByText("From automated weekly checks on your store's totals").isVisible())
-  check('card: before any check this week, it says so and offers Check now', (await card.getByText(/No tip this week yet/).isVisible()) && (await card.getByRole('button', { name: 'Check now' }).isVisible()))
+  check('card: shows on the Trends page', await card.getByRole('heading', { name: "This week's tip" }).isVisible())
+  check('card: before any check, it says when figures are checked and offers Check now', (await card.getByText('No tip yet. Your figures are checked every Monday.').isVisible()) && (await card.getByRole('button', { name: 'Check now' }).isVisible()))
 })
 
 await step('check now writes the tip', op, async () => {
@@ -94,7 +94,7 @@ await step('check now writes the tip', op, async () => {
 
 await step('got it hides the tip', op, async () => {
   await card.getByRole('button', { name: 'Got it' }).click()
-  await card.getByText(/No tip this week yet/).waitFor()
+  await card.getByText(/^No tip yet/).waitFor()
   check('dismiss: the tip is gone after "Got it", and stays gone after a reload', true)
   await op.reload()
   await card.waitFor()
@@ -107,7 +107,7 @@ await step('switching tips off and on', op, async () => {
   check('off: the card says tips are off and offers to switch them back on', await card.getByRole('button', { name: 'Switch tips on' }).isVisible())
   check('off: the server agrees', (await api('GET', `/stores/${storeId}/advisor`, { token })).json.enabled === false)
   await card.getByRole('button', { name: 'Switch tips on' }).click()
-  await card.getByText(/No tip this week yet/).waitFor()
+  await card.getByText(/^No tip yet/).waitFor()
   check('on: switched back on from the card', (await api('GET', `/stores/${storeId}/advisor`, { token })).json.enabled === true)
 })
 
@@ -115,8 +115,8 @@ const sp = await session('staff')
 await step('staff without the analytics permission', sp, async () => {
   await login(sp, staffEmail)
   check('staff: a cashier lands on the register after logging in', sp.url().endsWith(`/pos/${storeId}`))
-  await sp.goto(`${WEB}/admin/dashboard`)
-  await sp.getByRole('heading', { name: 'Dashboard' }).waitFor()
+  await sp.goto(`${WEB}/admin/trends`)
+  await sp.getByRole('heading', { name: 'Trends' }).waitFor()
   await sp.waitForTimeout(800)
   check('staff: a cashier (no analytics permission) never sees the tips card', (await sp.getByRole('region', { name: 'Growth tips' }).count()) === 0)
 })
@@ -124,10 +124,10 @@ await step('staff without the analytics permission', sp, async () => {
 const phone = await session('phone', { width: 375, height: 740 })
 await step('phone', phone, async () => {
   await login(phone, ownerEmail)
-  await phone.goto(`${WEB}/admin/dashboard`)
+  await phone.goto(`${WEB}/admin/trends`)
   await phone.getByRole('region', { name: 'Growth tips' }).waitFor()
   const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-  check('phone: the dashboard with the tips card fits a 375 px screen', overflow <= 0, `overflow ${overflow}px`)
+  check('phone: the Trends page with the tips card fits a 375 px screen', overflow <= 0, `overflow ${overflow}px`)
 })
 
 console.log(errors.length === 0 ? 'PASS  no console errors' : `FAIL  console errors:\n${errors.join('\n')}`)

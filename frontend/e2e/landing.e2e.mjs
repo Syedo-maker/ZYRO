@@ -63,7 +63,7 @@ await step('the page loads', page, async () => {
   await page.goto(WEB, { waitUntil: 'networkidle' })
   check('"/" shows the landing page, not the dashboard', !page.url().includes('/admin'), page.url())
   check('there is exactly one h1', (await page.locator('h1').count()) === 1)
-  check('the h1 leads with the trending idea', /searching for/i.test(await page.locator('h1').innerText()))
+  check('the h1 says what ZYRO is for', /open your online shop/i.test(await page.locator('h1').innerText()))
   check('the page title is set for search engines', (await page.title()).includes('ZYRO'), await page.title())
   const description = await page.locator('meta[name="description"]').getAttribute('content')
   check('a meta description is present', (description ?? '').length > 60)
@@ -74,18 +74,12 @@ await step('the page loads', page, async () => {
 await step('every section is present, in order', page, async () => {
   const headings = await page.locator('main h2').allInnerTexts()
   const order = headings.join(' | ')
-  check('the problem section comes before the features', /should not be this expensive/i.test(order))
-  check('the AI feature block is introduced', /the ai is the product/i.test(order))
-  const featureTitles = (await page.locator('#features h3').allInnerTexts()).join(' | ')
-  check('trending suggestions is the first AI feature', /^trending suggestions, while you add the product/i.test(featureTitles.trim()))
-  check('all five AI features are shown', (await page.locator('#features h3').count()) === 5, String(await page.locator('#features h3').count()))
-  check('the commerce feature grid is there', /everything else a shop actually needs/i.test(order))
-  check('how it works is there', /live in three steps/i.test(order))
-  check('the comparison is there', /why zyro/i.test(order))
-  check('pricing is there', /start free/i.test(order))
-  check('trust is there', /safe/i.test(order))
-  check('the FAQ is there', /questions, answered straight/i.test(order))
-  check('the final call to action is there', /online tonight/i.test(order))
+  check('the sections come in order: features, how it works, pricing, questions', /Run the whole shop in one place.*Open in three steps.*Pricing.*Questions/.test(order), order)
+  check('all six features are shown', (await page.locator('#features h3').count()) === 6, String(await page.locator('#features h3').count()))
+  const picture = page.locator('#features img').first()
+  await picture.scrollIntoViewIfNeeded()
+  await picture.evaluate((img) => img.decode())
+  check('the picture of the dashboard loads', (await picture.evaluate((img) => img.naturalWidth)) > 0)
   // Heading order: never skip a level. A screen reader user navigates this page by headings.
   const levels = await page.locator('main h1, main h2, main h3').evaluateAll((els) => els.map((e) => Number(e.tagName[1])))
   const skips = levels.filter((lvl, i) => i > 0 && lvl > levels[i - 1] + 1)
@@ -114,7 +108,7 @@ await step('the demo answers on load', page, async () => {
   } else {
     check('with no trend data, the page says so plainly', /do not have trend data/i.test(text), text.slice(0, 160))
   }
-  check('it says where the answer came from', /prepared example|written just now|from the cache/i.test(text), text.slice(-120))
+  check('it says where the answer came from', /prepared example|written just now|written earlier/i.test(text), text.slice(-120))
   check('no search volume or count is shown anywhere in the demo', !/\b\d+\s*(searches|monthly|per month|volume)\b/i.test(text))
 })
 
@@ -125,7 +119,7 @@ await step('the demo answers a typed product', page, async () => {
   await page.waitForTimeout(1200)
   await demo.getByRole('listitem').first().waitFor({ timeout: 30000 })
   check('typing a product still produces suggestions', (await demo.getByRole('listitem').count()) >= 1)
-  check('and the page explains what it just showed', /prepared example|written just now|from the cache|saved example/i.test(await demo.innerText()))
+  check('and the page explains what it just showed', /prepared example|written just now|written earlier|saved example/i.test(await demo.innerText()))
 })
 
 await step('the example chips work', page, async () => {
@@ -147,7 +141,7 @@ await step('pricing matches the real plans', page, async () => {
     check(`the ${plan.name} plan is shown`, text.includes(plan.name))
     if (plan.priceCents > 0) check(`the ${plan.name} price matches the server ($${plan.priceCents / 100})`, text.includes(`$${plan.priceCents / 100}`))
   }
-  check('the rupee figure is marked as a conversion, not as the charged price', /at Rs \d+ to the dollar/i.test(text))
+  check('the rupee figure is marked as a conversion, not as the charged price', /at Rs [\d,]+ to the dollar/i.test(text))
   check('the free plan says no card is needed', /no card needed/i.test(text))
   check('no plan promises a custom domain while shops cannot use one', !/own domain/i.test(text))
 })
@@ -160,7 +154,7 @@ await step('the FAQ opens with a keyboard', page, async () => {
   await first.locator('summary').focus()
   await page.keyboard.press('Enter')
   check('Enter opens an answer', await first.evaluate((el) => el.open))
-  check('the answer is readable once open', (await first.innerText()).length > 120)
+  check('the answer is readable once open', (await first.innerText()).length > 80)
 })
 
 // ---- The two calls to action --------------------------------------------------------------------

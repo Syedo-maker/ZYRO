@@ -198,7 +198,7 @@ await step('the add product form offers a choice', op, async () => {
   await op.getByRole('button', { name: 'Add category' }).click()
   await op.getByRole('row').filter({ hasText: 'clothing' }).waitFor()
   await op.goto(`${WEB}/admin/products`)
-  await op.getByRole('button', { name: 'Add product' }).first().click()
+  await op.getByRole('link', { name: 'Add product' }).first().click()
   // The form opens at its own address (/admin/products/new), a moment after the click.
   await op.getByRole('button', { name: 'Write it myself' }).waitFor()
   check('the merchant is offered writing it themselves', await op.getByRole('button', { name: 'Write it myself' }).isVisible())
@@ -242,7 +242,7 @@ await step('the AI panel on a phone', op, async () => {
   await phone.getByRole('button', { name: 'Log in' }).click()
   await phone.waitForURL('**/admin/**')
   await phone.goto(`${WEB}/admin/products`)
-  await phone.getByRole('button', { name: 'Add product' }).first().click()
+  await phone.getByRole('link', { name: 'Add product' }).first().click()
   await phone.getByRole('button', { name: 'Write with AI' }).click()
   const wide = await phone.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)
   check('the add product form does not scroll sideways on a phone', !wide)

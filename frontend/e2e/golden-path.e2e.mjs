@@ -105,7 +105,7 @@ await step('add a product with the AI', op, async () => {
   await op.getByRole('row').filter({ hasText: 'clothing' }).waitFor()
 
   await op.goto(`${WEB}/admin/products`)
-  await op.getByRole('button', { name: 'Add product' }).first().click()
+  await op.getByRole('link', { name: 'Add product' }).first().click()
 
   await op.getByLabel('Category', { exact: true }).selectOption({ label: 'clothing' })
   await op.getByRole('button', { name: 'Write with AI' }).click()
@@ -184,8 +184,8 @@ await step('the order exists only once payment is confirmed', shopper, async () 
 
 await step('the sale reaches the merchant', op, async () => {
   await op.goto(`${WEB}/admin/orders`)
-  await op.getByRole('button', { name: '#1' }).waitFor({ timeout: 20000 })
-  check('the order is in the merchant\u2019s list', await op.getByRole('button', { name: '#1' }).isVisible())
+  await op.getByRole('link', { name: '#1' }).waitFor({ timeout: 20000 })
+  check('the order is in the merchant\u2019s list', await op.getByRole('link', { name: '#1' }).isVisible())
   await op.screenshot({ path: path.join(SHOTS, 'golden-2c-order.png') })
 })
 
@@ -248,7 +248,7 @@ await step('one catalogue, one stock figure', op, async () => {
 
 await step('refund the online order', op, async () => {
   await op.goto(`${WEB}/admin/orders`)
-  await op.getByRole('button', { name: '#1' }).click()
+  await op.getByRole('link', { name: '#1' }).click()
   await op.getByRole('button', { name: 'Refund', exact: true }).waitFor({ timeout: 20000 })
   await op.getByRole('button', { name: 'Refund', exact: true }).click()
 
@@ -291,14 +291,14 @@ await step('buy a plan', op, async () => {
   await op.screenshot({ path: path.join(SHOTS, 'golden-4-plan.png') })
 })
 
-await step('the bigger allowance reaches the dashboard', op, async () => {
-  await op.goto(`${WEB}/admin/dashboard`)
-  const meter = op.getByRole('region', { name: 'AI usage this month' })
+await step('the bigger allowance arrives with the plan', op, async () => {
+  await op.goto(`${WEB}/admin/billing`)
+  const meter = op.getByRole('region', { name: 'Your plan' })
   await meter.waitFor({ timeout: 20000 })
-  check('the dashboard names the new plan', await meter.getByText('Pro plan').isVisible())
+  check('the billing page names the new plan', await meter.getByRole('heading', { name: 'Pro plan' }).isVisible())
   check(
     'and the AI allowance really went up with it',
-    (await meter.getByRole('progressbar', { name: 'AI content generations' }).getAttribute('aria-valuemax')) === '200'
+    (await meter.getByRole('progressbar', { name: 'AI generations this month' }).getAttribute('aria-valuemax')) === '200'
   )
 })
 

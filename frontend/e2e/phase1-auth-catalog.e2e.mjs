@@ -123,7 +123,7 @@ await step('register', async () => {
   await page.getByRole('button', { name: 'Create store' }).click()
   await page.waitForURL('**/admin/products')
   check('register: lands on the admin products page', true)
-  await page.getByText(email).waitFor()
+  await page.getByRole('button', { name: `Account menu for ${email}` }).waitFor()
   await page.getByText(storeName).first().waitFor()
   check('register: header shows the store name and the account email', true)
   await page.getByText('No products yet').waitFor()
@@ -133,7 +133,7 @@ await step('register', async () => {
 await step('session persistence across reloads', async () => {
   for (let i = 1; i <= 3; i++) {
     await page.reload()
-    await page.getByText(email).waitFor()
+    await page.getByRole('button', { name: `Account menu for ${email}` }).waitFor()
   }
   check('session: still logged in after three reloads (refresh-token race fixed in Phase 1)', page.url().endsWith('/admin/products'))
 })
@@ -147,7 +147,7 @@ await step('create a product with an image', async () => {
     await page.getByRole('row').filter({ hasText: name }).waitFor()
   }
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: '+ Add product' }).click()
+  await page.getByRole('link', { name: 'Add product' }).click()
   await page.getByLabel('Title', { exact: true }).fill('Trail Mug')
   await page.getByLabel('Description', { exact: true }).fill('Enamel camping mug')
   await page.getByLabel('Price (MRP)').fill('24.5')
@@ -175,27 +175,32 @@ await step('create a product with an image', async () => {
   const loaded = await img.evaluate((el) => new Promise((res) => (el.complete ? res(el.naturalWidth > 0) : (el.onload = () => res(true), el.onerror = () => res(false)))))
   check('products: the uploaded image actually loads in the list', loaded === true)
   const left = async (loc) => (await loc.boundingBox()).x
-  const headerX = [await left(page.getByText('PRICE', { exact: true })), await left(page.getByText('STOCK', { exact: true })), await left(page.getByText('CATEGORY', { exact: true }))]
-  const cellX = [await left(page.getByText('$24.50')), await left(page.getByText('outdoors')), 0]
-  check('products: PRICE and CATEGORY headers line up with their values', Math.abs(headerX[0] - cellX[0]) < 4 && Math.abs(headerX[2] - cellX[1]) < 4, `header=${headerX.map(Math.round)} cells=${cellX.map(Math.round)}`)
+  const header = (name) => page.getByRole('columnheader', { name, exact: true })
+  const cellWith = (text) => mugRow.getByRole('cell').filter({ hasText: text })
+  const headerX = [await left(header('Price')), await left(header('Category'))]
+  const cellX = [await left(cellWith('$24.50')), await left(cellWith('outdoors'))]
+  check('products: Price and Category headers line up with their values', Math.abs(headerX[0] - cellX[0]) < 4 && Math.abs(headerX[1] - cellX[1]) < 4, `header=${headerX.map(Math.round)} cells=${cellX.map(Math.round)}`)
   await page.screenshot({ path: path.join(SHOTS, 'p1-products.png') })
 })
 
 await step('edit and delete', async () => {
-  await page.getByRole('button', { name: 'Edit Trail Mug' }).click()
+  await page.getByRole('link', { name: 'Edit Trail Mug' }).click()
   await page.getByLabel('Price (MRP)').fill('30')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await page.getByText('$30.00').waitFor()
   check('edit: the price change is saved and shown', true)
 
-  await page.getByRole('button', { name: '+ Add product' }).click()
+  await page.getByRole('link', { name: 'Add product' }).click()
   await page.getByLabel('Title', { exact: true }).fill('Camp Stove')
   await page.getByLabel('Price (MRP)').fill('40')
   await page.getByLabel('Stock', { exact: true }).fill('3')
   await page.getByLabel('Category').selectOption({ label: 'gear' })
   await page.getByRole('button', { name: 'Save' }).click()
   await page.getByText('Camp Stove').first().waitFor()
-  await page.getByRole('button', { name: 'Delete Camp Stove' }).click()
+  await page.getByRole('link', { name: 'Edit Camp Stove' }).click()
+  await page.getByRole('button', { name: 'Delete product' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
+  await page.waitForURL('**/admin/products')
   await page.getByText('Camp Stove', { exact: true }).waitFor({ state: 'detached' })
   check('delete: the product is removed after confirming', true)
   check('delete: the other product is untouched', await page.getByText('Trail Mug').first().isVisible())

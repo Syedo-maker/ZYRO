@@ -106,9 +106,9 @@ async function step(name, page, fn) {
 }
 
 const op = await session('owner')
-await step('kitchen store dashboard', op, async () => {
+await step('kitchen store', op, async () => {
   await login(op, kitchen[0].email)
-  await op.goto(`${WEB}/admin/dashboard`)
+  await op.goto(`${WEB}/admin/trends`)
   const card = op.getByRole('region', { name: 'Market trends' })
   await card.waitFor()
   const text = await card.innerText()
@@ -125,7 +125,7 @@ await step('kitchen store dashboard', op, async () => {
 const gp = await session('garden')
 await step('garden store', gp, async () => {
   await login(gp, garden.email)
-  await gp.goto(`${WEB}/admin/dashboard`)
+  await gp.goto(`${WEB}/admin/trends`)
   const card = gp.getByRole('region', { name: 'Market trends' })
   await card.getByText(/Not enough stores sell in this category yet/).waitFor()
   check('garden: its category is withheld, with no figures at all', !/units/.test(await card.innerText()))
@@ -135,8 +135,8 @@ const sp = await session('staff')
 await step('cashier', sp, async () => {
   await login(sp, staffEmail)
   check('staff: a cashier lands on the register after logging in', sp.url().endsWith(`/pos/${kitchen[0].storeId}`))
-  await sp.goto(`${WEB}/admin/dashboard`)
-  await sp.getByRole('heading', { name: 'Dashboard' }).waitFor()
+  await sp.goto(`${WEB}/admin/trends`)
+  await sp.getByRole('heading', { name: 'Trends' }).waitFor()
   await sp.waitForTimeout(800)
   check('staff: a cashier (no analytics permission) never sees the card', (await sp.getByRole('region', { name: 'Market trends' }).count()) === 0)
 })
@@ -170,10 +170,10 @@ await step('platform administrator', ap, async () => {
 const phone = await session('phone', { width: 375, height: 740 })
 await step('phone', phone, async () => {
   await login(phone, kitchen[1].email)
-  await phone.goto(`${WEB}/admin/dashboard`)
+  await phone.goto(`${WEB}/admin/trends`)
   await phone.getByRole('region', { name: 'Market trends' }).waitFor()
   const o1 = await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-  check('phone: the dashboard with the trends card fits a 375 px screen', o1 <= 0, `overflow ${o1}px`)
+  check('phone: the Trends page with the market card fits a 375 px screen', o1 <= 0, `overflow ${o1}px`)
 })
 
 console.log(errors.length === 0 ? 'PASS  no console errors' : `FAIL  console errors:\n${errors.join('\n')}`)

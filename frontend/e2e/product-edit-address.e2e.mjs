@@ -87,7 +87,7 @@ try {
     for (const [vw, viewport] of [['1280', { width: 1280, height: 900 }], ['390', { width: 390, height: 844 }]]) {
       await page.setViewportSize(viewport)
       await page.goto(`${WEB}/admin/products`)
-      await page.getByRole('button', { name: `Edit ${A.product}` }).click({ timeout: 10000 }).catch(() => undefined)
+      await page.getByRole('link', { name: `Edit ${A.product}` }).click({ timeout: 10000 }).catch(() => undefined)
       await page.waitForURL((u) => u.pathname === EDIT_A, { timeout: 10000 }).catch(() => undefined)
       check(`${vw} owner: Edit opens ${'/admin/products/<id>/edit'}`, path(page) === EDIT_A, path(page))
       check(`${vw} owner: the edit form is shown`, await visible(formHeading(page, `Edit ${A.product}`)))
@@ -99,9 +99,9 @@ try {
       check(`${vw} owner: the back button returns to /admin/products`, path(page) === '/admin/products', path(page))
       check(`${vw} owner: and the form is closed`, (await formHeading(page, `Edit ${A.product}`).count()) === 0)
 
-      await page.getByRole('button', { name: '+ Add product' }).click({ timeout: 10000 }).catch(() => undefined)
+      await page.getByRole('link', { name: 'Add product' }).click({ timeout: 10000 }).catch(() => undefined)
       await page.waitForURL((u) => u.pathname === '/admin/products/new', { timeout: 10000 }).catch(() => undefined)
-      check(`${vw} owner: + Add product opens /admin/products/new`, path(page) === '/admin/products/new', path(page))
+      check(`${vw} owner: Add product opens /admin/products/new`, path(page) === '/admin/products/new', path(page))
       check(`${vw} owner: the add form is shown`, await visible(formHeading(page, 'Add product')))
       await backToProducts(page, `${vw} owner, new`)
       // Cancel returns to Products too.
@@ -152,7 +152,7 @@ try {
     await page.getByRole('button', { name: 'Save', exact: true }).click({ timeout: 10000 }).catch(() => undefined)
     await page.waitForURL((u) => u.pathname === '/admin/products', { timeout: 15000 }).catch(() => undefined)
     check('form: Save returns to /admin/products', path(page) === '/admin/products', path(page))
-    check('form: the saved title is listed', await visible(page.getByRole('button', { name: `Edit ${A.product} Large` })))
+    check('form: the saved title is listed', await visible(page.getByRole('link', { name: `Edit ${A.product} Large` })))
     // Write with AI on the address, and its monthly allowance.
     await page.goto(`${WEB}/admin/products/new`)
     await page.getByRole('button', { name: 'Write with AI' }).click({ timeout: 10000 }).catch(() => undefined)
@@ -180,12 +180,12 @@ try {
     await context.close()
   }
 
-  // ---- Roles: a Cashier sees the read-only list and its note, never the form
+  // ---- Roles: a Cashier is told what is missing, and never sees the form
   {
     const { context, page } = await signedIn(cashierEmail)
     for (const p of [EDIT_A, '/admin/products/new']) {
       await page.goto(`${WEB}${p}`)
-      check(`cashier: ${p.replace(A.productId, '<id>')} shows the read-only list and why`, await visible(page.getByText('You can see this store\'s products.', { exact: false })))
+      check(`cashier: ${p.replace(A.productId, '<id>')} says which permission is missing`, await visible(page.getByText('which your account does not have in this store', { exact: false })))
       check(`cashier: ${p.replace(A.productId, '<id>')} shows no form`, (await page.getByLabel('Title', { exact: true }).count()) === 0 && (await formHeading(page, `Edit ${A.product} Large`).count()) === 0)
     }
     await context.close()

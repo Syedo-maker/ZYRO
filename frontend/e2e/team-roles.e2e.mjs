@@ -63,7 +63,7 @@ try {
   check('cashier: lands on the register after logging in', s.page.url().endsWith(`/pos/${storeId}`))
   await s.page.goto(`${WEB}/admin/products`)
   await s.page.getByRole('row').filter({ hasText: 'Brass Lamp' }).waitFor({ timeout: 15000 })
-  check('cashier: no "+ Add product", and a note saying why', (await s.page.getByRole('button', { name: '+ Add product' }).count()) === 0 && (await s.page.getByRole('status').filter({ hasText: 'Products permission' }).count()) === 1)
+  check('cashier: no "Add product", and a note saying why', (await s.page.getByRole('link', { name: 'Add product' }).count()) === 0 && (await s.page.getByRole('status').filter({ hasText: 'Products permission' }).count()) === 1)
   await s.page.goto(`${WEB}/admin/team`)
   // The page's code loads on demand, so wait for it before reading (the old check read too early).
   const ownerOnly = await s.page.getByText('Only the store owner can manage the team.').waitFor({ timeout: 15000 }).then(() => true, () => false)
@@ -82,16 +82,13 @@ try {
 
   // ---- Same session, next page: the catalogue is theirs now
   await s.page.goto(`${WEB}/admin/products`)
-  await s.page.getByRole('button', { name: '+ Add product' }).waitFor({ timeout: 15000 })
-  await s.page.getByRole('button', { name: 'Edit Brass Lamp' }).waitFor({ timeout: 15000 })
-  check('manager: "+ Add product", Edit and the stock control appear', (await s.page.getByRole('button', { name: 'Edit Brass Lamp' }).count()) === 1 && (await s.page.getByLabel('Stock for Brass Lamp', { exact: true }).count()) === 1)
+  await s.page.getByRole('link', { name: 'Add product' }).waitFor({ timeout: 15000 })
+  await s.page.getByRole('link', { name: 'Edit Brass Lamp' }).waitFor({ timeout: 15000 })
+  check('manager: "Add product", Edit and the stock control appear', (await s.page.getByRole('link', { name: 'Edit Brass Lamp' }).count()) === 1 && (await s.page.getByLabel('Stock for Brass Lamp', { exact: true }).count()) === 1)
   check('manager: Categories is in their sidebar', (await s.page.locator('aside a', { hasText: 'Categories' }).count()) === 1)
-  await s.page.getByRole('button', { name: 'Edit Brass Lamp' }).click()
+  await s.page.getByRole('link', { name: 'Edit Brass Lamp' }).click()
   await s.page.getByRole('button', { name: 'Generate description with AI' }).waitFor({ timeout: 15000 })
   check('manager: the AI tools are in the product form', true)
-  await s.page.goto(`${WEB}/admin/dashboard`)
-  await s.page.getByRole('region', { name: 'AI usage this month' }).waitFor({ timeout: 15000 })
-  check('manager: the dashboard shows the store\'s AI allowance', true)
   check('manager: billing stays the owner\'s (not in their sidebar)', (await s.page.locator('aside a', { hasText: 'Plan & billing' }).count()) === 0)
 
   // ---- The Marketing page says "Email sending is not set up" exactly when it is not

@@ -154,7 +154,7 @@ for (const [width, height] of [[375, 740], [768, 1024]]) {
   await visit(ap, 'merchant sign up', width, `${WEB}/register`, h1(ap))
   await login(ap, ownerEmail)
   await visit(ap, 'admin products', width, `${WEB}/admin/products`, h1(ap))
-  await ap.getByRole('button', { name: `Edit Ceramic Coffee Mug With A Long Name` }).click()
+  await ap.getByRole('link', { name: `Edit Ceramic Coffee Mug With A Long Name` }).click()
   await visit(ap, 'admin product form with AI tools', width, null, () => ap.getByRole('heading', { name: /^Edit Ceramic/ }).waitFor())
   await visit(ap, 'admin dashboard', width, `${WEB}/admin/dashboard`, h1(ap))
   await visit(ap, 'admin orders', width, `${WEB}/admin/orders`, h1(ap))
@@ -170,7 +170,7 @@ for (const [width, height] of [[375, 740], [768, 1024]]) {
   // The Add form, which carries the "Write with AI" panel. The Edit form checked above does not:
   // an existing product already has a listing, so the panel is only offered when adding one.
   await ap.goto(`${WEB}/admin/products`)
-  await ap.getByRole('button', { name: 'Add product' }).first().click()
+  await ap.getByRole('link', { name: 'Add product' }).first().click()
   await visit(ap, 'admin add product, with Write with AI', width, null, () => ap.getByRole('region', { name: /Name and describe/ }).waitFor())
   await ap.getByRole('button', { name: 'Write with AI' }).click()
   await visit(ap, 'admin add product, AI suggestions panel open', width, null, () => ap.getByRole('button', { name: /Suggest 4 options/ }).waitFor())

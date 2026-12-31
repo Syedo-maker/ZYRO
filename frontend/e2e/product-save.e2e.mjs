@@ -46,7 +46,7 @@ const alertText = async () => {
 }
 const openForm = async () => {
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: '+ Add product' }).click()
+  await page.getByRole('link', { name: 'Add product' }).click()
   await page.locator('#title').waitFor()
 }
 const fillReported = async (title) => {

@@ -38,11 +38,11 @@ async function signIn(context) {
   await page.getByRole('button', { name: /^log in$/i }).click()
   await page.waitForURL('**/admin/dashboard', { timeout: 20000 }) // logging in starts at the dashboard
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: 'Edit Toast Mug' }).first().waitFor({ timeout: 15000 })
+  await page.getByRole('link', { name: 'Edit Toast Mug' }).first().waitFor({ timeout: 15000 })
   return page
 }
 async function rename(page, from, to) {
-  await page.getByRole('button', { name: `Edit ${from}`, exact: true }).click()
+  await page.getByRole('link', { name: `Edit ${from}`, exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill(to)
   await page.getByRole('button', { name: 'Save', exact: true }).click()
 }
@@ -54,7 +54,6 @@ try {
   const page = await signIn(context)
   const problems = []
   page.on('pageerror', (e) => problems.push(e.message))
-  page.on('dialog', (d) => void d.accept())
 
   // ---- Saved
   await rename(page, 'Toast Mug', 'Toast Mug Blue')
@@ -80,7 +79,9 @@ try {
 
   // ---- Deleted, and stacking
   await rename(page, 'Toast Bowl', 'Toast Bowl Large')
-  await page.getByRole('button', { name: 'Delete Toast Plate' }).click()
+  await page.getByRole('link', { name: 'Edit Toast Plate', exact: true }).click()
+  await page.getByRole('button', { name: 'Delete product' }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete', exact: true }).click()
   await toasts(page).filter({ hasText: 'Deleted "Toast Plate".' }).waitFor({ timeout: 15000 })
   check('deleting a product shows a toast that says so', true)
   check('two toasts stack, oldest first', (await toasts(page).allInnerTexts()).join('|').replace(/Done: /g, '').match(/Saved "Toast Bowl Large"\.[\s\S]*\|[\s\S]*Deleted "Toast Plate"\./) !== null, (await toasts(page).allInnerTexts()).join(' | '))
@@ -111,7 +112,7 @@ try {
   // entering the toast. Moving the pointer over the toast must still hold it.
   // The form's Save button is scrolled to where the toast appears (bottom right), then clicked with the
   // mouse: the form closes, the button is gone, and the "Saved" toast appears under the resting pointer.
-  await page.getByRole('button', { name: 'Edit Toast Bowl Large', exact: true }).click()
+  await page.getByRole('link', { name: 'Edit Toast Bowl Large', exact: true }).click()
   await page.getByLabel('Title', { exact: true }).fill('Toast Bowl XL')
   // The form has finished loading: its AI tools section fetches the month's usage and grows when it
   // arrives, which moved the Save button after it had been placed.

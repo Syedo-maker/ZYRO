@@ -229,9 +229,10 @@ async function run(name, viewport) {
     current = page
     await signIn(page, demo('owner'), DEMO_PASSWORD, /\/admin/)
     await page.goto(`${WEB}/admin/dashboard`)
-    await page.getByRole('region', { name: 'AI usage this month' }).getByText('AI content generations').waitFor()
+    await page.getByRole('region', { name: 'To do' }).waitFor()
     check(label('the dashboard loads'), await fits(page))
-    const panel = page.getByRole('complementary', { name: 'Trending products' })
+    await page.goto(`${WEB}/admin/trends`)
+    const panel = page.getByRole('region', { name: 'Trending products' })
     await panel.getByRole('listitem').first().waitFor()
     check(label('Product Scout shows trending products'), (await panel.getByRole('listitem').count()) > 0)
     await page.goto(`${WEB}/admin/products`)

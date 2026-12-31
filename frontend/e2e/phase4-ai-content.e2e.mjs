@@ -81,18 +81,17 @@ await step('sign in and open the product', op, async () => {
   await op.getByLabel('Password').fill(password)
   await op.getByRole('button', { name: 'Log in' }).click()
   await op.waitForURL('**/admin/dashboard') // logging in starts at the dashboard
-  // The dashboard's AI usage meter, before anything has been generated
-  await op.goto(`${WEB}/admin/dashboard`)
-  const meter = op.getByRole('region', { name: 'AI usage this month' })
+  // The billing page's AI usage, before anything has been generated
+  await op.goto(`${WEB}/admin/billing`)
+  const meter = op.getByRole('region', { name: 'Your plan' })
   await meter.waitFor()
-  const genBar = meter.getByRole('progressbar', { name: 'AI content generations' })
-  const chatBar = meter.getByRole('progressbar', { name: 'Shopping assistant replies' })
-  check('dashboard meter: shows both allowances, generations and assistant replies', (await genBar.count()) === 1 && (await chatBar.count()) === 1)
-  check('dashboard meter: a new store has used none of either', (await genBar.getAttribute('aria-valuenow')) === '0' && (await chatBar.getAttribute('aria-valuenow')) === '0')
-  check('dashboard meter: says when the allowance resets', await meter.getByText(/^Resets on /).isVisible())
-  await shot(op, 'dashboard-meter')
+  const genBar = meter.getByRole('progressbar', { name: 'AI generations this month' })
+  const chatBar = meter.getByRole('progressbar', { name: 'Assistant replies this month' })
+  check('AI usage: shows both allowances, generations and assistant replies', (await genBar.count()) === 1 && (await chatBar.count()) === 1)
+  check('AI usage: a new store has used none of either', (await genBar.getAttribute('aria-valuenow')) === '0' && (await chatBar.getAttribute('aria-valuenow')) === '0')
+  await shot(op, 'ai-usage')
   await op.goto(`${WEB}/admin/products`)
-  await op.getByRole('button', { name: 'Edit Ceramic Mug' }).click()
+  await op.getByRole('link', { name: 'Edit Ceramic Mug' }).click()
   await op.getByRole('heading', { name: 'Edit Ceramic Mug' }).waitFor()
   await op.getByText(/AI generations used this month/).waitFor()
   check('ai tools: the quota line shows before anything has been generated (0 used)', await op.getByText(/^0 of \d+ AI generations used this month$/).isVisible())
@@ -146,7 +145,7 @@ await step('auto-tag and SEO metadata are suggestions, not silent writes', op, a
 
 await step('marketing copy: channel, tone and offer, edit and copy', op, async () => {
   await owner.ctx.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: WEB })
-  await op.getByRole('button', { name: 'Edit Ceramic Mug' }).click()
+  await op.getByRole('link', { name: 'Edit Ceramic Mug' }).click()
   await op.getByRole('button', { name: 'Write marketing copy' }).waitFor()
   check('marketing: nothing is shown until copy is asked for', (await op.getByRole('textbox', { name: 'Marketing copy result' }).count()) === 0)
   await op.getByRole('combobox', { name: 'Marketing channel' }).selectOption('email')
@@ -174,7 +173,7 @@ await step('marketing copy: channel, tone and offer, edit and copy', op, async (
 })
 
 await step('review summary', op, async () => {
-  await op.getByRole('button', { name: 'Edit Ceramic Mug' }).click()
+  await op.getByRole('link', { name: 'Edit Ceramic Mug' }).click()
   await op.getByRole('button', { name: 'Summarize reviews' }).waitFor()
   await op.getByRole('button', { name: 'Summarize reviews' }).click()
   await op.getByText('Shoppers consistently praise how well this mug retains heat').waitFor()
@@ -189,26 +188,26 @@ await step('a product with no reviews shows no summarize button', op, async () =
   await op.getByRole('button', { name: 'Add category' }).click()
   await op.getByRole('row').filter({ hasText: 'misc' }).waitFor()
   await op.goto(`${WEB}/admin/products`)
-  await op.getByRole('button', { name: '+ Add product' }).click()
+  await op.getByRole('link', { name: 'Add product' }).click()
   await op.getByLabel('Title', { exact: true }).fill('Lonely Product')
   await op.getByLabel('Price (MRP)').fill('9.99')
   await op.getByLabel('Stock', { exact: true }).fill('5')
   await op.getByLabel('Category', { exact: true }).selectOption({ label: 'misc' })
   await op.getByRole('button', { name: 'Save', exact: true }).click()
-  await op.getByRole('button', { name: 'Edit Lonely Product' }).waitFor()
-  await op.getByRole('button', { name: 'Edit Lonely Product' }).click()
+  await op.getByRole('link', { name: 'Edit Lonely Product' }).waitFor()
+  await op.getByRole('link', { name: 'Edit Lonely Product' }).click()
   await op.getByText('This product has no published reviews yet.').waitFor()
   check('reviews: a product with zero published reviews explains why, instead of offering a button that would fail', (await op.getByRole('button', { name: 'Summarize reviews' }).count()) === 0)
 })
 
-await step('dashboard meter follows real usage', op, async () => {
+await step('AI usage follows real usage', op, async () => {
   const usage = (await api('GET', `/stores/${storeId}/ai-usage`, { token: ownerToken })).json
-  await op.goto(`${WEB}/admin/dashboard`)
-  const meter = op.getByRole('region', { name: 'AI usage this month' })
+  await op.goto(`${WEB}/admin/billing`)
+  const meter = op.getByRole('region', { name: 'Your plan' })
   await meter.waitFor()
-  check('dashboard meter: generations used matches the server after all the AI tool use above', (await meter.getByRole('progressbar', { name: 'AI content generations' }).getAttribute('aria-valuenow')) === String(usage.generationsUsed) && usage.generationsUsed >= 7, `used ${usage.generationsUsed}`)
-  check('dashboard meter: the figure is also written out in words', await meter.getByText(`${usage.generationsUsed} of ${usage.generationsLimit} used`).isVisible())
-  await shot(op, 'dashboard-meter-used')
+  check('AI usage: generations used matches the server after all the AI tool use above', (await meter.getByRole('progressbar', { name: 'AI generations this month' }).getAttribute('aria-valuenow')) === String(usage.generationsUsed) && usage.generationsUsed >= 7, `used ${usage.generationsUsed}`)
+  check('AI usage: the figure is also written out in words', await meter.getByText(`${usage.generationsUsed} of ${usage.generationsLimit} used`).isVisible())
+  await shot(op, 'ai-usage-used')
 })
 
 console.log(consoleErrors.length === 0 ? 'PASS  no console errors or uncaught exceptions' : `FAIL  console errors:\n${consoleErrors.join('\n')}`)

@@ -1,12 +1,12 @@
 // What a staff member without the Products permission (a Cashier) sees, in a real browser. Before this,
-// staff without it were offered "+ Add product", Edit, the stock buttons and every AI writing tool, and
+// staff without it were offered "Add product", Edit, the stock buttons and every AI writing tool, and
 // each one failed with a 403 they could do nothing about. (Managers have had Products since 2026-10-22;
 // staff-roles.test.ts covers what each role may do on the server.)
 // Now the products list is read-only for them, it says why, Categories is not in their sidebar, and the
 // dashboard does not ask for AI figures they may not read. The owner still sees everything.
 // 2026-10-27: the other pages outside a cashier's permissions (Orders, Payments, Voice notes, Reviews,
 // Marketing, Dashboard) show only their title and why, and ask for none of their data. Before, Orders
-// still listed the shipping zones and Marketing offered "+ New discount code".
+// still listed the shipping zones and Marketing offered "Create discount code".
 //
 // Setup: the backend (npm run dev or the e2e server) and `npm run dev` in the frontend, then:
 //   node e2e/staff-permissions.e2e.mjs
@@ -65,8 +65,8 @@ try {
   await m.page.getByRole('row').filter({ hasText: 'Brass Lamp' }).waitFor({ timeout: 15000 })
   check('cashier: the products list is shown', true)
   const notice = m.page.getByRole('status').filter({ hasText: 'Products permission' })
-  check('cashier: it says why products cannot be changed here, and who to ask', (await notice.count()) === 1 && /Ask the store owner/.test(await notice.innerText()))
-  check('cashier: no "+ Add product", no Edit or Delete', (await m.page.getByRole('button', { name: '+ Add product' }).count()) === 0 && (await m.page.getByRole('button', { name: /^(Edit|Delete) Brass Lamp$/ }).count()) === 0)
+  check('cashier: it says why products cannot be changed here, and who to ask', (await notice.count()) === 1 && /ask the store owner/.test(await notice.innerText()))
+  check('cashier: no "Add product", no Edit or Delete', (await m.page.getByRole('link', { name: 'Add product' }).count()) === 0 && (await m.page.getByRole('link', { name: 'Edit Brass Lamp' }).count()) === 0)
   check('cashier: stock is shown as a number, without the stock buttons', (await m.page.getByLabel('Stock for Brass Lamp', { exact: true }).count()) === 0 && /\b4\b/.test(await m.page.getByRole('row').filter({ hasText: 'Brass Lamp' }).innerText()))
   check('cashier: Categories is not in the sidebar', (await m.page.locator('aside a', { hasText: 'Categories' }).count()) === 0)
   await m.page.goto(`${WEB}/admin/categories`)
@@ -74,7 +74,7 @@ try {
   check('cashier: opening Categories directly explains why, with no form that would only be refused', (await m.page.getByRole('button', { name: 'Add category' }).count()) === 0)
   await m.page.goto(`${WEB}/admin/dashboard`)
   await m.page.waitForTimeout(2500)
-  check('cashier: the dashboard shows no AI meter and asks for no AI figures', (await m.page.getByRole('region', { name: 'AI usage this month' }).count()) === 0 && !m.refused.some((u) => u.includes('/ai-usage')))
+  check('cashier: the dashboard asks for no AI figures', !m.refused.some((u) => u.includes('/ai-usage')))
   // The product, category and AI routes only: the dashboard's other cards (sales, orders, advice) are
   // outside this test and hide themselves when refused.
   const productOrAi = m.refused.filter((u) => /\/(products|categories|ai-usage|ai-description|auto-tag|seo-metadata|marketing-copy|product-ideas|reviews\/summar)/.test(u))
@@ -85,9 +85,12 @@ try {
     ['orders', 'Orders need the Orders permission'],
     ['payments', 'Payments need the Orders permission'],
     ['voice-notes', 'Voice notes need the Products permission'],
+    ['reports', 'Reports need the Analytics permission'],
+    ['shipping', 'Shipping needs the Orders permission'],
+    ['trends', 'Trends need the Products permission'],
     ['reviews', 'Reviews need the Products permission'],
     ['marketing', 'Marketing needs the Discounts permission'],
-    ['dashboard', 'The dashboard needs the Analytics permission'],
+    ['dashboard', 'Home needs the Analytics permission'],
   ]
   for (const [path, why] of closed) {
     const asked = []
@@ -106,7 +109,7 @@ try {
     check(`cashier: ${path} offers a way back to the register`, (await main.getByRole('link', { name: 'Back to the register', exact: true }).getAttribute('href')) === `/pos/${storeId}`)
     check(`cashier: ${path} asks the server for none of its data`, asked.length === 0, asked.join(', '))
   }
-  check('cashier: Orders shows no shipping zones', (await m.page.goto(`${WEB}/admin/orders`), await m.page.waitForTimeout(1000), await m.page.getByText('Lahore').count()) === 0)
+  check('cashier: Shipping shows no delivery areas', (await m.page.goto(`${WEB}/admin/shipping`), await m.page.waitForTimeout(1000), await m.page.getByText('Lahore').count()) === 0)
   const zones = await api('GET', `/stores/${storeId}/shipping-zones/manage`, { token: cashierToken })
   check('cashier: the admin list of shipping zones is refused (403)', zones.status === 403, String(zones.status))
   check('anyone: checkout still reads the public list of shipping zones', (await api('GET', `/stores/${storeId}/shipping-zones`)).json?.length === 1)
@@ -115,21 +118,21 @@ try {
   // ---- The owner, for contrast
   const o = await signIn(ownerEmail, 'password123')
   await o.page.goto(`${WEB}/admin/products`)
-  await o.page.getByRole('button', { name: 'Edit Brass Lamp' }).waitFor({ timeout: 15000 })
-  check('owner: Add, Edit and the stock control are all there', (await o.page.getByRole('button', { name: '+ Add product' }).count()) === 1 && (await o.page.getByLabel('Stock for Brass Lamp', { exact: true }).count()) === 1)
+  await o.page.getByRole('link', { name: 'Edit Brass Lamp' }).waitFor({ timeout: 15000 })
+  check('owner: Add, Edit and the stock control are all there', (await o.page.getByRole('link', { name: 'Add product' }).count()) === 1 && (await o.page.getByLabel('Stock for Brass Lamp', { exact: true }).count()) === 1)
   check('owner: no permission notice', (await o.page.getByRole('status').filter({ hasText: 'Products permission' }).count()) === 0)
   check('owner: Categories is in the sidebar', (await o.page.locator('aside a', { hasText: 'Categories' }).count()) === 1)
-  await o.page.getByRole('button', { name: 'Edit Brass Lamp' }).click()
+  await o.page.getByRole('link', { name: 'Edit Brass Lamp' }).click()
   await o.page.getByRole('button', { name: 'Generate description with AI' }).waitFor({ timeout: 15000 })
   check('owner: the AI tools are in the product form', true)
-  await o.page.goto(`${WEB}/admin/dashboard`)
-  await o.page.getByRole('region', { name: 'AI usage this month' }).waitFor({ timeout: 15000 })
-  check('owner: the dashboard shows the AI meter', true)
+  await o.page.goto(`${WEB}/admin/billing`)
+  await o.page.getByRole('region', { name: 'Your plan' }).getByText('AI generations this month').waitFor({ timeout: 15000 })
+  check('owner: Plan and billing shows the AI allowance', true)
   const managed = o.page.waitForResponse((r) => r.url().endsWith(`/stores/${storeId}/shipping-zones/manage`))
-  await o.page.goto(`${WEB}/admin/orders`)
-  check('owner: Orders reads the admin list of shipping zones', (await managed).status() === 200)
+  await o.page.goto(`${WEB}/admin/shipping`)
+  check('owner: Shipping reads the admin list of shipping zones', (await managed).status() === 200)
   await o.page.getByText('Lahore').first().waitFor({ timeout: 15000 })
-  check('owner: Orders shows the shipping zones', true)
+  check('owner: Shipping shows the delivery areas', true)
 } catch (err) {
   check('browser journey', false, err.message.split('\n')[0])
 } finally {

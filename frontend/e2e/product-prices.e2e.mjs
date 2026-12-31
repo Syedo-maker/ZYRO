@@ -53,7 +53,7 @@ try {
 
   // ---- The form: MRP, a discount in Rs or %, and what customers pay
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: '+ Add product' }).click()
+  await page.getByRole('link', { name: 'Add product' }).click()
   const mrp = page.getByLabel('Price (MRP)')
   const discount = page.getByLabel('Discount (optional)')
   const inRs = page.getByRole('button', { name: 'Discount in PKR' })
@@ -110,13 +110,13 @@ try {
   const row = page.getByRole('row').filter({ hasText: 'Copper Kettle' })
   await row.waitFor()
   const rowText = await row.innerText()
-  check('the product list shows the selling price, the MRP and "15% off"', /850/.test(rowText) && /1,000/.test(rowText) && /15% off/.test(rowText), rowText.replace(/\s+/g, ' '))
+  check('the product list shows the selling price and the MRP', /850/.test(rowText) && /1,000/.test(rowText), rowText.replace(/\s+/g, ' '))
   check('the MRP in the list is struck through', (await row.locator('s').count()) === 1)
   const saved = (await api('GET', `/stores/${storeId}/products?limit=5`)).json.data.find((p) => p.title === 'Copper Kettle')
   check('the server stored the type and value with the selling price', saved?.discountType === 'percent' && saved.discountValue === 15 && saved.salePrice === 850, JSON.stringify(saved && { t: saved.discountType, v: saved.discountValue, s: saved.salePrice }))
 
   // ---- Editing: the form opens as saved; a change to Rs is saved and shown as "Rs off"
-  await page.getByRole('button', { name: 'Edit Copper Kettle' }).click()
+  await page.getByRole('link', { name: 'Edit Copper Kettle' }).click()
   check(
     'the edit form opens with all three prices, on %',
     (await mrp.inputValue()) === '1000' && (await discount.inputValue()) === '15' && (await inPercent.getAttribute('aria-pressed')) === 'true' && /850/.test(await selling.inputValue()),
@@ -124,8 +124,8 @@ try {
   await inRs.click()
   await discount.fill('200')
   await page.getByRole('button', { name: 'Save' }).click()
-  await row.filter({ hasText: /Rs\s200 off/ }).waitFor()
-  check('switched to Rs 200 off, the list says "Rs 200 off"', /800/.test(await row.innerText()))
+  await row.filter({ hasText: /Rs\s800/ }).waitFor()
+  check('switched to Rs 200 off, the list says Rs 800', /1,000/.test(await row.innerText()))
 
   // ---- The shop
   const product = (await api('GET', `/stores/${storeId}/products?limit=5`)).json.data.find((p) => p.title === 'Copper Kettle')

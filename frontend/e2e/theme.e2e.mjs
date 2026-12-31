@@ -96,7 +96,7 @@ try {
   // production page, where the stylesheet is a <link> in the head, is checked by `npm run build`'s
   // output: see the B5 commit.)
   const bare = await ctx.newPage()
-  await bare.route('**/src/main.tsx*', (route) => route.abort())
+  await bare.route(/\/src\/main\.tsx|\/assets\/index-[^/]+\.js/, (route) => route.abort())
   await bare.goto(`${WEB}/login`)
   const early = await bare.evaluate(() => ({ attr: document.documentElement.dataset.theme, scheme: document.documentElement.style.colorScheme, app: document.getElementById('root').childElementCount }))
   check('the saved theme is on the page before the app has drawn anything (no flash of dark)', early.attr === 'light' && early.scheme === 'light' && early.app === 0, JSON.stringify(early))

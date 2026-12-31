@@ -80,13 +80,13 @@ try {
 
   // ---- The edit form has the same control
   await page.goto(`${WEB}/admin/products`)
-  await page.getByRole('button', { name: 'Edit Desk Lamp' }).click()
+  await page.getByRole('link', { name: 'Edit Desk Lamp' }).click()
   const formStock = page.getByLabel('Stock', { exact: true })
   check('the edit form opens with the current count', (await formStock.inputValue()) === '3')
   await page.getByRole('button', { name: 'One more (Stock)' }).click()
   await page.getByRole('button', { name: 'One more (Stock)' }).click()
   await page.getByRole('button', { name: 'Save', exact: true }).click()
-  await page.getByRole('button', { name: 'Edit Desk Lamp' }).waitFor()
+  await page.getByRole('link', { name: 'Edit Desk Lamp' }).waitFor()
   await page.waitForFunction(() => document.querySelector('[id^="stock-"]')?.value === '5', null, { timeout: 10000 }).catch(() => undefined)
   check('saving the form with the plus button used twice gives 5, and the list follows', (await stockNow()) === 5 && (await field.inputValue()) === '5', `${await stockNow()} / ${await field.inputValue()}`)
 

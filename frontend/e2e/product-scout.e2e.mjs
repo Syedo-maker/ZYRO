@@ -1,5 +1,5 @@
-// Product Scout in a real browser (2026-10-22): the Trending products panel on the dashboard and the
-// Products page, its filters, "Add to my store" (a prefilled Add Product form; nothing saved until Save),
+// Product Scout in a real browser (2026-10-22): the Trending products panel on the Trends
+// page, its filters, "Add to my store" (a prefilled Add Product form; nothing saved until Save),
 // new-store onboarding, who sees it (owner and Manager yes, Cashier no), and the owner's
 // "Include my shop's sales in shared platform trends" switch on the Settings page (2026-10-23).
 //
@@ -56,18 +56,18 @@ async function signIn(email, password) {
   await page.waitForURL(/\/(admin|pos)\//) // a Cashier starts at the register
   return { page, problems }
 }
-const panelOf = (page) => page.getByRole('complementary', { name: 'Trending products' })
+const panelOf = (page) => page.getByRole('region', { name: 'Trending products' })
 
 let addedProductId = null
 try {
   // ---- The panel on the dashboard, with the demo stores' figures
   const d = await signIn(DEMO.email, DEMO.password)
-  await d.page.goto(`${WEB}/admin/dashboard`)
+  await d.page.goto(`${WEB}/admin/trends`)
   const panel = panelOf(d.page)
   await panel.getByText('Top sellers').waitFor({ timeout: 15000 })
   const text = await panel.innerText()
-  check('the dashboard has the Trending products panel, marked as demo data', /Trending products/.test(text) && /Demo data/.test(text))
-  check('each product shows its real figures and why it is trending', /\d+ sold · \d+ orders · \d+ shops/.test(text) && /sold \d+ units|\d+ units/.test(text))
+  check('the Trends page has the Trending products panel, marked as demo data', /Trending products/.test(text) && /Demo data/.test(text))
+  check('each product shows its real figures and why it is trending', /\d+ sold in 7 days, \d+ orders, \d+ shops/.test(text) && /sold \d+ units|\d+ units/.test(text))
   check('no shop is named anywhere in it', !/Demo: |Karachi|Lahore Threads|Multan|Pindi|Quetta|Peshawar/.test(text))
   check('the 2-store kite and the one-shop-dominated brass lamp are never shown', !/Kite|Brass lamp/i.test(text))
   check('it says how the figures are protected, with all three rules', /at least 3 shops/.test(text) && /no shop sold more than 60%/.test(text) && /no two\s+shops more than 85% together/.test(text))
@@ -77,26 +77,18 @@ try {
   await panel.getByRole('button', { name: '30 days' }).click()
   await panel.locator('[aria-pressed="true"]', { hasText: '30 days' }).waitFor()
   await d.page.waitForTimeout(800)
-  check('the period switches to 30 days', /last 30 days/.test(await panel.innerText()))
+  check('the period switches to 30 days', /sold in 30 days/.test(await panel.innerText()))
   await panel.getByLabel('Category').selectOption('Clothing')
   await d.page.waitForTimeout(1200)
   const clothing = await panel.locator('ul li p.text-xs').filter({ hasText: /^[A-Z]/ }).allInnerTexts()
   check('the category filter shows that category only', clothing.length > 0 && clothing.every((c) => c === 'Clothing'), clothing.join(', '))
   await panel.getByLabel('Category').selectOption('')
 
-  // Collapse, and it stays collapsed
-  await panel.getByRole('button', { name: 'Collapse trending products' }).click()
-  await d.page.reload()
-  await panelOf(d.page).getByRole('button', { name: /Trending products/ }).waitFor()
-  check('the panel collapses, and stays collapsed after a reload', (await panelOf(d.page).getByText('Top sellers').count()) === 0)
-  await panelOf(d.page).getByRole('button', { name: /Trending products/ }).click()
-  await panelOf(d.page).getByText('Top sellers').waitFor()
-
   // ---- "Add to my store": a prefilled form, nothing saved until Save
   const before = (await api('GET', `/stores/${demoStoreId}/products?limit=100`)).json.data.length
   await panelOf(d.page).getByRole('button', { name: 'Add Clay chai cup to my store' }).first().click()
-  await d.page.waitForURL('**/admin/products')
-  await d.page.getByText('Started from Product Scout').waitFor({ timeout: 15000 })
+  await d.page.waitForURL('**/admin/products/new')
+  await d.page.getByText('Started from a trending product').waitFor({ timeout: 15000 })
   check('it opens the Add Product form with the suggested name and a draft description', (await d.page.locator('#title').inputValue()) === 'Clay chai cup' && (await d.page.locator('#description').inputValue()).length > 30)
   check('nothing has been added to the store yet', (await api('GET', `/stores/${demoStoreId}/products?limit=100`)).json.data.length === before)
   check('the price is left for the owner', (await d.page.getByLabel('Price (MRP)').inputValue()) === '')
@@ -114,7 +106,7 @@ try {
 
   // ---- Onboarding a brand-new store
   const o = await signIn(ownerEmail, 'password123')
-  await o.page.goto(`${WEB}/admin/dashboard`)
+  await o.page.goto(`${WEB}/admin/trends`)
   const op = panelOf(o.page)
   await op.getByText("Let's set up your shop").waitFor({ timeout: 15000 })
   check('a store with no products is walked through setting up', /Step 1 of 3/.test(await op.innerText()))
@@ -144,7 +136,7 @@ try {
   await o.page.reload()
   await share.waitFor()
   check('and stays off after a reload', !(await share.isChecked()))
-  await o.page.goto(`${WEB}/admin/dashboard`)
+  await o.page.goto(`${WEB}/admin/trends`)
   await panelOf(o.page).getByText(/Top sellers|Not enough sales across ZYRO shops/).first().waitFor({ timeout: 15000 })
   check('an opted-out shop still sees the trends panel', true)
   await o.page.goto(`${WEB}/admin/settings`)
@@ -156,7 +148,7 @@ try {
 
   // ---- Who sees it
   const m = await signIn(`e2e-scout-${suffix}-manager@example.com`, 'staff-pass-123')
-  await m.page.goto(`${WEB}/admin/products`)
+  await m.page.goto(`${WEB}/admin/trends`)
   await panelOf(m.page).waitFor({ timeout: 15000 })
   check('a Manager sees the panel', true)
   await m.page.goto(`${WEB}/admin/settings`)
@@ -164,8 +156,8 @@ try {
   check('a Manager cannot reach the trend sharing switch', (await m.page.getByLabel("Include my shop's sales in shared platform trends").count()) === 0)
   const c = await signIn(`e2e-scout-${suffix}-cashier@example.com`, 'staff-pass-123')
   check('a Cashier lands on the register after logging in', c.page.url().endsWith(`/pos/${newStoreId}`))
-  await c.page.goto(`${WEB}/admin/products`)
-  await c.page.getByRole('heading', { name: 'Products' }).waitFor()
+  await c.page.goto(`${WEB}/admin/trends`)
+  await c.page.getByRole('heading', { name: 'Trends' }).waitFor()
   await c.page.waitForTimeout(1500)
   check('a Cashier does not', (await panelOf(c.page).count()) === 0)
 } catch (err) {
