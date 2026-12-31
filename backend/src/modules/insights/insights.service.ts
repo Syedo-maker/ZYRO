@@ -65,7 +65,8 @@ async function salesVelocity(tenantId: string): Promise<Map<string, number>> {
   return out;
 }
 
-export async function computeLowStock(tenantId: string): Promise<LowStockItem[]> {
+/** Every product at or under its low-stock level, or forecast to run out soon; the most urgent first. */
+export async function lowStockItems(tenantId: string): Promise<LowStockItem[]> {
   const [levels, velocity, products] = await Promise.all([
     stockLevels(tenantId),
     salesVelocity(tenantId),
@@ -75,17 +76,25 @@ export async function computeLowStock(tenantId: string): Promise<LowStockItem[]>
 
   const items: LowStockItem[] = [];
   for (const [productId, { quantity, threshold }] of levels) {
+    // A deleted product can leave its stock row behind; there is nothing to reorder.
+    const title = titles.get(productId);
+    if (title === undefined) continue;
     const dailyVelocity = velocity.get(productId) ?? null;
     const daysOfSupply = dailyVelocity && dailyVelocity > 0 ? Math.round((quantity / dailyVelocity) * 10) / 10 : null;
     const belowThreshold = quantity <= threshold;
     const runningOutSoon = daysOfSupply !== null && daysOfSupply <= env.insights.forecastDaysThreshold;
     if (belowThreshold || runningOutSoon) {
-      items.push({ productId, title: titles.get(productId) ?? "Deleted product", quantity, threshold, dailyVelocity, daysOfSupply });
+      items.push({ productId, title, quantity, threshold, dailyVelocity, daysOfSupply });
     }
   }
   // Soonest to run out (or already lowest stock, for anything with no sales velocity to forecast from) first.
   items.sort((a, b) => (a.daysOfSupply ?? Infinity) - (b.daysOfSupply ?? Infinity) || a.quantity - b.quantity);
-  return items.slice(0, 10);
+  return items;
+}
+
+/** The ten most urgent, which is as many as the written summary and the weekly tip need. */
+export async function computeLowStock(tenantId: string): Promise<LowStockItem[]> {
+  return (await lowStockItems(tenantId)).slice(0, 10);
 }
 
 async function computeFacts(tenantId: string): Promise<Facts> {

@@ -3677,6 +3677,27 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
+  /stores/{storeId}/to-do:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [analytics]
+      operationId: todo_get
+      summary: What is waiting for the merchant right now
+      description: |
+        For the dashboard's Home page. Requires the `analytics_read` staff permission (or owner).
+        Counts for the whole store: paid orders to ship, bank transfer receipts to check, cash on
+        delivery orders whose cash has not come in, products listed, and products at or under their
+        low-stock level or forecast to run out soon (the five most urgent are named).
+      responses:
+        "200":
+          description: The counts
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreToDo" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   # ── ANALYTICS ─────────────────────────────────────────────────────────
   /stores/{storeId}/analytics/summary:
     parameters:
@@ -6848,6 +6869,34 @@ components:
         facts:
           type: object
           description: A snapshot of exactly what was fed to the prompt (sales trend, best sellers, low-stock items), kept for the merchant's own trust/debugging - not part of the app's own contract, so its shape may grow.
+
+    StoreToDo:
+      type: object
+      additionalProperties: false
+      required: [toShip, transfersToCheck, cashToCollect, products, lowStock]
+      properties:
+        toShip: { type: integer, minimum: 0, description: "Paid orders not sent yet." }
+        transfersToCheck: { type: integer, minimum: 0, description: "Bank transfer receipts waiting for a decision." }
+        cashToCollect: { type: integer, minimum: 0, description: "Cash on delivery orders whose cash has not come in." }
+        products: { type: integer, minimum: 0, description: "Products listed in the store." }
+        lowStock:
+          type: object
+          additionalProperties: false
+          required: [total, items]
+          properties:
+            total: { type: integer, minimum: 0 }
+            items:
+              type: array
+              maxItems: 5
+              items:
+                type: object
+                additionalProperties: false
+                required: [productId, title, quantity, daysOfSupply]
+                properties:
+                  productId: { type: string }
+                  title: { type: string }
+                  quantity: { type: integer }
+                  daysOfSupply: { type: [number, "null"], description: "At the recent rate of sale; null when nothing has sold lately." }
 
     BusinessInsightStatus:
       type: object

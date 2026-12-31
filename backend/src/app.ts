@@ -28,6 +28,7 @@ import { cartRecoveryRouter } from "./modules/cart-recovery/cartRecovery.routes"
 import { unsubscribeRouter } from "./modules/cart-recovery/unsubscribe.routes";
 import { seoRouter } from "./modules/seo/seo.routes";
 import { insightsRouter } from "./modules/insights/insights.routes";
+import { todoRouter } from "./modules/todo/todo.routes";
 import { billingRouter, plansRouter } from "./modules/billing/billing.routes";
 import { platformRouter } from "./modules/platform/platform.routes";
 import { planPaymentsAdminRouter, planPaymentsRouter } from "./modules/planPayments/planPayments.routes";
@@ -156,6 +157,7 @@ v1.use("/stores/:storeId/ai-usage", aiRouter);
 v1.use("/stores/:storeId/assistant", assistantRouter);
 v1.use("/stores/:storeId/cart-recovery", cartRecoveryRouter);
 v1.use("/stores/:storeId/insights", insightsRouter);
+v1.use("/stores/:storeId/to-do", todoRouter);
 v1.use("/stores/:storeId/billing", billingRouter);
 v1.use("/stores/:storeId/advisor", advisorRouter);
 v1.use("/stores/:storeId/trends", storeTrendsRouter);

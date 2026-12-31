@@ -153,7 +153,9 @@ export const productService = {
     if (query.q) {
       // Counted for the keyword source behind AI product suggestions. Never awaited: a shopper's
       // results do not wait on analytics, and nothing personal is stored (search.terms.ts).
-      recordSearchTerm(storeId, query.q, query.category);
+      // Not for an exact search: that is the same words asked again, or the owner looking for a product in
+      // the dashboard, and neither is a new shopper looking for something.
+      if (!query.exact) recordSearchTerm(storeId, query.q, query.category);
       outcome = await runLadder(storeId, query.q, filter, { exact: query.exact });
       if (outcome.filter) {
         effective = outcome.filter;
