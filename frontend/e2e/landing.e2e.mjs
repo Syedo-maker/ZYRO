@@ -74,7 +74,7 @@ await step('the page loads', page, async () => {
 await step('every section is present, in order', page, async () => {
   const headings = await page.locator('main h2').allInnerTexts()
   const order = headings.join(' | ')
-  check('the sections come in order: features, how it works, pricing, questions', /Run the whole shop in one place.*Open in three steps.*Pricing.*Questions/.test(order), order)
+  check('the sections come in order: features, how it works, pricing, questions', /Run the whole shop in one place.*Open in three steps.*Start free\. Pay when you grow.*Questions, answered/.test(order), order)
   check('all six features are shown', (await page.locator('#features h3').count()) === 6, String(await page.locator('#features h3').count()))
   const picture = page.locator('#features img').first()
   await picture.scrollIntoViewIfNeeded()

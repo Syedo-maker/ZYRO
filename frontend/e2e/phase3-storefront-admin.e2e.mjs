@@ -389,7 +389,8 @@ await step('dashboard', op, async () => {
   await op.getByRole('button', { name: 'Log in' }).click()
   await op.waitForURL('**/admin/dashboard') // logging in starts at the dashboard
   await op.getByRole('heading', { level: 1, name: 'Home' }).waitFor()
-  check('home: says what is waiting', (await op.getByRole('region', { name: 'To do' }).innerText()).includes('Ship 1 order'))
+  const waiting = await op.getByRole('region', { name: 'To do' }).getByText('Ship 1 order').waitFor({ timeout: 15000 }).then(() => true, () => false)
+  check('home: says what is waiting', waiting)
   check('home: shows 30 days of sales', await op.getByRole('region', { name: 'Sales, last 30 days' }).isVisible())
   await op.getByRole('link', { name: 'See reports' }).click()
   await op.getByRole('heading', { level: 1, name: 'Reports' }).waitFor()

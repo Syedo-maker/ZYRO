@@ -2,7 +2,7 @@
 // user, product, order, feedback or payment record, and send no email:
 //
 //   - the hosts' security headers, robots.txt, the sitemap, an API error that reveals nothing, no test routes
-//   - the landing page, light and dark, on a computer and a 390px phone
+//   - the landing page, on a computer and a 390px phone
 //   - the sign-up form up to the form only: fields, the Store URL helper and its messages; never submitted
 //   - the fixed live test account (no shop, no admin role) signs in, gets a protected cookie, stays signed
 //     in after a reload, and signs out again (only its own session is touched)
@@ -129,14 +129,6 @@ async function run(name, viewport) {
     await visitor.getByRole('link', { name: 'Start your store free' }).first().waitFor()
     check(label('the landing page opens and fits'), await fits(visitor))
     await visitor.getByRole('complementary', { name: 'Cookies' }).getByRole('button', { name: 'OK' }).click()
-    const background = () => visitor.evaluate(() => getComputedStyle(document.body).backgroundColor)
-    const dark = await background()
-    await visitor.getByRole('button', { name: 'Light theme' }).first().click()
-    await visitor.waitForFunction((was) => getComputedStyle(document.body).backgroundColor !== was, dark)
-    check(label('light mode changes the page'), true)
-    await visitor.getByRole('button', { name: 'Dark theme' }).first().click()
-    await visitor.waitForFunction((was) => getComputedStyle(document.body).backgroundColor === was, dark)
-    check(label('dark mode comes back'), true)
   })
 
   await step('shop directory', visitor, async () => {

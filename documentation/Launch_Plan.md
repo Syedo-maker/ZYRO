@@ -104,7 +104,7 @@ Your rules and the matching `deslop-ui` skill become the project's standard. Eac
 | One word per thing | One word list for the whole app. Example: always "Stock", never "Inventory". |
 | Clear buttons | "Create discount", "Ship order", "Refund Rs 2,500". Never "Submit" or "OK". |
 | One filled button per page | Checked automatically |
-| Less decoration | No gradients, glows, sparkle icons, or cards inside cards. Lime only on the main button and focus. |
+| Less decoration | No gradients, sparkle icons, or cards inside cards. Glow only behind the landing page. |
 | Badges for exceptions | "Unpaid" and "Out of stock" get a badge. "Completed" and "Active" are plain text. |
 | Clickable rows | The whole row opens the item, with an arrow that is always visible |
 | Links that can be shared | Tabs, filters, search and page number live in the address |
@@ -112,7 +112,15 @@ Your rules and the matching `deslop-ui` skill become the project's standard. Eac
 | No nested dialogs, no movement on hover | Checked in review |
 | Codes only in monospace | Order IDs, tracking numbers, SKUs |
 
-**Look:** the original black, lime and cobalt colours and the original fonts (Plus Jakarta Sans, with Instrument Serif for the large headlines), on every page. Dark by default, light available. Cobalt stays on the landing page's first screen. Red, amber and green appear only when they mean something. The layout, wording and shapes are the new ones.
+**Look: black and lime, everywhere.** ZYRO is a brand, so the landing page, dashboard, register, shops, sign-in, emails and error pages all wear the same design:
+
+- Colours: black pages, lime as the brand colour, cobalt only behind the landing page. Red, amber and green only when they mean something.
+- Fonts: Instrument Serif for page titles and large figures, Plus Jakarta Sans for the rest. A page title ends in a lime dot; a question or a name someone typed does not.
+- One solid lime block per view, for the thing that matters most there: sales on Home, the total at checkout and at the register (`.brand-block`).
+- Buttons are pills. The current page in the main menu is a lime pill; a chosen tab or filter is a white pill.
+- Charts: lime means online sales. Everything else is neutral.
+- Light is offered in the dashboard and register only. Every public page is always black and lime, unless a shop chose its own theme.
+- Emails: a lime heading, one black button (`backend/src/lib/emailLayout.ts`).
 
 **Shared parts, built once:** page header, data table, filters, form with one save bar, side sheet, confirmation, empty state, loading state, money, date and status. Every list and form uses them.
 
@@ -165,6 +173,8 @@ Each phase ends with something you can open and try. Size compares the phases wi
 **Done when:** both pages work fully at 390, 768, 1366 and 1920 pixels wide, by keyboard, in light and dark.
 
 ### Phase 2: Orders, customers and messages (large)
+
+**Done, 2026-12-31.** Known gaps: a delivery charge that was already refunded can be offered for refund again, and Stripe forgets a repeated refund request after about a day.
 
 - Order page with items, payment, shipping, customer, notes and history
 - Unpaid tab, tags, bulk actions, CSV export, packing slip, draft orders

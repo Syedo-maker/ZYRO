@@ -125,7 +125,7 @@ try {
   await openHome()
   let m = await page.evaluate(MEASURE)
   check('without a theme the shop keeps Zyro\'s dark page', m.page === 'rgb(3, 4, 7)', m.page)
-  check('without a theme buttons have the platform shape', m.buttonRadius === '10px', m.buttonRadius)
+  check('without a theme buttons have the platform shape', m.buttonRadius === '9999px', m.buttonRadius)
   check('without a theme the front page is unchanged (no reviews or about sections)', !m.headings.some((h) => /customers say|About/.test(h)), m.headings.join(' | '))
 
   // 2 and 6. Three presets, published one after another.
@@ -151,9 +151,9 @@ try {
     check(`${look.id}: the page wears the theme's background`, m.page === look.page, m.page)
     check(`${look.id}: the body font is the theme's`, m.font === look.font, m.font)
     check(`${look.id}: the button shape follows the theme`, m.buttonRadius === look.radius, m.buttonRadius)
-    // The chat button wears the shop's main colour, never Zyro's lime.
+    // The chat button is the shop's text colour, never Zyro's lime.
     const chat = await page.getByRole('button', { name: 'Open shopping assistant' }).evaluate((b) => getComputedStyle(b).backgroundColor)
-    const [r, g, b] = [1, 3, 5].map((i) => parseInt(theme.colors.primary.slice(i, i + 2), 16))
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(theme.colors.text.slice(i, i + 2), 16))
     check(`${look.id}: the chat button is the shop's colour, not Zyro's lime`, chat === `rgb(${r}, ${g}, ${b})`, chat)
     check(`${look.id}: every measured text pairing is AA or better`, m.worst[1] >= 4.5, `${m.worst[0]} ${m.worst[1]}`)
     check(`${look.id}: the hero says what the owner wrote`, (await page.getByRole('heading', { level: 1 }).textContent()).includes(look.id))

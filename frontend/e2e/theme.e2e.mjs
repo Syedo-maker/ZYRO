@@ -1,9 +1,9 @@
-// Dark, Light and System in a real browser (B5, 2026-11): dark for a first visit; the choice applies at
-// once, survives a reload and is there before the app's own code runs (no flash); System follows the
-// device as it changes; the toggle works from the keyboard; a browser that refuses storage still
-// works; on the light theme lime is only ever a fill with black text on it; a merchant's own colour
-// stays readable; and both themes are photographed at 1440 and 390 pixels for review
-// (e2e/shots/theme-*.png).
+// Dark, Light and System in a real browser. The dashboard and the register offer the choice: dark at
+// first; it applies at once, survives a reload and is there before the app's own code runs (no flash);
+// System follows the device as it changes; it works from the keyboard and in a browser that refuses
+// storage. Every public page stays black and lime whatever was chosen. On the light theme lime is only
+// ever a fill with black text on it, a merchant's own colour stays readable, and both themes are
+// photographed at 1440 and 390 pixels for review (e2e/shots/theme-*.png).
 //
 // Setup: the backend (npm run dev or the e2e server) and `npm run dev` in frontend, then:
 //   node e2e/theme.e2e.mjs
@@ -39,6 +39,18 @@ const DARK_BG = 'rgb(3, 4, 7)'
 const LIGHT_BG = 'rgb(244, 245, 240)'
 const themeOf = (page) => page.evaluate(() => ({ attr: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor }))
 const toggle = (page) => page.getByRole('group', { name: 'Theme' }).first()
+const signIn = async (page) => {
+  await page.goto(`${WEB}/login`)
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill('password123')
+  await page.getByRole('button', { name: /^log in$/i }).click()
+  await page.waitForURL('**/admin/dashboard', { timeout: 20000 }) // logging in starts at the dashboard
+}
+// The choice lives in the account menu.
+const openToggle = async (page) => {
+  await page.getByRole('button', { name: /account/i }).first().click()
+  await toggle(page).waitFor({ timeout: 15000 })
+}
 
 // Every visible element drawn in lime: as text, as a border, or as a fill (with the text on it).
 async function limeUse(page) {
@@ -73,8 +85,8 @@ try {
   page.on('pageerror', (e) => problems.push(e.message))
 
   // ---- First visit: dark
-  await page.goto(`${WEB}/login`)
-  await toggle(page).waitFor({ timeout: 15000 })
+  await signIn(page)
+  await openToggle(page)
   let t = await themeOf(page)
   check('a first visit is dark', t.attr === 'dark' && t.bg === DARK_BG, JSON.stringify(t))
   check('the toggle shows Dark as chosen', (await toggle(page).getByRole('button', { name: 'Dark theme' }).getAttribute('aria-pressed')) === 'true')
@@ -85,7 +97,7 @@ try {
   check('choosing Light switches at once', t.attr === 'light' && t.bg === LIGHT_BG, JSON.stringify(t))
   check('the choice is saved in this browser', (await page.evaluate(() => localStorage.getItem('zyro-theme'))) === 'light')
   await page.reload()
-  await toggle(page).waitFor()
+  await openToggle(page)
   t = await themeOf(page)
   check('and is still light after a reload', t.attr === 'light' && t.bg === LIGHT_BG, JSON.stringify(t))
   check('the address bar colour follows', (await page.locator('meta[name="theme-color"]').getAttribute('content')) === '#f4f5f0')
@@ -97,7 +109,7 @@ try {
   // output: see the B5 commit.)
   const bare = await ctx.newPage()
   await bare.route(/\/src\/main\.tsx|\/assets\/index-[^/]+\.js/, (route) => route.abort())
-  await bare.goto(`${WEB}/login`)
+  await bare.goto(`${WEB}/admin/dashboard`)
   const early = await bare.evaluate(() => ({ attr: document.documentElement.dataset.theme, scheme: document.documentElement.style.colorScheme, app: document.getElementById('root').childElementCount }))
   check('the saved theme is on the page before the app has drawn anything (no flash of dark)', early.attr === 'light' && early.scheme === 'light' && early.app === 0, JSON.stringify(early))
   await bare.close()
@@ -130,26 +142,29 @@ try {
   const lp = await locked.newPage()
   const lockedErrors = []
   lp.on('pageerror', (e) => lockedErrors.push(e.message))
-  await lp.goto(`${WEB}/login`)
-  await toggle(lp).waitFor({ timeout: 15000 })
+  await signIn(lp)
+  await openToggle(lp)
   check('a browser that refuses storage opens dark, with no error', (await themeOf(lp)).attr === 'dark' && lockedErrors.length === 0, lockedErrors[0])
   await toggle(lp).getByRole('button', { name: 'Light theme' }).click()
   check('and can still switch to light for the visit', (await themeOf(lp)).attr === 'light' && lockedErrors.length === 0, lockedErrors[0])
   await locked.close()
 
-  // ---- Lime is only a fill on the light theme, on every kind of screen
-  await page.goto(`${WEB}/login`)
-  await page.getByLabel('Email').fill(email)
-  await page.getByLabel('Password').fill('password123')
-  await page.getByRole('button', { name: /^log in$/i }).click()
-  await page.waitForURL('**/admin/dashboard', { timeout: 20000 }) // logging in starts at the dashboard
+  // ---- Public pages stay black and lime, with Light still saved
+  for (const [label, url] of [['landing', '/'], ['shop list', '/shop'], ['storefront', `/store/${storeId}`], ['404', '/no-such-page']]) {
+    await page.goto(WEB + url)
+    await page.waitForLoadState('networkidle')
+    const seen = await themeOf(page)
+    check(`${label} stays dark when Light is saved`, seen.attr === 'dark' && seen.bg === DARK_BG, JSON.stringify(seen))
+  }
+
+  // ---- Lime is only a fill on the light theme
   for (const [label, url] of [
-    ['landing', `${WEB}/`],
     ['dashboard', `${WEB}/admin/dashboard`],
+    ['orders', `${WEB}/admin/orders`],
     ['products', `${WEB}/admin/products`],
-    ['storefront', `${WEB}/store/${storeId}`],
-    ['product', `${WEB}/store/${storeId}/products/${product}`],
-    ['404', `${WEB}/no-such-page`],
+    ['reports', `${WEB}/admin/reports`],
+    ['plans', `${WEB}/admin/billing`],
+    ['settings', `${WEB}/admin/settings`],
   ]) {
     await page.goto(url)
     await page.waitForLoadState('networkidle')
@@ -159,8 +174,8 @@ try {
     check(`light ${label}: no lime text, no lime lines, black text on every lime fill`, at === new URL(url).pathname && !lime.text.length && !lime.border.length && !lime.fillWithLightText.length, at !== new URL(url).pathname ? `ended at ${at}` : JSON.stringify(lime).slice(0, 300))
   }
 
-  // ---- A merchant's colour on the light theme: a yellow that would vanish as text on white
-  await api('PATCH', `/stores/${storeId}/branding`, { token, body: { themeColor: '#FFD400' } })
+  // ---- A merchant's dark colour, which would vanish as text on black
+  await api('PATCH', `/stores/${storeId}/branding`, { token, body: { themeColor: '#0B3B33' } })
   await page.goto(`${WEB}/store/${storeId}`)
   await page.getByRole('link', { name: 'Ceramic Chai Cup' }).first().waitFor({ timeout: 15000 })
   const ink = await page.evaluate(() => {
@@ -171,7 +186,8 @@ try {
     probe.remove()
     return c
   })
-  check("a merchant's yellow becomes a darker ink for text on the light theme", ink !== 'rgb(255, 212, 0)' && ink !== 'rgb(3, 4, 7)', ink)
+  const [r, g, b] = ink.match(/\d+/g).map(Number)
+  check("a merchant's dark green becomes a lighter ink for text on black", ink !== 'rgb(11, 59, 51)' && r + g + b > 300, ink)
 
   // ---- Photographs of both themes, for review
   for (const theme of ['dark', 'light']) {

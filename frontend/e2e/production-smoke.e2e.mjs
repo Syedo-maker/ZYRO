@@ -131,20 +131,11 @@ async function run(name, viewport) {
   const op = await newPage(viewport)
   let token, storeId
 
-  await step('landing page, light and dark', op, async () => {
+  await step('landing page', op, async () => {
     await op.goto(WEB)
     await op.getByRole('link', { name: 'Start your store free' }).first().waitFor()
     check(label('the landing page opens and fits'), await fits(op))
     await op.getByRole('complementary', { name: 'Cookies' }).getByRole('button', { name: 'OK' }).click()
-    const background = () => op.evaluate(() => getComputedStyle(document.body).backgroundColor)
-    const dark = await background()
-    await op.getByRole('button', { name: 'Light theme' }).first().click()
-    await op.waitForFunction((was) => getComputedStyle(document.body).backgroundColor !== was, dark)
-    check(label('light mode changes the page'), true, await background())
-    await shot(op, 'landing-light')
-    await op.getByRole('button', { name: 'Dark theme' }).first().click()
-    await op.waitForFunction((was) => getComputedStyle(document.body).backgroundColor === was, dark)
-    check(label('dark mode comes back'), true)
   })
 
   await step('sign up', op, async () => {
@@ -196,6 +187,7 @@ async function run(name, viewport) {
     await op.evaluate(() => localStorage.setItem('zyro-theme', 'light'))
     await op.reload()
     await toDo.waitFor()
+    check(label('the dashboard turns light'), (await op.evaluate(() => document.documentElement.dataset.theme)) === 'light')
     await shot(op, 'dashboard-light')
     await op.evaluate(() => localStorage.setItem('zyro-theme', 'dark'))
     await op.goto(`${WEB}/admin/billing`)

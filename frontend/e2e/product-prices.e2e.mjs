@@ -163,7 +163,7 @@ try {
   const line = orders[0]?.items[0]
   check('the order line kept the price paid, the MRP and the discount after the price changed', line?.unitPrice === 800 && line.unitMrp === 1000 && line.unitDiscount === 200 && orders[0].savings === 400, JSON.stringify(line))
   await page.goto(`${WEB}/admin/orders`)
-  await page.getByText(`#${orders[0].orderNumber}`).first().click()
+  await page.getByRole('link', { name: `#${orders[0].orderNumber}`, exact: true }).first().click()
   await page.getByText('Saved on product discounts').waitFor({ timeout: 15000 })
   check('the order in the admin shows what was saved', /Saved on product discounts\s*Rs\s400/.test(await page.locator('body').innerText()))
   await shop.close()
