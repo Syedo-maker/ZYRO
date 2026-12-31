@@ -27,6 +27,8 @@ authRouter.post("/logout", requireKnownOrigin, authController.logout);
 authRouter.post("/forgot-password", forgotIpLimiter, forgotEmailLimiter, authController.forgotPassword);
 authRouter.get("/reset-password/requirements", resetLimiter, authController.resetRequirements);
 authRouter.post("/reset-password", resetLimiter, authController.resetPassword);
+authRouter.get("/invite", resetLimiter, authController.readInvite);
+authRouter.post("/invite", resetLimiter, authController.acceptInvite);
 authRouter.post("/verify-email", resetLimiter, authController.verifyEmail);
 authRouter.post("/resend-verification", requireAuth, confirmEmailLimiter, authController.resendVerification);
 authRouter.post("/change-email", requireAuth, accountPasswordLimiter, confirmEmailLimiter, authController.changeEmail);

@@ -47,6 +47,7 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | `/forgot-password` | Forgot password | None: the logo and the links in the header |
 | `/reset-password` | Reset password | None: the logo and the links in the header |
 | `/verify-email` | Confirm your email | None: the logo and the links in the header |
+| `/join` | Join a shop | None: the logo and the links in the header |
 | `/platform-admin/recover` | Platform admin recovery | None: the logo and the links in the header |
 | `/unsubscribe` | Unsubscribe | None: the logo and the links in the header |
 | `/pos/login` | Register log in | None: the logo and the links in the header |

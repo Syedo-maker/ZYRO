@@ -106,35 +106,18 @@ await step('owner: team, limit and product setup', owner.page, async () => {
   await page.getByRole('heading', { name: 'Team and register' }).waitFor()
   check('team: Settings has a Team and register page and an Open register link', (await page.getByRole('link', { name: 'Open register' }).count()) === 1)
 
-  await page.getByLabel('Name', { exact: true }).fill('Riley Chen')
-  await page.getByLabel('Email', { exact: true }).fill(cashierEmail)
-  await page.getByLabel(/Starting password/).fill(password)
-  await page.getByRole('button', { name: 'Add to team' }).click()
-  await page.getByText(`${cashierEmail} was added as a cashier.`).waitFor()
-  check('team: a new cashier is created with a starting password', true)
+  // Joining by invitation has its own check (team-roles); here the two are added through the API.
+  for (const [email, name, role] of [[cashierEmail, 'Riley Chen', 'cashier'], [managerEmail, 'Sam Okafor', 'manager']]) {
+    await api('POST', `/stores/${storeId}/staff`, { token: ownerToken, body: { email, name, password, role } })
+  }
+  await page.reload()
   const cashierRole = page.getByLabel(`Role for ${cashierEmail}`)
   await cashierRole.waitFor()
-  check('team: the cashier appears in the staff list with the Cashier role', (await cashierRole.inputValue()) === 'cashier')
-
-  await page.getByLabel('Name', { exact: true }).fill('Sam Okafor')
-  await page.getByLabel('Email', { exact: true }).fill(managerEmail)
-  await page.getByLabel(/Starting password/).fill(password)
-  await page.getByRole('radio', { name: /^Manager/ }).check()
-  await page.getByRole('button', { name: 'Add to team' }).click()
-  await page.getByText(`${managerEmail} was added as a manager.`).waitFor()
-  const managerRole = page.getByLabel(`Role for ${managerEmail}`)
-  await managerRole.waitFor()
-  check('team: a manager is created the same way', (await managerRole.inputValue()) === 'manager')
-
-  await page.getByLabel('Email', { exact: true }).fill(ownerEmail)
-  await page.getByLabel(/Starting password/).fill(password)
-  await page.getByRole('button', { name: 'Add to team' }).click()
-  await page.getByRole('alert').filter({ hasText: /already has an account/ }).waitFor()
-  check('team: a password for an email that already has an account is refused', true)
+  check('team: the staff list shows each person with their role', (await cashierRole.inputValue()) === 'cashier' && (await page.getByLabel(`Role for ${managerEmail}`).inputValue()) === 'manager')
 
   await page.getByLabel('Percent', { exact: true }).fill('10')
   await page.getByRole('button', { name: 'Save' }).click()
-  await page.getByText('Cashiers can now give up to 10% off.').waitFor()
+  await page.getByText('Cashiers can now give up to 10% off').first().waitFor()
   check('team: the owner sets the cashier discount limit to 10%', true)
   await shot(page, 'team')
 

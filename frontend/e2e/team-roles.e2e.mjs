@@ -1,5 +1,5 @@
-// Staff roles and the email notice, in a real browser (2026-10-22). The owner adds a cashier on the
-// Team page; the cashier sees the catalogue read-only; the owner makes them a Manager from the role
+// Staff roles and the email notice, in a real browser (2026-10-22). The owner invites a cashier on the
+// Team page; they join from the email with their own password; the cashier sees the catalogue read-only; the owner makes them a Manager from the role
 // dropdown, and the same session now has products, stock and the AI tools. While email sending is not
 // set up, the Marketing page says so instead of failing silently.
 //
@@ -8,6 +8,7 @@
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
 import { requiredAddress } from './addresses.mjs'
+import { confirmLink, joinLink } from './openShop.mjs'
 
 const WEB = requiredAddress('WEB')
 const API = `${requiredAddress('API_ROOT')}/api/v1`
@@ -46,14 +47,41 @@ async function signIn(email, password) {
 }
 
 try {
-  // ---- The owner adds a cashier
+  // ---- The owner invites a cashier
   const o = await signIn(ownerEmail, 'password123')
   await o.page.goto(`${WEB}/admin/team`)
-  check('team: the Manager role says it covers the catalogue and the AI tools', /products, stock, categories and the AI writing tools/.test(await o.page.locator('form').filter({ hasText: 'Add a cashier or manager' }).innerText()))
+  const rolePick = o.page.getByLabel('Role', { exact: true })
+  await rolePick.selectOption('manager')
+  check('team: the Manager role says what it covers', await o.page.getByText(/refunds, discounts, orders, products, stock and reports/).isVisible())
+  await rolePick.selectOption('cashier')
   await o.page.getByLabel('Email', { exact: true }).fill(staffEmail)
-  await o.page.getByLabel(/Starting password/).fill('staff-pass-123')
-  await o.page.getByRole('radio', { name: /^Cashier/ }).check()
-  await o.page.getByRole('button', { name: 'Add to team' }).click()
+  await o.page.getByRole('button', { name: 'Send invitation' }).click()
+  await o.page.getByRole('alert').filter({ hasText: 'Confirm your own email first' }).waitFor()
+  check('team: an owner who has not confirmed their email is told to first', true)
+  await o.page.goto(await confirmLink(ownerEmail))
+  await o.page.getByRole('button', { name: 'Confirm email' }).click()
+  await o.page.getByText('is confirmed.').waitFor()
+  await o.page.goto(`${WEB}/admin/team`)
+  await o.page.getByLabel('Email', { exact: true }).fill(staffEmail)
+  await o.page.getByRole('button', { name: 'Send invitation' }).click()
+  await o.page.getByText('Invited as a cashier').waitFor()
+  check('team: the invitation shows until it is accepted', (await o.page.getByRole('button', { name: `Cancel the invitation to ${staffEmail}` }).count()) === 1)
+
+  // ---- They open the link, choose a password and land at the register
+  const link = await joinLink(staffEmail)
+  const j = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
+  await j.goto(link)
+  await j.getByRole('heading', { name: `Join E2E Roles ${suffix}` }).waitFor()
+  await j.getByLabel('Your name').fill('Riley Chen')
+  await j.getByLabel('Choose a password').fill('staff-pass-123')
+  await j.getByRole('button', { name: 'Join the team' }).click()
+  await j.waitForURL(`**/pos/${storeId}`)
+  check('join: a new cashier chooses a password and lands at the register', true)
+  await j.goto(link)
+  await j.getByText('This invitation is no longer valid.', { exact: false }).waitFor()
+  check('join: the link works once', true)
+  await j.context().close()
+  await o.page.reload()
   const role = o.page.getByLabel(`Role for ${staffEmail}`)
   await role.waitFor()
   check('team: the new member shows as a cashier', (await role.inputValue()) === 'cashier')
@@ -66,12 +94,12 @@ try {
   check('cashier: no "Add product", and a note saying why', (await s.page.getByRole('link', { name: 'Add product' }).count()) === 0 && (await s.page.getByRole('status').filter({ hasText: 'Products permission' }).count()) === 1)
   await s.page.goto(`${WEB}/admin/team`)
   // The page's code loads on demand, so wait for it before reading (the old check read too early).
-  const ownerOnly = await s.page.getByText('Only the shop owner can manage the team.').waitFor({ timeout: 15000 }).then(() => true, () => false)
+  const ownerOnly = await s.page.getByText("Only the shop owner can change the shop's settings.").waitFor({ timeout: 15000 }).then(() => true, () => false)
   check('cashier: the Team page is the owner\'s', ownerOnly)
 
   // ---- The owner makes them a manager
   await role.selectOption('manager')
-  await o.page.getByText(`${staffEmail} is now a manager.`, { exact: false }).waitFor()
+  await o.page.getByText(`${staffEmail} is now a manager`).first().waitFor()
   // The list is fetched again after the change; give it a moment to show the saved role.
   let shown = ''
   for (let i = 0; i < 25 && shown !== 'manager'; i++) {

@@ -140,6 +140,8 @@ export const env = {
     resetMax: num("RATE_LIMIT_RESET_MAX", 10),
     /** Emails asking to confirm an address, per account per hour. */
     confirmEmailMax: num("RATE_LIMIT_CONFIRM_EMAIL_MAX", 5),
+    /** Staff invitations sent per shop per hour. */
+    staffInviteMax: num("RATE_LIMIT_STAFF_INVITE_MAX", 20),
     /** Chat messages sent to the AI shopping assistant per person per minute. */
     chatMax: num("RATE_LIMIT_CHAT_MAX", 10),
     /** Chat messages per IP per minute across every shopper on that address (above chatMax). */

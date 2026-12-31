@@ -98,10 +98,10 @@ export const planService = {
   },
 
   /** Before adding a staff account. Must run inside the store's tenant context (StaffMember is tenant-scoped). */
-  async assertCanAddStaff(tenantId: string): Promise<void> {
+  async assertCanAddStaff(tenantId: string, invited = 0): Promise<void> {
     const plan = await getTenantPlan(tenantId);
     const limit = plan.definition.maxStaff;
-    if ((await this.countStaff(tenantId)) >= limit) {
+    if ((await this.countStaff(tenantId)) + invited >= limit) {
       throw Errors.planLimit(
         `The ${plan.definition.name} plan includes ${limit} staff ${limit === 1 ? "account" : "accounts"}.`,
         upgradeFor(plan, (p) => p.maxStaff > limit, "staff", limit)

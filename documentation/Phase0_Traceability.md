@@ -56,7 +56,7 @@ These were added in later phases; the screen itself was designed in code.
 | Search in the merchant's top bar | Launch phase 2 | store_search |
 | Order tracking without an account (/track/:token) | Launch phase 2 | track_get, track_return_request, payments_proof_image, payments_submit_proof |
 | Settings: customer contact | Launch phase 2 | store_contact_get, store_contact_update |
-| Team and register settings | Phase 2.5 | store_staff_list, store_staff_create, store_staff_update_role, store_staff_delete, pos_session, pos_settings_update |
+| Team and register settings | Phase 2.5 | store_staff_list, store_staff_create, store_staff_update_role, store_staff_delete, store_staff_invites_list, store_staff_invite, store_staff_invite_cancel, auth_invite_read, auth_invite_accept, pos_session, pos_settings_update |
 | Reviews moderation | Phase 3 | reviews_moderation_list, reviews_moderate |
 | Store branding | Phase 1 | store_branding_update, stores_get |
 | Plan and billing | Part A | billing_overview, billing_subscribe, billing_top_up, billing_portal, plans_list, store_domain_update |

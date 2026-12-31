@@ -71,6 +71,12 @@ export const loginTwoFactorSchema = z
   .strict()
   .refine((v) => !!v.code !== !!v.recoveryCode, "send either code or recoveryCode");
 
+/** Joining a shop's staff. Name and password only when the page asked for them. */
+export const inviteTokenSchema = z.object({ token: z.string().min(20).max(200) });
+export const acceptInviteSchema = z
+  .object({ token: z.string().min(20).max(200), name: z.string().trim().min(1).max(120).optional(), password: registerSchema.shape.password.optional() })
+  .strict();
+
 export const verifyEmailSchema = z.object({ token: z.string().min(20).max(200) }).strict();
 export const resendVerificationSchema = z.object({ storeId: fromStore }).strict();
 /** The password again, so a browser left signed in is not enough to take the account over. */

@@ -11,6 +11,7 @@ export async function emailTo(to, matches) {
   throw new Error(`no email to ${to} with ${matches}`)
 }
 export const confirmLink = (to) => emailTo(to, /https?:\/\/\S+\/verify-email\S+/)
+export const joinLink = (to) => emailTo(to, /https?:\/\/\S+\/join\S+/)
 
 /** A signed-in owner of a shop with a product and a way to pay: confirms their email and opens the shop. */
 export async function openShop(page, email) {

@@ -87,6 +87,9 @@ export const resetLimiter = limiter("reset", windowMs, env.rateLimit.resetMax, {
 /** "Confirm your email" messages per account per hour, so nobody can fill an inbox with them. */
 export const confirmEmailLimiter = limiter("confirm-email", 60 * 60 * 1000, env.rateLimit.confirmEmailMax, { keyGenerator: (req) => `u:${req.userId}` });
 
+/** Staff invitations per shop per hour: they go to addresses the owner types. */
+export const staffInviteLimiter = limiter("staff-invite", 60 * 60 * 1000, env.rateLimit.staffInviteMax, { keyGenerator: (req) => `s:${req.params.storeId}` });
+
 /** Wrong passwords typed on "Your account" (to change the email or the password), per account per window. */
 export const accountPasswordLimiter = limiter("account-password", windowMs, env.rateLimit.loginEmailMax, {
   skipSuccessfulRequests: true,

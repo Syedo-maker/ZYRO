@@ -1,9 +1,12 @@
 import { RequestHandler } from "express";
 import { authService } from "./auth.service";
+import { staffInvite } from "../stores/staffInvite.service";
 import {
+  acceptInviteSchema,
   changeEmailSchema,
   changePasswordSchema,
   forgotPasswordSchema,
+  inviteTokenSchema,
   loginSchema,
   loginTwoFactorSchema,
   registerCustomerSchema,
@@ -37,6 +40,10 @@ function setRefreshCookie(res: Parameters<RequestHandler>[1], token: string, exp
 }
 
 export const authController = {
+  readInvite: answer((req) => staffInvite.read(parse(inviteTokenSchema, req.query).token)),
+
+  acceptInvite: answer((req) => staffInvite.accept(parse(acceptInviteSchema, req.body))),
+
   verifyEmail: answer((req) => emailVerificationService.confirm(parse(verifyEmailSchema, req.body).token)),
 
   resendVerification: answer((req) => emailVerificationService.resend(req.userId!, parse(resendVerificationSchema, req.body ?? {}).storeId), 202),

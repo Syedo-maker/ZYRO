@@ -452,6 +452,82 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /auth/invite:
+    get:
+      tags: [auth]
+      operationId: auth_invite_read
+      security: []
+      summary: What an invitation to join a shop's staff says
+      parameters:
+        - name: token
+          in: query
+          required: true
+          schema: { type: string, minLength: 20, maxLength: 200 }
+      responses:
+        "200":
+          description: The invitation
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [shop, email, role, needsPassword]
+                properties:
+                  shop: { type: string }
+                  email: { type: string, format: email }
+                  role: { $ref: "#/components/schemas/StaffRole" }
+                  needsPassword: { type: boolean, description: "The email has no account yet, or one that never confirmed it: the person chooses a password to join." }
+        "400":
+          description: The link is not valid, used, replaced or expired
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    post:
+      tags: [auth]
+      operationId: auth_invite_accept
+      security: []
+      summary: Join a shop's staff with the link sent by email
+      description: |
+        A link works once, for 7 days. It confirms the email. An account that never confirmed this email gets
+        the new password and is logged out everywhere, because someone else may have made it. No session is
+        given: log in next.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token: { type: string, minLength: 20, maxLength: 200 }
+                name: { type: string, maxLength: 120 }
+                password: { type: string, minLength: 8, description: "Needed when `needsPassword` was true, otherwise ignored." }
+      responses:
+        "200":
+          description: Joined
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [storeId, email, role]
+                properties:
+                  storeId: { type: string }
+                  email: { type: string, format: email }
+                  role: { $ref: "#/components/schemas/StaffRole" }
+        "400":
+          description: The link is not valid any more, or a password is missing or too short
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "402": { $ref: "#/components/responses/PlanLimit" }
+        "409":
+          description: The account changed while the page was open
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   /auth/verify-email:
     post:
       tags: [auth]
@@ -1418,6 +1494,84 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/staff/invites:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: store_staff_invites_list
+      summary: Invitations nobody has accepted yet
+      description: Owner-only.
+      responses:
+        "200":
+          description: Oldest first
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/StaffInvite" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [stores]
+      operationId: store_staff_invite
+      summary: Invite someone to the shop's staff by email
+      description: |
+        Owner-only, and the owner's own email must be confirmed. The person chooses their own password.
+        Inviting the same email again sends a new link and the old one stops working. Open invitations count
+        towards the plan's staff limit.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email }
+                role: { $ref: "#/components/schemas/StaffRole" }
+      responses:
+        "201":
+          description: Sent
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StaffInvite" }
+        "400":
+          description: Not an email, or an unknown role
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "402": { $ref: "#/components/responses/PlanLimit" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: Already staff, the owner's own email, or the owner has not confirmed their email
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503":
+          description: Emails cannot be sent right now
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/staff/invites/{inviteId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - name: inviteId
+        in: path
+        required: true
+        schema: { type: string }
+    delete:
+      tags: [stores]
+      operationId: store_staff_invite_cancel
+      summary: Cancel an invitation; its link stops working
+      description: Owner-only.
+      responses:
+        "204": { description: Cancelled }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /stores/{storeId}/staff/{staffId}:
     parameters:
@@ -8255,6 +8409,16 @@ components:
       type: string
       enum: [cashier, manager]
       description: "cashier: the register. manager: the register, refunds, any discount, analytics, orders, and the catalogue (products, stock, categories, AI tools)."
+
+    StaffInvite:
+      type: object
+      required: [id, email, role, expiresAt, expired]
+      properties:
+        id: { type: string }
+        email: { type: string, format: email }
+        role: { $ref: "#/components/schemas/StaffRole" }
+        expiresAt: { type: string, format: date-time }
+        expired: { type: boolean }
 
     StaffMember:
       type: object

@@ -11,6 +11,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 import { requiredAddress } from './addresses.mjs'
+import { confirmLink } from './openShop.mjs'
 
 const WEB = requiredAddress('WEB')
 const API = `${requiredAddress('API_ROOT')}/api/v1`
@@ -97,11 +98,13 @@ check('billing: the AI allowance is the Pro one', (await meter.getByRole('progre
 const pb = await session('B')
 await login(pb, B.email)
 for (const n of [1, 2]) await api('POST', `/stores/${B.storeId}/staff`, { token: B.token, body: { email: `e2e-pa-st${n}-${suffix}@example.com`, password, permissions: ['orders_write'] } })
+await pb.goto(await confirmLink(B.email))
+await pb.getByRole('button', { name: 'Confirm email' }).click()
+await pb.getByText('is confirmed.').waitFor()
 await pb.goto(`${WEB}/admin/team`)
 await pb.getByRole('heading', { name: 'Team and register' }).waitFor()
 await pb.getByLabel('Email', { exact: true }).fill(`e2e-pa-st3-${suffix}@example.com`)
-await pb.getByLabel('Starting password', { exact: false }).fill(password)
-await pb.getByRole('button', { name: 'Add to team' }).click()
+await pb.getByRole('button', { name: 'Send invitation' }).click()
 await pb.getByText(/The Free plan includes 2 staff accounts/).waitFor()
 check('team: a third staff member on Free shows the limit and an upgrade link, not a bare error', (await pb.getByRole('link', { name: 'Upgrade to Pro' }).isVisible()))
 await shot(pb, 'staff-limit')

@@ -62,6 +62,7 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { path: '/forgot-password', area: 'sign-in', title: 'Forgot password', back: SITE },
   { path: '/reset-password', area: 'sign-in', title: 'Reset password', back: SITE },
   { path: '/verify-email', area: 'sign-in', title: 'Confirm your email', back: SITE },
+  { path: '/join', area: 'sign-in', title: 'Join a shop', back: SITE },
   { path: '/platform-admin/recover', area: 'sign-in', title: 'Platform admin recovery', back: SITE },
   { path: '/unsubscribe', area: 'sign-in', title: 'Unsubscribe', back: SITE },
   { path: '/pos/login', area: 'sign-in', title: 'Register log in', back: SITE },

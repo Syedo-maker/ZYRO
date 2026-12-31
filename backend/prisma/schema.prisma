@@ -334,6 +334,7 @@ model Tenant {
   heldSales        HeldSale[]
   owner            User                @relation("TenantOwner", fields: [ownerId], references: [id])
   staffMembers     StaffMember[]
+  staffInvites     StaffInvite[]
   locations        Location[]
   inventoryLevels  InventoryLevel[]
   stockMovements   StockMovement[]
@@ -376,6 +377,22 @@ model StaffMember {
 
   @@unique([tenantId, userId])
   @@index([tenantId])
+}
+
+/// Someone asked to join a shop's staff who has not said yes yet. The row goes when they do. Only the
+/// SHA-256 of the link's token is stored; inviting the same email again replaces it.
+model StaffInvite {
+  id        String   @id @default(cuid())
+  tenantId  String
+  email     String
+  role      String // lib/staffRoles.ts
+  tokenHash String   @unique
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, email])
 }
 
 // ──────────────────────────────────────────────────────────────────────────

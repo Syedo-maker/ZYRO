@@ -95,6 +95,9 @@ async function deliver(to: string, link: string): Promise<void> {
   });
 }
 
+/** Links waiting to move the account to another email. Whoever had the old password may have asked for one. */
+export const otherAddress = (userId: string, email: string) => ({ userId, usedAt: null, email: { not: email } });
+
 export const passwordResetService = {
   /**
    * Starts a reset. Returns nothing the caller can use to tell whether the email is registered: the work
@@ -165,6 +168,7 @@ export const passwordResetService = {
       await tx.user.update({ where: { id: token.userId }, data: { passwordHash, ...(confirms ? { emailVerifiedAt: now } : {}) } });
       if (confirms) await claimCustomerRecords(tx, token.userId, token.user.email);
       await tx.passwordResetToken.updateMany({ where: { userId: token.userId, usedAt: null }, data: { usedAt: now } });
+      await tx.emailVerification.updateMany({ where: otherAddress(token.userId, token.user.email), data: { usedAt: now } });
       await tx.refreshToken.deleteMany({ where: { userId: token.userId } }); // every session ends
     });
     if (admin) {
@@ -183,6 +187,7 @@ export const passwordResetService = {
     await prismaUnscoped.$transaction([
       prismaUnscoped.user.update({ where: { id: userId }, data: { passwordHash } }),
       prismaUnscoped.passwordResetToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: new Date() } }),
+      prismaUnscoped.emailVerification.updateMany({ where: otherAddress(userId, user.email), data: { usedAt: new Date() } }),
       prismaUnscoped.refreshToken.deleteMany({ where: { userId, ...(keepSession ? { tokenHash: { not: refreshToken.hash(keepSession) } } : {}) } }),
     ]);
     void tellPasswordChanged(user.email, false).catch((err: Error) => logger.error({ err: err.message }, "[password] could not send the password-changed notice"));

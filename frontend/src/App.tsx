@@ -13,6 +13,7 @@ import { RegisterPage } from './pages/Register'
 import { ForgotPasswordPage } from './pages/ForgotPassword'
 import { ResetPasswordPage } from './pages/ResetPassword'
 import { VerifyEmailPage } from './pages/VerifyEmail'
+import { JoinPage } from './pages/Join'
 import { PlatformAdminRecoverPage } from './pages/PlatformAdminRecover'
 import { NotFoundPage, RouteErrorBoundary } from './pages/ErrorPages'
 import { ToastProvider } from './components/ui/Toast'
@@ -115,6 +116,7 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/verify-email" element={<VerifyEmailPage />} />
+            <Route path="/join" element={<JoinPage />} />
             <Route path="/platform-admin/recover" element={<PlatformAdminRecoverPage />} />
             <Route path="/unsubscribe" element={<UnsubscribePage />} />
             <Route path="/terms" element={<TermsPage />} />

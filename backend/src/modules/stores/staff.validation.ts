@@ -42,6 +42,9 @@ export const createStaffSchema = z.object({
   .transform(({ role, permissions, ...rest }) => ({ ...rest, permissions: role ? ROLE_PERMISSIONS[role] : permissions! }));
 export type CreateStaffInput = z.infer<typeof createStaffSchema>;
 
+/** Asking someone to join by email. They choose their own name and password. */
+export const inviteStaffSchema = z.object({ email: accountEmail, role: z.enum(STAFF_ROLES) }).strict();
+
 /** The owner changing a staff member's role after adding them. */
 export const updateStaffRoleSchema = z.object({ role: z.enum(STAFF_ROLES) });
 export type UpdateStaffRoleInput = z.infer<typeof updateStaffRoleSchema>;

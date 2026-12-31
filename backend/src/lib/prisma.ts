@@ -8,6 +8,7 @@ import { tenantContext } from "./tenantContext";
  */
 export const TENANT_SCOPED_MODELS = new Set([
   "StaffMember",
+  "StaffInvite",
   "Location",
   "InventoryLevel",
   "StockMovement",

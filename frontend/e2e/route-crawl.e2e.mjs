@@ -233,7 +233,8 @@ try {
       // says the page sends people on at once (/admin opens Products, /pos opens the register).
       if (redirected && path !== r.home) {
         const back = findRoute(path)?.entry.back
-        const onPurpose = back?.kind === 'none' && /at once|opens/.test(back.why)
+        // "Your orders" asks a visitor to log in first, then shows them.
+        const onPurpose = (back?.kind === 'none' && /at once|opens/.test(back.why)) || (role === 'visitor' && landed === `${path}/login`)
         check(`${role}: the link to ${path} opens that page (it is not sent elsewhere)`, onPurpose, `landed on ${landed}`)
       }
       if (!redirected || !seen.has(landed)) {

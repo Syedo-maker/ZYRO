@@ -32,9 +32,9 @@ export function SiteFooter() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-[1.6fr_1fr_1fr_1fr]">
           <p className="col-span-2 max-w-xs font-serif text-3xl leading-tight md:col-span-1">Online shops for small businesses in Pakistan.</p>
           <FooterGroup heading="Get started">
-            {canStartStore(signedIn ? user : null, stores) && <li><Link to="/register">Start free</Link></li>}
+            {!isLoading && canStartStore(signedIn ? user : null, stores) && <li><Link to="/register">Start free</Link></li>}
             <li><Link to="/shop">Browse shops</Link></li>
-            {!signedIn && <li><Link to="/login">Log in</Link></li>}
+            {!isLoading && !signedIn && <li><Link to="/login">Log in</Link></li>}
           </FooterGroup>
           <FooterGroup heading="About ZYRO">
             <li><Link to="/#features">Features</Link></li>

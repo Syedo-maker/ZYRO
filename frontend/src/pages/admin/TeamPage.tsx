@@ -1,256 +1,183 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { useAuth } from '../../context/AuthContext'
+import { UpgradeNotice } from '../../components/billing/UpgradeNotice'
+import { Panel } from '../../components/page/PageHeader'
+import { SaveBar } from '../../components/page/SaveBar'
 import { Alert } from '../../components/ui/Alert'
 import { Button, rowActionStyles } from '../../components/ui/Button'
-import { PageHeader } from '../../components/page/PageHeader'
-import { Input } from '../../components/ui/Input'
+import { Dialog } from '../../components/ui/Dialog'
+import { FIELD, Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
-import { apiFetch } from '../../lib/apiClient'
+import { useToast } from '../../components/ui/useToast'
+import { upgradeHintOf } from '../../lib/billingApi'
 import { errorMessage } from '../../lib/ordersApi'
 import { posApi } from '../../lib/posApi'
-import { upgradeHintOf } from '../../lib/billingApi'
-import { UpgradeNotice } from '../../components/billing/UpgradeNotice'
+import { staffApi, type Role, type StaffInvite, type StaffMember } from '../../lib/staffApi'
+import { OwnerOnly } from './OwnerOnly'
 
-type Role = 'cashier' | 'manager'
-
-interface StaffMember {
-  id: string
-  userId: string
-  email: string
-  /** "custom": permissions given through the API that match neither role. */
-  role: Role | 'custom'
-  permissions: string[]
+// What each role may do. The server decides (backend lib/staffRoles.ts); this only says it.
+const ROLES: Record<Role, { label: string; note: string }> = {
+  cashier: { label: 'Cashier', note: 'Sells at the register and runs their own shift.' },
+  manager: { label: 'Manager', note: 'Also refunds, discounts, orders, products, stock and reports. Not billing, team or settings.' },
 }
+const NAMES = Object.keys(ROLES) as Role[]
+const SELECT = `h-11 border-border-input ${FIELD}`
 
-// What each role may do. The server decides the permissions a role carries (backend
-// lib/staffRoles.ts); this only describes them. Billing, the team, plans and AI packs, and the
-// store's settings stay with the owner whatever the role.
-const ROLES: Record<Role, { label: string; description: string }> = {
-  cashier: {
-    label: 'Cashier',
-    description: 'Rings up sales, holds and resumes carts, opens and closes their own shift. Discounts are limited to the percentage below.',
-  },
-  manager: {
-    label: 'Manager',
-    description:
-      'Everything a cashier does, plus returns and refunds, any discount, the daily summary and orders, and the catalogue: products, stock, categories and the AI writing tools (which use your shop\'s AI allowance).',
-  },
-}
-
-/** The owner's page for the people who work the register, and the discount limit they work under. */
-export function TeamPage() {
-  const { activeStore } = useAuth()
-  const storeId = activeStore?.id
-  const isOwner = activeStore?.role === 'owner'
-
+function Team({ storeId }: { storeId: string }) {
+  const toast = useToast()
   const [staff, setStaff] = useState<StaffMember[] | null>(null)
+  const [invites, setInvites] = useState<StaffInvite[]>([])
+  const [saved, setSaved] = useState('')
   const [limit, setLimit] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const [limitError, setLimitError] = useState<unknown>(null)
-  const [message, setMessage] = useState<string | null>(null)
-
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'cashier' as Role })
-  const [busy, setBusy] = useState(false)
+  const [email, setEmail] = useState('')
+  const [role, setRole] = useState<Role>('cashier')
+  const [removing, setRemoving] = useState<StaffMember | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<unknown>(null)
+  const [limitError, setLimitError] = useState<string | null>(null)
 
   const load = useCallback(async () => {
-    if (!storeId || !isOwner) return
-    try {
-      const [list, session] = await Promise.all([apiFetch<StaffMember[]>(`/stores/${storeId}/staff`), posApi.session(storeId)])
-      setStaff(list)
-      setLimit(String(session.settings.maxCashierDiscountPercent))
-    } catch (err) {
-      setError(errorMessage(err))
-    }
-  }, [storeId, isOwner])
+    const [list, open] = await Promise.all([staffApi.list(storeId), staffApi.invites(storeId)])
+    setStaff(list)
+    setInvites(open)
+  }, [storeId])
 
   useEffect(() => {
-    void load()
-  }, [load])
+    load().catch(setError)
+    posApi.session(storeId).then((s) => {
+      const percent = String(s.settings.maxCashierDiscountPercent)
+      setSaved(percent)
+      setLimit(percent)
+    }, setError)
+  }, [load, storeId])
 
-  if (!activeStore) return <p className="text-sm text-text-secondary">Create a shop first.</p>
-  if (!isOwner) return <Alert tone="info">Only the shop owner can manage the team.</Alert>
-
-  async function add(e: FormEvent) {
-    e.preventDefault()
+  /** Does one thing, reads the team again and says it is done. */
+  async function run(name: string, action: () => Promise<unknown>, done: string): Promise<boolean> {
+    setBusy(name)
     setError(null)
-    setLimitError(null)
-    setMessage(null)
-    setBusy(true)
     try {
-      await apiFetch(`/stores/${storeId}/staff`, {
-        method: 'POST',
-        body: {
-          email: form.email.trim(),
-          ...(form.password ? { password: form.password, name: form.name.trim() || undefined } : {}),
-          role: form.role,
-        },
-      })
-      setMessage(`${form.email.trim()} was added as a ${ROLES[form.role].label.toLowerCase()}.`)
-      setForm({ name: '', email: '', password: '', role: form.role })
+      await action()
       await load()
-    } catch (err) {
-      // A plan's staff limit gets an upgrade prompt rather than a bare error.
-      if (upgradeHintOf(err)) setLimitError(err)
-      else setError(errorMessage(err))
+      toast.success(done)
+      return true
+    } catch (e) {
+      setError(e)
+      return false
     } finally {
-      setBusy(false)
+      setBusy(null)
     }
   }
 
-  async function changeRole(member: StaffMember, role: Role) {
-    setError(null)
-    setMessage(null)
-    try {
-      await apiFetch(`/stores/${storeId}/staff/${member.id}`, { method: 'PATCH', body: { role } })
-      setMessage(`${member.email} is now a ${ROLES[role].label.toLowerCase()}. It applies from the next thing they do.`)
-      await load()
-    } catch (err) {
-      setError(errorMessage(err))
-    }
-  }
-
-  async function remove(member: StaffMember) {
-    setError(null)
-    setMessage(null)
-    try {
-      await apiFetch(`/stores/${storeId}/staff/${member.id}`, { method: 'DELETE' })
-      setMessage(`${member.email} no longer has access.`)
-      await load()
-    } catch (err) {
-      setError(errorMessage(err))
-    }
+  async function invite(e: FormEvent) {
+    e.preventDefault()
+    const to = email.trim()
+    if (await run('invite', () => staffApi.invite(storeId, to, role), `Invitation sent to ${to}`)) setEmail('')
   }
 
   async function saveLimit(e: FormEvent) {
     e.preventDefault()
-    setError(null)
-    setMessage(null)
+    setBusy('limit')
+    setLimitError(null)
     try {
-      const saved = await posApi.updateSettings(storeId!, Number(limit))
-      setLimit(String(saved.maxCashierDiscountPercent))
-      setMessage(`Cashiers can now give up to ${saved.maxCashierDiscountPercent}% off.`)
+      const percent = String((await posApi.updateSettings(storeId, Number(limit))).maxCashierDiscountPercent)
+      setSaved(percent)
+      setLimit(percent)
+      toast.success(`Cashiers can now give up to ${percent}% off`)
     } catch (err) {
-      setError(errorMessage(err))
+      setLimitError(errorMessage(err))
+    } finally {
+      setBusy(null)
     }
   }
 
+  if (!staff) return error ? <Alert>{errorMessage(error)}</Alert> : <Spinner label="Loading team" />
+
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
-      <PageHeader title="Team and register" />
+    <>
+      {error != null && (upgradeHintOf(error) ? <UpgradeNotice error={error} /> : <Alert>{errorMessage(error)}</Alert>)}
 
-      {error && <Alert>{error}</Alert>}
-      <UpgradeNotice error={limitError} />
-      {message && <Alert tone="success">{message}</Alert>}
-
-      <section aria-labelledby="staff-heading" className="bg-surface border border-border rounded-2xl">
-        <h2 id="staff-heading" className="font-display text-base font-bold px-5 pt-5">
-          Staff
-        </h2>
-        {!staff ? (
-          <div className="p-5">
-            <Spinner label="Loading team" />
-          </div>
-        ) : staff.length === 0 ? (
-          <p className="p-5 text-sm text-text-secondary">No staff yet. Add your first cashier below.</p>
-        ) : (
-          <ul className="divide-y divide-border mt-2">
+      <Panel title="Team">
+        {staff.length + invites.length > 0 && (
+          <ul className="-mt-2 mb-5 divide-y divide-border border-b border-border">
             {staff.map((m) => (
-              <li key={m.id} className="px-5 py-3 flex items-center gap-3">
-                <div className="flex-1 min-w-0">
-                  <div className="truncate text-sm font-medium">{m.email}</div>
-                </div>
-                <label htmlFor={`role-${m.id}`} className="sr-only">
-                  Role for {m.email}
-                </label>
+              <li key={m.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                <span className="min-w-0 flex-1 basis-56 truncate text-sm font-medium">{m.email}</span>
                 <select
-                  id={`role-${m.id}`}
+                  aria-label={`Role for ${m.email}`}
                   value={m.role}
-                  onChange={(e) => void changeRole(m, e.target.value as Role)}
-                  className="h-9 rounded-control border border-border-input bg-surface px-3 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30"
+                  disabled={busy !== null}
+                  onChange={(e) => {
+                    const next = e.target.value as Role
+                    void run(m.id, () => staffApi.setRole(storeId, m.id, next), `${m.email} is now a ${next}`)
+                  }}
+                  className={SELECT}
                 >
-                  {m.role === 'custom' && (
-                    <option value="custom" disabled>
-                      Custom permissions
-                    </option>
-                  )}
-                  {(Object.keys(ROLES) as Role[]).map((r) => (
-                    <option key={r} value={r}>
-                      {ROLES[r].label}
-                    </option>
-                  ))}
+                  {m.role === 'custom' && <option value="custom" disabled>Custom</option>}
+                  {NAMES.map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}
                 </select>
-                <button onClick={() => void remove(m)} className={rowActionStyles('danger')} aria-label={`Remove ${m.email}`}>
-                  Remove
-                </button>
+                <button type="button" onClick={() => setRemoving(m)} className={rowActionStyles('danger')} aria-label={`Remove ${m.email}`}>Remove</button>
+              </li>
+            ))}
+            {invites.map((i) => (
+              <li key={i.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                <span className="min-w-0 flex-1 basis-56">
+                  <span className="block truncate text-sm font-medium">{i.email}</span>
+                  <span className="text-sm text-text-secondary">{i.expired ? 'Invitation expired' : `Invited as a ${i.role}`}</span>
+                </span>
+                <button type="button" disabled={busy !== null} onClick={() => void run(i.id, () => staffApi.invite(storeId, i.email, i.role), `Invitation sent to ${i.email}`)} className={rowActionStyles()} aria-label={`Send the invitation to ${i.email} again`}>Send again</button>
+                <button type="button" disabled={busy !== null} onClick={() => void run(i.id, () => staffApi.cancelInvite(storeId, i.id), 'Invitation cancelled')} className={rowActionStyles('danger')} aria-label={`Cancel the invitation to ${i.email}`}>Cancel</button>
               </li>
             ))}
           </ul>
         )}
-      </section>
-
-      <form onSubmit={add} aria-labelledby="add-heading" className="bg-surface border border-border rounded-2xl p-5 flex flex-col gap-4">
-        <h2 id="add-heading" className="font-display text-base font-bold">
-          Add a cashier or manager
-        </h2>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <Input id="staff-name" label="Name" maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-          <Input id="staff-email" label="Email" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-        </div>
-        <Input
-          id="staff-password"
-          label="Starting password (leave empty if they already have a ZYRO account)"
-          type="password"
-          minLength={8}
-          autoComplete="new-password"
-          value={form.password}
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
-        <fieldset className="grid sm:grid-cols-2 gap-3">
-          <legend className="mb-2 text-sm font-medium">Role</legend>
-          {(Object.keys(ROLES) as Role[]).map((r) => (
-            <label
-              key={r}
-              className={`rounded-xl border p-4 cursor-pointer flex flex-col gap-1 ${form.role === r ? 'border-brand-ink bg-subtle' : 'border-border'}`}
-            >
-              <span className="flex items-center gap-2 text-sm font-semibold">
-                <input type="radio" name="role" className="h-6 w-6 accent-brand-ink" checked={form.role === r} onChange={() => setForm({ ...form, role: r })} />
-                {ROLES[r].label}
-              </span>
-              <span className="text-xs text-text-secondary">{ROLES[r].description}</span>
-            </label>
-          ))}
-        </fieldset>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <Button type="submit" disabled={busy}>
-            {busy ? 'Adding...' : 'Add to team'}
-          </Button>
-          <p className="text-sm text-text-secondary">
-            They log in at{' '}
-            <Link to="/pos" className="font-medium text-text underline underline-offset-4">
-              /pos
-            </Link>{' '}
-            with this email and password.
-          </p>
-        </div>
-      </form>
-
-      <form onSubmit={saveLimit} aria-labelledby="limit-heading" className="bg-surface border border-border rounded-2xl p-5 flex flex-col gap-4">
-        <h2 id="limit-heading" className="font-display text-base font-bold">
-          Cashier discount limit
-        </h2>
-        <p className="text-sm text-text-secondary">
-          The most a cashier can take off a sale without a manager, as a percentage of the sale. You and managers are not limited.
-        </p>
-        <div className="flex items-end gap-3">
-          <div className="w-40">
-            <Input id="limit" label="Percent" type="number" min="0" max="100" step="0.5" required value={limit} onChange={(e) => setLimit(e.target.value)} />
+        <form onSubmit={(e) => void invite(e)} className="flex flex-col gap-3">
+          <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_10rem_auto]">
+            <Input id="staff-email" label="Email" type="email" required maxLength={254} autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="staff-role" className="text-sm font-medium">Role</label>
+              <select id="staff-role" value={role} onChange={(e) => setRole(e.target.value as Role)} className={`w-full ${SELECT}`}>
+                {NAMES.map((r) => <option key={r} value={r}>{ROLES[r].label}</option>)}
+              </select>
+            </div>
+            <Button type="submit" loading={busy === 'invite'}>Send invitation</Button>
           </div>
-          <Button type="submit" variant="secondary">
-            Save
+          <p className="text-sm text-text-secondary">{ROLES[role].note}</p>
+        </form>
+      </Panel>
+
+      <form onSubmit={(e) => void saveLimit(e)} className="flex flex-col gap-5">
+        <Panel title="Cashier discount limit">
+          <div className="flex flex-wrap items-end gap-x-4 gap-y-2">
+            <div className="w-32">
+              <Input id="limit" label="Percent" type="number" inputMode="decimal" min="0" max="100" step="0.5" required value={limit} onChange={(e) => setLimit(e.target.value)} />
+            </div>
+            <p className="pb-3 text-sm text-text-secondary">You and managers have no limit.</p>
+          </div>
+        </Panel>
+        <SaveBar changed={limit !== saved} busy={busy === 'limit'} error={limitError} onDiscard={() => setLimit(saved)} />
+      </form>
+
+      <Dialog open={removing !== null} onClose={() => setRemoving(null)} title="Remove from the team?">
+        <p className="text-text-secondary">{removing?.email} loses access to your shop straight away. Their past sales stay.</p>
+        <div className="mt-5 flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={() => setRemoving(null)}>Keep</Button>
+          <Button
+            type="button"
+            variant="danger"
+            onClick={() => {
+              const m = removing!
+              setRemoving(null)
+              void run(m.id, () => staffApi.remove(storeId, m.id), `${m.email} was removed`)
+            }}
+          >
+            Remove
           </Button>
         </div>
-      </form>
-    </div>
+      </Dialog>
+    </>
   )
+}
+
+/** The people who work in the shop, who is still invited, and how much a cashier may take off a sale. */
+export function TeamPage() {
+  return <OwnerOnly title="Team and register">{(shop) => <Team key={shop.id} storeId={shop.id} />}</OwnerOnly>
 }
