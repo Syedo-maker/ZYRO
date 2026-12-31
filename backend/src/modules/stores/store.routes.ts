@@ -9,6 +9,12 @@ import { storeController } from "./store.controller";
 import { policyController } from "./policy.controller";
 import { pageService } from "../site/page.service";
 import { setupService } from "./setup.service";
+import { z } from "zod";
+import { activityService } from "../activity/activity.service";
+import { jsonOf, storeData } from "../privacy/dataLifecycle.service";
+import { accountPasswordLimiter, dataExportLimiter } from "../../middleware/rateLimit.middleware";
+import { sendJsonFile } from "../../lib/http";
+import { deletionService } from "./deletion.service";
 
 // Mounted at /stores/:storeId; see app.ts. Registered after the more specific
 // /stores/:storeId/{staff,products,uploads} routers, but Express only matches routes this
@@ -33,6 +39,13 @@ storeRouter.put("/tax", requireAuth, requireOwner, answer((req) => storeService.
 // What is left to do before the shop can open, and opening or closing it.
 storeRouter.get("/setup", requireAuth, requireOwner, withTenantContext, answer((req) => setupService.get(req.params.storeId)));
 storeRouter.put("/open", requireAuth, requireOwner, withTenantContext, answer((req) => setupService.setOpen(req.params.storeId, parse(openSchema, req.body).open)));
+// Who changed what, everything the shop has as one file, and deleting it.
+const pageSchema = z.object({ limit: z.coerce.number().int().min(1).max(100).default(30), before: z.string().max(40).optional() });
+storeRouter.get("/activity", requireAuth, requireOwner, answer((req) => activityService.list(req.params.storeId, parse(pageSchema, req.query))));
+storeRouter.get("/data", requireAuth, requireOwner, dataExportLimiter, answer(async (req, res) => sendJsonFile(res, "shop-data", jsonOf(await storeData(req.params.storeId)))));
+const passwordSchema = z.object({ password: z.string().min(1).max(200) }).strict();
+storeRouter.post("/deletion", requireAuth, requireOwner, accountPasswordLimiter, answer((req) => deletionService.ask(req.params.storeId, req.userId!, parse(passwordSchema, req.body).password)));
+storeRouter.delete("/deletion", requireAuth, requireOwner, answer((req) => deletionService.stop(req.params.storeId)));
 // The shop's own policy pages: anyone may read them; only the owner writes them.
 storeRouter.get("/policies", policyController.list);
 storeRouter.put("/policies/:kind", requireAuth, requireOwner, policyController.set);

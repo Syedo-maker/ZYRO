@@ -8,6 +8,7 @@ import { env } from "./config/env";
 import { apiLimiter } from "./middleware/rateLimit.middleware";
 import { AppError } from "./errors/AppError";
 import { authRouter } from "./modules/auth/auth.routes";
+import { watchActivity } from "./modules/activity/activity.watch";
 import { staffRouter } from "./modules/stores/staff.routes";
 import { storeRouter } from "./modules/stores/store.routes";
 import { themeRouter } from "./modules/themes/theme.routes";
@@ -154,6 +155,8 @@ v1.use(apiLimiter);
 v1.use("/auth", authRouter);
 v1.use("/client-errors", clientErrorsRouter);
 v1.use("/users/me", meRouter);
+// Before the shop's routers: it hears about every change made through them.
+v1.use("/stores/:storeId", watchActivity);
 v1.use("/stores/:storeId/staff", staffRouter);
 v1.use("/stores/:storeId/products", productRouter);
 v1.use("/stores/:storeId/catalog", catalogRouter);

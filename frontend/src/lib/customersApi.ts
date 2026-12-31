@@ -14,6 +14,8 @@ export const customersApi = {
   create: (storeId: string, body: CustomerInput) => apiFetch<Customer>(`/stores/${storeId}/customers`, { method: 'POST', body }),
   update: (storeId: string, customerId: string, body: CustomerInput) =>
     apiFetch<Customer>(`/stores/${storeId}/customers/${customerId}`, { method: 'PATCH', body }),
+  /** Forgets the person; the shop's sales stay. The owner's alone. */
+  remove: (storeId: string, customerId: string) => apiFetch<void>(`/stores/${storeId}/customers/${customerId}`, { method: 'DELETE' }),
 }
 
 /** Orders the shop writes for a customer (a phone or WhatsApp order). */

@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
-import { answer, parse, sendCsv } from "../../lib/http";
+import { answer, parse, sendCsv, sendJsonFile } from "../../lib/http";
+import { requireOwner } from "../../middleware/requireOwner.middleware";
+import { eraseShopCustomer, exportShopCustomer, jsonOf } from "../privacy/dataLifecycle.service";
 import { requireAuth } from "../../middleware/requireAuth.middleware";
 import { requirePermission } from "../../middleware/requirePermission.middleware";
 import { withTenantContext } from "../../middleware/tenantContext.middleware";
@@ -40,5 +42,8 @@ customerRouter.get("/", answer(async (req) => customerAdminService.list(req.para
 customerRouter.get("/export", answer(async (req, res) => sendCsv(res, "customers", await customerAdminService.export(req.params.storeId, parse(listSchema, req.query)))));
 customerRouter.get("/tags", answer(async (req) => ({ tags: await customerAdminService.tags(req.params.storeId) })));
 customerRouter.post("/", answer(async (req) => customerAdminService.create(req.params.storeId, parse(createSchema, req.body)), 201));
+// A customer who asks the shop for a copy of what it knows, or to be forgotten: the owner answers.
+customerRouter.get("/:customerId/data", requireOwner, answer(async (req, res) => sendJsonFile(res, "customer-data", jsonOf(await exportShopCustomer(req.params.storeId, req.params.customerId)))));
+customerRouter.delete("/:customerId", requireOwner, answer((req) => eraseShopCustomer(req.params.storeId, req.params.customerId)));
 customerRouter.get("/:customerId", answer(async (req) => customerAdminService.get(req.params.storeId, req.params.customerId)));
 customerRouter.patch("/:customerId", answer(async (req) => customerAdminService.update(req.params.storeId, req.params.customerId, parse(updateSchema, req.body))));

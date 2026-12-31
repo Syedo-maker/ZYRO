@@ -2,6 +2,8 @@ import { Prisma } from "@prisma/client";
 import { prismaUnscoped } from "../../lib/prisma";
 import { getRedis } from "../../lib/redis";
 import { getStorage } from "../../lib/storage";
+import { Errors } from "../../errors/AppError";
+import { shippable } from "../orders/order.shippable";
 import { Product } from "../../models/Product.model";
 import { Category } from "../../models/Category.model";
 import { Collection } from "../../models/Collection.model";
@@ -11,8 +13,9 @@ import { ChatTranscript } from "../../models/ChatTranscript.model";
 
 /**
  * Data lifecycle (production readiness, 2026-11): what an operator needs to answer a store owner
- * leaving, or a person asking for their data or its deletion. Run by an operator through
- * scripts/store-data.ts and scripts/customer-data.ts, never exposed as an endpoint.
+ * leaving, or a person asking for their data or its deletion. An operator runs it through
+ * scripts/store-data.ts and scripts/customer-data.ts. On the site, an owner exports and deletes their
+ * own shop and answers a customer of it, and anyone exports and deletes their own account.
  *
  *   exportStore     everything a store has, as plain JSON: profile, team, customers, orders with their
  *                   items, payments, refunds and shipments, discount codes, shipping, payment settings,
@@ -39,16 +42,58 @@ const EVERY_STORE = { $exists: true };
 
 // ---- Stores ----
 
+const BATCH = 500;
+/** Rows read a batch at a time, in the order they were made. */
+async function* batches<T extends { id: string }>(read: (page: { take: number; skip?: number; cursor?: { id: string }; orderBy: { id: "asc" } }) => Promise<T[]>): AsyncGenerator<T> {
+  let last: string | undefined;
+  for (;;) {
+    const rows = await read({ take: BATCH, orderBy: { id: "asc" }, ...(last ? { cursor: { id: last }, skip: 1 } : {}) });
+    yield* rows;
+    if (rows.length < BATCH) return;
+    last = rows.at(-1)!.id;
+  }
+}
+
+/** What `storeData` returns, as JSON text, one row at a time. */
+export async function* jsonOf(data: Record<string, unknown>): AsyncGenerator<string> {
+  let comma = "{";
+  for (const [key, value] of Object.entries(data)) {
+    yield `${comma}\n${JSON.stringify(key)}: `;
+    comma = ",";
+    if (value && typeof value === "object" && Symbol.asyncIterator in value) {
+      let between = "[";
+      for await (const row of value as AsyncIterable<unknown>) {
+        yield `${between}\n${JSON.stringify(row)}`;
+        between = ",";
+      }
+      yield between === "[" ? "[]" : "\n]";
+    } else yield JSON.stringify(value) ?? "null";
+  }
+  yield "\n}\n";
+}
+
+type Collected<T> = { [K in keyof T]: T[K] extends AsyncIterable<infer R> ? R[] : T[K] };
+
 export async function exportStore(storeId: string) {
+  const data: Record<string, unknown> = await storeData(storeId);
+  for (const [key, value] of Object.entries(data)) {
+    if (!value || typeof value !== "object" || !(Symbol.asyncIterator in value)) continue;
+    const rows: unknown[] = [];
+    for await (const row of value as AsyncIterable<unknown>) rows.push(row);
+    data[key] = rows;
+  }
+  return data as Collected<Awaited<ReturnType<typeof storeData>>>;
+}
+
+/** Everything a store has. The lists that can be long are read only as they are written out. */
+export async function storeData(storeId: string) {
   const db = prismaUnscoped;
   const store = await db.tenant.findUnique({ where: { id: storeId } });
   if (!store) throw new Error(`No shop ${storeId}`);
   const where = { tenantId: storeId };
-  const [owner, staff, customers, orders, draftOrders, discountCodes, campaigns, shippingZones, paymentSettings, theme, themeVersions, voiceNotes, proofs, locations, stockLevels, stockMovements] = await Promise.all([
+  const [owner, staff, draftOrders, discountCodes, campaigns, shippingZones, paymentSettings, theme, themeVersions, voiceNotes, proofs, locations, stockLevels, pages, policies] = await Promise.all([
     db.user.findUnique({ where: { id: store.ownerId }, select: { id: true, email: true, name: true, createdAt: true } }),
     db.staffMember.findMany({ where, include: { user: { select: { id: true, email: true, name: true } } } }),
-    db.customer.findMany({ where }),
-    db.order.findMany({ where, include: { items: true, payments: true, refunds: true, returns: { include: { items: true } }, shipments: { include: { items: true } }, events: true, returnRequests: true }, orderBy: { createdAt: "asc" } }),
     db.draftOrder.findMany({ where: { ...where, status: "OPEN" } }),
     db.discountCode.findMany({ where }),
     db.campaign.findMany({ where, include: { emails: { select: { customerId: true, status: true, sentAt: true } } } }),
@@ -60,7 +105,8 @@ export async function exportStore(storeId: string) {
     db.paymentProof.findMany({ where, select: { id: true, orderId: true, imageUrl: true, declaredAmount: true, declaredReference: true, status: true, createdAt: true } }),
     db.location.findMany({ where }),
     db.inventoryLevel.findMany({ where }),
-    db.stockMovement.findMany({ where, orderBy: { createdAt: "asc" } }),
+    db.storePage.findMany({ where }),
+    db.storePolicy.findMany({ where }),
   ]);
   const [products, categories, collections, reviews, aiContent] = await Promise.all([
     Product.find({ storeId }).lean(),
@@ -74,8 +120,8 @@ export async function exportStore(storeId: string) {
     store,
     owner,
     staff: staff.map((s) => ({ ...s, permissions: s.permissions })),
-    customers,
-    orders,
+    customers: batches((page) => db.customer.findMany({ where, ...page })),
+    orders: batches((page) => db.order.findMany({ where, ...page, include: { items: true, payments: true, refunds: true, returns: { include: { items: true } }, shipments: { include: { items: true } }, events: true, returnRequests: true } })),
     draftOrders,
     discountCodes,
     campaigns,
@@ -83,7 +129,11 @@ export async function exportStore(storeId: string) {
     paymentSettings,
     theme: { current: theme, versions: themeVersions },
     catalogue: { products, categories, collections },
-    stock: { locations, levels: stockLevels, movements: stockMovements },
+    stock: { locations, levels: stockLevels },
+    stockMovements: batches((page) => db.stockMovement.findMany({ where, ...page })),
+    activity: batches((page) => db.shopActivity.findMany({ where, ...page })),
+    pages,
+    policies,
     reviews,
     aiContent,
     voiceNotes,
@@ -135,38 +185,43 @@ export async function deleteStore(storeId: string) {
 
 // ---- People ----
 
-async function personFor(email: string) {
+/**
+ * Everything of one person, by email. `confirmed` is false for someone asking about an account whose email
+ * they have not shown to be theirs: then only what the account itself did, never a guest's orders with that email.
+ */
+async function personFor(email: string, confirmed: boolean) {
   const normalized = email.trim().toLowerCase();
   const user = await prismaUnscoped.user.findUnique({ where: { email: normalized }, select: { id: true, email: true, name: true, createdAt: true } });
-  const customers = await prismaUnscoped.customer.findMany({ where: { OR: [{ email: normalized }, ...(user ? [{ userId: user.id }] : [])] } });
-  const orderWhere: Prisma.OrderWhereInput = { OR: [{ guestEmail: normalized }, { customerId: { in: customers.map((c) => c.id) } }] };
+  const customers = await prismaUnscoped.customer.findMany({ where: { OR: [...(confirmed ? [{ email: normalized }] : []), ...(user ? [{ userId: user.id }] : [])] } });
+  const orderWhere: Prisma.OrderWhereInput = { OR: [...(confirmed ? [{ guestEmail: normalized }] : []), { customerId: { in: customers.map((c) => c.id) } }] };
   return { normalized, user, customers, orderWhere };
 }
 
-const feedbackOf = (email: string, userId: string | undefined): Prisma.FeedbackWhereInput => ({
-  OR: [{ contactEmail: email }, ...(userId ? [{ userId }] : [])],
+const feedbackOf = (email: string, userId: string | undefined, confirmed: boolean): Prisma.FeedbackWhereInput => ({
+  OR: [...(confirmed ? [{ contactEmail: email }] : []), ...(userId ? [{ userId }] : [])],
 });
 
-export async function exportCustomer(email: string) {
-  const { normalized, user, customers, orderWhere } = await personFor(email);
+export async function exportCustomer(email: string, confirmed = true) {
+  const { normalized, user, customers, orderWhere } = await personFor(email, confirmed);
   const orders = await prismaUnscoped.order.findMany({ where: orderWhere, include: { items: true, payments: true, refunds: true, shipments: { include: { items: true } }, returnRequests: true } });
   const reviews = user ? await ProductReview.find({ storeId: EVERY_STORE, customerId: user.id }).lean() : [];
   const chats = user ? await ChatTranscript.find({ storeId: EVERY_STORE, customerId: user.id }).lean() : [];
-  const recoveryEmails = await prismaUnscoped.cartRecoveryEvent.findMany({ where: { customerEmail: normalized }, select: { tenantId: true, status: true, sentAt: true } });
+  const recoveryEmails = !confirmed ? [] : await prismaUnscoped.cartRecoveryEvent.findMany({ where: { customerEmail: normalized }, select: { tenantId: true, status: true, sentAt: true } });
   // Feedback they sent from the site (signed in, or with this contact email). Admin notes are internal.
   const feedback = await prismaUnscoped.feedback.findMany({
-    where: feedbackOf(normalized, user?.id),
+    where: feedbackOf(normalized, user?.id, confirmed),
     select: { createdAt: true, rating: true, type: true, message: true, contactEmail: true, pagePath: true },
   });
   const savedAddresses = user ? await prismaUnscoped.savedAddress.findMany({ where: { userId: user.id } }) : [];
   return { exportedAt: new Date().toISOString(), email: normalized, account: user, savedAddresses, customerRecords: customers, orders, reviews, chats, recoveryEmails, feedback };
 }
 
-export async function eraseCustomer(email: string) {
-  const { normalized, user, customers, orderWhere } = await personFor(email);
+/** Takes a person out of orders and everything around them, in one shop or in all. The sales stay. */
+async function anonymise({ email, customerIds, orderWhere, tenantId }: { email: string | null; customerIds: string[]; orderWhere: Prisma.OrderWhereInput; tenantId?: string }) {
   const orders = await prismaUnscoped.order.findMany({ where: orderWhere, select: { id: true, shippingAddress: true } });
   const orderIds = orders.map((o) => o.id);
   const proofs = await prismaUnscoped.paymentProof.findMany({ where: { orderId: { in: orderIds } }, select: { id: true, imageUrl: true } });
+  const shop = tenantId ? { tenantId } : {};
 
   await prismaUnscoped.$transaction(async (tx) => {
     for (const o of orders) {
@@ -178,14 +233,48 @@ export async function eraseCustomer(email: string) {
     // The shop's own notes can name the person; the rest of an order's history does not.
     await tx.orderEvent.updateMany({ where: { orderId: { in: orderIds }, type: "note" }, data: { message: ERASED } });
     await tx.returnRequest.updateMany({ where: { orderId: { in: orderIds } }, data: { reason: ERASED, reply: null } });
-    await tx.outboxEmail.deleteMany({ where: { to: normalized } });
-    await tx.draftOrder.deleteMany({ where: { OR: [{ email: normalized }, { customerId: { in: customers.map((c) => c.id) } }] } });
-    await tx.customer.updateMany({ where: { id: { in: customers.map((c) => c.id) } }, data: { name: null, email: null, phone: null, phoneKey: null, note: null, tags: [], offersAgreedAt: null, offersStoppedAt: null } });
-    await tx.cartRecoveryEvent.deleteMany({ where: { customerEmail: normalized } });
+    await tx.draftOrder.deleteMany({ where: { ...shop, OR: [...(email ? [{ email }] : []), { customerId: { in: customerIds } }] } });
+    if (email) {
+      await tx.outboxEmail.deleteMany({ where: { ...shop, to: email } });
+      await tx.cartRecoveryEvent.deleteMany({ where: { ...shop, customerEmail: email } });
+    }
+    await tx.customer.updateMany({ where: { id: { in: customerIds } }, data: { name: null, email: null, phone: null, phoneKey: null, note: null, tags: [], offersAgreedAt: null, offersStoppedAt: null } });
   });
-  const feedback = (await prismaUnscoped.feedback.deleteMany({ where: feedbackOf(normalized, user?.id) })).count;
   // Receipt images can show a name and an account number.
   for (const p of proofs) await getStorage().remove(p.imageUrl).catch(() => undefined);
+  return { orders: orders.length, proofs: proofs.length };
+}
+
+/** One customer of one shop, when they ask the shop for a copy of what it knows. */
+export async function exportShopCustomer(tenantId: string, customerId: string) {
+  const customer = await prismaUnscoped.customer.findFirst({ where: { tenantId, id: customerId } });
+  if (!customer) throw Errors.notFound("Customer");
+  const [orders, returnRequests, reviews] = await Promise.all([
+    prismaUnscoped.order.findMany({ where: { tenantId, customerId }, include: { items: true, payments: { select: { method: true, amount: true, currency: true, status: true, paidAt: true } }, refunds: { select: { amount: true, createdAt: true } }, shipments: { include: { items: true } } }, orderBy: { createdAt: "asc" } }),
+    prismaUnscoped.returnRequest.findMany({ where: { tenantId, order: { customerId } } }),
+    customer.userId ? ProductReview.find({ storeId: tenantId, customerId: customer.userId }).lean() : [],
+  ]);
+  return { exportedAt: new Date().toISOString(), customer, orders, returnRequests, reviews };
+}
+
+/** One customer of one shop, when they ask the shop to forget them. Their ZYRO account, if any, is theirs to delete. */
+export async function eraseShopCustomer(tenantId: string, customerId: string): Promise<void> {
+  const customer = await prismaUnscoped.customer.findFirst({ where: { tenantId, id: customerId }, select: { id: true, email: true, userId: true } });
+  if (!customer) throw Errors.notFound("Customer");
+  const waiting = await prismaUnscoped.order.count({ where: { tenantId, customerId, ...shippable } });
+  if (waiting > 0) throw Errors.conflict("An order of theirs is still waiting to be sent. Send or cancel it first.");
+  await anonymise({ email: customer.email, customerIds: [customer.id], orderWhere: { tenantId, customerId }, tenantId });
+  if (customer.userId) {
+    await ProductReview.deleteMany({ storeId: tenantId, customerId: customer.userId });
+    await ChatTranscript.deleteMany({ storeId: tenantId, customerId: customer.userId });
+  }
+  await prismaUnscoped.customer.delete({ where: { id: customer.id } });
+}
+
+export async function eraseCustomer(email: string, confirmed = true) {
+  const { normalized, user, customers, orderWhere } = await personFor(email, confirmed);
+  const done = await anonymise({ email: confirmed ? normalized : null, customerIds: customers.map((c) => c.id), orderWhere });
+  const feedback = (await prismaUnscoped.feedback.deleteMany({ where: feedbackOf(normalized, user?.id, confirmed) })).count;
 
   let reviews = 0;
   let chats = 0;
@@ -197,6 +286,7 @@ export async function eraseCustomer(email: string) {
     if (ownsOrWorks === 0) {
       await prismaUnscoped.customer.updateMany({ where: { userId: user.id }, data: { userId: null } });
       await prismaUnscoped.securityAuditEvent.deleteMany({ where: { userId: user.id } });
+      await prismaUnscoped.shopActivity.updateMany({ where: { userId: user.id }, data: { userId: null, who: "Someone who left" } });
       await prismaUnscoped.user.delete({ where: { id: user.id } });
       account = "deleted";
     } else {
@@ -205,5 +295,5 @@ export async function eraseCustomer(email: string) {
       account = "kept: owns or works in a shop";
     }
   }
-  return { email: normalized, ordersAnonymised: orders.length, customerRecords: customers.length, receiptImages: proofs.length, reviews, chats, feedback, account };
+  return { email: normalized, ordersAnonymised: done.orders, customerRecords: customers.length, receiptImages: done.proofs, reviews, chats, feedback, account };
 }

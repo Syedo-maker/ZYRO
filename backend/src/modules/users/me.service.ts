@@ -22,6 +22,8 @@ export interface MyStore {
   logoUrl: string | null;
   themeColor: string | null;
   role: "owner" | "staff";
+  /** When it will be deleted, if its owner asked for that. */
+  deleteAt: Date | null;
   /**
    * What this user may do in the store: every permission for the owner, the StaffMember row's list
    * for staff. For the UI only, to offer what will work; every route still checks for itself.
@@ -78,6 +80,7 @@ export const meService = {
         logoUrl: tenant.logoUrl,
         themeColor: tenant.themeColor,
         role: "owner",
+        deleteAt: tenant.deleteAt,
         permissions: ALL_PERMISSIONS,
       });
     }
@@ -90,6 +93,7 @@ export const meService = {
           logoUrl: staff.tenant.logoUrl,
           themeColor: staff.tenant.themeColor,
           role: "staff",
+          deleteAt: staff.tenant.deleteAt,
           permissions: staff.permissions.map((p) => p.toLowerCase()),
         });
       }

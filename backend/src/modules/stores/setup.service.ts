@@ -46,6 +46,7 @@ export const setupService = {
 
   async setOpen(storeId: string, open: boolean) {
     const setup = await this.get(storeId);
+    if (open && (await prisma.tenant.findUnique({ where: { id: storeId }, select: { deleteAt: true } }))?.deleteAt) throw Errors.conflict("Your shop is going to be deleted. Choose \"Keep my shop\" first.");
     if (open && !setup.open && !setup.canOpen) {
       const missing = setup.steps.filter((s) => s.required && !s.done).map((s) => MISSING[s.id]);
       throw Errors.conflict(`Before you open your shop, ${missing.join(" and ")}.`);

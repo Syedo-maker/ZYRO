@@ -6,6 +6,7 @@ import { scheduleProductScout, startProductScoutWorker, closeProductScoutQueue }
 import { schedulePlanPayments, startPlanPaymentsWorker, closePlanPaymentsQueue } from "./lib/planPaymentsQueue";
 import { closeEmailQueue, scheduleEmails, startEmailWorker } from "./lib/emailQueue";
 import { campaignQueue } from "./lib/campaignQueue";
+import { upkeepQueue } from "./lib/upkeepQueue";
 import { onShutdown } from "./lib/lifecycle";
 import { logger } from "./lib/logger";
 
@@ -33,6 +34,8 @@ export async function startWorkers() {
   await scheduleEmails();
   campaignQueue.start();
   await campaignQueue.schedule();
+  upkeepQueue.start();
+  await upkeepQueue.schedule();
   logger.info("background workers started");
 }
 
@@ -42,6 +45,6 @@ export async function startWorkers() {
  */
 export function closeQueuesOnShutdown() {
   onShutdown("queues", async () => {
-    await Promise.all([closeAiQueue(), closeCartRecoveryQueue(), closeAdvisorQueue(), closeTrendsQueue(), closeProductScoutQueue(), closePlanPaymentsQueue(), closeEmailQueue(), campaignQueue.close()]);
+    await Promise.all([closeAiQueue(), closeCartRecoveryQueue(), closeAdvisorQueue(), closeTrendsQueue(), closeProductScoutQueue(), closePlanPaymentsQueue(), closeEmailQueue(), campaignQueue.close(), upkeepQueue.close()]);
   });
 }

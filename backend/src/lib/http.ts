@@ -1,3 +1,5 @@
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import type { Request, RequestHandler, Response } from "express";
 import type { z } from "zod";
 import { Errors } from "../errors/AppError";
@@ -30,4 +32,11 @@ export const answer =
 export function sendCsv(res: Response, name: string, csv: string) {
   res.setHeader("Content-Disposition", `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.csv"`);
   res.type("text/csv").send(csv);
+}
+
+/** Sends JSON as a file, piece by piece, so that a large shop's data is never all in memory at once. */
+export async function sendJsonFile(res: Response, name: string, pieces: AsyncIterable<string>) {
+  res.setHeader("Content-Disposition", `attachment; filename="${name}-${new Date().toISOString().slice(0, 10)}.json"`);
+  res.type("application/json");
+  await pipeline(Readable.from(pieces), res);
 }

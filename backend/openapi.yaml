@@ -752,6 +752,45 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [users]
+      operationId: users_me_delete
+      summary: Delete the caller's account
+      description: |
+        With the password. Their name, email, phone and addresses go from every shop; the shops keep the sales
+        without them. Refused while they own a shop. Leaves any team they were on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password: { type: string }
+      responses:
+        "204": { description: Deleted }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /users/me/data:
+    get:
+      tags: [users]
+      operationId: users_me_data
+      summary: Everything ZYRO holds about the caller, as a JSON file
+      description: |
+        Their account, addresses, orders in every shop, reviews and chats. Orders placed as a guest are in it
+        only once the account's email is confirmed: anyone can sign up with someone else's.
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { type: object }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /users/me/addresses:
     get:
@@ -988,8 +1027,9 @@ paths:
                   allOf:
                     - $ref: "#/components/schemas/Store"
                     - type: object
-                      required: [role, permissions]
+                      required: [role, permissions, deleteAt]
                       properties:
+                        deleteAt: { type: string, format: date-time, nullable: true, description: "When it will be deleted, if its owner asked for that" }
                         role:
                           type: string
                           enum: [owner, staff]
@@ -3915,6 +3955,37 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
 
+    delete:
+      tags: [customers]
+      operationId: customers_delete
+      summary: Delete a customer's personal data
+      description: |
+        For a customer who asks to be forgotten. The owner's alone. Their name, contacts, addresses, notes and
+        reviews go; the shop's sales stay, without them. Cannot be undone. Refused while an order waits to be sent.
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /stores/{storeId}/customers/{customerId}/data:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: customerId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [customers]
+      operationId: customers_data
+      summary: What the shop knows about a customer, as a JSON file
+      description: For a customer who asks for a copy. The owner's alone.
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { type: object }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /stores/{storeId}/search:
     parameters:
       - $ref: "#/components/parameters/StoreId"
@@ -3978,6 +4049,107 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/activity:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: store_activity_list
+      summary: Who changed what in the shop
+      description: |
+        The owner's alone. Newest first: settings, ways to pay, team, products, discounts, refunds, exports
+        and what customers see. Kept for a year.
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 30 } }
+        - { name: before, in: query, description: The id of the last line already shown, schema: { type: string } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, more]
+                properties:
+                  more: { type: boolean }
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, who, what, createdAt]
+                      properties:
+                        id: { type: string }
+                        who: { type: string }
+                        what: { type: string, example: "changed the ways to pay" }
+                        createdAt: { type: string, format: date-time }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/data:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: store_data_export
+      summary: Everything the shop has, as a JSON file
+      description: |
+        The owner's alone. Products, orders, customers, stock, discounts, pages, team and settings. Pictures are
+        listed by address. Never passwords.
+      responses:
+        "200":
+          description: The file
+          content:
+            application/json:
+              schema: { type: object }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /stores/{storeId}/deletion:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    post:
+      tags: [stores]
+      operationId: store_deletion_ask
+      summary: Delete the shop in 30 days
+      description: |
+        The owner's alone, with their password. The shop closes now; on `deleteAt` it is deleted for good. An
+        email says so. Refused while a plan renews by itself or an order waits to be sent.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password: { type: string }
+      responses:
+        "200":
+          description: When it will be deleted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [deleteAt]
+                properties:
+                  deleteAt: { type: string, format: date-time }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+    delete:
+      tags: [stores]
+      operationId: store_deletion_stop
+      summary: Keep the shop after all
+      description: The owner's alone. It stays closed until it is opened again.
+      responses:
+        "204": { description: Kept }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /stores/{storeId}/tax:
     parameters:

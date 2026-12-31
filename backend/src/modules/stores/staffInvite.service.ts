@@ -1,6 +1,7 @@
 import { Prisma, type StaffInvite } from "@prisma/client";
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { tenantContext } from "../../lib/tenantContext";
+import { activityService } from "../activity/activity.service";
 import { password as passwordLib } from "../../lib/password";
 import { emailStatus, getEmailGateway } from "../../lib/email";
 import { emailHtml } from "../../lib/emailLayout";
@@ -118,6 +119,8 @@ export const staffInvite = {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") throw Errors.conflict("An account with this email was just made. Open the link again.");
       throw err;
     }
+    const joined = await prismaUnscoped.user.findUnique({ where: { email }, select: { id: true } });
+    if (joined) await activityService.add(tenantId, joined.id, `joined the team as a ${invite.role}`);
     return { storeId: tenantId, email, role: invite.role };
   },
 };

@@ -50,6 +50,7 @@ export const TENANT_SCOPED_MODELS = new Set([
   "OutboxEmail",
   "Campaign",
   "CampaignEmail",
+  "ShopActivity",
 ]);
 
 // Operations where merging `{ tenantId }` into `where`/`data` is safe and sufficient.

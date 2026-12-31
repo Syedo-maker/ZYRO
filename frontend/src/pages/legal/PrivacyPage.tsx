@@ -162,10 +162,10 @@ export function PrivacyPage() {
           body: (
             <>
               <p>
-                You can ask for a copy of the personal data we hold about you, for it to be corrected, or for it to be deleted. {LEGAL.contactEmail}.
-                If you bought from a shop, you can also ask the shop, since it is the seller; we will help it answer.
+                In Your account you can download the personal data we hold about you, correct it, or delete your account. If you bought from a
+                shop, you can also ask the shop, since it is the seller: it can give you a copy or delete your data itself.
               </p>
-              <p>Once the address is available, we answer within 30 days, and do not charge for it.</p>
+              <p>For anything else, write to us. {LEGAL.contactEmail}. Once the address is available, we answer within 30 days, and do not charge for it.</p>
             </>
           ),
         },

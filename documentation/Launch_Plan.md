@@ -255,8 +255,8 @@ Each phase ends with something you can open and try. Size compares the phases wi
 - Setup guide after sign-up: add a product, set shipping, choose payments, open the shop
 - Settings in separate pages with one save bar (done 2026-12-31: Settings, Ways to pay, Policies)
 - Verified email, staff invited by email (both done 2026-12-31), two-step login and the list of logged-in devices (done 2027-01-01, for everyone who runs a shop)
-- Activity log for important changes
-- Export shop data, close the shop, answer customer data requests
+- Activity log for important changes (done 2027-01-01: Settings, Activity)
+- Export shop data, delete the shop, answer customer data requests (done 2027-01-01). A shop is deleted 30 days after its owner asks, by a job that runs every six hours. Anyone can download their own data and delete their account.
 - Shop's own domain with automatic HTTPS. Only then does the plan sell it again.
 
 ### Phase 9: ZYRO's own side (medium)

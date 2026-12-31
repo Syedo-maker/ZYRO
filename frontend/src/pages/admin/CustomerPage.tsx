@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { CustomerDialog } from '../../components/CustomerDialog'
 import { MerchantStatusBadge } from '../../components/OrderStatusBadge'
 import { WhatsAppButton } from '../../components/WhatsAppButton'
+import { ExportButton } from '../../components/page/ExportButton'
 import { PageHeader, Panel } from '../../components/page/PageHeader'
 import { TagsPanel } from '../../components/page/TagsPanel'
-import { Button, buttonStyles } from '../../components/ui/Button'
+import { Alert } from '../../components/ui/Alert'
+import { Button, buttonStyles, rowActionStyles } from '../../components/ui/Button'
+import { Dialog } from '../../components/ui/Dialog'
 import { FIELD } from '../../components/ui/Input'
 import { LoadError } from '../../components/ui/RequestStates'
 import { Spinner } from '../../components/ui/Spinner'
@@ -22,7 +25,44 @@ import { NeedsPermission } from './NeedsPermission'
 
 const SHOWN = 10
 
-function CustomerView({ customer, orders, storeId, storeName, onChanged }: { customer: Customer; orders: { rows: Order[]; total: number }; storeId: string; storeName: string; onChanged: (c: Customer) => void }) {
+/** For a customer who asks the shop for a copy of their data, or to be forgotten. */
+function PersonalData({ storeId, customerId, name }: { storeId: string; customerId: string; name: string }) {
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  async function remove() {
+    setBusy(true)
+    setError(null)
+    try {
+      await customersApi.remove(storeId, customerId)
+      toast.success('Their personal data is deleted')
+      navigate('/admin/customers', { replace: true })
+    } catch (e) {
+      setError(errorMessage(e))
+      setBusy(false)
+    }
+  }
+  return (
+    <Panel title="Personal data">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <ExportButton type="json" path={`/stores/${storeId}/customers/${customerId}/data`} name="customer-data" what="their data" />
+        <button type="button" className={rowActionStyles('danger')} onClick={() => setAsking(true)}>Delete</button>
+      </div>
+      <Dialog open={asking} title={`Delete the data of ${name}?`} onClose={() => { setAsking(false); setError(null) }}>
+        <p className="text-text-secondary">Their name, contacts, addresses and reviews go for good. Their orders stay in your sales, without a name.</p>
+        {error && <div className="mt-4"><Alert>{error}</Alert></div>}
+        <div className="mt-6 flex justify-end gap-3">
+          <Button type="button" variant="secondary" onClick={() => setAsking(false)}>Cancel</Button>
+          <Button type="button" variant="danger" loading={busy} onClick={() => void remove()}>Delete</Button>
+        </div>
+      </Dialog>
+    </Panel>
+  )
+}
+
+function CustomerView({ customer, orders, storeId, storeName, isOwner, onChanged }: { customer: Customer; orders: { rows: Order[]; total: number }; storeId: string; storeName: string; isOwner: boolean; onChanged: (c: Customer) => void }) {
   const [editing, setEditing] = useState(false)
   const [note, setNote] = useState(customer.note ?? '')
   const [saving, setSaving] = useState(false)
@@ -127,6 +167,7 @@ function CustomerView({ customer, orders, storeId, storeName, onChanged }: { cus
             </Panel>
           )}
           <TagsPanel tags={customer.tags} suggestions={tagSuggestions} onSave={(tags) => update({ tags })} />
+          {isOwner && <PersonalData storeId={storeId} customerId={customer.id} name={title} />}
         </div>
       </div>
 
@@ -172,7 +213,7 @@ function CustomerContent() {
   }
   if (failure) return <LoadError message={failure.message} onRetry={() => setAttempt((n) => n + 1)} />
   if (!customer || !orders) return <div className="flex justify-center py-16"><Spinner label="Loading customer" /></div>
-  return <CustomerView key={customer.id} customer={customer} orders={orders} storeId={storeId} storeName={activeStore.name} onChanged={setCustomer} />
+  return <CustomerView key={customer.id} customer={customer} orders={orders} storeId={storeId} storeName={activeStore.name} isOwner={activeStore.role === 'owner'} onChanged={setCustomer} />
 }
 
 export function CustomerPage() {

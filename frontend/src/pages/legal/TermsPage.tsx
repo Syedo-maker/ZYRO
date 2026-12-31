@@ -122,8 +122,9 @@ export function TermsPage() {
           heading: 'Ending the agreement',
           body: (
             <p>
-              You can close your shop or account at any time by writing to us. We may suspend or close a shop that breaks these terms, after
-              warning you where the law and the situation allow. When a shop closes, you can ask for a copy of your data first.
+              You can delete your shop at any time in its settings, and your account in Your account. A shop is deleted 30 days after you ask, and
+              you can download its data first. We may suspend or close a shop that breaks these terms, after warning you where the law and the
+              situation allow.
             </p>
           ),
         },

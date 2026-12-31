@@ -323,6 +323,9 @@ model Tenant {
   contactEmail          String?
   contactPhone          String?
 
+  /// When everything the shop has is deleted, once its owner asked for that (modules/stores/deletion.service.ts).
+  deleteAt              DateTime?
+
   /// The links in the shop's menu, as the owner put them (modules/site/menu.service.ts); null shows the categories.
   menu                  Json?
 
@@ -372,8 +375,10 @@ model Tenant {
   outboxEmails      OutboxEmail[]
   campaigns         Campaign[]
   campaignEmails    CampaignEmail[]
+  activity          ShopActivity[]
 
   @@index([ownerId])
+  @@index([deleteAt])
 }
 
 /// Staff account with restricted permissions, per Section 6/7.2 role-based access.
@@ -1711,6 +1716,26 @@ model PlanAuditEvent {
 
   @@index([tenantId, createdAt])
   @@index([requestId])
+}
+
+/// Who changed what in a shop: money, access, products and what customers see (modules/activity). Shown to
+/// its owner. Kept for a year.
+model ShopActivity {
+  id        String   @id @default(cuid())
+  tenantId  String
+  /// Null once that account is gone.
+  userId    String?
+  /// Their name or email at the time.
+  who       String
+  /// The rest of the sentence, such as "changed the tax".
+  what      String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt])
+  @@index([createdAt])
+  @@index([userId])
 }
 
 /// Feedback sent from the in-site "Send feedback" form (2026-12). It belongs to the platform, never to a

@@ -44,6 +44,8 @@ These were added in later phases; the screen itself was designed in code.
 |---|---|---|
 | Merchant sign up and sign in | Phase 1 | auth_register, auth_login, auth_refresh, auth_logout, auth_forgot_password, auth_reset_password, users_me_get, users_me_stores_list |
 | Your account: name, email, password, confirmed email | Phase 8 | users_me_update, auth_verify_email, auth_resend_verification, auth_change_email, auth_change_password |
+| Who changed what in a shop, all its data as a file, and deleting it | Phase 8 | store_activity_list, store_data_export, store_deletion_ask, store_deletion_stop |
+| A copy of someone's data, and deleting it: a customer of a shop, or an account | Phase 8 | customers_data, customers_delete, users_me_data, users_me_delete |
 | Your account: two-step login, and the devices logged in | Phase 8 | users_me_two_factor_status, users_me_two_factor_setup, users_me_two_factor_enable, users_me_two_factor_recovery_codes, users_me_two_factor_disable, auth_sessions_list, auth_sessions_delete, auth_sessions_delete_others |
 | Shop setup, opening and closing | Phase 8 | store_setup_get, store_open_update |
 | Customer sign up, sign in, My account and order | Phase 3 | auth_register_customer, auth_login, orders_mine, orders_get |

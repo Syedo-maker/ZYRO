@@ -57,7 +57,7 @@ export function ContactPage() {
           heading: 'Your personal data',
           body: (
             <p>
-              A way to ask for a copy of your data, or to have it corrected or deleted, is coming soon. The{' '}
+              Log in and open Your account to download, correct or delete it yourself. If you bought from a shop without an account, ask the shop. The{' '}
               <Link to="/privacy" className={LINK}>Privacy Policy</Link> explains what we hold and why.
             </p>
           ),

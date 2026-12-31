@@ -4,12 +4,15 @@ import { useAuth } from '../../context/AuthContext'
 import { accountDetailsApi } from '../../lib/accountApi'
 import { errorMessage } from '../../lib/ordersApi'
 import { twoFactorApi, type TwoFactorStatus } from '../../lib/securityApi'
+import { ExportButton } from '../page/ExportButton'
 import { Panel } from '../page/PageHeader'
 import { Alert } from '../ui/Alert'
 import { Button, rowActionStyles } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Input } from '../ui/Input'
+import { PasswordDialog } from '../ui/PasswordDialog'
 import { useToast } from '../ui/useToast'
+import { Devices } from './Devices'
 import { TwoFactorDialog } from './TwoFactorDialog'
 
 type Editing = 'name' | 'email' | 'password'
@@ -109,9 +112,38 @@ function TwoStepRow({ className, canTurnOff }: { className: string; canTurnOff: 
   )
 }
 
+/** A copy of everything ZYRO holds about them, and leaving. */
+function YourData() {
+  const { logout } = useAuth()
+  const toast = useToast()
+  const [asking, setAsking] = useState(false)
+  return (
+    <Panel title="Your data">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+        <ExportButton type="json" path="/users/me/data" name="my-zyro-data" what="your data" />
+        <button type="button" className={rowActionStyles('danger')} onClick={() => setAsking(true)}>Delete account</button>
+      </div>
+      {asking && (
+        <PasswordDialog
+          title="Delete your account?"
+          action="Delete account"
+          onClose={() => setAsking(false)}
+          onConfirm={async (password) => {
+            await accountDetailsApi.remove(password)
+            toast.success('Your account is deleted')
+            await logout()
+          }}
+        >
+          Your name, email, phone and addresses are deleted from every shop, for good. This cannot be undone.
+        </PasswordDialog>
+      )}
+    </Panel>
+  )
+}
+
 const TITLES: Record<Editing, string> = { name: 'Change name', email: 'Change email', password: 'Change password' }
 
-/** The signed-in person's name, email and password: in the dashboard, and on a shopper's account page (with the shop's id). */
+/** The signed-in person's name, email, password, devices and data: in the dashboard, and on a shopper's account page (with the shop's id). */
 export function AccountDetails({ storeId }: { storeId?: string }) {
   const { user, refreshUser } = useAuth()
   const toast = useToast()
@@ -143,6 +175,7 @@ export function AccountDetails({ storeId }: { storeId?: string }) {
   )
   const row = 'flex items-start justify-between gap-4 border-t border-border py-4 first:border-0 first:pt-0 last:pb-0'
   return (
+    <>
     <Panel title="Your details">
       {error && <Alert>{error}</Alert>}
       <dl>
@@ -185,5 +218,8 @@ export function AccountDetails({ storeId }: { storeId?: string }) {
         {editing === 'password' && <PasswordForm {...form} />}
       </Dialog>
     </Panel>
+    {!storeId && <Devices />}
+    {!user.platformAdmin && <YourData />}
+    </>
   )
 }

@@ -112,6 +112,7 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { path: '/admin/settings', area: 'dashboard', title: 'Settings', back: SIDEBAR },
   { path: '/admin/settings/ways-to-pay', area: 'dashboard', title: 'Ways to pay', back: SIDEBAR },
   { path: '/admin/settings/policies', area: 'dashboard', title: 'Policies', back: SIDEBAR },
+  { path: '/admin/settings/activity', area: 'dashboard', title: 'Activity', back: SIDEBAR },
   { path: '/admin/theme', area: 'dashboard', title: 'Theme Studio', back: SIDEBAR },
   { path: '/admin/pages', area: 'dashboard', title: 'Pages and menu', back: SIDEBAR },
   { path: '/admin/pages/new', area: 'dashboard', title: 'Write a page', back: { kind: 'fixed', to: '/admin/pages', label: 'Back to pages' } },

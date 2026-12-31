@@ -21,6 +21,7 @@ import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { useAuth } from '../../context/AuthContext'
 import { can, MAY_STOCK, type StorePermission } from '../../lib/permissions'
 import { usePageMeta } from '../../lib/pageMeta'
+import { DeletionNotice } from './DeletionNotice'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 import { SessionPending } from '../../components/ui/RequestStates'
 import { AccountMenu } from '../../components/nav/AccountMenu'
@@ -87,6 +88,7 @@ const SECTIONS: NavSection[] = [
       { label: 'Policies', to: '/admin/settings/policies', owner: true },
       { label: 'Team and register', to: '/admin/team', owner: true },
       { label: 'Plan and billing', to: '/admin/billing', owner: true },
+      { label: 'Activity', to: '/admin/settings/activity', owner: true },
     ],
   },
 ]
@@ -235,6 +237,7 @@ export function AdminLayout() {
         <main className="min-w-0 flex-1 p-4 pb-24 print:p-0 lg:p-8">
           {/* On a wide screen the page stays centred; the Theme page's preview uses the full width. */}
           <div className={location.pathname === '/admin/theme' ? '' : 'mx-auto w-full max-w-6xl'}>
+            {activeStore?.deleteAt && <DeletionNotice shop={activeStore} />}
             {parent && <BackLink to={listQuery ? `${parent.to}?${listQuery}` : parent.to} label={parent.label} className="mb-5" />}
             {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
             <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>

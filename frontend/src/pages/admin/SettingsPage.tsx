@@ -10,6 +10,7 @@ import { advisorApi } from '../../lib/advisorApi'
 import { errorMessage } from '../../lib/ordersApi'
 import { storeSettingsApi, type CurrencySetting } from '../../lib/storeSettingsApi'
 import { OwnerOnly } from './OwnerOnly'
+import { ShopDataPanel } from './ShopDataPanel'
 import { ShopStatusPanel } from './ShopStatusPanel'
 
 interface Form {
@@ -180,6 +181,7 @@ export function SettingsPage() {
         <>
           <ShopStatusPanel storeId={shop.id} />
           <SettingsForm key={shop.id} storeId={shop.id} />
+          <ShopDataPanel shop={shop} />
         </>
       )}
     </OwnerOnly>

@@ -103,6 +103,7 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | `/admin/settings` | Settings | None: it is in the sidebar, where Home is too |
 | `/admin/settings/ways-to-pay` | Ways to pay | None: it is in the sidebar, where Home is too |
 | `/admin/settings/policies` | Policies | None: it is in the sidebar, where Home is too |
+| `/admin/settings/activity` | Activity | None: it is in the sidebar, where Home is too |
 | `/admin/theme` | Theme Studio | None: it is in the sidebar, where Home is too |
 | `/admin/pages` | Pages and menu | None: it is in the sidebar, where Home is too |
 | `/admin/pages/new` | Write a page | "Back to pages" (/admin/pages) |

@@ -55,6 +55,8 @@ interface AuthContextValue {
   registerCustomer: (input: CustomerRegisterInput) => Promise<void>
   /** Reads the profile again after it changed (its name, a confirmed email). */
   refreshUser: () => Promise<void>
+  /** Reads the shops again after one of them changed. */
+  refreshStores: () => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -189,6 +191,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(await apiFetch<User>('/users/me'))
   }
 
+  async function refreshStores() {
+    setStores(await apiFetch<MyStore[]>('/users/me/stores'))
+  }
+
   async function logout() {
     choosePicked(null)
     void registerStore.forget()
@@ -216,6 +222,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     register,
     registerCustomer,
     refreshUser,
+    refreshStores,
     logout,
   }
 

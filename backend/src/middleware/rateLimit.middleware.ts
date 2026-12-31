@@ -90,6 +90,9 @@ export const confirmEmailLimiter = limiter("confirm-email", 60 * 60 * 1000, env.
 /** Staff invitations per shop per hour: they go to addresses the owner types. */
 export const staffInviteLimiter = limiter("staff-invite", 60 * 60 * 1000, env.rateLimit.staffInviteMax, { keyGenerator: (req) => `s:${req.params.storeId}` });
 
+/** Everything a shop or a person has, as a file: heavy to make. Per account per hour. */
+export const dataExportLimiter = limiter("data-export", 60 * 60 * 1000, 10, { keyGenerator: (req) => `u:${req.userId}` });
+
 /** "Send me a test" of an email to customers, per shop per hour. */
 export const campaignTestLimiter = limiter("campaign-test", 60 * 60 * 1000, env.rateLimit.campaignTestMax, { keyGenerator: (req) => `s:${req.params.storeId}` });
 
