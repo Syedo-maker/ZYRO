@@ -112,11 +112,11 @@ Your rules and the matching `deslop-ui` skill become the project's standard. Eac
 | No nested dialogs, no movement on hover | Checked in review |
 | Codes only in monospace | Order IDs, tracking numbers, SKUs |
 
-**Look:** quiet and neutral. Light by default for merchants, dark available. The current font stays. Red, amber and green appear only when they mean something.
+**Look:** the original black, lime and cobalt colours and the original fonts (Plus Jakarta Sans, with Instrument Serif for the large headlines), on every page. Dark by default, light available. Cobalt stays on the landing page's first screen. Red, amber and green appear only when they mean something. The layout, wording and shapes are the new ones.
 
 **Shared parts, built once:** page header, data table, filters, form with one save bar, side sheet, confirmation, empty state, loading state, money, date and status. Every list and form uses them.
 
-**Before building the screens** I show you three different layouts of Home and Orders. You pick one, and everything follows it.
+**Layout:** option A of the three layouts, a sidebar with every section and a to-do list first on Home.
 
 ## 5. Main technical decisions
 
@@ -155,6 +155,13 @@ Each phase ends with something you can open and try. Size compares the phases wi
 - Shared parts from section 4, new sidebar, top bar and search
 - Move Orders and Products to the new parts first, as the pattern for the rest
 
+**Status:** built on the `launch` branch.
+
+- New pages: Home (to-do list and sales), Reports, Trends, Shipping, one order, and add or edit a product. Each has its own address.
+- Every other dashboard page uses the shared page header, buttons and tables.
+- The landing page is rewritten and much shorter.
+- Search across the whole shop moves to phase 2, when customers can be searched too.
+
 **Done when:** both pages work fully at 390, 768, 1366 and 1920 pixels wide, by keyboard, in light and dark.
 
 ### Phase 2: Orders, customers and messages (large)
@@ -166,6 +173,8 @@ Each phase ends with something you can open and try. Size compares the phases wi
 - Emails for order placed, payment received, shipped, delivered, refunded and cancelled, plus "new order" for the merchant
 - WhatsApp button that opens a ready message. Automatic WhatsApp comes later because it needs a Meta business account.
 - Order tracking page that works without an account
+- Search across orders, products and customers
+- Fix three gaps found in phase 1: cancelling an unpaid order does not return its stock or close its payment; an unpaid bank-transfer order cannot be cancelled on screen; a cash on delivery order cannot be marked shipped before the cash is recorded
 
 **Done when:** one order can be placed, part shipped, part refunded and tracked, and every step sends the right email once.
 
