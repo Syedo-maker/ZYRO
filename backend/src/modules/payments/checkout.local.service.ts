@@ -203,6 +203,8 @@ export const localCheckoutService = {
       total,
       currency: tenant.currency,
       method: input.method,
+      /** Opens the order's tracking page, for a shopper who gave no email. */
+      trackingToken: order.trackingToken,
       /** "You saved": the products' own discounts on what was bought (MRP minus price, per unit). */
       savings: savingsOf(snapshot.lines.map((l) => ({ unitDiscountSnapshot: priceSnapshot(l).unitDiscountSnapshot, quantity: l.quantity }))),
       ...(input.method === "bank_transfer"

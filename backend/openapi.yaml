@@ -2368,6 +2368,7 @@ paths:
                     type: [object, "null"]
                     properties:
                       orderNumber: { type: integer }
+                      trackingToken: { type: string, description: "Opens the public tracking page, /track/{token}." }
                       status: { $ref: "#/components/schemas/OrderStatus" }
                       total: { type: number }
                       currency: { type: string }
@@ -2402,7 +2403,7 @@ paths:
         - name: channel
           in: query
           schema: { $ref: "#/components/schemas/SalesChannel" }
-        - { name: view, in: query, schema: { type: string, enum: [to_ship, unpaid] }, description: "to_ship: paid, or cash on delivery, with something left to send." }
+        - { name: view, in: query, schema: { type: string, enum: [to_ship, unpaid, shipped] }, description: "to_ship: paid, or cash on delivery, with something left to send. shipped: everything left the shop, including cash orders still waiting for their money." }
         - { name: tag, in: query, schema: { type: string, maxLength: 40 } }
         - { name: customerId, in: query, schema: { type: string } }
         - name: q
@@ -2542,7 +2543,7 @@ paths:
       parameters:
         - { name: status, in: query, schema: { $ref: "#/components/schemas/OrderStatus" } }
         - { name: channel, in: query, schema: { $ref: "#/components/schemas/SalesChannel" } }
-        - { name: view, in: query, schema: { type: string, enum: [to_ship, unpaid] }, description: "to_ship: paid, or cash on delivery, with something left to send." }
+        - { name: view, in: query, schema: { type: string, enum: [to_ship, unpaid, shipped] }, description: "to_ship: paid, or cash on delivery, with something left to send. shipped: everything left the shop, including cash orders still waiting for their money." }
         - { name: tag, in: query, schema: { type: string, maxLength: 40 } }
         - { name: customerId, in: query, schema: { type: string } }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
@@ -6979,6 +6980,7 @@ components:
         total: { type: number }
         currency: { type: string }
         method: { type: string, enum: [cod, bank_transfer] }
+        trackingToken: { type: string, description: "Opens the public tracking page, /track/{token}." }
         savings: { type: number, minimum: 0, description: "What the shopper saved on the products' own discounts, for a \"you saved\" line." }
         payTo:
           type: object
@@ -7558,11 +7560,12 @@ components:
     StoreToDo:
       type: object
       additionalProperties: false
-      required: [toShip, transfersToCheck, cashToCollect, products, lowStock]
+      required: [toShip, transfersToCheck, cashToCollect, returnsToAnswer, products, lowStock]
       properties:
-        toShip: { type: integer, minimum: 0, description: "Paid orders not sent yet." }
+        toShip: { type: integer, minimum: 0, description: "Orders that are paid, or paid in cash on delivery, and not fully sent yet." }
         transfersToCheck: { type: integer, minimum: 0, description: "Bank transfer receipts waiting for a decision." }
         cashToCollect: { type: integer, minimum: 0, description: "Cash on delivery orders whose cash has not come in." }
+        returnsToAnswer: { type: integer, minimum: 0, description: "Return requests waiting for a decision." }
         products: { type: integer, minimum: 0, description: "Products listed in the store." }
         lowStock:
           type: object

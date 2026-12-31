@@ -49,7 +49,7 @@ import { storeScoutRouter } from "./modules/scout/scout.routes";
 import { stripeWebhookController } from "./modules/webhooks/webhook.controller";
 import { filesRouter } from "./modules/files/files.routes";
 import { categoryRouter } from "./modules/categories/category.routes";
-import { logger, tenantIdFromPath } from "./lib/logger";
+import { logger, loggablePath, tenantIdFromPath } from "./lib/logger";
 import { reportError } from "./lib/errorTracking";
 import { metricsAllowed, metricsText, recordHttpMetrics } from "./lib/metrics";
 import { registerQueueMetrics } from "./lib/queueMetrics";
@@ -94,7 +94,7 @@ app.use(
       return id;
     },
     serializers: {
-      req: (req) => ({ id: req.id, method: req.method, path: String(req.url).split("?")[0] }),
+      req: (req) => ({ id: req.id, method: req.method, path: loggablePath(String(req.url)) }),
       res: (res) => ({ status: res.statusCode }),
     },
     customLogLevel: (_req, res, err) => (err || res.statusCode >= 500 ? "error" : "info"),
@@ -236,7 +236,7 @@ const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   }
 
   req.log.error({ err }, "unhandled error");
-  reportError(err, { where: "request", requestId: String(req.id), tenantId: tenantIdFromPath(req.originalUrl), method: req.method, path: req.originalUrl });
+  reportError(err, { where: "request", requestId: String(req.id), tenantId: tenantIdFromPath(req.originalUrl), method: req.method, path: loggablePath(req.originalUrl) });
   res.status(500).type("application/problem+json").json({
     type: "https://zyro.dev/errors/internal",
     title: "Internal server error",

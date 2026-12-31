@@ -54,7 +54,7 @@ afterAll(async () => {
 
 it("a new store has nothing to do", async () => {
   const res = await A.todo().expect(200);
-  expect(res.body).toEqual({ toShip: 0, transfersToCheck: 0, cashToCollect: 0, products: 0, lowStock: { total: 0, items: [] } });
+  expect(res.body).toEqual({ toShip: 0, transfersToCheck: 0, cashToCollect: 0, returnsToAnswer: 0, products: 0, lowStock: { total: 0, items: [] } });
 });
 
 it("counts the whole store, and only this store", async () => {

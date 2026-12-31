@@ -263,7 +263,7 @@ Urdu screens, automatic WhatsApp, courier booking and labels, gift cards, loyalt
 
 - Small commits by `Syedo-maker`, with no Claude line. Nothing is pushed until you say so.
 - `main` deploys to the live site, so only finished and approved phases go there
-- After each phase you get screenshots, test results and a list of what is not done. You say keep, change or remove.
+- The phases run one after another without a stop for approval (owner's decision, 31 December 2026). Each phase ends with its tests passing and a list of what is not done.
 - A feature must help a merchant or shopper do a real task. Otherwise it goes on a later list.
 - Every new screen has loading, empty and error states and works on a phone
 - Every money or stock change gets tests, including two people acting at once

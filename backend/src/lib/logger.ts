@@ -44,6 +44,9 @@ export const logger = pino({
 /** The message of anything thrown, for a log field. */
 export const errorMessage = (err: unknown) => (err instanceof Error ? err.message : String(err));
 
+/** A path safe to write down: no query string (signed links), and no tracking token, which opens a customer's order. */
+export const loggablePath = (url: string): string => url.split("?")[0].replace(/\/track\/[^/]+/, "/track/:token");
+
 /** The store id in an API path, or undefined (directory routes such as /stores/categories have none). */
 export function tenantIdFromPath(url: string): string | undefined {
   const id = /^\/api\/v1\/stores\/([a-z0-9]{20,40})(?:[/?]|$)/.exec(url)?.[1];

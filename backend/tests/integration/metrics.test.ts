@@ -31,6 +31,7 @@ describe("route labels", () => {
     ["/api/v1/stores/cmw51a0nd0002tki88u5cibgk/checkout/sessions/cs_test_a1B2c3", "/api/v1/stores/:id/checkout/sessions/:id"],
     ["/uploads/products/cmw51a0nd0002tki88u5cibgk/3f90668e-8be1-4c0a-968b-6ebde6efd9b4.png", "/uploads/products/:id/:file"],
     ["/api/v1/plans", "/api/v1/plans"],
+    [`/api/v1/track/${"0a".repeat(32)}/returns`, "/api/v1/track/:token/returns"],
   ])("%s becomes %s", (url, label) => {
     expect(routeLabel(url)).toBe(label);
   });

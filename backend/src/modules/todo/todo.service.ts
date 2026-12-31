@@ -12,12 +12,13 @@ const LOW_STOCK_SHOWN = 5;
  */
 export const todoService = {
   async get(tenantId: string) {
-    const [toShip, transfersToCheck, cashToCollect, products, low] = await Promise.all([
+    const [toShip, transfersToCheck, cashToCollect, returnsToAnswer, products, low] = await Promise.all([
       // The same orders as the "To ship" tab.
       prisma.order.count({ where: { tenantId, ...shippable } }),
       prisma.paymentProof.count({ where: { tenantId, status: "pending" } }),
       // The same orders as the Payments page's cash list (cod.service.ts, pending).
       prisma.order.count({ where: { tenantId, status: "PENDING", payments: { some: { method: "COD", status: "PENDING" } } } }),
+      prisma.returnRequest.count({ where: { tenantId, status: "REQUESTED" } }),
       Product.countDocuments({ storeId: tenantId }),
       lowStockItems(tenantId),
     ]);
@@ -25,6 +26,7 @@ export const todoService = {
       toShip,
       transfersToCheck,
       cashToCollect,
+      returnsToAnswer,
       products,
       lowStock: {
         total: low.length,

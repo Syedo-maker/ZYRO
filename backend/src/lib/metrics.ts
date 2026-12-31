@@ -79,6 +79,7 @@ export function routeLabel(url: string): string {
       .replace(/\/c[a-z0-9]{20,40}(?=\/|$)/g, "/:id") // store, order and user ids (cuid)
       .replace(/\/[0-9a-f]{24}(?=\/|$)/g, "/:id") // MongoDB ids (products, reviews)
       .replace(/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\/|$)/gi, "/:id")
+      .replace(/\/[0-9a-f]{64}(?=\/|$)/g, "/:token") // order tracking links
       .replace(/\/(cs|pi|evt|sub|cus)_[A-Za-z0-9_]+(?=\/|$)/g, "/:id") // Stripe ids
       .replace(/\/[^/]*\.(png|jpe?g|webp|webm|ogg|mp3|m4a|wav)$/i, "/:file")
       .replace(/\/\d+(?=\/|$)/g, "/:n") || "/"

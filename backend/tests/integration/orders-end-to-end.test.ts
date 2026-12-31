@@ -166,6 +166,7 @@ describe("cash on delivery", () => {
     expect((await A.s("get", "/orders?view=to_ship&limit=100")).body.data.map((x: any) => x.id)).toContain(o.id);
     const shipped = await A.s("post", `/orders/${o.id}/shipments`, { carrier: "TCS", trackingNumber: "TCS-1" });
     expect(shipped.body).toMatchObject({ status: "pending", fulfilment: "shipped", paymentStatus: "unpaid" });
+    expect((await A.s("get", "/orders?view=shipped&limit=100")).body.data.map((x: any) => x.id)).toContain(o.id);
     expect((await A.s("get", "/orders?view=to_ship&limit=100")).body.data.map((x: any) => x.id)).not.toContain(o.id);
     expect((await A.s("patch", `/orders/${o.id}/status`, { status: "cancelled" })).status).toBe(409);
     const waiting = (await A.s("get", "/payments/cod/pending")).body.find((x: any) => x.orderId === o.id);
@@ -430,6 +431,7 @@ describe("tracking and returns without an account", () => {
     expect(codes(await Promise.all([ask(1), ask(1)]))).toEqual([201, 409]);
 
     const [waiting] = (await A.s("get", "/returns?status=requested")).body.data;
+    expect((await A.s("get", "/to-do")).body.returnsToAnswer).toBe(1);
     expect(waiting).toMatchObject({ orderNumber: o.orderNumber, reason: "Too small", items: [{ title: "Shirt", quantity: 1 }] });
     expect((await call("patch", `/stores/${A.id}/returns/${waiting.id}`, B.token, { decision: "approve" })).status).toBe(403);
     expect((await B.s("patch", `/returns/${waiting.id}`, { decision: "approve" })).status).toBe(404);

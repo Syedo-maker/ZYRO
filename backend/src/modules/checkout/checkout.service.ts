@@ -235,6 +235,7 @@ export const checkoutService = {
       state,
       order: {
         orderNumber: order.orderNumber,
+        trackingToken: order.trackingToken,
         status: order.status.toLowerCase(),
         total: Number(order.total.toString()),
         currency: order.currency,
