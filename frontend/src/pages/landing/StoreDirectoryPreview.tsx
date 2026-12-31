@@ -32,9 +32,11 @@ export function StoreDirectoryPreview() {
   if (stores === null || stores.length < MINIMUM_TO_SHOW) return null
 
   return (
-    <section className="border-t border-border py-16 lg:py-24">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-serif text-h1 font-normal tracking-tight">Shops on ZYRO</h2>
+    <section className=" py-20 lg:py-32">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 className="rise font-serif text-h1 font-normal tracking-tight">
+            Shops <em className="italic text-accent-ink">on ZYRO.</em>
+          </h2>
 
         <ul role="list" className="mt-9 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {stores.slice(0, 6).map((store) => (

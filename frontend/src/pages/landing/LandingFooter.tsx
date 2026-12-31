@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ThemeToggle } from '../../components/ui/ThemeToggle'
+import { Wordmark } from '../../components/ui/Wordmark'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 import { useAuth } from '../../context/AuthContext'
 import { canStartStore } from '../../lib/navigation'
@@ -47,14 +47,11 @@ export function LandingFooter() {
   // someone sign-up lets in (it sends anyone with a store, and a platform admin, to their home).
   const shown = (to: string) => (to === '/login' ? !signedIn : to === '/register' ? canStartStore(signedIn ? user : null, stores) : true)
   return (
-    <footer className="border-t border-border bg-inverse pb-10 pt-14">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
+    <footer className="bg-bg pt-16 [overflow:clip]">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
-            <p className="font-display text-lg font-extrabold text-on-inverse">
-              ZYRO
-            </p>
-            <p className="mt-3 max-w-xs text-sm leading-relaxed text-on-inverse-muted">
+            <p className="max-w-xs font-serif text-3xl leading-tight text-on-inverse">
               Online shops for small businesses in Pakistan.
             </p>
             <FeedbackButton tone="inverse" className="mt-3" />
@@ -83,12 +80,13 @@ export function LandingFooter() {
         </div>
 
         <div className="mt-12 flex flex-col items-start gap-3 border-t border-border pt-6 text-sm text-on-inverse-muted sm:flex-row sm:items-center sm:justify-between">
-          <ThemeToggle />
-          <div className="flex flex-col gap-1 sm:text-right">
-            <p>ZYRO is in early access.</p>
-            <p>&copy; 2026 ZYRO. All rights reserved.</p>
-          </div>
+          <p>ZYRO is in early access.</p>
+          <p>&copy; 2026 ZYRO. All rights reserved.</p>
         </div>
+      </div>
+      {/* The name, as wide as the page, running off the bottom of it. */}
+      <div aria-hidden="true" className="pointer-events-none mt-10 select-none text-center">
+        <Wordmark className="-mb-[6vw] block text-[31vw] leading-[0.9] text-on-inverse" />
       </div>
     </footer>
   )

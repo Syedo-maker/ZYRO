@@ -105,7 +105,7 @@ const SHOP_PATH = /^\/store\/([a-z0-9]{10,40})(?:\/products\/([a-f0-9]{24}))?\/?
 const PLATFORM = {
   title: "ZYRO: a free online shop with AI built in",
   description: "Open a free online shop and let AI write your product titles and descriptions from what shoppers are really searching for.",
-  image: "/og-image.svg",
+  image: "/og-image.png",
 };
 
 /** The link-preview page for a shared address: the shop or product's own title, text and photo. */

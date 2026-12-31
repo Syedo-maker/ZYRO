@@ -46,9 +46,7 @@ function PricingCard({ plan, featured, href }: { plan: PlanInfo; featured: boole
   const free = plan.priceCents === 0
   return (
     <div
-      className={`flex h-full flex-col gap-5 rounded-2xl border bg-surface p-6 ${
-        featured ? 'border-brand-ink' : 'border-border'
-      }`}
+      className={`flex h-full flex-col gap-5 rounded-3xl p-6 sm:p-8 ${featured ? 'brand-block' : 'border border-border bg-surface'}`}
     >
       <div>
         <div className="flex items-center gap-2">
@@ -56,7 +54,7 @@ function PricingCard({ plan, featured, href }: { plan: PlanInfo; featured: boole
         </div>
 
         <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
-          <span className="text-4xl font-bold">{free ? 'Free' : `$${plan.priceCents / 100}`}</span>
+          <span className="font-serif text-figure">${plan.priceCents / 100}</span>
           {!free && <span className="text-sm text-text-muted">per month</span>}
         </p>
         {!free && (
@@ -86,7 +84,7 @@ function PricingCard({ plan, featured, href }: { plan: PlanInfo; featured: boole
 
       <Link
         to={href}
-        className={buttonStyles({ variant: featured ? 'accent' : 'secondary', className: 'w-full' })}
+        className={buttonStyles({ variant: featured ? 'accent' : 'secondary', size: 'lg', className: 'w-full' })}
       >
         {free ? (href === '/register' ? 'Start free' : 'Open your plans') : `Choose ${plan.name}`}
       </Link>
@@ -112,9 +110,11 @@ export function PricingSection() {
   }, [])
 
   return (
-    <section id="pricing" className="scroll-mt-16 border-t border-border py-16 lg:py-24">
-      <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-          <h2 className="font-serif text-h1 font-normal tracking-tight">Pricing</h2>
+    <section id="pricing" className="scroll-mt-16 py-20 lg:py-32">
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 className="rise font-serif text-h1 font-normal tracking-tight">
+            Start free. <em className="italic text-accent-ink">Pay when you grow.</em>
+          </h2>
           <p className="mt-4 max-w-2xl text-base text-text-secondary">
             Every plan has every feature. Paid plans raise the limits.
             {payments && ` ${landingPaymentsNote(payments)}`}
@@ -131,7 +131,7 @@ export function PricingSection() {
         ) : (
           <ul role="list" className="mt-10 grid gap-5 lg:grid-cols-3">
             {plans.map((plan) => (
-              <li key={plan.tier}>
+              <li key={plan.tier} className="rise">
                   <PricingCard plan={plan} featured={plan.priceCents === 0} href={landingPlanLink(signedInOwner)} />
               </li>
             ))}

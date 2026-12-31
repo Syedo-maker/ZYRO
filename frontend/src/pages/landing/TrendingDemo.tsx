@@ -62,9 +62,9 @@ export function TrendingDemo() {
   }
 
   return (
-    <section aria-labelledby="demo-heading" className="w-full rounded-3xl border border-border bg-surface/90 p-5 sm:p-6">
+    <section aria-labelledby="demo-heading" className="w-full rounded-3xl border border-border bg-surface p-5 shadow-lg sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="demo-heading" className="font-display text-lg font-bold">
+        <h2 id="demo-heading" className="font-serif text-3xl leading-none tracking-tight">
           Try it now
         </h2>
         <span className="text-sm text-text-secondary">Trending in Pakistan</span>

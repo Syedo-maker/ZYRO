@@ -39,8 +39,8 @@ export function LandingNav() {
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-bg">
-      <nav aria-label="Main" className="mx-auto flex w-full max-w-6xl items-center gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
-        <Link to="/" className="text-lg text-on-inverse">
+      <nav aria-label="Main" className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-2.5 sm:px-6 lg:px-8">
+        <Link to="/" className="text-2xl text-on-inverse">
           <Wordmark />
         </Link>
 
@@ -98,7 +98,7 @@ export function LandingNav() {
 
       {open && (
         <div id="landing-mobile-menu" className="border-t border-border lg:hidden">
-          <ul role="list" className="mx-auto flex w-full max-w-6xl flex-col px-4 py-2 sm:px-6">
+          <ul role="list" className="mx-auto flex w-full max-w-7xl flex-col px-4 py-2 sm:px-6">
             {LINKS.map((l) => (
               <li key={l.href}>
                 <a onClick={() => setOpen(false)} href={l.href} className="block rounded px-2 py-3 text-sm font-medium text-on-inverse-secondary">
