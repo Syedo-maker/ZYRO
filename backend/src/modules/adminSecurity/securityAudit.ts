@@ -3,7 +3,7 @@ import type { Prisma, PrismaClient } from "@prisma/client";
 import type { Request } from "express";
 
 /**
- * The security log for platform admin accounts (2026-12). An entry says who, what and when, with the
+ * The security log for platform admin accounts (2026-12), and two-step login changes of every account. An entry says who, what and when, with the
  * start of the address and the browser, so an admin can spot a sign-in that was not theirs. It never
  * holds a password, a code, a token, a link or a secret: callers pass only these fields, and `details`
  * is limited to short plain values.
@@ -20,7 +20,12 @@ export type SecurityAction =
   | "admin.two_factor_enabled"
   | "admin.two_factor_disabled_terminal"
   | "admin.recovery_code_used"
-  | "admin.recovery_codes_renewed";
+  | "admin.recovery_codes_renewed"
+  | "admin.two_factor_disabled"
+  | "account.two_factor_enabled"
+  | "account.two_factor_disabled"
+  | "account.recovery_code_used"
+  | "account.recovery_codes_renewed";
 
 type Db = Pick<PrismaClient, "securityAuditEvent">;
 type Detail = string | number | boolean | null;

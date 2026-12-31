@@ -1,14 +1,6 @@
 import { apiFetch } from './apiClient'
 
-/** Platform admin security (2026-12): two-step login, recovery codes, the security log, and the reset page's extra step. */
-
-export interface TwoFactorStatus {
-  /** Whether the server can do two-step login at all (TWO_FACTOR_KEY is set). */
-  available: boolean
-  enabled: boolean
-  enabledAt: string | null
-  recoveryCodesLeft: number
-}
+/** Platform admin security (2026-12): the security log, and the reset page's extra step. */
 
 export interface SecurityEvent {
   id: string
@@ -20,14 +12,7 @@ export interface SecurityEvent {
   createdAt: string
 }
 
-/** A second step: a 6-digit code from the app, or a recovery code. */
-export type SecondFactor = { code: string } | { recoveryCode: string }
-
 export const adminSecurityApi = {
-  status: () => apiFetch<TwoFactorStatus>(`/platform/security/two-factor`, { method: 'GET' }),
-  setup: () => apiFetch<{ secret: string; otpauthUri: string }>(`/platform/security/two-factor/setup`, { method: 'POST' }),
-  enable: (code: string) => apiFetch<{ recoveryCodes: string[] }>(`/platform/security/two-factor/enable`, { method: 'POST', body: { code } }),
-  renewRecoveryCodes: (code: string) => apiFetch<{ recoveryCodes: string[] }>(`/platform/security/two-factor/recovery-codes`, { method: 'POST', body: { code } }),
   events: () => apiFetch<{ data: SecurityEvent[] }>(`/platform/security/events`, { method: 'GET' }),
   resetRequirements: (token: string) => apiFetch<{ secondFactor: boolean; adminPasswordRule: boolean }>(`/auth/reset-password/requirements?token=${encodeURIComponent(token)}`, { method: 'GET' }),
   site: () => apiFetch<{ uploadsDemoOnly: boolean; emailSetUp: boolean }>(`/site`, { method: 'GET' }),

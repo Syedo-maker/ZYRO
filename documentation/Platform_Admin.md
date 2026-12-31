@@ -18,8 +18,8 @@ no shop. This guide says how it is made, how it is protected, and how to get bac
   run on the operator's own computer with access to the database, can (`npm run admin -- create`).
   Tests prove that sign-up and account settings ignore a role sent with them, and that no API code
   writes it.
-- **Why two-step login only for the admin:** one admin login opens the whole platform, so it gets the
-  strongest protection. Shop logins keep today's sign-in.
+- **Two-step login** is open to every shop owner and member of staff (2027-01-01). For the admin it
+  cannot be turned off on the site, because one admin login opens the whole platform.
 
 ## Where things are on the site
 
@@ -27,7 +27,7 @@ Sign in, then **Platform** in the left menu (only the admin sees it). At the top
 
 - **Plan payments waiting for approval**
 - **Feedback inbox** (`/admin/platform/feedback`)
-- **Security** (`/admin/platform/security`): two-step login and the security log
+- **Security** (`/admin/platform/security`): the security log
 
 ## Making the admin account
 
@@ -82,13 +82,13 @@ The old `npm run super-admin` can no longer make an admin. It can still list adm
 
 ## Two-step login
 
-Turn it on under **Platform, Security, Turn on two-step login**:
+Turn it on in **Your account** (the menu at the top right), **Two-step login**. Shop owners and staff can use it too, and turn it off again; the platform admin's stays on.
 
 1. Scan the QR code with an authenticator app (Google Authenticator, Microsoft Authenticator,
    1Password and similar), or type the key shown under it.
 2. Type the 6-digit code the app shows.
 3. You get **10 recovery codes**, shown once. Save them away from your phone; a password manager is
-   ideal. Tick "I have saved my recovery codes", then Done.
+   ideal.
 
 From then on every sign-in asks for a code after the password. "Lost your phone? Use a recovery
 code" takes one of the 10 instead. Each works once.
@@ -102,8 +102,8 @@ How it is kept safe:
 - The challenge between the password and the code lasts 5 minutes and cannot be used as a sign-in.
 
 The server setting `TWO_FACTOR_KEY` must be set (32 random bytes, base64:
-`npm run new-secret -- TWO_FACTOR_KEY`). If it is missing, the Security page says two-step login
-cannot be turned on. Changing it later makes the stored secrets unreadable: turn two-step login off
+`npm run new-secret -- TWO_FACTOR_KEY`). If it is missing, two-step login is not shown in
+Your account. Changing it later makes the stored secrets unreadable: turn two-step login off
 for the admin first (`npm run admin -- disable-2fa`), change the key, and set it up again.
 
 ## Sign-in protections

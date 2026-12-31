@@ -212,7 +212,7 @@ paths:
         Ten failures for one email from any addresses lock that email for the rest of the 15 minutes,
         the same for every email, registered or not.
 
-        A platform admin with two-step login on gets no session here: the answer is
+        An account with two-step login on gets no session here: the answer is
         `{ twoFactorRequired: true, challenge }`, and the challenge (valid 5 minutes) goes to
         `auth_login_two_factor` with a code. A platform admin's sign-ins, including failures, are
         written to the security log.
@@ -229,18 +229,19 @@ paths:
                 password: { type: string }
       responses:
         "200":
-          description: Authenticated (a `Set-Cookie` header carries the httpOnly refresh token), or, for a platform admin with two-step login on, the challenge for the second step.
+          description: Authenticated (a `Set-Cookie` header carries the httpOnly refresh token), or, with two-step login on, the challenge for the second step.
           content:
             application/json:
               schema:
                 oneOf:
                   - $ref: "#/components/schemas/AuthSession"
                   - type: object
-                    required: [twoFactorRequired, challenge]
+                    required: [twoFactorRequired, challenge, platformAdmin]
                     additionalProperties: false
                     properties:
                       twoFactorRequired: { type: boolean, enum: [true] }
                       challenge: { type: string }
+                      platformAdmin: { type: boolean, description: Their way back in is another page }
         "401":
           description: Invalid credentials
           content:
@@ -349,7 +350,7 @@ paths:
       tags: [auth]
       operationId: auth_login_two_factor
       security: []
-      summary: A platform admin's second sign-in step
+      summary: The second step of a two-step login
       description: |
         The challenge from `auth_login` and either a 6-digit code from the authenticator app or a
         single-use recovery code. Each app code works once. After 5 wrong codes the account refuses
@@ -669,6 +670,46 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /auth/sessions:
+    get:
+      tags: [auth]
+      operationId: auth_sessions_list
+      summary: The devices this account is logged in on
+      description: This one first, then the last used. `userAgent` is what the browser says it is.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, current, userAgent, startedAt, lastUsedAt]
+                  properties:
+                    id: { type: string }
+                    current: { type: boolean }
+                    userAgent: { type: string, nullable: true }
+                    startedAt: { type: string, format: date-time }
+                    lastUsedAt: { type: string, format: date-time, description: Exact to about 15 minutes }
+    delete:
+      tags: [auth]
+      operationId: auth_sessions_delete_others
+      summary: Log out every other device
+      description: Each is out within 15 minutes, when its access token runs out.
+      responses:
+        "204": { description: Logged out }
+  /auth/sessions/{sessionId}:
+    parameters:
+      - { name: sessionId, in: path, required: true, schema: { type: string } }
+    delete:
+      tags: [auth]
+      operationId: auth_sessions_delete
+      summary: Log one device out
+      responses:
+        "204": { description: Logged out }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   # ── USERS ─────────────────────────────────────────────────────────────
   /users/me:
     get:
@@ -736,6 +777,158 @@ paths:
         "204": { description: Forgotten }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /users/me/two-factor:
+    get:
+      tags: [users]
+      operationId: users_me_two_factor_status
+      summary: Two-step login of the signed-in account
+      description: Whether the server can do it (TWO_FACTOR_KEY), whether it is on, and how many recovery codes are left.
+      responses:
+        "200":
+          description: The status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [available, enabled, enabledAt, recoveryCodesLeft]
+                properties:
+                  available: { type: boolean }
+                  enabled: { type: boolean }
+                  enabledAt: { type: string, format: date-time, nullable: true }
+                  recoveryCodesLeft: { type: integer }
+  /users/me/two-factor/setup:
+    post:
+      tags: [users]
+      operationId: users_me_two_factor_setup
+      summary: Start setting up two-step login
+      description: |
+        With the account's password. A new secret for the authenticator app, as text and as an
+        otpauth link for a QR code. Stored encrypted; nothing is switched on until a code is confirmed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password: { type: string }
+      responses:
+        "200":
+          description: The secret, shown once
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [secret, otpauthUri]
+                properties:
+                  secret: { type: string }
+                  otpauthUri: { type: string }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "409":
+          description: Two-step login is already on
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: TWO_FACTOR_KEY is not set on the server
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+  /users/me/two-factor/enable:
+    post:
+      tags: [users]
+      operationId: users_me_two_factor_enable
+      summary: Confirm the first code and switch two-step login on
+      description: Returns 10 single-use recovery codes, shown this once (only their hashes are kept).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code: { type: string, maxLength: 12 }
+      responses:
+        "200":
+          description: On, with the recovery codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recoveryCodes]
+                properties:
+                  recoveryCodes: { type: array, items: { type: string } }
+        "400":
+          description: The code did not match
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Setup not started, or already on
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /users/me/two-factor/recovery-codes:
+    post:
+      tags: [users]
+      operationId: users_me_two_factor_recovery_codes
+      summary: New recovery codes
+      description: With a code from the app. The old codes stop working; the new ones are shown this once.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              additionalProperties: false
+              properties:
+                code: { type: string, maxLength: 12 }
+      responses:
+        "200":
+          description: The new recovery codes
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [recoveryCodes]
+                properties:
+                  recoveryCodes: { type: array, items: { type: string } }
+        "400":
+          description: The code did not match
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+  /users/me/two-factor/disable:
+    post:
+      tags: [users]
+      operationId: users_me_two_factor_disable
+      summary: Turn two-step login off
+      description: With the password and a code from the app, or a recovery code. An email says so. A platform admin's stays on.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              additionalProperties: false
+              properties:
+                password: { type: string }
+                code: { type: string, maxLength: 12 }
+                recoveryCode: { type: string, maxLength: 40 }
+      responses:
+        "204": { description: Off }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /users/me/preference:
     patch:
       tags: [users]
@@ -7256,127 +7449,6 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-  /platform/security/two-factor:
-    get:
-      tags: [platform]
-      operationId: platform_security_two_factor_status
-      summary: Two-step login for the signed-in platform admin
-      description: Platform administrators only. Whether the server can do it (TWO_FACTOR_KEY), whether it is on, and how many recovery codes are left.
-      responses:
-        "200":
-          description: The status
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [available, enabled, enabledAt, recoveryCodesLeft]
-                properties:
-                  available: { type: boolean }
-                  enabled: { type: boolean }
-                  enabledAt: { type: string, format: date-time, nullable: true }
-                  recoveryCodesLeft: { type: integer }
-        "403": { $ref: "#/components/responses/Forbidden" }
-  /platform/security/two-factor/setup:
-    post:
-      tags: [platform]
-      operationId: platform_security_two_factor_setup
-      summary: Start setting up two-step login
-      description: |
-        Platform administrators only. A new secret for the authenticator app, as text and as an
-        otpauth link for a QR code. Stored encrypted; nothing is switched on until a code is confirmed.
-      responses:
-        "200":
-          description: The secret, shown once
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [secret, otpauthUri]
-                properties:
-                  secret: { type: string }
-                  otpauthUri: { type: string }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409":
-          description: Two-step login is already on
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Error" }
-        "503":
-          description: TWO_FACTOR_KEY is not set on the server
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Error" }
-  /platform/security/two-factor/enable:
-    post:
-      tags: [platform]
-      operationId: platform_security_two_factor_enable
-      summary: Confirm the first code and switch two-step login on
-      description: Platform administrators only. Returns 10 single-use recovery codes, shown this once (only their hashes are kept).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              additionalProperties: false
-              properties:
-                code: { type: string, maxLength: 12 }
-      responses:
-        "200":
-          description: On, with the recovery codes
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [recoveryCodes]
-                properties:
-                  recoveryCodes: { type: array, items: { type: string } }
-        "400":
-          description: The code did not match
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Error" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "409":
-          description: Setup not started, or already on
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Error" }
-        "429": { $ref: "#/components/responses/TooManyRequests" }
-  /platform/security/two-factor/recovery-codes:
-    post:
-      tags: [platform]
-      operationId: platform_security_recovery_codes
-      summary: New recovery codes
-      description: Platform administrators only, with a code from the app. The old codes stop working; the new ones are shown this once.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [code]
-              additionalProperties: false
-              properties:
-                code: { type: string, maxLength: 12 }
-      responses:
-        "200":
-          description: The new recovery codes
-          content:
-            application/json:
-              schema:
-                type: object
-                required: [recoveryCodes]
-                properties:
-                  recoveryCodes: { type: array, items: { type: string } }
-        "400":
-          description: The code did not match
-          content:
-            application/problem+json:
-              schema: { $ref: "#/components/schemas/Error" }
-        "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
   /platform/security/events:
     get:

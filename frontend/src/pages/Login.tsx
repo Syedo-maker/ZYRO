@@ -3,9 +3,9 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
+import { TwoFactorStep, type Challenge } from '../components/account/TwoFactorStep'
 import { AuthShell, AUTH_LINK, AUTH_TITLE } from '../components/ui/AuthShell'
-import { ApiError, authErrorMessage } from '../lib/apiClient'
-import { cleanAppCode } from '../lib/adminSecurityApi'
+import { authErrorMessage } from '../lib/apiClient'
 import { landingPathFor, rememberedExperience } from '../lib/experience'
 import { usePageMeta } from '../lib/pageMeta'
 import { ACTIVE_STORE_KEY, homeAfterLogin, homePath } from '../lib/navigation'
@@ -14,7 +14,7 @@ import type { MyStore } from '../types/store'
 
 export function LoginPage() {
   usePageMeta({ title: 'Log in | ZYRO', description: 'Log in to your ZYRO shop.' })
-  const { login, completeTwoFactor, isLoading, isAuthenticated, user, stores, activeStore } = useAuth()
+  const { login, isLoading, isAuthenticated, user, stores, activeStore } = useAuth()
   // Set once this page starts a sign-in, so its own redirect below never races land().
   const [signingIn, setSigningIn] = useState(false)
   const navigate = useNavigate()
@@ -26,10 +26,8 @@ export function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  // A platform admin with two-step login on (2026-12): the password was right, now a code.
-  const [challenge, setChallenge] = useState<string | null>(null)
-  const [useRecovery, setUseRecovery] = useState(false)
-  const [code, setCode] = useState('')
+  // Two-step login is on: the password was right, now a code.
+  const [challenge, setChallenge] = useState<Challenge | null>(null)
 
   function land(session: { user: User; stores: MyStore[] }) {
     // A platform admin with no shop of their own starts in the platform area.
@@ -55,31 +53,11 @@ export function LoginPage() {
     try {
       const result = await login({ email, password })
       if ('twoFactorRequired' in result) {
-        setChallenge(result.challenge)
+        setChallenge(result)
         setPassword('')
       } else land(result)
     } catch (err) {
       setError(authErrorMessage(err))
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  async function handleCode(e: FormEvent) {
-    e.preventDefault()
-    if (!challenge) return
-    setError(null)
-    setSubmitting(true)
-    setSigningIn(true)
-    try {
-      land(await completeTwoFactor(challenge, useRecovery ? { recoveryCode: code.trim() } : { code: cleanAppCode(code) }))
-    } catch (err) {
-      // The server says exactly what went wrong with the code (wrong, expired, too many tries).
-      const message = err instanceof ApiError && err.detail ? err.detail : authErrorMessage(err)
-      setError(message)
-      setCode('')
-      // An expired challenge means starting again from the password.
-      if (/took too long|not valid/.test(message)) setChallenge(null)
     } finally {
       setSubmitting(false)
     }
@@ -91,61 +69,7 @@ export function LoginPage() {
   if (challenge) {
     return (
       <AuthShell>
-        <div>
-          <h1 className={AUTH_TITLE}>Two-step login</h1>
-          <p className="mt-2 text-sm text-text-secondary">
-            {useRecovery ? 'Enter one of your recovery codes. Each one works once.' : 'Enter the 6-digit code from your authenticator app.'}
-          </p>
-        </div>
-        <form onSubmit={handleCode} className="flex flex-col gap-4">
-          {useRecovery ? (
-            <Input id="recoveryCode" label="Recovery code" required autoComplete="off" autoCapitalize="characters" spellCheck={false} value={code} onChange={(e) => setCode(e.target.value)} placeholder="ABCDE-FGHJK" />
-          ) : (
-            <Input
-              id="code"
-              label="Code from your app"
-              required
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="\d{6}"
-              maxLength={7}
-              value={code}
-              onChange={(e) => setCode(cleanAppCode(e.target.value))}
-              autoFocus
-            />
-          )}
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <Button type="submit" loading={submitting}>
-            {submitting ? 'Checking…' : 'Log in'}
-          </Button>
-        </form>
-        <div className="flex flex-col items-center gap-2 text-sm text-text-secondary">
-          <button
-            type="button"
-            onClick={() => {
-              setUseRecovery((v) => !v)
-              setCode('')
-              setError(null)
-            }}
-            className={AUTH_LINK}
-          >
-            {useRecovery ? 'Use a code from my app instead' : 'Lost your phone? Use a recovery code'}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setChallenge(null)
-              setError(null)
-            }}
-            className="underline-offset-4 hover:text-text hover:underline"
-          >
-            Start again
-          </button>
-          {/* Two-step login is for platform admins today, so this is the one place their recovery page is needed. */}
-          <Link to="/platform-admin/recover" className="underline-offset-4 hover:text-text hover:underline">
-            Lost your phone and your codes?
-          </Link>
-        </div>
+        <TwoFactorStep challenge={challenge} onDone={land} onRestart={() => setChallenge(null)} />
       </AuthShell>
     )
   }

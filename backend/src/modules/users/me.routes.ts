@@ -4,6 +4,7 @@ import { z } from "zod";
 import { answer, parse } from "../../lib/http";
 import { meService } from "./me.service";
 import { addressService } from "./address.service";
+import { twoFactorRouter } from "./twoFactor.routes";
 import { meController } from "./me.controller";
 
 // Mounted at /users/me; see app.ts.
@@ -16,4 +17,5 @@ meRouter.get("/stores", requireAuth, meController.listStores);
 // Kept at checkout when the shopper asks for it.
 meRouter.get("/addresses", requireAuth, answer((req) => addressService.list(req.userId!)));
 meRouter.delete("/addresses/:addressId", requireAuth, answer((req) => addressService.remove(req.userId!, req.params.addressId), 204));
+meRouter.use("/two-factor", requireAuth, twoFactorRouter);
 meRouter.patch("/preference", requireAuth, meController.setPreference);

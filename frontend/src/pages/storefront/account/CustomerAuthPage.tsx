@@ -4,6 +4,7 @@ import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
 import { Button } from '../../../components/ui/Button'
 import { Input } from '../../../components/ui/Input'
+import { TwoFactorStep, type Challenge } from '../../../components/account/TwoFactorStep'
 import { authErrorMessage } from '../../../lib/apiClient'
 import { usePageMeta } from '../../../lib/pageMeta'
 import { SessionPending } from '../../../components/ui/RequestStates'
@@ -26,6 +27,7 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [challenge, setChallenge] = useState<Challenge | null>(null)
   const register = mode === 'register'
   const where = next ?? `/store/${store.slug}/account`
   const suffix = next ? `?next=${encodeURIComponent(next)}` : ''
@@ -39,17 +41,27 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
     setBusy(true)
     try {
       if (register) await registerCustomer({ email, password, name: name.trim() || undefined, storeId: store.id })
-      // A platform admin with two-step login gets no session here: the code step is on /login only.
-      else if ('twoFactorRequired' in (await login({ email, password }))) {
-        setError('A platform admin with two-step login signs in on the main sign-in page (/login).')
-        setBusy(false)
-        return
+      else {
+        const result = await login({ email, password })
+        if ('twoFactorRequired' in result) {
+          setChallenge(result)
+          setBusy(false)
+          return
+        }
       }
       navigate(where)
     } catch (err) {
       setError(authErrorMessage(err))
       setBusy(false)
     }
+  }
+
+  if (challenge) {
+    return (
+      <div className="w-full max-w-md">
+        <TwoFactorStep challenge={challenge} onDone={() => navigate(where)} onRestart={() => setChallenge(null)} />
+      </div>
+    )
   }
 
   return (

@@ -196,6 +196,7 @@ export async function eraseCustomer(email: string) {
     const ownsOrWorks = (await prismaUnscoped.tenant.count({ where: { ownerId: user.id } })) + (await prismaUnscoped.staffMember.count({ where: { userId: user.id } }));
     if (ownsOrWorks === 0) {
       await prismaUnscoped.customer.updateMany({ where: { userId: user.id }, data: { userId: null } });
+      await prismaUnscoped.securityAuditEvent.deleteMany({ where: { userId: user.id } });
       await prismaUnscoped.user.delete({ where: { id: user.id } });
       account = "deleted";
     } else {

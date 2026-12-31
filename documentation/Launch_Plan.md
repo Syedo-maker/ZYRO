@@ -254,7 +254,7 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 - Setup guide after sign-up: add a product, set shipping, choose payments, open the shop
 - Settings in separate pages with one save bar (done 2026-12-31: Settings, Ways to pay, Policies)
-- Verified email, staff invited by email (both done 2026-12-31), two-step login for owners, list of signed-in devices
+- Verified email, staff invited by email (both done 2026-12-31), two-step login and the list of logged-in devices (done 2027-01-01, for everyone who runs a shop)
 - Activity log for important changes
 - Export shop data, close the shop, answer customer data requests
 - Shop's own domain with automatic HTTPS. Only then does the plan sell it again.

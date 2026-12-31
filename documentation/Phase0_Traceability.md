@@ -44,6 +44,7 @@ These were added in later phases; the screen itself was designed in code.
 |---|---|---|
 | Merchant sign up and sign in | Phase 1 | auth_register, auth_login, auth_refresh, auth_logout, auth_forgot_password, auth_reset_password, users_me_get, users_me_stores_list |
 | Your account: name, email, password, confirmed email | Phase 8 | users_me_update, auth_verify_email, auth_resend_verification, auth_change_email, auth_change_password |
+| Your account: two-step login, and the devices logged in | Phase 8 | users_me_two_factor_status, users_me_two_factor_setup, users_me_two_factor_enable, users_me_two_factor_recovery_codes, users_me_two_factor_disable, auth_sessions_list, auth_sessions_delete, auth_sessions_delete_others |
 | Shop setup, opening and closing | Phase 8 | store_setup_get, store_open_update |
 | Customer sign up, sign in, My account and order | Phase 3 | auth_register_customer, auth_login, orders_mine, orders_get |
 | Products list, bulk changes, and CSV import and export | Launch phase 3 | catalog_products_list, catalog_bulk, catalog_export, catalog_import_preview, catalog_import, products_set_stock |
@@ -85,7 +86,7 @@ These were added in later phases; the screen itself was designed in code.
 | Create your store: the store address, its availability as it is typed, and the short link /s/your-shop | Sign-up | stores_slug_availability, stores_by_slug |
 | Every page: a report when it breaks | Launch phase 10 | platform_client_error_report |
 | "Send feedback" on the landing page, the dashboard and demo stores; the feedback inbox in the platform area | Send feedback | platform_feedback_send, platform_feedback_list, platform_feedback_get, platform_feedback_update, platform_feedback_export |
-| Platform admin sign-in with two-step login, the admin security page (two-step login setup, recovery codes, security log), and the reset page's extra admin step | Platform admin security | auth_login_two_factor, auth_reset_password_requirements, platform_security_two_factor_status, platform_security_two_factor_setup, platform_security_two_factor_enable, platform_security_recovery_codes, platform_security_events |
+| The second step of a login, the platform admin's security log, and the reset page's extra admin step | Platform admin security | auth_login_two_factor, auth_reset_password_requirements, platform_security_events |
 
 ## Not called by any screen
 

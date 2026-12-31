@@ -1,15 +1,18 @@
 import { prismaUnscoped } from "../../lib/prisma";
+import { password as passwordLib } from "../../lib/password";
 import { getRedis } from "../../lib/redis";
 import { env } from "../../config/env";
 import { Errors } from "../../errors/AppError";
 import { matchStep, newSecret, otpauthUri } from "./totp";
 import { open, parseKey, seal } from "./secretBox";
 import { hashRecoveryCode, looksLikeRecoveryCode, newRecoveryCodes } from "./recoveryCodes";
+import { tellTwoFactorChanged } from "./twoFactor.email";
 import { recordSecurityEvent, type Origin } from "./securityAudit";
 
 /**
- * Two-step login for platform admins (2026-12): a code from an authenticator app, or a single-use
- * recovery code, after the password. Only platform admins can turn it on (the routes check that).
+ * Two-step login, for every account: a code from an authenticator app, or a single-use recovery code,
+ * after the password. (It began as platform admins only, 2026-12, which is why its tables are called
+ * AdminTwoFactor and AdminRecoveryCode.)
  *
  * Wrong codes are counted per account in Redis: after 5 in 15 minutes, codes are refused until the
  * 15 minutes are up, whatever the address. This lock is always on, also where other limits are off.
@@ -46,6 +49,19 @@ async function replaceRecoveryCodes(userId: string): Promise<string[]> {
   return codes;
 }
 
+/** Written as "admin." for the platform admin, whose log is on the Security page, and "account." for everyone else. */
+async function log(userId: string, event: "two_factor_enabled" | "two_factor_disabled" | "recovery_code_used" | "recovery_codes_renewed", origin: Origin, details?: Record<string, number>) {
+  const user = await prismaUnscoped.user.findUnique({ where: { id: userId }, select: { platformRole: true } });
+  await recordSecurityEvent(prismaUnscoped, userId, `${user?.platformRole === "SUPER_ADMIN" ? "admin" : "account"}.${event}`, origin, details);
+}
+
+/** With the password, so that someone who finds a computer logged in cannot lock its owner out, or turn it off. */
+async function assertPassword(userId: string, password: string) {
+  const user = await prismaUnscoped.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, passwordHash: true, platformRole: true } });
+  if (!(await passwordLib.verify(password, user.passwordHash))) throw Errors.validation("That is not your password.");
+  return user;
+}
+
 export interface SecondFactor {
   code?: string;
   recoveryCode?: string;
@@ -67,7 +83,8 @@ export const twoFactorService = {
   },
 
   /** Step 1: a new secret for the app (as a QR code link and as text). Nothing is switched on yet. */
-  async beginSetup(userId: string, email: string) {
+  async beginSetup(userId: string, password: string) {
+    const { email } = await assertPassword(userId, password);
     if (await twoFactorService.isEnabled(userId)) throw Errors.conflict("Two-step login is already on.");
     const secret = newSecret();
     const secretEnc = seal(secret, key());
@@ -92,7 +109,8 @@ export const twoFactorService = {
     }
     await prismaUnscoped.adminTwoFactor.update({ where: { userId }, data: { enabledAt: new Date(), lastUsedStep: step } });
     const recoveryCodes = await replaceRecoveryCodes(userId);
-    await recordSecurityEvent(prismaUnscoped, userId, "admin.two_factor_enabled", origin);
+    await log(userId, "two_factor_enabled", origin);
+    void tellTwoFactorChanged(userId, true);
     return { recoveryCodes };
   },
 
@@ -116,7 +134,7 @@ export const twoFactorService = {
       const used = await prismaUnscoped.adminRecoveryCode.updateMany({ where: { userId, codeHash: hashRecoveryCode(factor.recoveryCode), usedAt: null }, data: { usedAt: new Date() } });
       if (used.count === 1) {
         const left = await prismaUnscoped.adminRecoveryCode.count({ where: { userId, usedAt: null } });
-        await recordSecurityEvent(prismaUnscoped, userId, "admin.recovery_code_used", origin, { codesLeft: left });
+        await log(userId, "recovery_code_used", origin, { codesLeft: left });
         return "recovery_code";
       }
     }
@@ -128,7 +146,21 @@ export const twoFactorService = {
   async renewRecoveryCodes(userId: string, code: string, origin: Origin) {
     if ((await twoFactorService.verify(userId, { code }, origin)) !== "app") throw Errors.validation("That code did not match. Use the newest code from your authenticator app.");
     const recoveryCodes = await replaceRecoveryCodes(userId);
-    await recordSecurityEvent(prismaUnscoped, userId, "admin.recovery_codes_renewed", origin);
+    await log(userId, "recovery_codes_renewed", origin);
     return { recoveryCodes };
+  },
+
+  /** Off, with the password and a code. The platform admin's can only be turned off from the terminal. */
+  async disable(userId: string, password: string, factor: SecondFactor, origin: Origin): Promise<void> {
+    const user = await assertPassword(userId, password);
+    if (user.platformRole === "SUPER_ADMIN") throw Errors.forbidden("Two-step login stays on for a platform admin.");
+    if (!(await twoFactorService.verify(userId, factor, origin))) throw Errors.validation("That code did not match. Use the newest code from your authenticator app.");
+    await twoFactorService.remove(userId);
+    await log(userId, "two_factor_disabled", origin);
+    void tellTwoFactorChanged(userId, false);
+  },
+
+  async remove(userId: string): Promise<void> {
+    await prismaUnscoped.$transaction([prismaUnscoped.adminTwoFactor.deleteMany({ where: { userId } }), prismaUnscoped.adminRecoveryCode.deleteMany({ where: { userId } })]);
   },
 };

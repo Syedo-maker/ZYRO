@@ -17,6 +17,7 @@ import {
 } from "./auth.validation";
 import { originOf } from "../adminSecurity/securityAudit";
 import { passwordResetService, RESET_REQUESTED_MESSAGE } from "./passwordReset.service";
+import { sessionService } from "./session.service";
 import { emailVerificationService } from "./emailVerification.service";
 import { answer, parse } from "../../lib/http";
 import { Errors } from "../../errors/AppError";
@@ -58,6 +59,12 @@ export const authController = {
     const { currentPassword, newPassword } = parse(changePasswordSchema, req.body);
     return passwordResetService.change(req.userId!, currentPassword, newPassword, req.cookies?.[REFRESH_COOKIE_NAME]);
   }),
+
+  listSessions: answer((req) => sessionService.list(req.userId!, req.cookies?.[REFRESH_COOKIE_NAME])),
+
+  logOutSession: answer((req) => sessionService.logOut(req.userId!, req.params.sessionId), 204),
+
+  logOutOthers: answer((req) => sessionService.logOutOthers(req.userId!, req.cookies?.[REFRESH_COOKIE_NAME]), 204),
 
   /** B1: always 202 with the same message, registered email or not. */
   forgotPassword: (async (req, res, next) => {
@@ -101,7 +108,7 @@ export const authController = {
     if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
 
     try {
-      const session = await authService.register(parsed.data);
+      const session = await authService.register(parsed.data, originOf(req));
       setRefreshCookie(res, session.refreshToken, session.refreshTokenExpiresAt);
       res.status(201).json({ accessToken: session.accessToken, user: session.user });
     } catch (err) {
@@ -114,7 +121,7 @@ export const authController = {
     if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
 
     try {
-      const session = await authService.registerCustomer(parsed.data);
+      const session = await authService.registerCustomer(parsed.data, originOf(req));
       setRefreshCookie(res, session.refreshToken, session.refreshTokenExpiresAt);
       res.status(201).json({ accessToken: session.accessToken, user: session.user });
     } catch (err) {
@@ -128,8 +135,8 @@ export const authController = {
 
     try {
       const result = await authService.login(parsed.data, originOf(req));
-      // A platform admin with two-step login on: no session yet, only the challenge for the second step.
-      if ("twoFactorRequired" in result) return res.status(200).json({ twoFactorRequired: true, challenge: result.challenge });
+      // Two-step login is on: no session yet, only the challenge for the second step.
+      if ("twoFactorRequired" in result) return res.status(200).json(result);
       setRefreshCookie(res, result.refreshToken, result.refreshTokenExpiresAt);
       res.status(200).json({ accessToken: result.accessToken, user: result.user });
     } catch (err) {
@@ -137,7 +144,7 @@ export const authController = {
     }
   }) satisfies RequestHandler,
 
-  /** A platform admin's second step: the challenge and a code from the app, or a recovery code. */
+  /** The second step: the challenge and a code from the app, or a recovery code. */
   loginTwoFactor: (async (req, res, next) => {
     const parsed = loginTwoFactorSchema.safeParse(req.body);
     if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
@@ -156,7 +163,7 @@ export const authController = {
     if (!raw) return next(Errors.unauthorized("No refresh token cookie present"));
 
     try {
-      const session = await authService.refresh(raw);
+      const session = await authService.refresh(raw, originOf(req));
       setRefreshCookie(res, session.refreshToken, session.refreshTokenExpiresAt);
       res.status(200).json({ accessToken: session.accessToken });
     } catch (err) {

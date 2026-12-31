@@ -9,6 +9,7 @@ import { tenantContext } from "../../lib/tenantContext";
 import { emailVerificationService, newConfirmation } from "./emailVerification.service";
 import { inventoryService } from "../inventory/inventory.service";
 import type { RegisterInput, RegisterCustomerInput, LoginInput } from "./auth.validation";
+import { sessionService, type Device } from "./session.service";
 import { twoFactorChallenge } from "../adminSecurity/challenge";
 import { recordSecurityEvent, type Origin } from "../adminSecurity/securityAudit";
 import { twoFactorService, type SecondFactor } from "../adminSecurity/twoFactor.service";
@@ -23,15 +24,16 @@ interface Session {
   user: { id: string; email: string; name: string | null };
 }
 
-/** A platform admin with two-step login on: the password was right, now a code is needed. */
+/** An account with two-step login on: the password was right, now a code is needed. */
 export interface TwoFactorNeeded {
   twoFactorRequired: true;
   challenge: string;
+  platformAdmin: boolean;
 }
 
-async function issueSession(userId: string, email: string, name: string | null): Promise<Session> {
+async function issueSession(userId: string, email: string, name: string | null, device: Device): Promise<Session> {
   const { raw, hash, expiresAt } = refreshTokenLib.generate();
-  await prisma.refreshToken.create({ data: { userId, tokenHash: hash, expiresAt } });
+  await prisma.refreshToken.create({ data: { userId, tokenHash: hash, expiresAt, sessionId: device.sessionId, startedAt: device.startedAt, userAgent: device.userAgent?.slice(0, 300) } });
 
   return {
     accessToken: accessToken.sign(userId),
@@ -43,7 +45,7 @@ async function issueSession(userId: string, email: string, name: string | null):
 
 export const authService = {
   /** Creates a User (merchant owner) and their first Tenant in one transaction. */
-  async register(input: RegisterInput): Promise<Session> {
+  async register(input: RegisterInput, origin: Origin = {}): Promise<Session> {
     const existingEmail = await prisma.user.findUnique({ where: { email: input.email } });
     if (existingEmail) throw Errors.emailTaken();
 
@@ -68,11 +70,11 @@ export const authService = {
     });
     emailVerificationService.send(user.email, confirm);
 
-    return issueSession(user.id, user.email, user.name);
+    return issueSession(user.id, user.email, user.name, { userAgent: origin.userAgent });
   },
 
   /** Creates a shopper's account (a User with no store) and signs them in. */
-  async registerCustomer(input: RegisterCustomerInput): Promise<Session> {
+  async registerCustomer(input: RegisterCustomerInput, origin: Origin = {}): Promise<Session> {
     const existing = await prisma.user.findUnique({ where: { email: input.email } });
     if (existing) throw Errors.emailTaken();
     const passwordHash = await passwordLib.hash(input.password);
@@ -84,7 +86,7 @@ export const authService = {
         return { user, confirm: link.raw };
       });
       emailVerificationService.send(user.email, confirm, { storeId: input.storeId });
-      return issueSession(user.id, user.email, user.name);
+      return issueSession(user.id, user.email, user.name, { userAgent: origin.userAgent });
     } catch (err) {
       // Two sign-ups with the same email at once: the second hits the unique key.
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") throw Errors.emailTaken();
@@ -93,9 +95,8 @@ export const authService = {
   },
 
   /**
-   * Checks the password. A platform admin's sign-ins, failures included, go into the security log;
-   * one with two-step login on gets a 5-minute challenge instead of a session (completeTwoFactor).
-   * Everyone else signs in exactly as before.
+   * Checks the password. An account with two-step login on gets a 5-minute challenge instead of a
+   * session (completeTwoFactor). A platform admin's sign-ins, failures included, go into the security log.
    */
   async login(input: LoginInput, origin: Origin = {}): Promise<Session | TwoFactorNeeded> {
     const user = await prisma.user.findUnique({ where: { email: input.email } });
@@ -111,26 +112,25 @@ export const authService = {
       throw Errors.invalidCredentials();
     }
 
-    if (admin) {
-      if (await twoFactorService.isEnabled(user.id)) return { twoFactorRequired: true, challenge: twoFactorChallenge.sign(user.id) };
-      await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in", origin, { twoFactor: false });
-    }
-    return issueSession(user.id, user.email, user.name);
+    if (await twoFactorService.isEnabled(user.id)) return { twoFactorRequired: true, challenge: twoFactorChallenge.sign(user.id), platformAdmin: admin };
+    if (admin) await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in", origin, { twoFactor: false });
+    return issueSession(user.id, user.email, user.name, { userAgent: origin.userAgent });
   },
 
-  /** The second step of a platform admin's sign-in: the challenge from login, and an app or recovery code. */
+  /** The second step: the challenge from login, and an app or recovery code. */
   async completeTwoFactor(challenge: string, factor: SecondFactor, origin: Origin = {}): Promise<Session> {
     const userId = twoFactorChallenge.verify(challenge);
     if (!userId) throw Errors.unauthorized("This sign-in took too long or is not valid. Enter your email and password again.");
     const user = await prismaUnscoped.user.findUnique({ where: { id: userId } });
-    if (!user || user.platformRole !== "SUPER_ADMIN") throw Errors.unauthorized("This sign-in is not valid. Enter your email and password again.");
+    if (!user) throw Errors.unauthorized("This sign-in is not valid. Enter your email and password again.");
     const how = await twoFactorService.verify(user.id, factor, origin);
+    const admin = user.platformRole === "SUPER_ADMIN";
     if (!how) {
-      await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in_failed", origin, { reason: "code" });
+      if (admin) await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in_failed", origin, { reason: "code" });
       throw Errors.unauthorized("That code did not work. Use the newest code from your authenticator app, or a recovery code.");
     }
-    await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in", origin, { twoFactor: true, with: how });
-    return issueSession(user.id, user.email, user.name);
+    if (admin) await recordSecurityEvent(prismaUnscoped, user.id, "admin.sign_in", origin, { twoFactor: true, with: how });
+    return issueSession(user.id, user.email, user.name, { userAgent: origin.userAgent });
   },
 
   /**
@@ -147,7 +147,7 @@ export const authService = {
    * either the token is already inside its grace period (fine: refresh again) or it was removed in the
    * meantime by a sign-out or a password reset (refused, so a sign-out is never undone).
    */
-  async refresh(rawRefreshToken: string): Promise<Session> {
+  async refresh(rawRefreshToken: string, origin: Origin = {}): Promise<Session> {
     const tokenHash = refreshTokenLib.hash(rawRefreshToken);
     const now = new Date();
     const existing = await prisma.refreshToken.findUnique({
@@ -169,19 +169,18 @@ export const authService = {
       if (stillValid === 0) throw Errors.invalidRefreshToken();
     }
 
-    return issueSession(existing.user.id, existing.user.email, existing.user.name);
+    await sessionService.forgetExpired(existing.userId);
+    return issueSession(existing.user.id, existing.user.email, existing.user.name, { sessionId: existing.sessionId, startedAt: existing.startedAt, userAgent: origin.userAgent });
   },
 
   async logout(rawRefreshToken: string, origin: Origin = {}): Promise<void> {
     const tokenHash = refreshTokenLib.hash(rawRefreshToken);
-    const session = await prisma.refreshToken.findUnique({ where: { tokenHash }, select: { userId: true, user: { select: { platformRole: true } } } });
+    const session = await prisma.refreshToken.findUnique({ where: { tokenHash }, select: { userId: true, sessionId: true, user: { select: { platformRole: true } } } });
     // Deletes silently if already gone (e.g. double logout): logout is idempotent.
     const { count } = await prisma.refreshToken.deleteMany({ where: { tokenHash } });
-    // The tokens this account rotated in the last 30 seconds still work for their grace period (see
+    // The tokens this device rotated in the last 30 seconds still work for their grace period (see
     // refresh); a sign-out ends them too, so nothing from before it can start a new session.
-    if (session) {
-      await prisma.refreshToken.deleteMany({ where: { userId: session.userId, expiresAt: { lte: new Date(Date.now() + REFRESH_REUSE_GRACE_MS) } } });
-    }
+    if (session) await sessionService.end(session.userId, session.sessionId);
     if (count > 0 && session?.user.platformRole === "SUPER_ADMIN") await recordSecurityEvent(prismaUnscoped, session.userId, "admin.sign_out", origin);
   },
 };

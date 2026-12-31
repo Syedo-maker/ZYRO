@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { AuthShell, AUTH_TITLE } from '../../components/ui/AuthShell'
+import { TwoFactorStep, type Challenge } from '../../components/account/TwoFactorStep'
 import { authErrorMessage } from '../../lib/apiClient'
 import { SessionPending } from '../../components/ui/RequestStates'
 
@@ -15,6 +16,7 @@ export function PosLoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+  const [challenge, setChallenge] = useState<Challenge | null>(null)
 
   if (isLoading) return <SessionPending label="Loading" />
   if (isAuthenticated) return <Navigate to="/pos" replace />
@@ -24,17 +26,22 @@ export function PosLoginPage() {
     setError(null)
     setSubmitting(true)
     try {
-      // A platform admin with two-step login gets no session here: the code step is on /login only.
-      if ('twoFactorRequired' in (await login({ email, password }))) {
-        setError('A platform admin with two-step login signs in on the main sign-in page (/login).')
-        return
-      }
-      navigate('/pos')
+      const result = await login({ email, password })
+      if ('twoFactorRequired' in result) setChallenge(result)
+      else navigate('/pos')
     } catch (err) {
       setError(authErrorMessage(err))
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (challenge) {
+    return (
+      <AuthShell>
+        <TwoFactorStep challenge={challenge} onDone={() => navigate('/pos')} onRestart={() => setChallenge(null)} />
+      </AuthShell>
+    )
   }
 
   return (

@@ -58,9 +58,11 @@ interface AuthContextValue {
   logout: () => Promise<void>
 }
 
-/** A platform admin with two-step login on: the password was right, now a code is needed (valid 5 minutes). */
+/** Two-step login is on: the password was right, now a code is needed (valid 5 minutes). */
 export interface TwoFactorNeeded {
   twoFactorRequired: true
+  /** Their way back in without a phone is another page. */
+  platformAdmin: boolean
   challenge: string
 }
 

@@ -220,11 +220,16 @@ model RefreshToken {
   userId    String
   tokenHash String   @unique
   expiresAt DateTime
+  /// When this token was made, so the newest one of a device says when it was last used.
   createdAt DateTime @default(now())
+  /// One log-in on one device. Kept when the token is rotated, so a device can be shown and logged out.
+  sessionId String   @default(dbgenerated("(gen_random_uuid())::text"))
+  startedAt DateTime @default(now())
+  userAgent String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@index([userId])
+  @@index([userId, sessionId])
 }
 
 /// A "forgot password" link (B1, 2026-11). Only a SHA-256 hash of the random token is stored, so a copy of

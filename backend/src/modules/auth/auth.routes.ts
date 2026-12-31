@@ -20,7 +20,7 @@ export const authRouter = Router();
 authRouter.post("/register", registerLimiter, authController.register);
 authRouter.post("/register-customer", registerLimiter, authController.registerCustomer);
 authRouter.post("/login", loginIpLimiter, loginEmailLimiter, loginAccountLimiter, authController.login);
-// A platform admin's second step (2026-12); wrong codes also lock the account for 15 minutes after 5.
+// Wrong codes also lock the account for 15 minutes after 5.
 authRouter.post("/login/two-factor", loginIpLimiter, authController.loginTwoFactor);
 authRouter.post("/refresh", requireKnownOrigin, refreshLimiter, authController.refresh);
 authRouter.post("/logout", requireKnownOrigin, authController.logout);
@@ -33,3 +33,8 @@ authRouter.post("/verify-email", resetLimiter, authController.verifyEmail);
 authRouter.post("/resend-verification", requireAuth, confirmEmailLimiter, authController.resendVerification);
 authRouter.post("/change-email", requireAuth, accountPasswordLimiter, confirmEmailLimiter, authController.changeEmail);
 authRouter.post("/change-password", requireAuth, accountPasswordLimiter, authController.changePassword);
+// The devices this account is logged in on. Here, and not under /users/me, because only /auth gets the
+// cookie that says which one is asking.
+authRouter.get("/sessions", requireAuth, authController.listSessions);
+authRouter.delete("/sessions", requireAuth, authController.logOutOthers);
+authRouter.delete("/sessions/:sessionId", requireAuth, authController.logOutSession);

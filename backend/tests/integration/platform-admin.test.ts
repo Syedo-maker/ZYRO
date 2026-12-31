@@ -220,25 +220,24 @@ let recoveryCodes: string[] = [];
 describe("two-step login", () => {
   let adminToken = "";
 
-  it("is for platform admins only", async () => {
-    expect((await request(app).post("/api/v1/platform/security/two-factor/setup")).status).toBe(401);
-    expect((await as(owner.token).post("/platform/security/two-factor/setup")).status).toBe(403);
+  it("keeps the security log for platform admins", async () => {
+    expect((await request(app).post("/api/v1/users/me/two-factor/setup")).status).toBe(401);
     expect((await as(owner.token).get("/platform/security/events")).status).toBe(403);
   });
 
   it("is set up with a code from the app, gives 10 recovery codes once, and keeps only an encrypted secret and hashes", async () => {
     adminToken = (await login(ADMIN_EMAIL, ADMIN_PASSWORD)).body.accessToken;
-    expect((await as(adminToken).get("/platform/security/two-factor")).body).toMatchObject({ available: true, enabled: false });
-    const setup = await as(adminToken).post("/platform/security/two-factor/setup");
+    expect((await as(adminToken).get("/users/me/two-factor")).body).toMatchObject({ available: true, enabled: false });
+    const setup = await as(adminToken).post("/users/me/two-factor/setup", { password: ADMIN_PASSWORD });
     expect(setup.status).toBe(200);
     expect(setup.headers["cache-control"]).toBe("no-store");
     secret = setup.body.secret;
     expect(setup.body.otpauthUri).toContain(`secret=${secret}`);
     expect((await db.adminTwoFactor.findUniqueOrThrow({ where: { userId: adminId } })).secretEnc).not.toContain(secret);
 
-    expect((await as(adminToken).post("/platform/security/two-factor/enable", { code: "000000" })).status).toBe(400);
+    expect((await as(adminToken).post("/users/me/two-factor/enable", { code: "000000" })).status).toBe(400);
     enabledStep = now();
-    const on = await as(adminToken).post("/platform/security/two-factor/enable", { code: codeAt(secret, enabledStep) });
+    const on = await as(adminToken).post("/users/me/two-factor/enable", { code: codeAt(secret, enabledStep) });
     expect(on.status).toBe(200);
     recoveryCodes = on.body.recoveryCodes;
     expect(recoveryCodes).toHaveLength(10);
@@ -252,7 +251,7 @@ describe("two-step login", () => {
   it("then asks for a code after the password, with a challenge that is no access token", async () => {
     const first = await login(ADMIN_EMAIL, ADMIN_PASSWORD);
     expect(first.status).toBe(200);
-    expect(first.body).toEqual({ twoFactorRequired: true, challenge: expect.any(String) });
+    expect(first.body).toEqual({ twoFactorRequired: true, challenge: expect.any(String), platformAdmin: true });
     expect(first.headers["set-cookie"]).toBeUndefined();
     expect((await as(first.body.challenge).get("/users/me")).status).toBe(401);
 
@@ -281,7 +280,7 @@ describe("two-step login", () => {
     const again = await request(app).post("/api/v1/auth/login/two-factor").set("X-Forwarded-For", ip()).send({ challenge, recoveryCode: code });
     expect(again.status).toBe(401);
     expect((await events("admin.recovery_code_used")).at(-1)?.details).toEqual({ codesLeft: 9 });
-    expect((await as(adminToken).get("/platform/security/two-factor")).body.recoveryCodesLeft).toBe(9);
+    expect((await as(adminToken).get("/users/me/two-factor")).body.recoveryCodesLeft).toBe(9);
     await clearCodeLock();
   });
 
@@ -294,9 +293,9 @@ describe("two-step login", () => {
   });
 
   it("renews the recovery codes only with a code from the app", async () => {
-    expect((await as(adminToken).post("/platform/security/two-factor/recovery-codes", { code: "999999" })).status).toBe(400);
+    expect((await as(adminToken).post("/users/me/two-factor/recovery-codes", { code: "999999" })).status).toBe(400);
     await clearCodeLock();
-    const renewed = await as(adminToken).post("/platform/security/two-factor/recovery-codes", { code: await freshCode() });
+    const renewed = await as(adminToken).post("/users/me/two-factor/recovery-codes", { code: await freshCode() });
     expect(renewed.status).toBe(200);
     expect(renewed.body.recoveryCodes).toHaveLength(10);
     expect(renewed.body.recoveryCodes).not.toContain(recoveryCodes[1]);
@@ -412,7 +411,7 @@ describe("the terminal commands for getting back in", () => {
 describe("what the admin can and cannot open", () => {
   it("opens the platform pages and the security log; a shop owner gets 403 on all of them", async () => {
     const admin = (await login(ADMIN_EMAIL, ADMIN_PASSWORD)).body.accessToken;
-    for (const p of ["/platform/summary", "/platform/feedback", "/platform/security/events", "/platform/security/two-factor"]) {
+    for (const p of ["/platform/summary", "/platform/feedback", "/platform/security/events"]) {
       expect([p, (await as(admin).get(p)).status]).toEqual([p, 200]);
       expect([p, (await as(owner.token).get(p)).status]).toEqual([p, 403]);
     }

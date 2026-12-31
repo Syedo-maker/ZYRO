@@ -1,14 +1,16 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { accountDetailsApi } from '../../lib/accountApi'
 import { errorMessage } from '../../lib/ordersApi'
+import { twoFactorApi, type TwoFactorStatus } from '../../lib/securityApi'
 import { Panel } from '../page/PageHeader'
 import { Alert } from '../ui/Alert'
 import { Button, rowActionStyles } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Input } from '../ui/Input'
 import { useToast } from '../ui/useToast'
+import { TwoFactorDialog } from './TwoFactorDialog'
 
 type Editing = 'name' | 'email' | 'password'
 
@@ -70,6 +72,40 @@ function PasswordForm(props: { onDone: (m: string) => void; onCancel: () => void
       <Input id="account-current" label="Current password" type="password" required autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrent(e.target.value)} />
       <Input id="account-new" label="New password (at least 8 characters)" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={newPassword} onChange={(e) => setNew(e.target.value)} />
     </EditForm>
+  )
+}
+
+/** For the people who run shops; a shopper's account page leaves it out. */
+function TwoStepRow({ className, canTurnOff }: { className: string; canTurnOff: boolean }) {
+  const toast = useToast()
+  const [status, setStatus] = useState<TwoFactorStatus | null>(null)
+  const [open, setOpen] = useState(false)
+  const load = useCallback(() => twoFactorApi.status().then(setStatus, () => setStatus(null)), [])
+  useEffect(() => {
+    void load()
+  }, [load])
+  if (!status || !(status.available || status.enabled)) return null
+  return (
+    <div className={className}>
+      <div>
+        <dt className="font-medium">Two-step login</dt>
+        <dd className="text-sm text-text-secondary">{status.enabled ? 'On' : 'Ask for a code from your phone after your password'}</dd>
+      </div>
+      <dd>
+        <button type="button" onClick={() => setOpen(true)} aria-label={status.enabled ? 'Change two-step login' : 'Turn on two-step login'} className={rowActionStyles()}>{status.enabled ? 'Change' : 'Turn on'}</button>
+      </dd>
+      {open && (
+        <TwoFactorDialog
+          status={status}
+          canTurnOff={canTurnOff}
+          onClose={(changed) => {
+            setOpen(false)
+            if (changed) toast.success(changed)
+            void load()
+          }}
+        />
+      )}
+    </div>
   )
 }
 
@@ -141,6 +177,7 @@ export function AccountDetails({ storeId }: { storeId?: string }) {
           </div>
           {!user.platformAdmin && change('password')}
         </div>
+        {!storeId && <TwoStepRow className={row} canTurnOff={!user.platformAdmin} />}
       </dl>
       <Dialog open={editing !== null} title={editing ? TITLES[editing] : ''} onClose={() => setEditing(null)}>
         {editing === 'name' && <NameForm {...form} />}

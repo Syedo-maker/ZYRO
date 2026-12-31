@@ -1,7 +1,7 @@
 // The platform admin account in a real browser (2026-12).
 //
 //   1. A platform admin with no store signs in and lands on the Platform page.
-//   2. Turns on two-step login: the key on screen, the first code, 10 recovery codes shown once.
+//   2. Turns on two-step login in Your account: the key on screen, the first code, 10 recovery codes shown once.
 //   3. Signs in again: a wrong code is refused, the right one works; then with a recovery code.
 //   4. Forgot password: the recovery page sends a link (the e2e server's outbox); the reset page asks for
 //      the admin rule and a code; the new password and a code sign in.
@@ -100,7 +100,7 @@ async function password(p, email, pw) {
 async function signOut(p) {
   // Sign out lives in the account menu (Prompt 9).
   await p.getByRole('button', { name: /^Account menu for / }).click()
-  await p.getByRole('button', { name: 'Log out' }).click()
+  await p.getByRole('button', { name: 'Log out', exact: true }).click()
   await p.waitForURL(/\/(login|$)|\/shop/)
 }
 
@@ -114,23 +114,28 @@ let recoveryCodes = []
 
   await p.getByRole('link', { name: 'Security', exact: true }).click()
   await p.getByRole('heading', { name: 'Security', exact: true }).waitFor()
+  await p.getByRole('link', { name: 'Turn it on in Your account' }).click()
   await p.getByRole('button', { name: 'Turn on two-step login' }).click()
+  await p.getByLabel('Your password').fill(PASSWORD)
+  await p.getByRole('button', { name: 'Continue' }).click()
   check('setup shows a QR code', await visible(p.getByRole('img', { name: /QR code/ })))
+  await p.getByText('Cannot scan it?').click()
   secret = (await p.getByTestId('two-factor-key').innerText()).replace(/\s/g, '')
   check('and the key to type by hand', /^[A-Z2-7]{32}$/.test(secret), `${secret.length} characters`)
   await p.getByLabel('Code from the app').fill('000000')
-  await p.getByRole('button', { name: 'Confirm and turn on' }).click()
+  await p.getByRole('button', { name: 'Turn on', exact: true }).click()
   check('a wrong first code is refused', await visible(p.getByText(/did not match/)))
   await p.getByLabel('Code from the app').fill(await nextCode(secret))
-  await p.getByRole('button', { name: 'Confirm and turn on' }).click()
+  await p.getByRole('button', { name: 'Turn on', exact: true }).click()
   const list = p.getByRole('list', { name: 'Recovery codes' })
   await list.waitFor()
   recoveryCodes = await list.getByRole('listitem').allInnerTexts()
   check('10 recovery codes are shown once', recoveryCodes.length === 10 && recoveryCodes.every((c) => /^[A-Z0-9]{5}-[A-Z0-9]{5}$/.test(c)))
-  check('Done waits until they are saved', await p.getByRole('button', { name: 'Done' }).isDisabled())
-  await p.getByLabel('I have saved my recovery codes').check()
-  await p.getByRole('button', { name: 'Done' }).click()
-  check('two-step login is on', await visible(p.getByText(/On since/)))
+  await p.getByRole('button', { name: 'I saved them' }).click()
+  check('two-step login is on', await visible(p.getByRole('button', { name: 'Change two-step login' })))
+  await p.getByRole('button', { name: 'Change two-step login' }).click()
+  check('and a platform admin cannot turn it off here', (await visible(p.getByText('10 of 10 recovery codes left.'))) && (await p.getByRole('button', { name: 'Turn off' }).count()) === 0)
+  await p.keyboard.press('Escape')
   await signOut(p)
 
   // The second step.
@@ -141,16 +146,16 @@ let recoveryCodes = []
   check('a wrong code is refused', await visible(p.getByRole('alert').filter({ hasText: /did not work/ })))
   await p.getByLabel('Code from your app').fill(await nextCode(secret))
   await p.getByRole('button', { name: 'Log in' }).click()
-  await p.waitForURL(/\/admin\/platform/)
+  await p.waitForURL(/\/admin\/account/) // back where they logged out
   check('the right code signs in', true)
   await signOut(p)
 
   await password(p, adminEmail, PASSWORD)
-  check('the code page leads to the recovery page', (await p.getByRole('link', { name: 'Lost your phone and your codes?' }).getAttribute('href')) === '/platform-admin/recover')
   await p.getByRole('button', { name: /Use a recovery code/ }).click()
+  check('the code page leads to the recovery page', (await p.getByRole('link', { name: 'Lost your codes too?' }).getAttribute('href')) === '/platform-admin/recover')
   await p.getByLabel('Recovery code').fill(recoveryCodes[0].toLowerCase())
   await p.getByRole('button', { name: 'Log in' }).click()
-  await p.waitForURL(/\/admin\/platform/)
+  await p.waitForURL(/\/admin\//)
   check('a recovery code signs in', true)
   await signOut(p)
   await password(p, adminEmail, PASSWORD)
@@ -220,7 +225,7 @@ let recoveryCodes = []
   await phone.getByRole('button', { name: 'Log in' }).click()
   await phone.waitForURL(/\/admin\/platform/)
   await phone.goto(`${WEB}/admin/platform/security`)
-  await phone.getByRole('heading', { name: 'Security log' }).waitFor()
+  await phone.getByRole('list', { name: 'Security log' }).waitFor()
   check('the security page fits a 390px phone', await fits())
   await phone.context().close()
 }

@@ -130,8 +130,8 @@ export function AdminLayout() {
   // Being signed in is not the same as having a shop. A shopper has no shop to manage, and every
   // panel here would show them an error, so they are sent to the shopper side instead. This is only
   // about not showing somebody a useless screen: the server refuses them either way, per request.
-  // A platform admin without a shop of their own (a second approver) may still use the platform pages.
-  if (stores.length === 0 && !(user?.platformAdmin && location.pathname.startsWith('/admin/platform'))) return <Navigate to="/shop" replace />
+  // A platform admin without a shop of their own may still use the platform pages and their account.
+  if (stores.length === 0 && !(user?.platformAdmin && /^\/admin\/(platform|account)/.test(location.pathname))) return <Navigate to="/shop" replace />
 
   // The way back from an inner page to its fixed parent. A list that opened the page passes its own
   // filters along (state.list), so going back returns to the same view.
