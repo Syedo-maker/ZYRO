@@ -46,10 +46,10 @@ async function store(tag, name) {
   const reg = await api('POST', '/auth/register', { body: { email, password: PASSWORD, storeName: name, storeSlug: `e2e-rmap-${tag}-${suffix}`, currency: 'PKR' } })
   if (reg.status !== 201) throw new Error(`${tag}: ${reg.status}`)
   const token = reg.json.accessToken
-  const id = (await api('GET', '/users/me/stores', { token })).json[0].id
+  const { id, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   const product = (await api('POST', `/stores/${id}/products`, { token, body: { title: `Clay Cup ${tag}`, price: 450, stock: 10, category: 'kitchen' } })).json.id
   await api('PATCH', `/stores/${id}/payments/settings`, { token, body: { codEnabled: true } })
-  return { email, token, id, product, name }
+  return { email, token, id, slug, product, name }
 }
 
 // ---- Set-up: store A with its Cashier, store B (the shop everyone browses), a shopper, a platform admin.
@@ -96,16 +96,17 @@ function expected(row, role) {
       if (/:(id|orderId)\b/.test(row.path) || row.path.endsWith('/review')) return null
       if (row.area === 'platform') return role === 'admin' ? { url, name: b.label, to: fill(b.to, params) } : null
       if (row.area === 'dashboard') return role === 'owner' ? { url, name: b.label, to: fill(b.to, params) } : null
-      return { url, name: b.label, to: fill(b.to, params) }
+      // A shop's own pages link to it by its name in the address, whatever the address opened had.
+      return { url, name: b.label, to: fill(b.to, row.path.startsWith('/store/') ? { ...params, storeId: B.slug } : params) }
     case 'shop':
       if (row.path.endsWith('/account') && role === 'visitor') return null
       if (row.path.includes('/account/') && role !== 'visitor') return null
-      return { url, name: `Back to ${B.name}`, to: `/store/${B.id}` }
+      return { url, name: `Back to ${B.name}`, to: `/store/${B.slug}` }
     case 'tabs':
       if (role !== 'cashier' || row.path.endsWith('/summary')) return null
       return { url, name: 'Register', to: `/pos/${A.id}` }
     case 'error-home':
-      if (row.path.startsWith('/store/')) return { url, name: 'Back to the shop', to: `/store/${B.id}`, any: true }
+      if (row.path.startsWith('/store/')) return { url, name: 'Back to the shop', to: `/store/${B.slug}`, any: true }
       if (row.path.startsWith('/pos/')) return role === 'cashier' ? { url, name: 'Back to the register', to: `/pos/${A.id}`, any: true } : null
       return null
     default:

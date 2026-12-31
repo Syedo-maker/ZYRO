@@ -50,10 +50,10 @@ async function store(tag, name) {
   const reg = await api('POST', '/auth/register', { body: { email, password: PASSWORD, storeName: name, storeSlug: `e2e-crawl-${tag}-${suffix}`, currency: 'PKR' } })
   if (reg.status !== 201) throw new Error(`${tag}: ${reg.status}`)
   const token = reg.json.accessToken
-  const id = (await api('GET', '/users/me/stores', { token })).json[0].id
+  const { id, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   const product = (await api('POST', `/stores/${id}/products`, { token, body: { title: `Clay Cup ${tag}`, price: 450, stock: 10, category: 'kitchen' } })).json.id
   await api('PATCH', `/stores/${id}/payments/settings`, { token, body: { codEnabled: true } })
-  return { email, token, id, product, name }
+  return { email, token, id, slug, product, name }
 }
 
 // ---- Set-up: store A (with a Manager and a Cashier), store B (the shop everyone browses), a
@@ -70,7 +70,7 @@ if ((await api('POST', '/auth/register-customer', { body: { email: shopperEmail,
 const adminEmail = `e2e-crawl-admin-${suffix}@example.com`
 if ((await api('POST', '/auth/register-customer', { body: { email: adminEmail, password: PASSWORD } })).status !== 201) throw new Error('admin')
 await e2e('/__e2e/make-admin', { email: adminEmail })
-const SHOPS = { [A.id]: A.name, [B.id]: B.name }
+const SHOPS = { [A.id]: A.name, [B.id]: B.name, [A.slug]: A.name, [B.slug]: B.name }
 
 /** Each role: who signs in, and their own home (where the crawl starts). */
 const ROLES = {

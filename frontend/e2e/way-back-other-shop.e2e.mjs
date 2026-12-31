@@ -41,10 +41,10 @@ async function store(tag) {
   const reg = await api('POST', '/auth/register', { body: { email, password: PASSWORD, storeName: `E2E Other ${tag}`, storeSlug: `e2e-wbo-${tag}-${suffix}`, currency: 'PKR' } })
   if (reg.status !== 201) throw new Error(`${tag}: ${reg.status}`)
   const token = reg.json.accessToken
-  const id = (await api('GET', '/users/me/stores', { token })).json[0].id
+  const { id, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   const product = (await api('POST', `/stores/${id}/products`, { token, body: { title: `Clay Cup ${tag}`, price: 450, stock: 10, category: 'kitchen' } })).json.id
   await api('PATCH', `/stores/${id}/payments/settings`, { token, body: { codEnabled: true } })
-  return { email, token, id, product }
+  return { email, token, id, slug, product }
 }
 
 // ---- Set-up: store A with its Manager and Cashier, store B (someone else's shop), a shopper and a platform admin.
@@ -71,7 +71,7 @@ const ROLES = {
   shopper: { email: shopperEmail, home: null, label: null, ownsA: false },
   visitor: { email: null, home: null, label: null, ownsA: false },
 }
-const SHOP_B = `/store/${B.id}`
+const SHOP_B = `/store/${B.slug}`
 const B_PAGES = [SHOP_B, `${SHOP_B}/products/${B.product}`, `${SHOP_B}/products?category=kitchen`, `${SHOP_B}/cart`, `${SHOP_B}/checkout`]
 
 const browser = await chromium.launch()

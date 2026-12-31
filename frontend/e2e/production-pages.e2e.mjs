@@ -37,9 +37,9 @@ async function shop(tag) {
   const email = `e2e-pp-${tag}-${suffix}@example.com`
   const reg = await api('POST', '/auth/register', { body: { email, password: 'password123', storeName: `Pages ${tag} ${suffix}`, storeSlug: `e2e-pp-${tag}-${suffix}`, currency: 'PKR' } })
   const token = reg.json.accessToken
-  const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
+  const { id: storeId, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   await api('POST', `/stores/${storeId}/products`, { token, body: { title: 'Clay Chai Cup', price: 450, stock: 10, category: 'kitchen' } })
-  return { email, token, storeId }
+  return { email, token, storeId, slug }
 }
 
 /** A signed unsubscribe link, made by the backend's own helper with the same settings as the e2e server. */
@@ -123,7 +123,7 @@ try {
   await s.getByRole('link', { name: 'Shop policies' }).waitFor()
   const titled = await s.waitForFunction((t) => document.title === t, `Pages owner ${suffix}`, { timeout: 10_000 }).then(() => true, () => false)
   check('storefront: its title is the shop’s name', titled, await s.title())
-  check('storefront: canonical link is the page without its query', (await meta(s, 'link[rel="canonical"]')) === `${WEB}/store/${owner.storeId}`, await meta(s, 'link[rel="canonical"]'))
+  check('storefront: canonical link is the page without its query', (await meta(s, 'link[rel="canonical"]')) === `${WEB}/store/${owner.slug}`, await meta(s, 'link[rel="canonical"]'))
   check('storefront: indexable (no noindex)', (await meta(s, 'meta[name="robots"]')) === null)
   check('storefront: with card payment set up, the footer says "Secure checkout by Stripe"', await s.getByText('Secure checkout by Stripe').isVisible())
   await s.getByRole('link', { name: 'Shop policies' }).click()

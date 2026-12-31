@@ -60,7 +60,8 @@ These were added in later phases; the screen itself was designed in code.
 | Plan and billing | Part A | billing_overview, billing_subscribe, billing_top_up, billing_portal, plans_list, store_domain_update |
 | Platform, with the Trend Scout panel (Part D) | Part A | platform_summary, platform_tenants, platform_trends_list, platform_trends_imports_list, platform_trends_import, platform_trends_run, platform_product_scout_refresh |
 | Settings (store currency, and ways to pay) | After Part C | store_currency_get, store_currency_update, payments_settings_get, payments_settings_update |
-| Shipping: delivery areas and tax | Launch phase 4 | shipping_zones_manage_list, shipping_zones_create, shipping_zones_update, shipping_zones_delete, store_tax_get, store_tax_update |
+| Shipping: delivery areas by city | Launch phase 4 | shipping_zones_manage_list, shipping_zones_create, shipping_zones_update, shipping_zones_delete |
+| Settings: tax | Launch phase 4 | store_tax_get, store_tax_update |
 | Checkout and My account: kept addresses | Launch phase 4 | users_me_addresses_list, users_me_addresses_delete |
 | Order placed (cash on delivery or transfer, and sending in the receipt) | Part E | payments_proof_image, payments_submit_proof, payments_proof_status, files_private_get |
 | Voice notes (spoken changes, confirmed by the merchant) | Part G | voice_note_create, voice_notes_list, voice_note_apply, voice_note_discard |

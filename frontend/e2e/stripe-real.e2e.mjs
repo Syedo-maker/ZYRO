@@ -18,6 +18,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { requiredAddress } from './addresses.mjs'
+import { fillDelivery } from './delivery.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const BACKEND = path.resolve(here, '../../backend')
@@ -62,7 +63,7 @@ const stores = await api('GET', '/users/me/stores', { token: reg.json.accessToke
 const storeId = (Array.isArray(stores.json) ? stores.json : stores.json.data)[0].id
 const tok = reg.json.accessToken
 const mug = (await api('POST', `/stores/${storeId}/products`, { token: tok, body: { title: 'Ceramic Mug', price: 12.5, stock: 6, category: 'kitchen' } })).json
-await api('POST', `/stores/${storeId}/shipping-zones`, { token: tok, body: { name: 'Standard', region: 'US', rateAmount: 5.5 } })
+await api('POST', `/stores/${storeId}/shipping-zones`, { token: tok, body: { name: 'Standard', rateAmount: 5.5 } })
 execFileSync('npx.cmd', ['tsx', 'scripts/set-store-tax.ts', storeId, '10'], { cwd: BACKEND, shell: true, stdio: 'ignore' })
 const stockOf = async () => (await api('GET', `/stores/${storeId}/products/${mug.id}`)).json.stock
 
@@ -79,8 +80,9 @@ async function buyOnStripe({ card = '4242424242424242', qty = 2, beforePay } = {
     await page.getByRole('link', { name: `Cart, ${i} ${i === 1 ? 'item' : 'items'}` }).waitFor()
   }
   await page.getByRole('link', { name: /^Cart/ }).click()
-  await page.getByRole('link', { name: 'Proceed to checkout' }).click()
+  await page.getByRole('link', { name: 'Check out' }).click()
   await page.getByRole('button', { name: /^Pay \$/ }).waitFor()
+  await fillDelivery(page, { country: 'US', name: 'Sam Shopper', email: 'shopper@example.com', line1: '354 Oyster Point Blvd', city: 'South San Francisco', state: 'CA', postalCode: '94080' })
   const total = (await page.getByRole('button', { name: /^Pay \$/ }).textContent()).trim()
   // The connection to Stripe's site occasionally resets from this machine (seen as
   // net::ERR_CONNECTION_RESET before their page loads), so retry the redirect a few times.
@@ -145,7 +147,7 @@ const orders = await api('GET', `/stores/${storeId}/orders`, { token: tok })
 const order = orders.json?.data?.[0]
 check('order: exists in the merchant list as an online, paid order', !!order && order.channel === 'online' && order.status === 'paid', order ? `#${order.orderNumber} ${order.status}` : 'none')
 check('order: total 33.00 = 25.00 items + 5.50 shipping + 2.50 tax, exactly as priced', order && order.subtotal === 25 && order.shippingAmount === 5.5 && order.taxAmount === 2.5 && order.total === 33)
-check('order: the shipping address entered on Stripe was saved', order?.shippingName === 'Sam Shopper' && order?.shippingAddress?.line1 === '354 Oyster Point Blvd' && order?.shippingAddress?.city === 'South San Francisco' && order?.shippingAddress?.postalCode === '94080' && order?.shippingAddress?.country === 'US', JSON.stringify(order?.shippingAddress))
+check('order: the address given at checkout was saved', order?.shippingName === 'Sam Shopper' && order?.shippingAddress?.line1 === '354 Oyster Point Blvd' && order?.shippingAddress?.city === 'South San Francisco' && order?.shippingAddress?.postalCode === '94080' && order?.shippingAddress?.country === 'US', JSON.stringify(order?.shippingAddress))
 check('order: customer email came from Stripe', order?.customer?.email === 'shopper@example.com' || order?.guestEmail === 'shopper@example.com')
 check('stock: 2 mugs deducted (6 to 4)', (await stockOf()) === 4)
 

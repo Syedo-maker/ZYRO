@@ -12,6 +12,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { requiredAddress } from './addresses.mjs'
+import { fillDelivery } from './delivery.mjs'
 
 const WEB = requiredAddress('WEB')
 const API = `${requiredAddress('API_ROOT')}/api/v1`
@@ -61,9 +62,9 @@ await mk('Travel Mug', 18, 'kitchen', 0, 'Insulated steel travel mug')
 await mk('Desk Lamp', 30, 'lighting', 7, 'Bright LED lamp')
 const notebook = await mk('Notebook', 5, 'stationery', 20, 'Recycled paper notebook')
 for (let i = 1; i <= 12; i++) await mk(`Filler ${String(i).padStart(2, '0')}`, i + 40, 'filler', 5)
-await api('POST', `/stores/${storeId}/shipping-zones`, { token: ownerToken, body: { name: 'Standard', region: 'US', rateAmount: 4 } })
+await api('POST', `/stores/${storeId}/shipping-zones`, { token: ownerToken, body: { name: 'Standard', rateAmount: 4 } })
 await api('POST', `/stores/${storeId}/discount-codes`, { token: ownerToken, body: { code: 'SAVE10', type: 'percentage', value: 10 } })
-const S = `${WEB}/store/${storeId}`
+const S = `${WEB}/store/e2e-p3-${suffix}`
 
 const browser = await chromium.launch()
 const consoleErrors = []
@@ -294,17 +295,18 @@ await step('checkout with a discount code', cp, async () => {
   await cp.goto(`${S}/cart`)
   // the notebook (3) is still in the cart from earlier; take it out so the total is easy to follow
   await cp.getByRole('button', { name: /Remove Notebook/ }).click().catch(() => undefined)
-  await cp.getByRole('link', { name: 'Proceed to checkout' }).click()
+  await cp.getByRole('link', { name: 'Check out' }).click()
   await cp.getByRole('heading', { name: 'Checkout' }).waitFor()
   await cp.getByRole('button', { name: /^Pay \$/ }).waitFor()
+  await fillDelivery(cp, { country: 'US', name: 'Casey Shopper' })
   await cp.getByLabel('Discount code').fill('NOPE')
   await cp.getByRole('button', { name: 'Apply', exact: true }).click()
   await cp.getByText('That discount code is not valid.').waitFor()
-  check('discount: a wrong code shows its reason next to the box and leaves the total alone', (await cp.getByText(/Discount \(/).count()) === 0)
+  check('discount: a wrong code shows its reason next to the box and leaves the total alone', (await cp.getByText('Discount', { exact: true }).count()) === 0)
   await cp.getByLabel('Discount code').fill('save10')
   await cp.getByRole('button', { name: 'Apply', exact: true }).click()
   await cp.getByText('Code SAVE10 applied').waitFor()
-  await cp.getByText(/Discount \(SAVE10\)/).waitFor()
+  await cp.getByText('Discount', { exact: true }).waitFor()
   check('discount: "save10" (any case) is accepted and shown as a line in the summary', (await cp.getByText('Code SAVE10 applied').count()) === 1)
   const payText = await cp.getByRole('button', { name: /^Pay \$/ }).innerText()
   payCents = cents(payText)

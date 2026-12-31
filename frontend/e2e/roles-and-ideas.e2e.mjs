@@ -123,8 +123,8 @@ await step('the directory remembers the choice', visitor, async () => {
 await step('opening a shop from the directory', visitor, async () => {
   await visitor.goto(`${WEB}/shop`)
   await visitor.getByRole('listitem').filter({ hasText: `E2E Roles ${suffix}` }).getByRole('link', { name: 'Visit shop' }).click()
-  await visitor.waitForURL(`**/store/${storeId}`)
-  check("opening a shop lands on that shop's own storefront", visitor.url().includes(`/store/${storeId}`))
+  await visitor.waitForURL(`**/store/e2e-roles-${suffix}`)
+  check("opening a shop lands on that shop's own storefront", visitor.url().includes(`/store/e2e-roles-${suffix}`))
   const back = visitor.getByRole('link', { name: 'All shops' })
   await back.waitFor({ timeout: 15000 })
   check('and there is a way back to all the shops', await back.isVisible())

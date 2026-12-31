@@ -14,6 +14,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { requiredAddress } from './addresses.mjs'
+import { fillDelivery } from './delivery.mjs'
 
 const API = `${requiredAddress('API_ROOT')}/api/v1`
 const WEB = requiredAddress('WEB')
@@ -104,18 +105,18 @@ await step('merchant login and empty orders page', async () => {
   await admin.getByText('No orders yet').waitFor()
   check('admin: Orders nav is enabled and shows an empty state', true)
   await admin.getByRole('link', { name: 'Shipping' }).click()
-  await admin.getByText('No delivery areas yet').waitFor()
+  await admin.getByText('Delivery is free to every city until you add an area.').waitFor()
   check('admin: the Shipping page shows its empty state', true)
 })
 
 await step('add a delivery area in the UI', async () => {
   await admin.getByRole('button', { name: 'Add delivery area' }).click()
-  await admin.getByLabel('Name').fill('Standard')
-  await admin.getByLabel('Region').fill('US')
-  await admin.getByLabel('Rate').fill('5.5')
-  await admin.getByRole('button', { name: 'Add', exact: true }).click()
-  await admin.getByRole('cell', { name: 'Standard', exact: true }).waitFor()
-  check('admin: the new zone appears with its formatted rate', await admin.getByRole('cell', { name: '$5.50' }).isVisible())
+  await admin.getByLabel('Name shoppers see').fill('Standard')
+  await admin.getByLabel('Price').fill('5.5')
+  await admin.getByRole('button', { name: 'Save delivery area' }).click()
+  const area = admin.getByRole('listitem').filter({ hasText: 'Standard' })
+  await area.waitFor()
+  check('admin: the new area appears with its price and where it goes', (await area.getByText('$5.50').isVisible()) && (await area.getByText('Every city').isVisible()))
 })
 
 // ---- Shopper (guest) ----
@@ -161,13 +162,13 @@ await step('cart page', async () => {
 })
 
 await step('checkout page and Pay', async () => {
-  await shop.getByRole('link', { name: 'Proceed to checkout' }).click()
+  await shop.getByRole('link', { name: 'Check out' }).click()
   await shop.getByRole('heading', { name: 'Checkout' }).waitFor()
-  check('checkout: shipping zone is listed and preselected', await shop.getByRole('radio', { name: /Standard/ }).isChecked())
-  await shop.getByText('Pay $55.00').waitFor()
+  await shop.getByRole('button', { name: 'Pay $55.00' }).waitFor()
   check('checkout: server-priced total is 55.00 (45 + 5.50 shipping + 4.50 tax)', true)
   check('checkout: totals rows show shipping and tax', (await shop.getByText('$5.50').first().isVisible()) && (await shop.getByText('$4.50').first().isVisible()))
   await shop.screenshot({ path: path.join(SHOTS, '3-checkout.png') })
+  await fillDelivery(shop, { country: 'US', name: 'Sam Shopper', email: 'sam@example.com' })
   await shop.getByRole('button', { name: /Pay \$55.00/ }).click()
   await shop.waitForURL('**/__fake-stripe/**')
   sessionId1 = shop.url().split('/').pop()
@@ -212,7 +213,7 @@ const panel = () => admin.getByRole('main')
 
 await step('order detail, shipping address and shipment', async () => {
   await admin.getByRole('heading', { level: 1, name: 'Order #1' }).waitFor()
-  check('detail: shipping address collected by Stripe is shown', (await panel().getByText('240 Baker Street').isVisible()) && (await panel().getByText('Boston, MA, 02101').isVisible()))
+  check('detail: the address given at checkout is shown', (await panel().getByText('240 Baker Street').isVisible()) && (await panel().getByText('Boston, MA, 02101').isVisible()))
   const payment = admin.getByRole('region', { name: 'Payment' })
   check('detail: the payment reads "Card" and the amount', (await payment.getByText('Card', { exact: true }).isVisible()) && (await payment.getByText('$55.00').isVisible()))
   check('detail: action buttons stay on one line each', (await panel().getByRole('button', { name: 'Mark as shipped' }).boundingBox()).height < 48)
@@ -263,7 +264,8 @@ await step('an item sells out while the shopper is paying', async () => {
     await shop.getByRole('link', { name: `Cart, ${i + 1} ${i === 0 ? 'item' : 'items'}` }).waitFor()
   }
   await shop.getByRole('link', { name: /^Cart/ }).click()
-  await shop.getByRole('link', { name: 'Proceed to checkout' }).click()
+  await shop.getByRole('link', { name: 'Check out' }).click()
+  await fillDelivery(shop, { country: 'US', name: 'Sam Shopper' })
   await shop.getByRole('button', { name: /^Pay \$/ }).waitFor()
   const cents = dollars(await shop.getByRole('button', { name: /^Pay \$/ }).textContent())
   await shop.getByRole('button', { name: /^Pay \$/ }).click()
@@ -289,7 +291,8 @@ await step('cancel a paid order (Escape closes the dialog first)', async () => {
   await card('Ceramic Mug').getByRole('button', { name: /Add to cart/ }).click()
   await shop.getByRole('link', { name: 'Cart, 1 item' }).waitFor()
   await shop.getByRole('link', { name: /^Cart/ }).click()
-  await shop.getByRole('link', { name: 'Proceed to checkout' }).click()
+  await shop.getByRole('link', { name: 'Check out' }).click()
+  await fillDelivery(shop, { country: 'US', name: 'Sam Shopper' })
   await shop.getByRole('button', { name: /^Pay \$/ }).waitFor()
   const cents = dollars(await shop.getByRole('button', { name: /^Pay \$/ }).textContent())
   await shop.getByRole('button', { name: /^Pay \$/ }).click()
@@ -368,7 +371,7 @@ await step('mobile 320px: no horizontal scroll', async () => {
   await m.getByRole('heading', { name: 'Your cart' }).waitFor()
   check('mobile: cart page fits 320px', !(await wide()))
   await m.screenshot({ path: path.join(SHOTS, '8-mobile-cart.png') })
-  await m.getByRole('link', { name: 'Proceed to checkout' }).click()
+  await m.getByRole('link', { name: 'Check out' }).click()
   await m.getByRole('heading', { name: 'Checkout' }).waitFor()
   const checkoutWide = await wide()
   check('mobile: checkout page fits 320px', !checkoutWide, checkoutWide ? await sticking() : '')

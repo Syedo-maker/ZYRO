@@ -9,6 +9,7 @@
 //   WEB=http://localhost:5180 node e2e/payments-no-stripe.e2e.mjs
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
+import { fillDelivery } from './delivery.mjs'
 
 const WEB = process.env.WEB ?? 'http://localhost:5180'
 const API = `${WEB}/api/v1`
@@ -46,14 +47,11 @@ try {
   await page.getByRole('heading', { name: 'Checkout' }).waitFor()
   await page.getByRole('radio', { name: /cash on delivery/i }).waitFor()
   check('card payment is not offered without Stripe', (await page.getByRole('radio', { name: /^card/i }).count()) === 0)
-  check('nothing mentions Stripe or a card page', !(await page.content()).includes("Stripe&apos;s secure payment page") && !(await page.content()).includes("Stripe's secure payment page"))
+  check('nothing mentions Stripe or a card page', !(await page.content()).includes('You enter your card on the next page') && !(await page.locator('main').innerText()).includes('Stripe'))
   check('cash on delivery is chosen for the shopper', await page.getByRole('radio', { name: /cash on delivery/i }).isChecked())
   check('bank transfer is offered too', (await page.getByRole('radio', { name: /bank or wallet transfer/i }).count()) === 1)
   check('the footer does not claim "Secure checkout by Stripe"', (await page.getByText('Secure checkout by Stripe').count()) === 0)
-  await page.getByLabel(/full name/i).fill('Ayesha Khan')
-  await page.getByLabel(/phone/i).fill('03001234567')
-  await page.getByLabel(/address/i).first().fill('12 Mall Road')
-  await page.getByLabel(/city/i).fill('Lahore')
+  await fillDelivery(page)
   await page.getByRole('button', { name: /place order/i }).click()
   await page.waitForURL('**/checkout/placed**', { timeout: 15000 })
   check('the cash-on-delivery order goes through', page.url().includes('method=cod'))
@@ -66,9 +64,9 @@ try {
   await p2.getByRole('button', { name: /add to cart/i }).first().click()
   await p2.waitForTimeout(500)
   await p2.goto(`${WEB}/store/${closed.storeId}/checkout`)
-  await p2.getByText('This store is not taking orders online at the moment').waitFor()
+  await p2.getByText(/is not taking orders online at the moment/).waitFor()
   check('a store with no way to pay says so plainly', true)
-  check('and shows no Pay button', (await p2.getByRole('button', { name: /^pay/i }).count()) === 0)
+  check('and its button cannot be pressed', (await p2.getByRole('button', { name: /^(pay|place order)/i }).isEnabled()) === false)
 } catch (err) {
   failures += 1
   console.log('FAIL  the journey stopped:', err.message)

@@ -202,6 +202,8 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 ### Phase 4: Checkout, payments and storefront (large)
 
+**Done, 2026-12-31, except the merchant's own card payments**, which wait for a payment provider account (section 9). Shops sell with cash on delivery and bank transfer until then. Photos uploaded before this phase keep their one full size.
+
 - One-page checkout with clear totals, saved addresses and Pakistani phone and city fields
 - Shipping by city or area, free shipping above an amount, delivery time
 - Tax settings, with prices including or excluding tax

@@ -43,7 +43,7 @@ try {
   await visitor.getByRole('heading', { name: 'Page not found' }).waitFor({ timeout: 15000 })
   check('inside a shop, the 404 keeps the shop around it', (await visitor.getByRole('link', { name: /^Cart/ }).count()) > 0)
   await visitor.getByRole('link', { name: 'Back to the shop' }).click()
-  await visitor.waitForURL(`${WEB}/store/${storeId}`)
+  await visitor.waitForURL(`${WEB}/store/e2e-errors-${suffix}`)
   check('and its button goes back to that shop', true)
 
   await visitor.goto(`${WEB}/shop`)

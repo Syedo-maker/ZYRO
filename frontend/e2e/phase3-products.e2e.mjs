@@ -35,7 +35,7 @@ const S = `/stores/${storeId}`
 await api('POST', `${S}/categories`, { token, body: { name: 'Clothing' } })
 const mug = (await api('POST', `${S}/products`, { token, body: { title: 'Tea Mug', actualPrice: 450, stock: 9, category: 'Kitchen' } })).json
 await api('PATCH', `${S}/payments/settings`, { token, body: { codEnabled: true } })
-await api('POST', `${S}/shipping-zones`, { token, body: { name: 'Pakistan', region: 'PK', rateAmount: 200 } })
+await api('POST', `${S}/shipping-zones`, { token, body: { name: 'Pakistan', rateAmount: 200 } })
 const shirt = async () => (await api('GET', `${S}/catalog/products?q=Linen%20shirt`, { token })).json.data[0]
 const stockOf = async (title) => (await shirt()).variants.find((v) => v.title === title)?.stock
 

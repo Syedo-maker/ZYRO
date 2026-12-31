@@ -10,6 +10,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 import { requiredAddress } from './addresses.mjs'
+import { fillDelivery } from './delivery.mjs'
 
 const WEB = requiredAddress('WEB')
 const API = `${requiredAddress('API_ROOT')}/api/v1`
@@ -71,15 +72,6 @@ async function step(name, page, fn) {
   }
 }
 
-/** Fills the delivery form a local payment method needs. */
-async function fillDelivery(page, { name, phone }) {
-  await page.getByLabel('Full name').fill(name)
-  await page.getByLabel('Phone number').fill(phone)
-  await page.getByLabel('Address', { exact: true }).fill('12 Mall Road')
-  await page.getByLabel('City').fill('Lahore')
-  await page.getByLabel('Country code').fill('PK')
-}
-
 async function addToCartAndCheckout(page, quantity) {
   await page.goto(`${WEB}/store/${storeId}/products`)
   await page.getByText('Clay Chai Cup').first().click()
@@ -96,13 +88,12 @@ await step('cash on delivery from the storefront', sp, async () => {
   await addToCartAndCheckout(sp, 2)
   const cod = sp.getByText('Cash on delivery', { exact: true })
   await cod.waitFor()
-  check('checkout: cash on delivery is offered, and says the courier is paid on arrival', await sp.getByText(/Pay the courier in cash when your parcel arrives/).isVisible())
   await cod.click()
   await fillDelivery(sp, { name: 'Ayesha Khan', phone: '03001234567' })
   await sp.screenshot({ path: path.join(SHOTS, 'pe-checkout.png'), fullPage: true })
-  await sp.getByRole('button', { name: /Place order for/ }).click()
+  await sp.getByRole('button', { name: 'Place order' }).click()
   await sp.getByRole('heading', { name: /your order is placed/i }).waitFor()
-  check('order placed: the shopper is told to pay the courier on arrival', await sp.getByText(/Pay the courier in cash when your parcel arrives/).isVisible())
+  check('order placed: the shopper is told how much to pay the courier on arrival', await sp.getByText(/Pay the courier Rs\s900 in cash when your parcel arrives/).waitFor().then(() => true, () => false))
   const orders = await api('GET', `/stores/${storeId}/payments/cod/pending`, { token })
   codOrderNumber = orders.json[0].orderNumber
   check('order: it is waiting for cash, for the full 900 rupees', orders.json.length === 1 && orders.json[0].total === 900, JSON.stringify(orders.json[0]?.risk?.band))
@@ -132,10 +123,11 @@ const bp = await session('shopper-bank')
 await step('bank transfer and its receipt', bp, async () => {
   await addToCartAndCheckout(bp, 1)
   await bp.getByText('Bank or wallet transfer').click()
-  check('checkout: the shopper is shown where to send the money', await bp.getByText(/PK00TEST11112222/).isVisible())
   await fillDelivery(bp, { name: 'Bilal Ahmed', phone: '03009998888' })
-  await bp.getByRole('button', { name: /Place order for/ }).click()
+  await bp.getByRole('button', { name: 'Place order' }).click()
   await bp.getByRole('heading', { name: /your order is placed/i }).waitFor()
+
+  check('order placed: the shopper is shown where to send the money, and how much', await bp.getByText(/PK00TEST11112222/).waitFor().then(() => bp.getByText(/Send Rs\s450, then upload your receipt/).isVisible(), () => false))
 
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64')
   await bp.getByLabel('Screenshot').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: png })

@@ -41,13 +41,13 @@ async function store(tag, name, count) {
   const reg = await api('POST', '/auth/register', { body: { email, password: PASSWORD, storeName: name, storeSlug: `e2e-scroll-${tag}-${suffix}`, currency: 'PKR' } })
   if (reg.status !== 201) throw new Error(`${tag}: ${reg.status}`)
   const token = reg.json.accessToken
-  const id = (await api('GET', '/users/me/stores', { token })).json[0].id
+  const { id, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   const products = []
   for (let i = 1; i <= count; i++) {
     const r = await api('POST', `/stores/${id}/products`, { token, body: { title: `Clay Cup ${tag} ${i}`, price: 400 + i, stock: 10, category: i % 2 ? 'kitchen' : 'garden' } })
     products.push(r.json.id)
   }
-  return { email, token, id, products, name }
+  return { email, token, id, slug, products, name }
 }
 const A = await store('a', 'E2E Scroll Home', 1)
 const B = await store('b', 'E2E Scroll Shop', 10)
@@ -60,7 +60,7 @@ const path = (page) => new URL(page.url()).pathname
 async function productFromShop(page, who) {
   await page.goto(`${WEB}/store/${B.id}`)
   // The last product card on the shop's home, scrolled into view (well below the top on a phone).
-  const cards = page.locator(`main a[href^="/store/${B.id}/products/"]`)
+  const cards = page.locator(`main a[href^="/store/${B.slug}/products/"]`)
   await cards.first().waitFor({ timeout: 15000 })
   const last = cards.last()
   await last.scrollIntoViewIfNeeded()
@@ -78,8 +78,8 @@ async function productFromShop(page, who) {
   check(`${who}: the product page opens at the top`, after === 0, `${after} px`)
   check(`${who}: "Back to ${B.name}" is on screen without scrolling`, !!box && box.y >= 0 && box.y + box.height <= 844, box ? `top ${Math.round(box.y)} px` : 'no link')
   await page.goBack()
-  await page.waitForURL((u) => u.pathname === `/store/${B.id}`, { timeout: 15000 }).catch(() => undefined)
-  check(`${who}: the back button returns to the shop`, path(page) === `/store/${B.id}`, path(page))
+  await page.waitForURL((u) => u.pathname === `/store/${B.slug}`, { timeout: 15000 }).catch(() => undefined)
+  check(`${who}: the back button returns to the shop`, path(page) === `/store/${B.slug}`, path(page))
 }
 
 try {

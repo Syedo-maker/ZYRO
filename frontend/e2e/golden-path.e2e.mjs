@@ -16,6 +16,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { requiredAddress } from './addresses.mjs'
+import { fillDelivery } from './delivery.mjs'
 
 const WEB = requiredAddress('WEB')
 const ROOT = requiredAddress('API_ROOT')
@@ -91,7 +92,8 @@ await step('sign up', op, async () => {
   // unauthenticated. The shop id is read from the UI instead, which is where a person would see it:
   // the admin header links to the storefront.
   const storefrontHref = await op.getByRole('link', { name: 'View storefront' }).getAttribute('href')
-  storeId = storefrontHref?.split('/store/')[1] ?? null
+  const slug = storefrontHref?.split('/store/')[1]
+  storeId = slug ? (await (await fetch(`${API}/stores/${slug}`)).json()).id : null
   check('the shop exists and the dashboard links to its storefront', Boolean(storeId), String(storefrontHref))
 })
 
@@ -145,13 +147,14 @@ await step('a shopper buys it online', shopper, async () => {
   await shopper.getByRole('heading', { name: 'Your cart' }).waitFor({ timeout: 15000 })
   check('the basket holds the product', await shopper.getByText(`Golden Lawn Suit ${suffix}`).first().isVisible())
 
-  await shopper.getByRole('link', { name: 'Proceed to checkout' }).click()
+  await shopper.getByRole('link', { name: 'Check out' }).click()
   await shopper.getByRole('heading', { name: 'Checkout' }).waitFor({ timeout: 15000 })
   check('a guest reaches checkout with no account at all', shopper.url().includes('/checkout'))
   await shopper.screenshot({ path: path.join(SHOTS, 'golden-2-checkout.png') })
 
   // The total is computed on the server; the button carries it, so this also proves the price was
   // not taken from anything the browser could have changed.
+  await fillDelivery(shopper, { name: 'Golden Shopper', email: `e2e-golden-shopper-${suffix}@example.com` })
   const pay = shopper.getByRole('button', { name: /^Pay / })
   await pay.waitFor({ timeout: 15000 })
   check('the amount to pay is priced by the server', /Rs\s?2,?500/.test(await pay.innerText()), await pay.innerText())

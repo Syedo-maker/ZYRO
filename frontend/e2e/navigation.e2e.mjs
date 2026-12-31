@@ -39,10 +39,10 @@ async function shop(tag) {
   const email = `e2e-nav-${tag}-${suffix}@example.com`
   const reg = await api('POST', '/auth/register', { body: { email, password: 'password123', storeName: `E2E Nav ${tag.toUpperCase()} Co.`, storeSlug: `e2e-nav-${tag}-${suffix}`, currency: 'PKR' } })
   const token = reg.json.accessToken
-  const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
+  const { id: storeId, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   const product = (await api('POST', `/stores/${storeId}/products`, { token, body: { title: 'Clay Chai Cup', price: 450, stock: 10, category: 'kitchen' } })).json.id
   await api('PATCH', `/stores/${storeId}/payments/settings`, { token, body: { codEnabled: true } })
-  return { email, token, storeId, product }
+  return { email, token, storeId, slug, product }
 }
 
 const A = await shop('a')
@@ -130,8 +130,8 @@ try {
       await page.getByRole('button', { name: 'Open menu' }).click()
       await page.locator('#admin-sidebar').getByRole('link', { name: 'View storefront' }).click()
     }
-    await page.waitForURL(`**/store/${A.storeId}`, { timeout: 15000 })
-    check(`${vw}: View storefront opens in the same tab`, page.url().endsWith(`/store/${A.storeId}`))
+    await page.waitForURL(`**/store/${A.slug}`, { timeout: 15000 })
+    check(`${vw}: View storefront opens in the same tab`, page.url().endsWith(`/store/${A.slug}`))
     if (await appears(`${vw}: Back to dashboard on the owner's own store`, backBar(page))) check(`${vw}: Back to dashboard on the owner's own store`, true)
     await page.goto(`${WEB}/store/${A.storeId}/cart`)
     check(`${vw}: Back to dashboard on the cart`, await appears(`${vw}: Back to dashboard on the cart (bar)`, backBar(page)))
@@ -144,8 +144,8 @@ try {
     await page.waitForURL('**/admin/dashboard', { timeout: 15000 }).catch(() => undefined)
     check(`${vw}: Back to dashboard leads to the dashboard`, page.url().endsWith('/admin/dashboard'), page.url())
     await page.goBack()
-    await page.waitForURL(`**/store/${A.storeId}/checkout`, { timeout: 15000 }).catch(() => undefined)
-    check(`${vw}: the browser back button returns to the store`, page.url().endsWith(`/store/${A.storeId}/checkout`), page.url())
+    await page.waitForURL(`**/store/${A.slug}/checkout`, { timeout: 15000 }).catch(() => undefined)
+    check(`${vw}: the browser back button returns to the store`, page.url().endsWith(`/store/${A.slug}/checkout`), page.url())
 
     // ---- On the owner's own store the account name opens the menu, not the shopper sign-in
     await page.getByRole('button', { name: /^Account menu for / }).click()

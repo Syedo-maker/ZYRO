@@ -143,7 +143,7 @@ try {
     for (const who of ['visitor', 'shopper']) {
       const tag = `${vw} ${who}`
       const { page, context } = await open(who === 'shopper' ? shopperEmail : null, viewport)
-      const shop = `/store/${storeId}`
+      const shop = `/store/e2e-wbp-${suffix}`
       await wayBack(page, tag, `${shop}/products/${productId}`, 'Shop home', shop, { follow: true })
       await wayBack(page, tag, `${shop}/products`, 'Shop home', shop)
       await wayBack(page, tag, `${shop}/cart`, 'Back to E2E Way Back Pages', shop)

@@ -196,7 +196,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   await fillAndSend(p, { stars: 5, type: 'Praise', message: `${marker} demo store: checkout was easy` })
   check('the demo store sends feedback', await visible(p.getByRole('dialog', { name: 'Thank you' })))
   const row = (await mine()).items.find((i) => i.message.includes('demo store'))
-  check('it records the store page', row?.pagePath === `/store/${demo.storeId}`, row?.pagePath)
+  check('it records the store page', row?.pagePath === new URL(p.url()).pathname, row?.pagePath)
 
   await p.goto(`${WEB}/store/${shop.storeId}`)
   await visible(p.getByRole('contentinfo'))

@@ -45,10 +45,10 @@ async function store(tag, name) {
   const reg = await api('POST', '/auth/register', { body: { email, password: PASSWORD, storeName: name, storeSlug: `e2e-wbn-${tag}-${suffix}`, currency: 'PKR' } })
   if (reg.status !== 201) throw new Error(`${tag}: ${reg.status}`)
   const token = reg.json.accessToken
-  const id = (await api('GET', '/users/me/stores', { token })).json[0].id
+  const { id, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   const product = (await api('POST', `/stores/${id}/products`, { token, body: { title: `Clay Cup ${tag}`, price: 450, stock: 10, category: 'kitchen' } })).json.id
   await api('PATCH', `/stores/${id}/payments/settings`, { token, body: { codEnabled: true } })
-  return { email, token, id, product, name }
+  return { email, token, id, slug, product, name }
 }
 
 // ---- Set-up: store A (short name) with its Manager and Cashier; store B with a long name (90
@@ -100,7 +100,7 @@ async function checkPage(page, tag, url, shop) {
   const href = await link.first().getAttribute('href')
   check(
     `${tag}: ${url} shows "Back to <shop name>", a real link to the shop home, 44 px or taller`,
-    href === `/store/${shop.id}` && !!box && box.height >= 44 && (await link.first().isVisible()),
+    href === `/store/${shop.slug}` && !!box && box.height >= 44 && (await link.first().isVisible()),
     `${href}, ${box ? Math.round(box.height) : 0} px`,
   )
   check(`${tag}: ${url} has exactly one "Back to <shop name>" link`, (await link.count()) === 1, String(await link.count()))
@@ -133,21 +133,21 @@ try {
       for (const url of innerPages(B, role)) await checkPage(page, tag, url, B)
 
       // ---- The link leads home, by mouse and by keyboard, and the browser back button returns
-      const product = `/store/${B.id}/products/${B.product}`
+      const product = `/store/${B.slug}/products/${B.product}`
       await page.goto(`${WEB}${product}`)
       const link = backTo(page, B)
       if (await appears(link)) {
         await link.first().click()
-        await page.waitForURL((u) => u.pathname === `/store/${B.id}`, { timeout: 15000 }).catch(() => undefined)
-        check(`${tag}: "Back to <shop name>" on a product leads to the shop home`, path(page) === `/store/${B.id}`, path(page))
+        await page.waitForURL((u) => u.pathname === `/store/${B.slug}`, { timeout: 15000 }).catch(() => undefined)
+        check(`${tag}: "Back to <shop name>" on a product leads to the shop home`, path(page) === `/store/${B.slug}`, path(page))
         await page.goBack()
         await page.waitForURL((u) => u.pathname === product, { timeout: 15000 }).catch(() => undefined)
         check(`${tag}: the browser back button returns to the product`, path(page) === product, path(page))
         await backTo(page, B).first().waitFor({ timeout: 15000 }).catch(() => undefined)
         await backTo(page, B).first().focus()
         await page.keyboard.press('Enter')
-        await page.waitForURL((u) => u.pathname === `/store/${B.id}`, { timeout: 15000 }).catch(() => undefined)
-        check(`${tag}: "Back to <shop name>" works from the keyboard`, path(page) === `/store/${B.id}`, path(page))
+        await page.waitForURL((u) => u.pathname === `/store/${B.slug}`, { timeout: 15000 }).catch(() => undefined)
+        check(`${tag}: "Back to <shop name>" works from the keyboard`, path(page) === `/store/${B.slug}`, path(page))
       } else {
         check(`${tag}: "Back to <shop name>" on a product leads to the shop home`, false, 'no link')
       }
@@ -160,7 +160,7 @@ try {
       // ---- Checkout keeps its own parent, the cart
       await page.goto(`${WEB}/store/${B.id}/checkout`)
       const toCart = page.getByRole('link', { name: 'Back to cart', exact: true })
-      check(`${tag}: checkout still shows "Back to cart"`, (await appears(toCart)) && (await toCart.first().getAttribute('href')) === `/store/${B.id}/cart`)
+      check(`${tag}: checkout still shows "Back to cart"`, (await appears(toCart)) && (await toCart.first().getAttribute('href')) === `/store/${B.slug}/cart`)
 
       // ---- The owner, Manager and Cashier on their own shop: the same link, and the store bar unchanged
       if (['owner', 'manager', 'cashier'].includes(role)) {

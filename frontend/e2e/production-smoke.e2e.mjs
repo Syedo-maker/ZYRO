@@ -15,6 +15,7 @@ import { chromium } from 'playwright'
 import fs from 'node:fs'
 import path from 'node:path'
 import { requiredAddress } from './addresses.mjs'
+import { fillDelivery } from './delivery.mjs'
 
 const WEB = (requiredAddress('WEB')).replace(/\/+$/, '')
 if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(WEB) && process.env.SMOKE_ALLOW_WRITES !== 'yes') {
@@ -239,14 +240,11 @@ async function run(name, viewport) {
     await page.getByRole('link', { name: /Cart, 1 item/ }).waitFor()
     await page.goto(`${WEB}/store/${storeId}/cart`)
     await page.getByRole('heading', { name: 'Your cart' }).waitFor()
-    await page.getByRole('link', { name: 'Proceed to checkout' }).click()
+    await page.getByRole('link', { name: 'Check out' }).click()
     await page.getByRole('heading', { name: 'Checkout' }).waitFor()
   }
   const deliver = async (page, who) => {
-    await page.getByLabel(/full name/i).fill(who)
-    await page.getByLabel(/phone/i).fill('03001234567')
-    await page.getByLabel(/address/i).first().fill('12 Mall Road')
-    await page.getByLabel(/city/i).fill('Lahore')
+    await fillDelivery(page, { name: who })
   }
 
   await step('storefront, cart and cash on delivery', shopper, async () => {
@@ -269,10 +267,10 @@ async function run(name, viewport) {
     current = page
     await buy(page)
     await page.getByText('Bank or wallet transfer').click()
-    await page.getByText(/PK00SMOKE0001/).waitFor()
     await deliver(page, 'Bilal Ahmed')
-    await page.getByRole('button', { name: /Place order for/ }).click()
+    await page.getByRole('button', { name: 'Place order' }).click()
     await page.getByRole('heading', { name: /your order is placed/i }).waitFor()
+    await page.getByText(/PK00SMOKE0001/).waitFor()
     await page.getByLabel('Screenshot').setInputFiles({ name: 'receipt.png', mimeType: 'image/png', buffer: png })
     await page.getByLabel('Amount you sent').fill('1500')
     await page.getByLabel(/Transfer reference/).fill(`TRX-${tag}`)

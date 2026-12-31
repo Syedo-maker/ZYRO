@@ -45,10 +45,10 @@ async function store(tag, name) {
   const reg = await api('POST', '/auth/register', { body: { email, password: PASSWORD, storeName: name, storeSlug: `e2e-wbpr-${tag}-${suffix}`, currency: 'PKR' } })
   if (reg.status !== 201) throw new Error(`${tag}: ${reg.status}`)
   const token = reg.json.accessToken
-  const id = (await api('GET', '/users/me/stores', { token })).json[0].id
+  const { id, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   const product = (await api('POST', `/stores/${id}/products`, { token, body: { title: `Clay Cup ${tag}`, price: 450, stock: 10, category: 'kitchen' } })).json.id
   await api('PATCH', `/stores/${id}/payments/settings`, { token, body: { codEnabled: true } })
-  return { email, token, id, product, name }
+  return { email, token, id, slug, product, name }
 }
 
 // ---- Set-up: store A (the owner's own, with a Manager and Cashier), store B with a very long name
@@ -89,7 +89,7 @@ async function checkProduct(page, tag, shop, home, viewportHeight) {
   await page.goto(`${WEB}${url}`)
   const row = wayBack(page)
   if (!(await appears(row))) return check(`${tag}: ${url} has a "Way back" row`, false, 'not there')
-  const want = [{ to: `/store/${shop.id}`, label: `Back to ${shop.name}` }, { to: '/shop', label: 'Back to all shops' }, ...(home ? [home] : [])]
+  const want = [{ to: `/store/${shop.slug}`, label: `Back to ${shop.name}` }, { to: '/shop', label: 'Back to all shops' }, ...(home ? [home] : [])]
   const links = row.getByRole('link')
   const got = []
   for (let i = 0; i < (await links.count()); i++) got.push({ to: await links.nth(i).getAttribute('href'), label: (await links.nth(i).textContent()).trim() })
@@ -137,7 +137,7 @@ try {
 
       // ---- Each link leads where it says
       const url = `/store/${B.id}/products/${B.product}`
-      for (const [label, to] of [[`Back to ${B.name}`, `/store/${B.id}`], ['Back to all shops', '/shop'], ...(r.home ? [[r.home.label, r.home.to]] : [])]) {
+      for (const [label, to] of [[`Back to ${B.name}`, `/store/${B.slug}`], ['Back to all shops', '/shop'], ...(r.home ? [[r.home.label, r.home.to]] : [])]) {
         await page.goto(`${WEB}${url}`)
         const link = wayBack(page).getByRole('link', { name: label, exact: true })
         if (!(await appears(link))) {
@@ -153,7 +153,7 @@ try {
       for (const p of [`/store/${B.id}/checkout/placed`, `/store/${B.id}/checkout/placed?order=e2e-order&method=cod`, `/store/${B.id}/checkout/success`]) {
         await page.goto(`${WEB}${p}`)
         const link = page.getByRole('link', { name: `Back to ${B.name}`, exact: true })
-        const ok = (await appears(link)) && (await link.first().getAttribute('href')) === `/store/${B.id}`
+        const ok = (await appears(link)) && (await link.first().getAttribute('href')) === `/store/${B.slug}`
         const box = ok ? await link.first().boundingBox() : null
         check(`${tag}: ${p.replace(B.id, 'B')} shows "Back to <shop name>", 44 px or taller`, ok && !!box && box.height >= 44, box ? `${Math.round(box.height)} px` : 'no link')
       }

@@ -11,6 +11,7 @@
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
 import { requiredAddress } from './addresses.mjs'
+import { fillDelivery } from './delivery.mjs'
 
 const WEB = requiredAddress('WEB')
 const API = `${requiredAddress('API_ROOT')}/api/v1`
@@ -148,12 +149,8 @@ try {
   await shop.goto(`${WEB}/store/${storeId}/checkout`)
   await shop.getByRole('heading', { name: 'Checkout' }).waitFor()
   await shop.getByText('Cash on delivery', { exact: true }).click()
-  await shop.getByLabel('Full name').fill('Ayesha Khan')
-  await shop.getByLabel('Phone number').fill('03001234567')
-  await shop.getByLabel('Address', { exact: true }).fill('12 Mall Road')
-  await shop.getByLabel('City').fill('Lahore')
-  await shop.getByLabel('Country code').fill('PK')
-  await shop.getByRole('button', { name: /Place order for/ }).click()
+  await fillDelivery(shop)
+  await shop.getByRole('button', { name: 'Place order' }).click()
   await shop.getByRole('heading', { name: /your order is placed/i }).waitFor()
   check('the order placed page says "You saved Rs 400"', await shop.getByText(/You saved Rs\s400 on this order\./).isVisible())
 

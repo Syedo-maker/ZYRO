@@ -33,9 +33,9 @@ async function shop(tag, name, products) {
   const email = `e2e-dir-${tag}-${suffix}@example.com`
   const reg = await api('POST', '/auth/register', { body: { email, password: 'password123', storeName: name, storeSlug: `e2e-dir-${tag}-${suffix}`, currency: 'PKR' } })
   const token = reg.json.accessToken
-  const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
+  const { id: storeId, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   for (const title of products) await api('POST', `/stores/${storeId}/products`, { token, body: { title, price: 900, stock: 5, category: 'kitchen' } })
-  return { storeId, email }
+  return { storeId, slug, email }
 }
 
 const full = await shop('full', `E2E Directory Full ${suffix}`, ['Clay Cup', 'Steel Pot', 'Tea Tray'])
@@ -73,7 +73,7 @@ try {
     check(`${tag} the card shows public information only`, !/@|example\.com|plan|revenue|order/i.test(cardText), cardText.replace(/\s+/g, ' '))
     check(`${tag} the card is not marked as a demo`, !/Demo store/.test(cardText))
     check(`${tag} the 3-product shop has no "New store" badge`, !/New store/.test(cardText))
-    check(`${tag} Visit shop opens that shop`, (await card.getByRole('link', { name: 'Visit shop' }).getAttribute('href')) === `/store/${full.storeId}`)
+    check(`${tag} Visit shop opens that shop`, (await card.getByRole('link', { name: 'Visit shop' }).getAttribute('href')) === `/store/${full.slug}`)
 
     // 2. The showcase demo store: badge, and after every real shop.
     if (showcase.status === 200) {
