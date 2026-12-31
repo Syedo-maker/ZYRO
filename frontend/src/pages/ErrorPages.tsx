@@ -4,13 +4,14 @@ import { SiteFrame } from '../components/frame/SiteFrame'
 import { buttonStyles } from '../components/ui/Button'
 import { Wordmark } from '../components/ui/Wordmark'
 import { useAuth } from '../context/AuthContext'
+import { reportError } from '../lib/errorReports'
 import { homeLabel, homePath } from '../lib/navigation'
 
 /**
  * The 404 page and the general error page (B2). Both send the visitor back to the right home: inside a
  * shop, that shop's home; inside the register, the register; a signed-in owner or staff member, their
  * dashboard (or the shop directory for a shopper); anyone else, the landing page. Neither ever shows a
- * technical detail: the error itself goes to the browser console for whoever is debugging, nowhere else.
+ * technical detail: the error itself goes to the browser console and to ZYRO's error reports (lib/errorReports.ts).
  */
 
 function useHome(): { to: string; label: string } {
@@ -77,6 +78,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey: st
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Page error', error, info.componentStack)
+    reportError(error)
   }
 
   render() {

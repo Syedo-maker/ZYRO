@@ -77,6 +77,22 @@ try {
   await broken.getByRole('link', { name: 'Go to the home page' }).click()
   await broken.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 15000 })
   check('its button recovers to the landing page', new URL(broken.url()).pathname === '/')
+
+  // ---- Only the built site reports errors and loads a new version; the dev server does neither
+  if (!(await (await fetch(WEB)).text()).includes('/src/main.tsx')) {
+    const late = await (await browser.newContext()).newPage()
+    let gone = 1
+    await late.route(/\/assets\/TermsPage-[^/]+\.js/, (route) => (gone-- > 0 ? route.abort() : route.continue()))
+    await late.goto(`${WEB}/terms`)
+    check('a file missing after an update loads the new version by itself', await late.getByRole('heading', { name: 'Terms of Service', level: 1 }).waitFor({ timeout: 15000 }).then(() => true, () => false))
+    const report = late.waitForResponse((r) => r.url().endsWith('/client-errors'), { timeout: 10000 }).catch(() => null)
+    await late.goto(`${WEB}/terms?token=secret-value`)
+    await late.evaluate(() => setTimeout(() => { throw new TypeError('e2e boom') }, 0))
+    const answer = await report
+    const said = answer?.request().postData() ?? ''
+    check('an error in the browser is reported', answer?.status() === 204 && said.includes('TypeError: e2e boom') && said.includes('"/terms"'), `${answer?.status()}`)
+    check('and the report has no address in it', !said.includes('secret-value'))
+  }
 } catch (err) {
   check('browser journey', false, err.message.split('\n')[0])
 } finally {

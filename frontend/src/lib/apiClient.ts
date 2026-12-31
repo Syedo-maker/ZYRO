@@ -14,7 +14,7 @@ import {
   type FailureKind,
 } from './requestErrors'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1'
+export const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1'
 
 // Whether any request has been waiting long enough to explain the wait (lib/requestErrors.ts).
 // The WakingNotice component listens, so every screen gets the same message.

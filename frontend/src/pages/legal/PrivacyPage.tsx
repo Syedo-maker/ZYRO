@@ -37,7 +37,7 @@ export function PrivacyPage() {
               <p><strong>Voice notes:</strong> a merchant's spoken instruction about their catalogue, and its transcript.</p>
               <p><strong>What shoppers search for in a shop:</strong> the words only, counted once per shop per day. Anything that looks like an email address, a phone number or a long number is never stored. No name, account, device or address is attached.</p>
               <p><strong>Feedback you send us:</strong> with "Send feedback": your rating, the type, your message, an email only if you give one for a reply, the page you were on and the app version. If you are logged in, your account is linked. Your IP address is not stored. Only the ZYRO team reads it, never the shop owners.</p>
-              <p><strong>Technical records:</strong> each request to our servers is logged with its path, result and time, and an id you can quote to us; these logs do not record your IP address. To stop password guessing, the address a request came from is held by our rate limiter for the length of its window (at most an hour), then forgotten.</p>
+              <p><strong>Technical records:</strong> each request to our servers is logged with its path, result and time, and an id you can quote to us; these logs do not record your IP address. To stop password guessing, the address a request came from is held by our rate limiter for the length of its window (at most an hour), then forgotten. When a page breaks in your browser, the error and the kind of page are sent to us, without your name, address or anything you typed.</p>
             </>
           ),
         },

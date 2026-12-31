@@ -6472,6 +6472,38 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+  /client-errors:
+    post:
+      tags: [platform]
+      operationId: platform_client_error_report
+      summary: Report a page that broke in the browser
+      description: |
+        Sent by the web app itself. It goes to the server's log and error tracking; nothing is stored.
+        The page is named by its pattern, never its address, and email addresses and long numbers are
+        taken out of the text. At most 20 an hour per address.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [message, page, appVersion]
+              properties:
+                message: { type: string, minLength: 1, maxLength: 300 }
+                stack: { type: string, maxLength: 4000 }
+                page: { type: string, maxLength: 120, description: "The page's pattern, such as /store/:storeId/cart." }
+                appVersion: { type: string, minLength: 1, maxLength: 40 }
+      responses:
+        "204":
+          description: Received
+        "400":
+          description: A field breaks the rules
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
   /feedback:
     post:
       tags: [platform]

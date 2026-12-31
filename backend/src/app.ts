@@ -44,6 +44,7 @@ import { advisorRouter } from "./modules/advisor/advisor.routes";
 import { paymentsRouter } from "./modules/payments/payments.routes";
 import { demoRouter } from "./modules/demo/demo.routes";
 import { feedbackAdminRouter, feedbackRouter } from "./modules/feedback/feedback.routes";
+import { clientErrorsRouter } from "./modules/clientErrors/clientErrors.routes";
 import { directoryRouter } from "./modules/stores/directory.routes";
 import { ideasRouter } from "./modules/ideas/ideas.routes";
 import { voiceRouter } from "./modules/voice/voice.routes";
@@ -148,6 +149,7 @@ app.get("/ready", async (_req, res) => {
 const v1 = express.Router();
 v1.use(apiLimiter);
 v1.use("/auth", authRouter);
+v1.use("/client-errors", clientErrorsRouter);
 v1.use("/users/me", meRouter);
 v1.use("/stores/:storeId/staff", staffRouter);
 v1.use("/stores/:storeId/products", productRouter);

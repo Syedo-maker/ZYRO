@@ -154,6 +154,7 @@ export const env = {
     planPaymentMax: num("RATE_LIMIT_PLAN_PAYMENT_MAX", 10),
     /** "Send feedback" messages per address per hour (the address is only ever kept as a salted hash). */
     feedbackIpMax: num("RATE_LIMIT_FEEDBACK_IP_MAX", 5),
+    clientErrorMax: num("RATE_LIMIT_CLIENT_ERROR_MAX", 20),
     /** "Send feedback" messages per signed-in account per day. */
     feedbackUserMax: num("RATE_LIMIT_FEEDBACK_USER_MAX", 10),
     /** All API requests per IP per minute. */

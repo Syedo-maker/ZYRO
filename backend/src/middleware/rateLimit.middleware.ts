@@ -162,6 +162,9 @@ const hashedAddress = (req: Request) =>
     .digest("hex")
     .slice(0, 32);
 
+/** Reports of a page that broke, per address per hour: anyone can send one. */
+export const clientErrorLimiter = limiter("client-error", 60 * 60 * 1000, env.rateLimit.clientErrorMax, { keyGenerator: hashedAddress });
+
 /** Feedback per address per hour. */
 export const feedbackIpLimiter = limiter("feedback-ip", 60 * 60 * 1000, env.rateLimit.feedbackIpMax, { keyGenerator: hashedAddress });
 /** Feedback per signed-in account per day (anonymous senders are covered by the address limit). */
