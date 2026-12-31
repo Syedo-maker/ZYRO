@@ -1,94 +1,58 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Button } from '../../components/ui/Button'
-import { advisorApi, type AdvisorState } from '../../lib/advisorApi'
+import { Panel } from '../../components/page/PageHeader'
+import { rowActionStyles } from '../../components/ui/Button'
+import { useToast } from '../../components/ui/useToast'
+import { useAuth } from '../../context/AuthContext'
+import { advisorApi, type GrowthTip } from '../../lib/advisorApi'
 import { errorMessage } from '../../lib/ordersApi'
+import { can, MAY_STOCK } from '../../lib/permissions'
 
-/**
- * This week's growth tip on the dashboard (Part C). The tip comes from automated weekly checks on
- * the store's own totals; the card says so, so the merchant knows why they are reading it. The
- * owner can switch tips off here (and back on); anyone who cannot read the store's figures simply
- * does not see the card. "Check now" runs the week's check straight away, for a store that has
- * not had its Monday check yet.
- */
-export function GrowthTipCard({ storeId, isOwner }: { storeId: string; isOwner: boolean }) {
-  const [state, setState] = useState<AdvisorState | null>(null)
-  const [busy, setBusy] = useState<string | null>(null)
-  const [note, setNote] = useState<string | null>(null)
+type Shop = NonNullable<ReturnType<typeof useAuth>['activeStore']>
 
-  const load = useCallback(async () => {
-    setState(await advisorApi.get(storeId))
-  }, [storeId])
+/** The one thing to do about a tip: the first of its topics this person can act on (backend advisor.rules.ts). */
+function actionOf(tip: GrowthTip, shop: Shop): { text: string; to: string } | null {
+  const owner = shop.role === 'owner'
+  for (const { key } of tip.topics) {
+    if (key === 'best_seller_low_stock' && can(shop, MAY_STOCK)) return { text: 'Update stock', to: '/admin/stock' }
+    if (key === 'festival' && can(shop, 'products_write')) return { text: 'See what sells', to: '/admin/trends' }
+    if (['sales_down', 'slow_movers', 'abandoned_carts'].includes(key) && can(shop, 'discounts_write')) return { text: 'Create a discount', to: '/admin/marketing' }
+    if (['ai_quota_high', 'near_product_limit'].includes(key) && owner) return { text: 'See plans', to: '/admin/billing' }
+    if (key === 'sales_up') return { text: 'See reports', to: '/admin/reports' }
+  }
+  return null
+}
+
+/** This week's tip on Home, written from the shop's own totals every Monday. Not there when there is none; the owner turns tips off in Settings. */
+export function GrowthTipCard({ shop }: { shop: Shop }) {
+  const toast = useToast()
+  const [tip, setTip] = useState<GrowthTip | null>(null)
 
   useEffect(() => {
-    load().catch(() => setState(null))
-  }, [load])
+    let current = true
+    // Without its tip Home is still complete.
+    advisorApi.get(shop.id).then((s) => current && setTip(s.enabled ? s.tip : null), () => undefined)
+    return () => {
+      current = false
+    }
+  }, [shop.id])
 
-  async function act(name: string, fn: () => Promise<unknown>) {
-    setBusy(name)
-    setNote(null)
+  if (!tip) return null
+  const action = actionOf(tip, shop)
+  async function hide() {
+    const was = tip!
+    setTip(null)
     try {
-      await fn()
-      await load()
+      await advisorApi.dismiss(shop.id, was.id)
     } catch (e) {
-      setNote(errorMessage(e))
-    } finally {
-      setBusy(null)
+      setTip(was)
+      toast.error(errorMessage(e))
     }
   }
-
-  if (!state) return null
-
-  if (!state.enabled) {
-    return isOwner ? (
-      <section aria-label="Growth tips" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface px-5 py-4">
-        <p className="text-sm text-text-secondary">Weekly growth tips are switched off.</p>
-        <Button variant="secondary" className="h-9 px-4 text-xs" disabled={busy !== null} onClick={() => void act('on', () => advisorApi.setEnabled(storeId, true))}>
-          Switch tips on
-        </Button>
-      </section>
-    ) : null
-  }
-
-  const tip = state.tip
   return (
-    <section aria-label="Growth tips" className="rounded-2xl border border-border bg-surface p-5">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-base font-bold">This week's tip</h2>
-      </div>
-      {tip ? (
-        <>
-          <p className="text-sm leading-relaxed text-text">{tip.message}</p>
-          {tip.topics.some((t) => t.kind === 'upgrade') && isOwner && (
-            <Link to="/admin/billing" className="mt-2 inline-block text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
-              See plans
-            </Link>
-          )}
-        </>
-      ) : (
-        <p className="text-sm text-text-secondary">No tip yet. Your figures are checked every Monday.</p>
-      )}
-      {note && (
-        <p role="alert" className="mt-2 text-sm text-danger">
-          {note}
-        </p>
-      )}
-      <div className="mt-3 flex flex-wrap gap-2">
-        {tip ? (
-          <Button variant="secondary" className="h-9 px-4 text-xs" disabled={busy !== null} onClick={() => void act('dismiss', () => advisorApi.dismiss(storeId, tip.id))}>
-            {busy === 'dismiss' ? 'Hiding...' : 'Got it'}
-          </Button>
-        ) : (
-          <Button variant="secondary" className="h-9 px-4 text-xs" disabled={busy !== null} onClick={() => void act('check', () => advisorApi.check(storeId))}>
-            {busy === 'check' ? 'Checking...' : 'Check now'}
-          </Button>
-        )}
-        {isOwner && (
-          <Button variant="secondary" className="h-9 px-4 text-xs" disabled={busy !== null} onClick={() => void act('off', () => advisorApi.setEnabled(storeId, false))}>
-            Turn off tips
-          </Button>
-        )}
-      </div>
-    </section>
+    <Panel title="Tip of the week" action={<button type="button" onClick={() => void hide()} className={rowActionStyles()}>Hide</button>}>
+      <p className="text-sm leading-relaxed">{tip.message}</p>
+      {action && <Link to={action.to} className="mt-3 inline-flex min-h-8 items-center text-sm font-medium underline underline-offset-4 hover:no-underline">{action.text}</Link>}
+    </Panel>
   )
 }

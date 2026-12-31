@@ -18,6 +18,9 @@ let app: Express;
 beforeAll(async () => {
   ({ app } = await import("../../src/app"));
   await (await import("../../src/lib/mongo")).connectMongo();
+  // Opened now: opening them inside the first readiness check would not fit the 150 ms every request gets here.
+  await (await import("../../src/lib/redis")).getRedis().ping();
+  await (await import("../../src/lib/prisma")).prismaUnscoped.$queryRaw`SELECT 1`;
 }, 60_000);
 
 afterAll(async () => {

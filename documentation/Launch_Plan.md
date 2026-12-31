@@ -215,6 +215,8 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 ### Phase 5: Home, Analytics and Finance (medium)
 
+**Done, 2026-12-31.** Reports take any dates, compare with the days before and export; Reports has a Money page (received, refunded and owed, by way to pay) that counts money on the day it moved; profit is after discounts and tax; the tip of the week is on Home with one action. Not there: card and courier fees, because no provider or courier account tells ZYRO what they charge.
+
 - The dashboards in section 3
 - Reports with any date range, comparison and CSV export
 - Finance: money received, owed, refunded and fees. Profit where costs are known.

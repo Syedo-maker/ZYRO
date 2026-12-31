@@ -413,6 +413,7 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
     ['admin categories', `${WEB}/admin/categories`],
     ['admin shipping', `${WEB}/admin/shipping`],
     ['admin reports', `${WEB}/admin/reports`],
+    ['admin money', `${WEB}/admin/reports/money`],
     ['admin trends', `${WEB}/admin/trends`],
     ['admin theme', `${WEB}/admin/theme`],
     ['admin settings', `${WEB}/admin/settings`],

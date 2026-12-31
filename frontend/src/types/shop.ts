@@ -144,6 +144,21 @@ export interface AnalyticsSummary {
   byCategory: { category: string; revenue: number; unitsSold: number }[]
 }
 
+interface Waiting {
+  orders: number
+  amount: number
+}
+
+/** Money on the day it moved, and what is still owed now. */
+export interface MoneyReport {
+  currency: string
+  received: number
+  refunded: number
+  kept: number
+  byMethod: { method: 'cash' | 'card' | 'cod' | 'bank_transfer' | 'stripe' | 'gateway' | 'other'; received: number; refunded: number; kept: number }[]
+  owedNow: { total: number; cashWithCourier: Waiting; cashToSend: Waiting; transferToCheck: Waiting; transferAwaited: Waiting }
+}
+
 /** Abandoned-cart recovery emails over the store's whole history. */
 export interface CartRecoveryPerformance {
   /** False while the platform's email sending is not set up: no reminders go out until it is. */

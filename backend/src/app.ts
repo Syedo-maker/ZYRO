@@ -143,6 +143,7 @@ app.get("/metrics", async (req, res) => {
 });
 app.get("/ready", async (_req, res) => {
   const result = await readiness();
+  if (res.headersSent) return; // the request timeout answered 503 first
   res.status(result.ready ? 200 : 503).json({ status: result.ready ? "ready" : isDraining() ? "draining" : "not ready", checks: result.checks });
 });
 

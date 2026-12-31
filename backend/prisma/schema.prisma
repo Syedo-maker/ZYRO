@@ -683,6 +683,8 @@ model Payment {
   tenderedAmount        Decimal?      @db.Decimal(10, 2)
   currency              String        @default("USD")
   status                PaymentStatus @default(PENDING)
+  /// When the money arrived. The database sets it when the status says it did (see the migration).
+  paidAt                DateTime?
   createdAt             DateTime      @default(now())
 
   tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
@@ -690,6 +692,7 @@ model Payment {
   refunds Refund[]
 
   @@index([tenantId])
+  @@index([tenantId, paidAt])
   @@index([orderId])
 }
 

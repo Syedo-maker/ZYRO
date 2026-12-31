@@ -14,6 +14,7 @@ import { salesWindows } from '../../lib/salesPeriod'
 import { analyticsApi } from '../../lib/shopApi'
 import { todoApi, type StoreToDo } from '../../lib/todoApi'
 import type { AnalyticsSummary } from '../../types/shop'
+import { GrowthTipCard } from './GrowthTipCard'
 import { NeedsPermission } from './NeedsPermission'
 import { SetupGuide } from './SetupGuide'
 
@@ -118,6 +119,8 @@ function HomeContent() {
         )}
       </Panel>
 
+        <GrowthTipCard shop={activeStore} />
+
         <Panel title="Running out" action={can(activeStore, MAY_STOCK) && <Link to="/admin/stock" className={LINK}>See stock</Link>}>
           {!todo ? (
             <Spinner label="Loading your stock" />
@@ -125,7 +128,7 @@ function HomeContent() {
             <p className="text-text-secondary">{todo.products === 0 ? 'No products yet.' : 'Every product has enough stock.'}</p>
           ) : (
             <>
-              <ul role="list" className="-mx-5 border-t border-border text-sm">
+              <ul role="list" className={`-mx-5 border-t border-border text-sm ${todo.lowStock.total > todo.lowStock.items.length ? '' : '-mb-5 [&>li:last-child]:border-0'}`}>
                 {todo.lowStock.items.map((i) => {
                   const row = (
                     <>

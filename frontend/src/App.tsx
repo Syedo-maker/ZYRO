@@ -66,6 +66,7 @@ const PlatformSecurityPage = lazy(() => import('./pages/admin/PlatformSecurityPa
 const DashboardAccountPage = lazy(() => import('./pages/admin/AccountPage').then((m) => ({ default: m.AccountPage })))
 const HomePage = lazy(() => import('./pages/admin/HomePage').then((m) => ({ default: m.HomePage })))
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage').then((m) => ({ default: m.ReportsPage })))
+const MoneyPage = lazy(() => import('./pages/admin/MoneyPage').then((m) => ({ default: m.MoneyPage })))
 const TrendsPage = lazy(() => import('./pages/admin/TrendsPage').then((m) => ({ default: m.TrendsPage })))
 const ShippingPage = lazy(() => import('./pages/admin/ShippingPage').then((m) => ({ default: m.ShippingPage })))
 const MarketingPage = lazy(() => import('./pages/admin/MarketingPage').then((m) => ({ default: m.MarketingPage })))
@@ -149,6 +150,7 @@ export default function App() {
               <Route path="shipping" element={<ShippingPage />} />
               <Route path="dashboard" element={<HomePage />} />
               <Route path="reports" element={<ReportsPage />} />
+              <Route path="reports/money" element={<MoneyPage />} />
               <Route path="trends" element={<TrendsPage />} />
               <Route path="marketing" element={<MarketingPage />} />
               <Route path="reviews" element={<ReviewsAdminPage />} />

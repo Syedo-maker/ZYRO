@@ -5366,7 +5366,8 @@ paths:
         of a split payment is one refund record per payment). Net sales = gross sales minus
         refunds. Product figures cover units still kept: sales refunded or cancelled in full
         and units returned item by item are left out; revenue is before order-level discounts;
-        margin is price minus the cost recorded at sale time, for items that had a cost.
+        margin is what was earned (after the order's discount, without tax) minus the cost recorded
+        at sale time, for items that had a cost.
 
         With no `from` and `to` the last 30 days are reported, ending on the next five-minute
         mark. `from` is inclusive and `to` exclusive; at most 366 days. `tzOffsetMinutes`
@@ -5386,6 +5387,91 @@ paths:
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/analytics/money:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [analytics]
+      operationId: analytics_money_get
+      summary: Money received and refunded in a period, and what is still owed now
+      description: |
+        Requires the `analytics_read` staff permission (or owner). Counts money on the day it moved: cash on
+        delivery when it was recorded as collected, a transfer when it was accepted, a refund when it was paid
+        back. The sales summary counts an order on the day it was placed. `owedNow` does not depend on the
+        period: orders waiting for their cash or transfer.
+      parameters:
+        - { name: from, in: query, description: "Start of the period (inclusive). Send with `to`.", schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: "End of the period (exclusive). Send with `from`.", schema: { type: string, format: date-time } }
+      responses:
+        "200":
+          description: The figures
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [currency, received, refunded, kept, byMethod, owedNow]
+                properties:
+                  currency: { type: string }
+                  received: { type: number }
+                  refunded: { type: number }
+                  kept: { type: number, description: Received minus refunded. }
+                  byMethod:
+                    type: array
+                    description: Only the ways to pay that were used.
+                    items:
+                      type: object
+                      required: [method, received, refunded, kept]
+                      properties:
+                        method: { type: string, enum: [cash, card, cod, bank_transfer, stripe, gateway, other] }
+                        received: { type: number }
+                        refunded: { type: number }
+                        kept: { type: number }
+                  owedNow:
+                    type: object
+                    required: [total, cashWithCourier, cashToSend, transferToCheck, transferAwaited]
+                    properties:
+                      total: { type: number }
+                      cashWithCourier: { type: object, required: [orders, amount], properties: { orders: { type: integer }, amount: { type: number } } }
+                      cashToSend: { type: object, required: [orders, amount], properties: { orders: { type: integer }, amount: { type: number } } }
+                      transferToCheck: { type: object, required: [orders, amount], properties: { orders: { type: integer }, amount: { type: number } } }
+                      transferAwaited: { type: object, required: [orders, amount], properties: { orders: { type: integer }, amount: { type: number } } }
+        "400":
+          description: "Only one of `from` and `to`, `to` not after `from`, longer than 366 days, or a bad date"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "402": { $ref: "#/components/responses/PlanLimit" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/analytics/export:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [analytics]
+      operationId: analytics_export
+      summary: The figures behind a report as a CSV file
+      description: |
+        Requires the `analytics_read` staff permission (or owner). `days` is one line a day, `products` one line
+        for every product sold, `money` one line for every payment and refund (refunds are negative).
+      parameters:
+        - { name: what, in: query, required: true, schema: { type: string, enum: [days, products, money] } }
+        - { name: from, in: query, description: "Start of the period (inclusive). Send with `to`.", schema: { type: string, format: date-time } }
+        - { name: to, in: query, description: "End of the period (exclusive). Send with `from`.", schema: { type: string, format: date-time } }
+        - { name: tzOffsetMinutes, in: query, description: "Minutes east of UTC, for example 300 for Pakistan.", schema: { type: integer, minimum: -840, maximum: 840, default: 0 } }
+      responses:
+        "200":
+          description: The file
+          content:
+            text/csv:
+              schema: { type: string }
+        "400":
+          description: "Only one of `from` and `to`, `to` not after `from`, longer than 366 days, or a bad date"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "402": { $ref: "#/components/responses/PlanLimit" }
         "403": { $ref: "#/components/responses/Forbidden" }
 
   # ── WEBHOOKS ──────────────────────────────────────────────────────────
@@ -9641,7 +9727,7 @@ components:
             netSales: { type: number }
             averageOrderValue: { type: number, description: "Gross sales divided by orders." }
             unitsSold: { type: integer }
-            productMargin: { type: number, description: "Price minus recorded cost over kept units that had a cost, before order-level discounts." }
+            productMargin: { type: number, description: "What was earned (after the order's discount, without tax) minus the recorded cost, over kept units that had a cost." }
             costCoveragePercent: { type: number, description: "Share of kept units that had a cost on record; margin only speaks for these." }
             newCustomers: { type: integer }
         byChannel:

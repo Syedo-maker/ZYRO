@@ -2,6 +2,7 @@ import { Prisma } from "@prisma/client";
 import { Types } from "mongoose";
 import { prisma } from "../../lib/prisma";
 import { Product } from "../../models/Product.model";
+import { toCsv } from "../../lib/csv";
 import { getRedis } from "../../lib/redis";
 import type { SummaryQuery } from "./analytics.validation";
 import { logger } from "../../lib/logger";
@@ -21,8 +22,8 @@ import { logger } from "../../lib/logger";
  * - Net sales = gross sales minus refunds.
  * - Product figures cover units still kept: sales that were refunded or cancelled in full, and
  *   units returned item by item, are left out. Revenue is the line total before any
- *   order-level discount, and margin is price minus the cost recorded at sale time (only for
- *   items that had a cost), so it is also before order-level discounts.
+ *   order-level discount. Margin is what the shop earned minus the cost recorded at sale time
+ *   (only for items that had a cost): after the order's discount and without the tax.
  *
  * The queries are raw SQL for GROUP BY and date bucketing, so each one filters on the tenant
  * itself; the tenant-scoping layer does not see raw SQL.
@@ -34,8 +35,8 @@ const DEFAULT_DAYS = 30;
 const CHANNELS = ["online", "pos"] as const;
 type Channel = (typeof CHANNELS)[number];
 
-const cents = (text: string | null | undefined) => Math.round(Number(text ?? 0) * 100);
-const money = (c: number) => Number((c / 100).toFixed(2));
+export const cents = (text: string | null | undefined) => Math.round(Number(text ?? 0) * 100);
+export const money = (c: number) => Number((c / 100).toFixed(2));
 
 interface Bucket {
   orders: number;
@@ -45,8 +46,8 @@ interface Bucket {
 }
 const emptyBucket = (): Bucket => ({ orders: 0, grossCents: 0, refundCents: 0, refundCount: 0 });
 
-/** The share of a price that is the shop's own: all of it, or what is left once the tax inside it is taken out. */
-const WITHOUT_TAX = Prisma.sql`(CASE WHEN o."taxIncluded" AND o."subtotal" > o."discountAmount" THEN 1 - o."taxAmount" / (o."subtotal" - o."discountAmount") ELSE 1 END)`;
+/** The share of a price that the shop earned: less the order's discount, and less the tax when it is inside the price. */
+const EARNED = Prisma.sql`(CASE WHEN o."subtotal" > 0 THEN 1 - o."discountAmount" / o."subtotal" ELSE 1 END) * (CASE WHEN o."taxIncluded" AND o."subtotal" > o."discountAmount" THEN 1 - o."taxAmount" / (o."subtotal" - o."discountAmount") ELSE 1 END)`;
 
 /** The window to report on. With none given: the last 30 days up to the next five-minute mark, so requests in the same slot share one cache entry. */
 export function resolveRange(q: Pick<SummaryQuery, "from" | "to">, now = new Date()) {
@@ -94,6 +95,28 @@ async function salesByCategory(tenantId: string, rows: { product_id: string; uni
   return top.map(([category, t]) => ({ category, revenue: money(t.revenueCents), unitsSold: t.units }));
 }
 
+/** Units kept, revenue and margin per product, best seller first. */
+const productSales = (tenantId: string, fromIso: string, toIso: string, limit: number) =>
+  prisma.$queryRaw<{ product_id: string; title: string; units: number; revenue: string; units_online: number; units_pos: number; margin: string; units_with_cost: number }[]>`
+    SELECT oi."productId" AS product_id,
+           -- The product without the option bought: the snapshot is "Cotton shirt (Red, L)".
+           (array_agg(CASE WHEN oi."variantTitle" IS NULL THEN oi."productTitleSnapshot" ELSE left(oi."productTitleSnapshot", -(length(oi."variantTitle") + 3)) END ORDER BY o."createdAt" DESC))[1] AS title,
+           sum(oi."quantity" - oi."returnedQuantity")::int AS units,
+           COALESCE(sum(oi."lineTotal" * (oi."quantity" - oi."returnedQuantity")::numeric / oi."quantity"), 0)::text AS revenue,
+           COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE o."channel" = 'ONLINE'), 0)::int AS units_online,
+           COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE o."channel" = 'POS'), 0)::int AS units_pos,
+           COALESCE(sum((oi."unitPrice" * ${EARNED} - oi."unitCostSnapshot") * (oi."quantity" - oi."returnedQuantity")) FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::text AS margin,
+           COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::int AS units_with_cost
+    FROM "OrderItem" oi JOIN "Order" o ON o."id" = oi."orderId"
+    WHERE o."tenantId" = ${tenantId}
+      AND o."createdAt" >= ${fromIso}::timestamp AND o."createdAt" < ${toIso}::timestamp
+      AND o."status" NOT IN ('REFUNDED', 'CANCELLED', 'PENDING')
+      AND EXISTS (SELECT 1 FROM "Payment" p WHERE p."orderId" = o."id" AND p."status" IN ('SUCCEEDED', 'REFUNDED'))
+    GROUP BY oi."productId"
+    HAVING sum(oi."quantity" - oi."returnedQuantity") > 0
+    ORDER BY units DESC, sum(oi."lineTotal") DESC, oi."productId"
+    LIMIT ${limit}`;
+
 async function compute(tenantId: string, from: Date, to: Date, tz: number) {
   // Bound as text and cast: the columns are timestamps without a zone that hold UTC, and this
   // avoids the database session's own time zone shifting the bounds.
@@ -133,29 +156,11 @@ async function compute(tenantId: string, from: Date, to: Date, tz: number) {
       ) x
       GROUP BY 1, 2`,
 
-    prisma.$queryRaw<{ product_id: string; title: string; units: number; revenue: string; units_online: number; units_pos: number; margin: string; units_with_cost: number }[]>`
-      SELECT oi."productId" AS product_id,
-             -- The product without the option bought: the snapshot is "Cotton shirt (Red, L)".
-             (array_agg(CASE WHEN oi."variantTitle" IS NULL THEN oi."productTitleSnapshot" ELSE left(oi."productTitleSnapshot", -(length(oi."variantTitle") + 3)) END ORDER BY o."createdAt" DESC))[1] AS title,
-             sum(oi."quantity" - oi."returnedQuantity")::int AS units,
-             COALESCE(sum(oi."lineTotal" * (oi."quantity" - oi."returnedQuantity")::numeric / oi."quantity"), 0)::text AS revenue,
-             COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE o."channel" = 'ONLINE'), 0)::int AS units_online,
-             COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE o."channel" = 'POS'), 0)::int AS units_pos,
-             COALESCE(sum((oi."unitPrice" * ${WITHOUT_TAX} - oi."unitCostSnapshot") * (oi."quantity" - oi."returnedQuantity")) FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::text AS margin,
-             COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::int AS units_with_cost
-      FROM "OrderItem" oi JOIN "Order" o ON o."id" = oi."orderId"
-      WHERE o."tenantId" = ${tenantId}
-        AND o."createdAt" >= ${fromIso}::timestamp AND o."createdAt" < ${toIso}::timestamp
-        AND o."status" NOT IN ('REFUNDED', 'CANCELLED', 'PENDING')
-        AND EXISTS (SELECT 1 FROM "Payment" p WHERE p."orderId" = o."id" AND p."status" IN ('SUCCEEDED', 'REFUNDED'))
-      GROUP BY oi."productId"
-      HAVING sum(oi."quantity" - oi."returnedQuantity") > 0
-      ORDER BY units DESC, sum(oi."lineTotal") DESC, oi."productId"
-      LIMIT 10`,
+    productSales(tenantId, fromIso, toIso, 10),
 
     prisma.$queryRaw<{ units: number; margin: string; units_with_cost: number }[]>`
       SELECT COALESCE(sum(oi."quantity" - oi."returnedQuantity"), 0)::int AS units,
-             COALESCE(sum((oi."unitPrice" * ${WITHOUT_TAX} - oi."unitCostSnapshot") * (oi."quantity" - oi."returnedQuantity")) FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::text AS margin,
+             COALESCE(sum((oi."unitPrice" * ${EARNED} - oi."unitCostSnapshot") * (oi."quantity" - oi."returnedQuantity")) FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::text AS margin,
              COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE oi."unitCostSnapshot" IS NOT NULL), 0)::int AS units_with_cost
       FROM "OrderItem" oi JOIN "Order" o ON o."id" = oi."orderId"
       WHERE o."tenantId" = ${tenantId}
@@ -272,6 +277,22 @@ async function compute(tenantId: string, from: Date, to: Date, tz: number) {
 }
 
 export const analyticsService = {
+  /** The figures behind the page as a file: one line a day, or one line a product (every product, not only the best). */
+  async export(tenantId: string, what: "days" | "products", from: Date, to: Date, tz: number): Promise<string> {
+    if (what === "products") {
+      const rows = await productSales(tenantId, from.toISOString(), to.toISOString(), 100_000);
+      return toCsv(
+        ["Product", "Sold", "Sold online", "Sold in-store", "Sales", "Profit"],
+        rows.map((p) => [p.title, p.units, p.units_online, p.units_pos, money(cents(p.revenue)), p.units_with_cost > 0 ? money(cents(p.margin)) : ""])
+      );
+    }
+    const { daily } = await compute(tenantId, from, to, tz);
+    return toCsv(
+      ["Date", "Orders online", "Orders in-store", "Sales online", "Sales in-store", "Refunds", "Net sales"],
+      daily.map((d) => [d.date, d.online.orders, d.pos.orders, d.online.grossSales, d.pos.grossSales, money(Math.round((d.online.refunds + d.pos.refunds) * 100)), d.netSales])
+    );
+  },
+
   /** The dashboard figures for a window; served from Redis for up to five minutes. Redis trouble only costs speed, never the answer. */
   async summary(tenantId: string, query: SummaryQuery) {
     const { from, to } = resolveRange(query);

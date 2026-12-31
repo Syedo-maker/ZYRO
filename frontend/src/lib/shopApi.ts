@@ -2,6 +2,7 @@ import { apiFetch } from './apiClient'
 import type { Product, ShopCollection } from '../types/api'
 import type {
   AnalyticsSummary,
+  MoneyReport,
   CartRecoveryPerformance,
   CategoryCount,
   DiscountCode,
@@ -76,6 +77,10 @@ export const analyticsApi = {
     apiFetch<AnalyticsSummary>(
       `/stores/${storeId}/analytics/summary${qs({ from: from.toISOString(), to: to.toISOString(), tzOffsetMinutes })}`
     ),
+  money: (storeId: string, from: Date, to: Date) =>
+    apiFetch<MoneyReport>(`/stores/${storeId}/analytics/money${qs({ from: from.toISOString(), to: to.toISOString() })}`),
+  exportPath: (storeId: string, what: 'days' | 'products' | 'money', [from, to]: readonly [Date, Date]) =>
+    `/stores/${storeId}/analytics/export${qs({ what, from: from.toISOString(), to: to.toISOString(), tzOffsetMinutes: -new Date().getTimezoneOffset() })}`,
 }
 
 export const discountsApi = {

@@ -17,3 +17,5 @@ export const summaryQuerySchema = z
     message: `A report can cover at most ${MAX_RANGE_DAYS} days`,
   });
 export type SummaryQuery = z.infer<typeof summaryQuerySchema>;
+
+export const exportSchema = z.enum(["days", "products", "money"]);

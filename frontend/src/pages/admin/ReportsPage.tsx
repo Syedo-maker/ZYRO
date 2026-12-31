@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
 import { useAuth } from '../../context/AuthContext'
+import { ExportButton } from '../../components/page/ExportButton'
 import { PageHeader, Panel } from '../../components/page/PageHeader'
+import { PeriodPicker, useReportPeriod } from '../../components/page/PeriodPicker'
 import { LoadError } from '../../components/ui/RequestStates'
 import { Spinner } from '../../components/ui/Spinner'
 import { SalesByDayChart } from '../../components/charts/SalesByDayChart'
@@ -10,7 +11,6 @@ import { UpgradeNotice } from '../../components/billing/UpgradeNotice'
 import { upgradeHintOf } from '../../lib/billingApi'
 import { formatMoney } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
-import { PERIODS, salesWindows } from '../../lib/salesPeriod'
 import { analyticsApi } from '../../lib/shopApi'
 import type { AnalyticsSummary } from '../../types/shop'
 import { NeedsPermission } from './NeedsPermission'
@@ -19,14 +19,11 @@ import { NeedsPermission } from './NeedsPermission'
 function ReportsContent() {
   const { activeStore } = useAuth()
   const storeId = activeStore?.id
-  const [params, setParams] = useSearchParams()
-  const days = PERIODS.find((d) => String(d) === params.get('days')) ?? 30
+  const { period, pick } = useReportPeriod()
   const [data, setData] = useState<{ now: AnalyticsSummary; before: AnalyticsSummary } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [limitError, setLimitError] = useState<unknown>(null)
   const [attempt, setAttempt] = useState(0)
-
-  const pick = useCallback((d: number) => setParams(d === 30 ? {} : { days: String(d) }, { replace: true }), [setParams])
 
   useEffect(() => {
     if (!storeId) return
@@ -34,15 +31,15 @@ function ReportsContent() {
     setData(null)
     setError(null)
     const tz = -new Date().getTimezoneOffset()
-    const w = salesWindows(days)
-    Promise.all([analyticsApi.summary(storeId, w.current[0], w.current[1], tz), analyticsApi.summary(storeId, w.previous[0], w.previous[1], tz)])
+    const [now, before] = [period.current, period.previous]
+    Promise.all([analyticsApi.summary(storeId, now[0], now[1], tz), analyticsApi.summary(storeId, before[0], before[1], tz)])
       .then(([now, before]) => current && setData({ now, before }))
       .catch((e) => {
         if (!current) return
-        if (upgradeHintOf(e) && days !== 30) {
+        if (upgradeHintOf(e) && period.days !== 30) {
           // The plan does not cover a report this long: say so and go back to the 30 days every plan includes.
           setLimitError(e)
-          pick(30)
+          pick({ days: 30 })
         } else {
           setError(errorMessage(e, 'Could not load your reports.'))
         }
@@ -50,7 +47,7 @@ function ReportsContent() {
     return () => {
       current = false
     }
-  }, [storeId, days, attempt, pick])
+  }, [storeId, period, attempt, pick])
 
   if (!activeStore) return <p className="text-text-secondary">No shop found for this account yet.</p>
   const currency = data?.now.currency ?? 'USD'
@@ -61,22 +58,13 @@ function ReportsContent() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Reports">
-        <div role="group" aria-label="Period" className="flex rounded-full border border-border-input bg-surface p-1">
-          {PERIODS.map((d) => (
-            <button
-              key={d}
-              type="button"
-              onClick={() => {
-                setLimitError(null)
-                pick(d)
-              }}
-              aria-pressed={days === d}
-              className={`h-9 rounded-full px-4 text-sm font-medium ${days === d ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
-            >
-              {d} days
-            </button>
-          ))}
-        </div>
+        <PeriodPicker
+          period={period}
+          pick={(next) => {
+            setLimitError(null)
+            pick(next)
+          }}
+        />
       </PageHeader>
 
       <UpgradeNotice error={limitError} isOwner={activeStore.role === 'owner'} />
@@ -97,16 +85,16 @@ function ReportsContent() {
           </section>
 
           {t.orders === 0 && t.refunds.count === 0 ? (
-            <p className="rounded-2xl border border-border bg-surface px-6 py-12 text-center text-text-secondary">No sales in the last {days} days.</p>
+            <p className="rounded-2xl border border-border bg-surface px-6 py-12 text-center text-text-secondary">No sales in this period.</p>
           ) : (
             <div className="grid items-start gap-5 lg:grid-cols-3">
-              <Panel title={`Sales per day, last ${days} days`} className="lg:col-span-2">
+              <Panel title="Sales per day" className="lg:col-span-2" action={<ExportButton path={analyticsApi.exportPath(activeStore.id, 'days', period.current)} name="zyro-sales" what="sales per day" />}>
                 <SalesByDayChart daily={data.now.daily} currency={currency} />
               </Panel>
               <Panel title="Where sales come from">
                 <ChannelSplit data={data.now.byChannel} currency={currency} />
               </Panel>
-              <Panel title="Top products" className="lg:col-span-2">
+              <Panel title="Top products" className="lg:col-span-2" action={<ExportButton path={analyticsApi.exportPath(activeStore.id, 'products', period.current)} name="zyro-products-sold" what="every product sold" />}>
                 {data.now.topProducts.length === 0 ? <p className="text-text-secondary">No items sold.</p> : <TopProducts products={data.now.topProducts} currency={currency} />}
               </Panel>
               <Panel title="Other figures">
@@ -117,7 +105,7 @@ function ReportsContent() {
                     ['New customers', String(t.newCustomers)],
                     ['Discounts given', money(t.discountsGiven)],
                     ['Tax collected', money(t.taxCollected)],
-                    ...(t.costCoveragePercent > 0 ? [['Product margin', money(t.productMargin)]] : []),
+                    ...(t.costCoveragePercent > 0 ? [['Profit on products', money(t.productMargin)]] : []),
                   ].map(([label, value]) => (
                     <div key={label} className="flex justify-between gap-4">
                       <dt className="text-text-secondary">{label}</dt>
@@ -126,7 +114,7 @@ function ReportsContent() {
                   ))}
                 </dl>
                 {t.costCoveragePercent > 0 && t.costCoveragePercent < 100 && (
-                  <p className="mt-3 text-sm text-text-secondary">The margin covers the {t.costCoveragePercent}% of items that have a cost.</p>
+                  <p className="mt-3 text-sm text-text-secondary">Profit covers the {t.costCoveragePercent}% of items that have a cost.</p>
                 )}
               </Panel>
               {data.now.byCategory.length > 0 && (

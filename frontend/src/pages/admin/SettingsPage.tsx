@@ -6,6 +6,7 @@ import { FIELD, Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
 import { useToast } from '../../components/ui/useToast'
 import { useAuth } from '../../context/AuthContext'
+import { advisorApi } from '../../lib/advisorApi'
 import { errorMessage } from '../../lib/ordersApi'
 import { storeSettingsApi, type CurrencySetting } from '../../lib/storeSettingsApi'
 import { OwnerOnly } from './OwnerOnly'
@@ -20,6 +21,7 @@ interface Form {
   taxRate: string
   taxIncluded: boolean
   shareTrends: boolean
+  tips: boolean
 }
 
 /** What is saved together. Only the parts that changed are sent. */
@@ -29,15 +31,17 @@ const PARTS: { keys: (keyof Form)[]; save: (storeId: string, f: Form) => Promise
   { keys: ['currency'], save: (id, f) => storeSettingsApi.setCurrency(id, f.currency) },
   { keys: ['taxRate', 'taxIncluded'], save: (id, f) => storeSettingsApi.setTax(id, { taxRate: Number(f.taxRate) || 0, pricesIncludeTax: f.taxIncluded }) },
   { keys: ['shareTrends'], save: (id, f) => storeSettingsApi.setTrendSharing(id, f.shareTrends) },
+  { keys: ['tips'], save: (id, f) => advisorApi.setEnabled(id, f.tips) },
 ]
 
 async function read(storeId: string) {
-  const [listing, contact, currency, tax, trends] = await Promise.all([
+  const [listing, contact, currency, tax, trends, advisor] = await Promise.all([
     storeSettingsApi.directoryListing(storeId),
     storeSettingsApi.contact(storeId),
     storeSettingsApi.currency(storeId),
     storeSettingsApi.tax(storeId),
     storeSettingsApi.trendSharing(storeId),
+    advisorApi.get(storeId),
   ])
   const form: Form = {
     listed: listing.listedInDirectory,
@@ -48,6 +52,7 @@ async function read(storeId: string) {
     taxRate: String(tax.taxRate),
     taxIncluded: tax.pricesIncludeTax,
     shareTrends: trends.shareSalesInTrends,
+    tips: advisor.enabled,
   }
   // Why the shop is not on the list although its owner wants it there (no products yet, say).
   return { form, currency, notListed: listing.listedInDirectory && !listing.listed ? listing.reason : null }
@@ -150,7 +155,11 @@ function SettingsForm({ storeId }: { storeId: string }) {
         </div>
       </Panel>
 
-      <Panel title="Trends">
+      <Panel title="Tips and trends">
+        <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium">
+          <input type="checkbox" checked={form.tips} onChange={(e) => set({ tips: e.target.checked })} className="h-4 w-4" />
+          Show a tip on Home every week
+        </label>
         <label className="flex min-h-11 items-center gap-2.5 text-sm font-medium">
           <input type="checkbox" checked={form.shareTrends} onChange={(e) => set({ shareTrends: e.target.checked })} className="h-4 w-4" />
           Include my shop's sales in shared platform trends

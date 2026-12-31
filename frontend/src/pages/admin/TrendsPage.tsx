@@ -2,7 +2,6 @@ import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/page/PageHeader'
 import { useAuth } from '../../context/AuthContext'
 import { can } from '../../lib/permissions'
-import { GrowthTipCard } from './GrowthTipCard'
 import { MarketTrendsCard } from './MarketTrendsCard'
 import { NeedsPermission } from './NeedsPermission'
 import { ProductScoutPanel } from './ProductScoutPanel'
@@ -14,7 +13,6 @@ function TrendsContent() {
   return (
     <div className="flex max-w-6xl flex-col gap-5">
       <PageHeader title="Trends" />
-      {can(activeStore, 'analytics_read') && <GrowthTipCard storeId={activeStore.id} isOwner={activeStore.role === 'owner'} />}
       <ProductScoutPanel onAdd={(scoutPrefill) => navigate('/admin/products/new', { state: { scoutPrefill } })} />
       {can(activeStore, 'analytics_read') && <MarketTrendsCard storeId={activeStore.id} />}
     </div>

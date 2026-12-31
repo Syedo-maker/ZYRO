@@ -97,6 +97,7 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { path: '/admin/customers/:customerId', area: 'dashboard', title: 'One customer', back: { kind: 'fixed', to: '/admin/customers', label: 'Back to customers' } },
   { path: '/admin/shipping', area: 'dashboard', title: 'Shipping', back: SIDEBAR },
   { path: '/admin/reports', area: 'dashboard', title: 'Reports', back: SIDEBAR },
+  { path: '/admin/reports/money', area: 'dashboard', title: 'Money', back: SIDEBAR },
   { path: '/admin/trends', area: 'dashboard', title: 'Trends', back: SIDEBAR },
   { path: '/admin/marketing', area: 'dashboard', title: 'Marketing', back: SIDEBAR },
   { path: '/admin/reviews', area: 'dashboard', title: 'Reviews', back: SIDEBAR },

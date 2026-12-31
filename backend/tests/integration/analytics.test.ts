@@ -153,7 +153,7 @@ async function main() {
     check("products: ranked by units: Widget 5, Gadget 4, Gizmo 2", p1.title === "Widget" && p1.unitsSold === 5 && p2.title === "Gadget" && p2.unitsSold === 4 && p3.title === "Gizmo" && p3.unitsSold === 2 && j.topProducts.length === 3);
     check("products: revenue before order discounts, net of returned units (Widget 100, Gadget 40, Gizmo 100)", p1.revenue === 100 && p2.revenue === 40 && p3.revenue === 100);
     check("products: units split by channel", p1.unitsOnline === 2 && p1.unitsPos === 3 && p2.unitsOnline === 1 && p2.unitsPos === 3 && p3.unitsOnline === 1 && p3.unitsPos === 1);
-    check("products: margin from the recorded cost (Widget 60, Gizmo 40); null when no cost was ever recorded (Gadget)", p1.productMargin === 60 && p3.productMargin === 40 && p2.productMargin === null && j.totals.productMargin === 100 && j.totals.costCoveragePercent === 63.6);
+    check("products: margin after the order discount, from the recorded cost (Widget 54: 3 of its 5 were sold 10% off; Gizmo 40); null when no cost was ever recorded (Gadget)", p1.productMargin === 54 && p3.productMargin === 40 && p2.productMargin === null && j.totals.productMargin === 94 && j.totals.costCoveragePercent === 63.6);
     check("products: each has an id", j.topProducts.every((p: { productId: string }) => p.productId === widget || p.productId === gadget || p.productId === gizmo));
     check("categories: revenue and units per category, largest first (t: Widget 100 + Gadget 40 = 140, 9 units; premium: Gizmo 100, 2 units)", JSON.stringify(j.byCategory) === JSON.stringify([{ category: "t", revenue: 140, unitsSold: 9 }, { category: "premium", revenue: 100, unitsSold: 2 }]), JSON.stringify(j.byCategory));
 
@@ -301,7 +301,7 @@ declare([
   "products: ranked by units: Widget 5, Gadget 4, Gizmo 2",
   "products: revenue before order discounts, net of returned units (Widget 100, Gadget 40, Gizmo 100)",
   "products: units split by channel",
-  "products: margin from the recorded cost (Widget 60, Gizmo 40); null when no cost was ever recorded (Gadget)",
+  "products: margin after the order discount, from the recorded cost (Widget 54: 3 of its 5 were sold 10% off; Gizmo 40); null when no cost was ever recorded (Gadget)",
   "products: each has an id",
   "categories: revenue and units per category, largest first (t: Widget 100 + Gadget 40 = 140, 9 units; premium: Gizmo 100, 2 units)",
   "daily: one entry for every day, quiet days included as zeros",

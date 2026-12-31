@@ -8,7 +8,8 @@ const RISKY_START = /^[\s\u0000-\u001F]*[=+\-@|%]|^[\t\r]/;
 
 export function csvCell(value: unknown): string {
   let text = value === null || value === undefined ? "" : value instanceof Date ? value.toISOString() : String(value);
-  if (RISKY_START.test(text)) text = `'${text}`;
+  // A number cannot be a formula, and must stay one (-5, a refund) so a spreadsheet can add it up.
+  if (typeof value !== "number" && RISKY_START.test(text)) text = `'${text}`;
   return /[",\r\n]/.test(text) || text !== text.trim() ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

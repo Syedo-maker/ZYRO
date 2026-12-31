@@ -1,7 +1,7 @@
-// Browser test for Part C, the Growth Advisor: the "This week's tip" card on the dashboard. A store
-// sells most of a product at the register, so its best seller runs low; "Check now" then writes the
-// week's tip (the e2e server's fake AI writes it from the facts it is given, like the real model).
-// Then: "Got it" hides it, the owner switches tips off and on, a staff member without the analytics
+// Browser test for Part C, the Growth Advisor: the "Tip of the week" card on Home. A store
+// sells most of a product at the register, so its best seller runs low; the weekly check then writes the
+// tip (the e2e server's fake AI writes it from the facts it is given, like the real model).
+// Then: Hide removes it, the owner switches tips off and on in Settings, a staff member without the analytics
 // permission never sees the card, and the card fits a phone.
 //
 // Setup and run: backend e2e server (npx tsx scripts/e2e-server.ts) and Redis, and `npm run dev`
@@ -74,60 +74,65 @@ async function step(name, page, fn) {
 
 const op = await session('owner')
 await login(op, ownerEmail)
-const card = op.getByRole('region', { name: 'Growth tips' })
+const card = op.getByRole('region', { name: 'Tip of the week' })
+const home = async (page) => {
+  await page.goto(`${WEB}/admin/dashboard`)
+  await page.getByRole('region', { name: /^Sales, last/ }).waitFor()
+  await page.waitForLoadState('networkidle')
+}
 
 await step('before the first check', op, async () => {
-  await op.goto(`${WEB}/admin/trends`)
-  await card.waitFor()
-  check('card: shows on the Trends page', await card.getByRole('heading', { name: "This week's tip" }).isVisible())
-  check('card: before any check, it says when figures are checked and offers Check now', (await card.getByText('No tip yet. Your figures are checked every Monday.').isVisible()) && (await card.getByRole('button', { name: 'Check now' }).isVisible()))
+  await home(op)
+  check('home: no tip yet, so no empty card', (await card.count()) === 0)
 })
 
-await step('check now writes the tip', op, async () => {
-  await card.getByRole('button', { name: 'Check now' }).click()
+await step('the tip of the week', op, async () => {
+  await api('POST', `/stores/${storeId}/advisor/check`, { token }) // what Monday's run does
+  await home(op)
   await card.getByText(/Chai Cup/).waitFor()
   const text = await card.innerText()
   check('tip: names the best seller that is running low, with how many are left', /Chai Cup/.test(text) && /1 left/.test(text), text.slice(0, 160))
-  check('tip: gives "Got it" and, for the owner, "Turn off tips"', (await card.getByRole('button', { name: 'Got it' }).isVisible()) && (await card.getByRole('button', { name: 'Turn off tips' }).isVisible()))
+  check('tip: one action, to the stock page', (await card.getByRole('link').count()) === 1 && (await card.getByRole('link', { name: 'Update stock' }).getAttribute('href')) === '/admin/stock')
   await op.screenshot({ path: path.join(SHOTS, 'pc-tip.png') })
 })
 
-await step('got it hides the tip', op, async () => {
-  await card.getByRole('button', { name: 'Got it' }).click()
-  await card.getByText(/^No tip yet/).waitFor()
-  check('dismiss: the tip is gone after "Got it", and stays gone after a reload', true)
-  await op.reload()
-  await card.waitFor()
-  check('dismiss: still gone after reloading', (await card.getByText(/Chai Cup/).count()) === 0)
+await step('switching tips off and on in Settings', op, async () => {
+  const box = op.getByLabel('Show a tip on Home every week')
+  for (const on of [false, true]) {
+    await op.goto(`${WEB}/admin/settings`)
+    await box.setChecked(on)
+    await op.getByRole('button', { name: 'Save', exact: true }).click()
+    await op.getByText('Settings saved').first().waitFor()
+    check(`settings: tips switched ${on ? 'on' : 'off'}`, (await api('GET', `/stores/${storeId}/advisor`, { token })).json.enabled === on)
+    await home(op)
+    if (!on) check('off: Home has no tip', (await card.count()) === 0)
+  }
 })
 
-await step('switching tips off and on', op, async () => {
-  await card.getByRole('button', { name: 'Turn off tips' }).click()
-  await card.getByText('Weekly growth tips are switched off.').waitFor()
-  check('off: the card says tips are off and offers to switch them back on', await card.getByRole('button', { name: 'Switch tips on' }).isVisible())
-  check('off: the server agrees', (await api('GET', `/stores/${storeId}/advisor`, { token })).json.enabled === false)
-  await card.getByRole('button', { name: 'Switch tips on' }).click()
-  await card.getByText(/^No tip yet/).waitFor()
-  check('on: switched back on from the card', (await api('GET', `/stores/${storeId}/advisor`, { token })).json.enabled === true)
+await step('hiding the tip', op, async () => {
+  await card.getByRole('button', { name: 'Hide' }).click()
+  await card.waitFor({ state: 'detached' })
+  await op.waitForLoadState('networkidle')
+  await home(op)
+  check('hide: still gone after reloading', (await card.count()) === 0)
 })
 
 const sp = await session('staff')
 await step('staff without the analytics permission', sp, async () => {
   await login(sp, staffEmail)
   check('staff: a cashier lands on the register after logging in', sp.url().endsWith(`/pos/${storeId}`))
-  await sp.goto(`${WEB}/admin/trends`)
-  await sp.getByRole('heading', { name: 'Trends' }).waitFor()
+  await sp.goto(`${WEB}/admin/dashboard`)
+  await sp.getByRole('heading', { name: 'Home' }).waitFor()
   await sp.waitForTimeout(800)
-  check('staff: a cashier (no analytics permission) never sees the tips card', (await sp.getByRole('region', { name: 'Growth tips' }).count()) === 0)
+  check('staff: a cashier (no analytics permission) never sees the tips card', (await sp.getByRole('region', { name: 'Tip of the week' }).count()) === 0)
 })
 
 const phone = await session('phone', { width: 375, height: 740 })
 await step('phone', phone, async () => {
   await login(phone, ownerEmail)
-  await phone.goto(`${WEB}/admin/trends`)
-  await phone.getByRole('region', { name: 'Growth tips' }).waitFor()
+  await home(phone)
   const overflow = await phone.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-  check('phone: the Trends page with the tips card fits a 375 px screen', overflow <= 0, `overflow ${overflow}px`)
+  check('phone: Home fits a 375 px screen', overflow <= 0, `overflow ${overflow}px`)
 })
 
 console.log(errors.length === 0 ? 'PASS  no console errors' : `FAIL  console errors:\n${errors.join('\n')}`)
