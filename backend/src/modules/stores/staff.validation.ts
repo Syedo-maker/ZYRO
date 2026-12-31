@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { StaffPermission } from "@prisma/client";
 import { MAX_PASSWORD_BYTES } from "../../lib/password";
+import { accountEmail } from "../auth/auth.validation";
 import { STAFF_ROLES, ROLE_PERMISSIONS } from "../../lib/staffRoles";
 
 // Lowercase on the wire, as in backend/openapi.yaml; uppercase enum names in the database.
@@ -15,7 +16,7 @@ export const STAFF_PERMISSIONS_API = [
 ] as const;
 
 export const createStaffSchema = z.object({
-  email: z.string().email().max(254),
+  email: accountEmail,
   /**
    * For a person with no ZYRO account yet (a new cashier): the owner sets a starting
    * password and name, and the account is created with the staff role. Rejected when the

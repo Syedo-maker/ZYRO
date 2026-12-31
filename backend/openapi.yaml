@@ -137,6 +137,7 @@ paths:
                 storeSlug: { type: string, pattern: "^[a-z0-9-]{3,50}$" }
                 currency:
                   $ref: "#/components/schemas/StoreCurrency"
+                open: { type: boolean, default: true, description: "False starts the shop closed, for an owner who sets it up first. In production every shop starts closed." }
             examples:
               new_merchant:
                 value:
@@ -180,6 +181,7 @@ paths:
                 email: { type: string, format: email }
                 password: { type: string, minLength: 8, maxLength: 72 }
                 name: { type: string, maxLength: 120 }
+                storeId: { type: string, maxLength: 40, description: "The shop the shopper is at, so the link can bring them back there." }
       responses:
         "201":
           description: Account created. A `Set-Cookie` header carries the httpOnly refresh token.
@@ -450,6 +452,145 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
 
+  /auth/verify-email:
+    post:
+      tags: [auth]
+      operationId: auth_verify_email
+      security: []
+      summary: Confirm an email with the link sent to it
+      description: |
+        A link works once, for 3 days; using it again after it worked gives the same answer. For a link to
+        a new address this is what changes the account's email, and the old address is told. Orders placed
+        as a guest with the address join the account, in every shop.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              additionalProperties: false
+              properties:
+                token: { type: string, minLength: 20, maxLength: 200 }
+      responses:
+        "200":
+          description: Confirmed
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailAnswer" }
+        "400":
+          description: The link is invalid, used or expired
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Another account uses this email now
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
+  /auth/resend-verification:
+    post:
+      tags: [auth]
+      operationId: auth_resend_verification
+      summary: Send the confirmation link again
+      description: To the address the account is changing to when there is one, otherwise to its own. Older links stop working.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                storeId: { type: string, maxLength: 40, description: "The shop the shopper is at, so the link can bring them back there." }
+      responses:
+        "202":
+          description: On its way
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailAnswer" }
+        "409":
+          description: The email is already confirmed
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503":
+          description: Emails cannot be sent right now
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /auth/change-email:
+    post:
+      tags: [auth]
+      operationId: auth_change_email
+      summary: Ask to change the account's email
+      description: Sends a link to the new address; the account keeps its email until that link is used. Not for a platform admin.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              additionalProperties: false
+              properties:
+                email: { type: string, format: email, maxLength: 254 }
+                password: { type: string, description: The current password }
+                storeId: { type: string, maxLength: 40, description: "The shop the shopper is at, so the link can bring them back there." }
+      responses:
+        "202":
+          description: The link is on its way to the new address
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmailAnswer" }
+        "400":
+          description: A malformed request, or not the current password
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: The email is this account's own, or another account's
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503":
+          description: Emails cannot be sent right now
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /auth/change-password:
+    post:
+      tags: [auth]
+      operationId: auth_change_password
+      summary: Change the account's password
+      description: Every other device is signed out, and an email says that the password changed. A platform admin uses a reset link instead.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              additionalProperties: false
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 8 }
+      responses:
+        "204": { description: Changed }
+        "400":
+          description: The new password breaks the rules, or not the current password
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+
   # ── USERS ─────────────────────────────────────────────────────────────
   /users/me:
     get:
@@ -466,6 +607,32 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/User" }
+    patch:
+      tags: [users]
+      operationId: users_me_update
+      summary: Change the caller's name
+      description: An empty name removes it.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name: { type: string, maxLength: 120 }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/User" }
+        "400":
+          description: A name that is too long
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /users/me/addresses:
     get:
@@ -3345,6 +3512,60 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Error" }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/setup:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: store_setup_get
+      summary: What is left before the shop can open
+      description: Owner only. The step "email" is there only when the platform can send emails.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreSetup" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/open:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    put:
+      tags: [stores]
+      operationId: store_open_update
+      summary: Open or close the shop
+      description: |
+        Owner only. A closed shop takes no online orders and is left out of the shop list, search engines and
+        cart reminders; orders already placed, their tracking and the register go on as usual.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [open]
+              additionalProperties: false
+              properties:
+                open: { type: boolean }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreSetup" }
+        "400":
+          description: Malformed request
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: A required step is not done yet; the answer says which
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /track/{token}:
     parameters:
@@ -7817,6 +8038,28 @@ components:
         accessToken: { type: string }
         user: { $ref: "#/components/schemas/User" }
 
+    EmailAnswer:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email }
+
+    StoreSetup:
+      type: object
+      required: [open, canOpen, steps]
+      properties:
+        open: { type: boolean }
+        canOpen: { type: boolean, description: Every required step is done. }
+        steps:
+          type: array
+          items:
+            type: object
+            required: [id, done, required]
+            properties:
+              id: { type: string, enum: [product, payment, delivery, email] }
+              done: { type: boolean }
+              required: { type: boolean }
+
     User:
       type: object
       required: [id, email]
@@ -7824,6 +8067,8 @@ components:
         id: { type: string }
         email: { type: string, format: email }
         name: { type: [string, "null"], description: "Null when the person never gave one." }
+        emailVerified: { type: boolean, description: "Only in the users_me_get answer: they showed that the email is theirs." }
+        pendingEmail: { type: [string, "null"], description: "Only in the users_me_get answer: the address they asked to change to, until its link is used." }
         platformAdmin: { type: boolean, description: "Only in the users_me_get answer: true for a platform operator, who may open the /platform routes." }
         preferredExperience:
           type: [string, "null"]
@@ -7840,6 +8085,7 @@ components:
         logoUrl: { type: [string, "null"], format: uri }
         themeColor: { type: [string, "null"], description: "The merchant's colour, #RRGGBB. Storefronts adjust it for contrast; see the frontend's lib/brandTheme.ts." }
         currency: { type: string, description: "The store's currency (ISO code), used to format prices." }
+        open: { type: boolean, description: "Whether the shop takes orders. Only on the public profile (GET /stores/{storeId})." }
         cardPayments: { type: boolean, description: "Whether shoppers can pay by card (switched on for this platform, and Stripe is set up). Only on the public profile (GET /stores/{storeId})." }
         description:
           type: [string, "null"]

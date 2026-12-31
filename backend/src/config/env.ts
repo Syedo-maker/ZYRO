@@ -138,6 +138,8 @@ export const env = {
     forgotEmailMax: num("RATE_LIMIT_FORGOT_EMAIL_MAX", 3),
     /** Password resets tried (with a link) per IP per window. */
     resetMax: num("RATE_LIMIT_RESET_MAX", 10),
+    /** Emails asking to confirm an address, per account per hour. */
+    confirmEmailMax: num("RATE_LIMIT_CONFIRM_EMAIL_MAX", 5),
     /** Chat messages sent to the AI shopping assistant per person per minute. */
     chatMax: num("RATE_LIMIT_CHAT_MAX", 10),
     /** Chat messages per IP per minute across every shopper on that address (above chatMax). */

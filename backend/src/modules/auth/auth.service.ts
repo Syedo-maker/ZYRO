@@ -1,10 +1,12 @@
 import { Prisma } from "@prisma/client";
+import { env } from "../../config/env";
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { password as passwordLib } from "../../lib/password";
 import { accessToken } from "../../lib/jwt";
 import { refreshToken as refreshTokenLib } from "../../lib/refreshToken";
 import { Errors } from "../../errors/AppError";
 import { tenantContext } from "../../lib/tenantContext";
+import { emailVerificationService, newConfirmation } from "./emailVerification.service";
 import { inventoryService } from "../inventory/inventory.service";
 import type { RegisterInput, RegisterCustomerInput, LoginInput } from "./auth.validation";
 import { twoFactorChallenge } from "../adminSecurity/challenge";
@@ -50,18 +52,21 @@ export const authService = {
 
     const passwordHash = await passwordLib.hash(input.password);
 
-    const user = await prisma.$transaction(async (tx) => {
+    const { user, confirm } = await prisma.$transaction(async (tx) => {
       const createdUser = await tx.user.create({
         data: { email: input.email, passwordHash },
       });
       const tenant = await tx.tenant.create({
-        data: { name: input.storeName, slug: input.storeSlug, ownerId: createdUser.id, currency: input.currency ?? "USD" },
+        data: { name: input.storeName, slug: input.storeSlug, ownerId: createdUser.id, currency: input.currency ?? "USD", isOpen: !env.isProduction && (input.open ?? true) },
       });
       // Location is tenant-scoped, and no request-level tenant context exists yet at
       // registration, so open one for the store that was just created.
       await tenantContext.run(tenant.id, () => inventoryService.createDefaultLocation(tx, tenant.id));
-      return createdUser;
+      const link = newConfirmation(createdUser.id, createdUser.email);
+      await tx.emailVerification.create({ data: link.data });
+      return { user: createdUser, confirm: link.raw };
     });
+    emailVerificationService.send(user.email, confirm);
 
     return issueSession(user.id, user.email, user.name);
   },
@@ -72,7 +77,13 @@ export const authService = {
     if (existing) throw Errors.emailTaken();
     const passwordHash = await passwordLib.hash(input.password);
     try {
-      const user = await prisma.user.create({ data: { email: input.email, name: input.name, passwordHash } });
+      const { user, confirm } = await prisma.$transaction(async (tx) => {
+        const user = await tx.user.create({ data: { email: input.email, name: input.name, passwordHash } });
+        const link = newConfirmation(user.id, user.email);
+        await tx.emailVerification.create({ data: link.data });
+        return { user, confirm: link.raw };
+      });
+      emailVerificationService.send(user.email, confirm, { storeId: input.storeId });
       return issueSession(user.id, user.email, user.name);
     } catch (err) {
       // Two sign-ups with the same email at once: the second hits the unique key.

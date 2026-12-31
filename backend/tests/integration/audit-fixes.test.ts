@@ -109,7 +109,7 @@ describe("an account is linked only to its own customer record (finding: unverif
     expect(victimRecord?.userId).toBeNull();
   });
 
-  it("a guest who later signs up with the same email still finds their earlier order", async () => {
+  it("a guest who later signs up with the same email, and confirms it, still finds their earlier order", async () => {
     const email = `verify-audit-returning-${suffix}@example.com`;
     const g = `guest-${suffix}-returning`;
     await api("POST", `/stores/${A.storeId}/cart/items`, { guest: g, body: { productId: cup, quantity: 1 } });
@@ -118,6 +118,8 @@ describe("an account is linked only to its own customer record (finding: unverif
 
     const reg = await api("POST", "/auth/register-customer", { body: { email, password: "password123", name: "Returning" } });
     created.userIds.push(reg.json.user.id);
+    // The link itself, and an account that never used it, are in shop-setup.test.ts.
+    await prismaUnscoped.user.update({ where: { id: reg.json.user.id }, data: { emailVerifiedAt: new Date() } });
     await api("POST", `/stores/${A.storeId}/cart/items`, { token: reg.json.accessToken, body: { productId: cup, quantity: 1 } });
     const later = await api("POST", `/stores/${A.storeId}/payments/orders`, { token: reg.json.accessToken, body: { name: "Returning", phone: "03003330000", email, address, method: "bank_transfer" } });
     expect(later.status).toBe(201);

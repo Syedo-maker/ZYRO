@@ -39,6 +39,7 @@ export const storeService = {
       // The same rule as checkout's payment options. The storefront footer says "Secure checkout by
       // Stripe" only then.
       cardPayments: shopperCardsAvailable(),
+      open: tenant.isOpen,
     };
   },
 
@@ -95,14 +96,15 @@ export const storeService = {
   async directoryListing(storeId: string) {
     const tenant = await prisma.tenant.findFirst({
       where: { id: storeId },
-      select: { listedInDirectory: true, description: true },
+      select: { listedInDirectory: true, description: true, isOpen: true },
     });
     if (!tenant) throw Errors.notFound("Store");
 
     const products = await Product.countDocuments({ storeId, ...FOR_SALE });
-    const listed = tenant.listedInDirectory && products >= MIN_PRODUCTS;
+    const listed = tenant.isOpen && tenant.listedInDirectory && products >= MIN_PRODUCTS;
     let reason: string | null = null;
     if (!tenant.listedInDirectory) reason = "Your shop is not listed because you have turned the directory listing off.";
+    else if (!tenant.isOpen) reason = "Your shop is closed. It appears in the shop list once you open it.";
     else if (products < MIN_PRODUCTS)
       reason = `Add at least ${MIN_PRODUCTS} ${MIN_PRODUCTS === 1 ? "product" : "products"} to appear in the shop list.`;
 

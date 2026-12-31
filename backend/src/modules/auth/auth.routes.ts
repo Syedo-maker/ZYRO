@@ -1,7 +1,10 @@
 import { Router } from "express";
 import { authController } from "./auth.controller";
 import { requireKnownOrigin } from "../../middleware/knownOrigin.middleware";
+import { requireAuth } from "../../middleware/requireAuth.middleware";
 import {
+  accountPasswordLimiter,
+  confirmEmailLimiter,
   forgotEmailLimiter,
   forgotIpLimiter,
   loginAccountLimiter,
@@ -24,3 +27,7 @@ authRouter.post("/logout", requireKnownOrigin, authController.logout);
 authRouter.post("/forgot-password", forgotIpLimiter, forgotEmailLimiter, authController.forgotPassword);
 authRouter.get("/reset-password/requirements", resetLimiter, authController.resetRequirements);
 authRouter.post("/reset-password", resetLimiter, authController.resetPassword);
+authRouter.post("/verify-email", resetLimiter, authController.verifyEmail);
+authRouter.post("/resend-verification", requireAuth, confirmEmailLimiter, authController.resendVerification);
+authRouter.post("/change-email", requireAuth, accountPasswordLimiter, confirmEmailLimiter, authController.changeEmail);
+authRouter.post("/change-password", requireAuth, accountPasswordLimiter, authController.changePassword);

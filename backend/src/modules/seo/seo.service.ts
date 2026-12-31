@@ -39,6 +39,7 @@ export function robotsTxt(): string {
     "Disallow: /api/",
     "Disallow: /unsubscribe",
     "Disallow: /reset-password",
+    "Disallow: /verify-email",
     "Disallow: /store/*/cart",
     "Disallow: /store/*/checkout",
     "Disallow: /store/*/account",
@@ -117,11 +118,12 @@ export async function previewHtml(path: unknown): Promise<string> {
   const match = SHOP_PATH.exec(p);
   if (match) {
     const [, shop, productId] = match;
-    const select = { id: true, slug: true, name: true, description: true, logoUrl: true, currency: true };
+    const select = { id: true, slug: true, name: true, description: true, logoUrl: true, currency: true, isOpen: true };
     const store = (await prismaUnscoped.tenant.findUnique({ where: { id: shop }, select })) ?? (await prismaUnscoped.tenant.findUnique({ where: { slug: shop }, select }));
     if (store) {
       card = { title: store.name, description: clamp(store.description || `Shop ${store.name} online on ZYRO.`), image: store.logoUrl ?? PLATFORM.image, url: `${base()}/store/${store.slug}`, type: "website" };
-      if (productId) {
+      // A closed shop shows its name, and nothing of what it sells.
+      if (productId && store.isOpen) {
         const product = await Product.findOne({ storeId: store.id, _id: productId, ...FOR_SALE }).select({ title: 1, description: 1, images: 1, salePrice: 1 }).lean();
         if (product) {
           const price = product.salePrice ? shownPrice(Number(product.salePrice.toString()), store.currency) : null;

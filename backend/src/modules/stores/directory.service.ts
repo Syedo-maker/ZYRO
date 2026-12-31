@@ -13,9 +13,8 @@ import { FOR_SALE, Product } from "../../models/Product.model";
  * 1. **The owner can opt out.** `Tenant.listedInDirectory` is on by default and one switch in the
  *    shop's settings turns it off; an unlisted shop still works perfectly, it is simply not
  *    advertised here.
- * 2. **Empty shops are left out**, however the switch is set. This codebase has no "publish the
- *    shop" step and no draft products: a shop is as real as its catalogue, so having at least
- *    `MIN_PRODUCTS` product is what "published" means here. A shop with fewer than
+ * 2. **Closed and empty shops are left out**, however the switch is set: a shop is open (`Tenant.isOpen`)
+ *    and has at least `MIN_PRODUCTS` product for sale. A shop with fewer than
  *    `NEW_STORE_BELOW` products is listed with a "New store" badge, so shoppers know it is just
  *    starting (owner's decision, 2026-12-15; it was 3 products before).
  * 3. **Only public information leaves this module.** Name, slug, logo, theme colour, currency, the
@@ -109,6 +108,7 @@ export const directoryService = {
     const candidates = await prismaUnscoped.tenant.findMany({
       where: {
         listedInDirectory: true,
+        isOpen: true,
         AND: [
           // Never a demo store, except the one showcase store (lib/demo.ts showcaseSlugFrom).
           isDemoSlug(env.directoryShowcaseSlug) ? { OR: [notDemoTenant, { slug: env.directoryShowcaseSlug! }] } : notDemoTenant,

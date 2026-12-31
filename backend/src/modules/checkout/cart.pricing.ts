@@ -29,6 +29,7 @@ export async function priceCart(storeId: string, owner: CartOwner, input: CartPr
   const key = cartKey(storeId, owner);
   const [lines, tenant, areas] = await Promise.all([cartLines(storeId, key), prisma.tenant.findUnique({ where: { id: storeId } }), shippingService.list(storeId)]);
   if (!tenant) throw Errors.notFound("Store");
+  if (placing && !tenant.isOpen) throw Errors.conflict("This shop is closed right now, so it cannot take your order.");
 
   // One code per order, checked against the cart's subtotal (before discount, tax and delivery).
   const subtotalCents = lines.reduce((sum, l) => sum + toCents(l.unitPrice) * l.quantity, 0);

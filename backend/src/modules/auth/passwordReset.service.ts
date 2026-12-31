@@ -1,6 +1,6 @@
-import crypto from "node:crypto";
 import { prismaUnscoped } from "../../lib/prisma";
 import { password as passwordLib } from "../../lib/password";
+import { refreshToken } from "../../lib/refreshToken";
 import { emailStatus, getEmailGateway } from "../../lib/email";
 import { emailHtml } from "../../lib/emailLayout";
 import { env } from "../../config/env";
@@ -9,6 +9,8 @@ import { Errors } from "../../errors/AppError";
 import { checkAdminPassword } from "../adminSecurity/adminPassword";
 import { recordSecurityEvent, type Origin } from "../adminSecurity/securityAudit";
 import { twoFactorService, type SecondFactor } from "../adminSecurity/twoFactor.service";
+import { claimCustomerRecords } from "../customers/customer.service";
+import { emailedLink, hashLinkToken, newLinkToken } from "./linkToken";
 
 /**
  * Forgot and reset password (B1, 2026-11), for every kind of account (owner, staff and shopper all sign
@@ -28,7 +30,6 @@ import { twoFactorService, type SecondFactor } from "../adminSecurity/twoFactor.
  */
 
 export const RESET_TTL_MS = 30 * 60 * 1000;
-const TOKEN_BYTES = 32;
 
 /** What anyone asking for a link is told, registered or not. */
 export const RESET_REQUESTED_MESSAGE = "If this email is registered, we sent a reset link. It works for 30 minutes.";
@@ -37,22 +38,21 @@ export const RESET_INVALID_MESSAGE = "This reset link is invalid or has expired.
 /** A platform admin with two-step login on, resetting without a code. */
 export const RESET_NEEDS_CODE_MESSAGE = "Enter a code from your authenticator app, or a recovery code, to change this password.";
 
-const hashToken = (raw: string) => crypto.createHash("sha256").update(raw).digest("hex");
-
-/** A store id from the page the request came from, so the link can bring a shopper back to that store's sign-in. */
-const STORE_ID = /^[a-z0-9]{10,40}$/;
-
-function resetLink(rawToken: string, storeId?: string): string {
-  const base = env.storefrontUrl.replace(/\/+$/, "");
-  const store = storeId && STORE_ID.test(storeId) ? `&store=${storeId}` : "";
-  return `${base}/reset-password?token=${rawToken}${store}`;
-}
-
-/** "Your password was changed", for a platform admin. Without email set up nothing is sent, and the log says so. */
-async function tellPasswordChanged(to: string): Promise<void> {
+/** "Your password was changed". Without email set up nothing is sent, and the log says so. */
+async function tellPasswordChanged(to: string, admin: boolean): Promise<void> {
   if (!emailStatus().configured) {
-    logger.warn("[password reset] a platform admin's password was changed; email is not set up, so no notice was sent");
+    logger.warn("[password] a password was changed; email is not set up, so no notice was sent");
     return;
+  }
+  if (!admin) {
+    const about = "The password of your ZYRO account was just changed, and your other devices were signed out.";
+    const url = `${env.storefrontUrl.replace(/\/+$/, "")}/forgot-password`;
+    return getEmailGateway().send({
+      to,
+      subject: "Your ZYRO password was changed",
+      text: `${about}\n\nIf it was not you, choose a new one straight away:\n${url}`,
+      html: emailHtml({ heading: "Your password was changed", blocks: [{ p: about }, { p: "If it was not you, choose a new one straight away." }, { button: "Reset password", url }], footer: "If it was you, there is nothing to do." }),
+    });
   }
   await getEmailGateway().send({
     to,
@@ -108,14 +108,14 @@ export const passwordResetService = {
       void recordSecurityEvent(prismaUnscoped, user.id, "admin.password_reset_requested", origin, { emailSetUp: emailStatus().configured }).catch(() => undefined);
     }
     void (async () => {
-      const raw = crypto.randomBytes(TOKEN_BYTES).toString("base64url");
+      const raw = newLinkToken();
       const now = new Date();
       await prismaUnscoped.$transaction([
         // Older unused links stop working the moment a new one is asked for.
         prismaUnscoped.passwordResetToken.updateMany({ where: { userId: user.id, usedAt: null }, data: { usedAt: now } }),
-        prismaUnscoped.passwordResetToken.create({ data: { userId: user.id, tokenHash: hashToken(raw), createdAt: now, expiresAt: new Date(now.getTime() + RESET_TTL_MS) } }),
+        prismaUnscoped.passwordResetToken.create({ data: { userId: user.id, tokenHash: hashLinkToken(raw), createdAt: now, expiresAt: new Date(now.getTime() + RESET_TTL_MS) } }),
       ]);
-      await deliver(user.email, resetLink(raw, storeId));
+      await deliver(user.email, emailedLink("/reset-password", raw, storeId));
     })().catch((err: Error) => logger.error({ err: err.message }, "[password reset] could not create or send a reset link"));
   },
 
@@ -125,7 +125,7 @@ export const passwordResetService = {
    */
   async requirements(rawToken: string): Promise<{ secondFactor: boolean; adminPasswordRule: boolean }> {
     const token = await prismaUnscoped.passwordResetToken.findUnique({
-      where: { tokenHash: hashToken(rawToken) },
+      where: { tokenHash: hashLinkToken(rawToken) },
       select: { usedAt: true, expiresAt: true, user: { select: { id: true, platformRole: true } } },
     });
     if (!token || token.usedAt || token.expiresAt <= new Date() || token.user.platformRole !== "SUPER_ADMIN") return { secondFactor: false, adminPasswordRule: false };
@@ -134,11 +134,11 @@ export const passwordResetService = {
 
   /** Sets the new password if the link is valid, unused and unexpired, then ends every session. */
   async reset(rawToken: string, newPassword: string, factor: SecondFactor = {}, origin: Origin = {}): Promise<void> {
-    const tokenHash = hashToken(rawToken);
+    const tokenHash = hashLinkToken(rawToken);
     const now = new Date();
     const token = await prismaUnscoped.passwordResetToken.findUnique({
       where: { tokenHash },
-      select: { id: true, userId: true, usedAt: true, expiresAt: true, user: { select: { email: true, platformRole: true } } },
+      select: { id: true, userId: true, usedAt: true, expiresAt: true, user: { select: { email: true, emailVerifiedAt: true, platformRole: true } } },
     });
     if (!token) throw Errors.validation(RESET_INVALID_MESSAGE);
     const admin = token.user.platformRole === "SUPER_ADMIN";
@@ -160,13 +160,31 @@ export const passwordResetService = {
       // Claiming the link and checking it are one statement, so two uses at once cannot both succeed.
       const claimed = await tx.passwordResetToken.updateMany({ where: { id: token.id, usedAt: null, expiresAt: { gt: now } }, data: { usedAt: now } });
       if (claimed.count === 0) throw Errors.validation(RESET_INVALID_MESSAGE);
-      await tx.user.update({ where: { id: token.userId }, data: { passwordHash } });
+      // The link came by email, so using it shows the email is theirs.
+      const confirms = !token.user.emailVerifiedAt;
+      await tx.user.update({ where: { id: token.userId }, data: { passwordHash, ...(confirms ? { emailVerifiedAt: now } : {}) } });
+      if (confirms) await claimCustomerRecords(tx, token.userId, token.user.email);
       await tx.passwordResetToken.updateMany({ where: { userId: token.userId, usedAt: null }, data: { usedAt: now } });
       await tx.refreshToken.deleteMany({ where: { userId: token.userId } }); // every session ends
     });
     if (admin) {
       await recordSecurityEvent(prismaUnscoped, token.userId, "admin.password_reset", origin, { sessionsEnded: true });
-      await tellPasswordChanged(token.user.email).catch((err: Error) => logger.error({ err: err.message }, "[password reset] could not send the password-changed notice"));
+      await tellPasswordChanged(token.user.email, true).catch((err: Error) => logger.error({ err: err.message }, "[password reset] could not send the password-changed notice"));
     }
+  },
+
+  /** On "Your account", with the current password. Every other device is signed out; `keepSession` is this one's. */
+  async change(userId: string, currentPassword: string, newPassword: string, keepSession: string | undefined): Promise<void> {
+    const user = await prismaUnscoped.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true, passwordHash: true, platformRole: true } });
+    // Theirs goes through the reset link, which also asks for the two-step code.
+    if (user.platformRole === "SUPER_ADMIN") throw Errors.forbidden('A platform admin changes their password with "Forgot password".');
+    if (!(await passwordLib.verify(currentPassword, user.passwordHash))) throw Errors.validation("That is not your current password.");
+    const passwordHash = await passwordLib.hash(newPassword);
+    await prismaUnscoped.$transaction([
+      prismaUnscoped.user.update({ where: { id: userId }, data: { passwordHash } }),
+      prismaUnscoped.passwordResetToken.updateMany({ where: { userId, usedAt: null }, data: { usedAt: new Date() } }),
+      prismaUnscoped.refreshToken.deleteMany({ where: { userId, ...(keepSession ? { tokenHash: { not: refreshToken.hash(keepSession) } } : {}) } }),
+    ]);
+    void tellPasswordChanged(user.email, false).catch((err: Error) => logger.error({ err: err.message }, "[password] could not send the password-changed notice"));
   },
 };

@@ -1,8 +1,21 @@
 import { RequestHandler } from "express";
 import { authService } from "./auth.service";
-import { registerSchema, registerCustomerSchema, loginSchema, loginTwoFactorSchema, forgotPasswordSchema, resetPasswordSchema } from "./auth.validation";
+import {
+  changeEmailSchema,
+  changePasswordSchema,
+  forgotPasswordSchema,
+  loginSchema,
+  loginTwoFactorSchema,
+  registerCustomerSchema,
+  registerSchema,
+  resendVerificationSchema,
+  resetPasswordSchema,
+  verifyEmailSchema,
+} from "./auth.validation";
 import { originOf } from "../adminSecurity/securityAudit";
 import { passwordResetService, RESET_REQUESTED_MESSAGE } from "./passwordReset.service";
+import { emailVerificationService } from "./emailVerification.service";
+import { answer, parse } from "../../lib/http";
 import { Errors } from "../../errors/AppError";
 import { env } from "../../config/env";
 
@@ -23,6 +36,21 @@ function setRefreshCookie(res: Parameters<RequestHandler>[1], token: string, exp
 }
 
 export const authController = {
+  verifyEmail: answer((req) => emailVerificationService.confirm(parse(verifyEmailSchema, req.body).token)),
+
+  resendVerification: answer((req) => emailVerificationService.resend(req.userId!, parse(resendVerificationSchema, req.body ?? {}).storeId), 202),
+
+  /** The new address is used once its own link is. */
+  changeEmail: answer((req) => {
+    const { email, password, storeId } = parse(changeEmailSchema, req.body);
+    return emailVerificationService.requestChange(req.userId!, email, password, storeId);
+  }, 202),
+
+  changePassword: answer((req) => {
+    const { currentPassword, newPassword } = parse(changePasswordSchema, req.body);
+    return passwordResetService.change(req.userId!, currentPassword, newPassword, req.cookies?.[REFRESH_COOKIE_NAME]);
+  }),
+
   /** B1: always 202 with the same message, registered email or not. */
   forgotPassword: (async (req, res, next) => {
     const parsed = forgotPasswordSchema.safeParse(req.body);

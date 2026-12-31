@@ -1,11 +1,13 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/requireAuth.middleware";
 import { requireOwner } from "../../middleware/requireOwner.middleware";
+import { withTenantContext } from "../../middleware/tenantContext.middleware";
 import { answer, parse } from "../../lib/http";
 import { storeService } from "./store.service";
-import { taxSchema, updateContactSchema } from "./store.validation";
+import { openSchema, taxSchema, updateContactSchema } from "./store.validation";
 import { storeController } from "./store.controller";
 import { policyController } from "./policy.controller";
+import { setupService } from "./setup.service";
 
 // Mounted at /stores/:storeId; see app.ts. Registered after the more specific
 // /stores/:storeId/{staff,products,uploads} routers, but Express only matches routes this
@@ -27,6 +29,9 @@ storeRouter.put("/contact", requireAuth, requireOwner, answer(async (req) => sto
 // The tax on what it sells, online and at the register.
 storeRouter.get("/tax", requireAuth, requireOwner, answer((req) => storeService.tax(req.params.storeId)));
 storeRouter.put("/tax", requireAuth, requireOwner, answer((req) => storeService.setTax(req.params.storeId, parse(taxSchema, req.body))));
+// What is left to do before the shop can open, and opening or closing it.
+storeRouter.get("/setup", requireAuth, requireOwner, withTenantContext, answer((req) => setupService.get(req.params.storeId)));
+storeRouter.put("/open", requireAuth, requireOwner, withTenantContext, answer((req) => setupService.setOpen(req.params.storeId, parse(openSchema, req.body).open)));
 // The shop's own policy pages: anyone may read them; only the owner writes them.
 storeRouter.get("/policies", policyController.list);
 storeRouter.put("/policies/:kind", requireAuth, requireOwner, policyController.set);

@@ -43,6 +43,8 @@ These were added in later phases; the screen itself was designed in code.
 | Screen | Added in | Operations it uses |
 |---|---|---|
 | Merchant sign up and sign in | Phase 1 | auth_register, auth_login, auth_refresh, auth_logout, auth_forgot_password, auth_reset_password, users_me_get, users_me_stores_list |
+| Your account: name, email, password, confirmed email | Phase 8 | users_me_update, auth_verify_email, auth_resend_verification, auth_change_email, auth_change_password |
+| Shop setup, opening and closing | Phase 8 | store_setup_get, store_open_update |
 | Customer sign up, sign in, My account and order | Phase 3 | auth_register_customer, auth_login, orders_mine, orders_get |
 | Products list, bulk changes, and CSV import and export | Launch phase 3 | catalog_products_list, catalog_bulk, catalog_export, catalog_import_preview, catalog_import, products_set_stock |
 | Product page with options and variants | Launch phase 3 | catalog_product_get, products_create, products_update, products_delete |

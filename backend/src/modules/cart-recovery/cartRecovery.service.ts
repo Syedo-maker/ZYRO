@@ -78,8 +78,8 @@ async function recoverOneInContext(storeId: string, userId: string, key: string)
 
   // Before the cart is read: a cart outlives a deleted store in Redis (up to its 7-day TTL), and
   // reading it would fail with "Store not found" on every scan until then.
-  const tenant = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { name: true, currency: true, slug: true } });
-  if (!tenant) return "skipped";
+  const tenant = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { name: true, currency: true, slug: true, isOpen: true } });
+  if (!tenant?.isOpen) return "skipped"; // a closed shop has nothing to come back to
 
   const owner: CartOwner = { kind: "user", id: userId };
   const cart = await cartService.get(storeId, owner);

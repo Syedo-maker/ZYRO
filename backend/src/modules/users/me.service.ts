@@ -1,5 +1,6 @@
 import { StaffPermission } from "@prisma/client";
 import { prismaUnscoped } from "../../lib/prisma";
+import { emailVerificationService } from "../auth/emailVerification.service";
 
 /** Permissions as the API spells them ("products_write"), the same form the staff endpoints take. */
 const ALL_PERMISSIONS = Object.values(StaffPermission).map((p) => p.toLowerCase());
@@ -38,9 +39,17 @@ export const meService = {
       id: user.id,
       email: user.email,
       name: user.name,
+      emailVerified: user.emailVerifiedAt !== null,
+      /** Asked for on "Your account", and waiting for its link to be used. */
+      pendingEmail: await emailVerificationService.pendingChange(user.id, user.email),
       platformAdmin: user.platformRole === "SUPER_ADMIN",
       preferredExperience: (user.preferredExperience as Experience | null) ?? null,
     };
+  },
+
+  async setName(userId: string, name: string | null) {
+    await prismaUnscoped.user.update({ where: { id: userId }, data: { name } });
+    return (await this.getProfile(userId))!;
   },
 
   /** Remembers the choice made on the landing screen. Grants nothing. */

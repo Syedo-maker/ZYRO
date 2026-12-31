@@ -40,7 +40,6 @@ export const staffService = {
    * merchant elsewhere) before they can be added as staff.
    */
   async create(input: CreateStaffInput) {
-    // Emails are stored and matched exactly as typed, the same as registration and login.
     const email = input.email;
     let user = await prisma.user.findUnique({ where: { email } });
     if (user && input.password) {

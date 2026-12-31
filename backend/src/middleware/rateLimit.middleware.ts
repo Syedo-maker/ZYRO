@@ -84,6 +84,15 @@ export const forgotEmailLimiter = limiter("forgot-email", 60 * 60 * 1000, env.ra
 /** Resets tried with a link, per IP per window. The tokens cannot be guessed; this keeps anyone from trying. */
 export const resetLimiter = limiter("reset", windowMs, env.rateLimit.resetMax, { keyGenerator: clientIp });
 
+/** "Confirm your email" messages per account per hour, so nobody can fill an inbox with them. */
+export const confirmEmailLimiter = limiter("confirm-email", 60 * 60 * 1000, env.rateLimit.confirmEmailMax, { keyGenerator: (req) => `u:${req.userId}` });
+
+/** Wrong passwords typed on "Your account" (to change the email or the password), per account per window. */
+export const accountPasswordLimiter = limiter("account-password", windowMs, env.rateLimit.loginEmailMax, {
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `u:${req.userId}`,
+});
+
 /** Registrations per IP per hour: slows bulk account creation. */
 export const registerLimiter = limiter("register", 60 * 60 * 1000, env.rateLimit.registerMax, { keyGenerator: clientIp });
 

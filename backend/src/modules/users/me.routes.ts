@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { requireAuth } from "../../middleware/requireAuth.middleware";
-import { answer } from "../../lib/http";
+import { z } from "zod";
+import { answer, parse } from "../../lib/http";
+import { meService } from "./me.service";
 import { addressService } from "./address.service";
 import { meController } from "./me.controller";
 
@@ -8,6 +10,8 @@ import { meController } from "./me.controller";
 export const meRouter = Router();
 
 meRouter.get("/", requireAuth, meController.getProfile);
+const nameSchema = z.object({ name: z.string().trim().max(120).transform((n) => n || null) }).strict();
+meRouter.patch("/", requireAuth, answer((req) => meService.setName(req.userId!, parse(nameSchema, req.body).name)));
 meRouter.get("/stores", requireAuth, meController.listStores);
 // Kept at checkout when the shopper asks for it.
 meRouter.get("/addresses", requireAuth, answer((req) => addressService.list(req.userId!)));

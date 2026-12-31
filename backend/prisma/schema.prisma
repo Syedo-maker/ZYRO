@@ -170,6 +170,8 @@ model User {
   email        String       @unique
   passwordHash String
   name         String?
+  /// When they showed that the email is theirs (a link sent to it). Null until then.
+  emailVerifiedAt DateTime?
   platformRole PlatformRole @default(USER)
   /**
    * Which experience to open after signing in: "shopper" or "merchant". **Routing only, never
@@ -185,6 +187,7 @@ model User {
   staffMemberOf    StaffMember[]
   refreshTokens    RefreshToken[]
   passwordResets   PasswordResetToken[]
+  emailVerifications EmailVerification[]
   emailOptOuts     EmailOptOut[]
   customerProfiles Customer[]
   orderEvents OrderEvent[]
@@ -238,6 +241,22 @@ model PasswordResetToken {
   @@index([userId])
 }
 
+/// A link that confirms an email: the one an account signed up with, or a new one it wants to change to
+/// (`email` then differs from the account's). Only the SHA-256 of the token is stored; each works once.
+model EmailVerification {
+  id        String    @id @default(cuid())
+  userId    String
+  email     String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
 /// A merchant's store. The tenant-isolation boundary for every scoped table below.
 model Tenant {
   id                    String   @id @default(cuid())
@@ -251,6 +270,9 @@ model Tenant {
   taxRate               Decimal  @default(0) @db.Decimal(5, 2)
   /// True when the prices already hold the tax, so it is shown but not added.
   pricesIncludeTax      Boolean  @default(false)
+  /// False while the owner is still setting the shop up, or has closed it: shoppers see that it is closed
+  /// and cannot order. The register keeps working.
+  isOpen                Boolean  @default(true)
   /// Last order number issued for this tenant; incremented atomically inside createOrder.
   orderCounter          Int      @default(0)
   /// Largest manual discount, as a percentage of the subtotal, a cashier may give at the
