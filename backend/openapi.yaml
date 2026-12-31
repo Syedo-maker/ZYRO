@@ -4027,9 +4027,8 @@ paths:
       operationId: store_domain_update
       summary: Set or clear the store's custom domain
       description: |
-        Owner-only. Setting a domain needs a plan that includes one (Business): otherwise `402` with an
-        `upgrade` hint. Clearing (`null`) is always allowed. Only the name is stored; serving the storefront
-        on it is not built yet.
+        Owner-only. No plan includes a custom domain yet, because serving the storefront on one is not
+        built: setting one answers `402`. Clearing (`null`) is always allowed.
       requestBody:
         required: true
         content:
@@ -6518,7 +6517,7 @@ components:
         logoUrl: { type: [string, "null"], format: uri }
         themeColor: { type: [string, "null"], description: "The merchant's colour, #RRGGBB. Storefronts adjust it for contrast; see the frontend's lib/brandTheme.ts." }
         currency: { type: string, description: "The store's currency (ISO code), used to format prices." }
-        cardPayments: { type: boolean, description: "Whether shoppers can pay by card (the platform's Stripe is set up). Only on the public profile (GET /stores/{storeId})." }
+        cardPayments: { type: boolean, description: "Whether shoppers can pay by card (switched on for this platform, and Stripe is set up). Only on the public profile (GET /stores/{storeId})." }
         description:
           type: [string, "null"]
           description: "One public line about the shop, written by its owner. Shown on the storefront and in the directory."

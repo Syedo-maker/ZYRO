@@ -153,6 +153,7 @@ const CHOICES: Record<string, { values: string[]; neededFor: string }> = {
   FORCE_HTTPS: { values: ["true", "false"], neededFor: "the HTTPS-only redirect" },
   AI_DISABLED: { values: ["true", "false"], neededFor: "the AI kill switch" },
   AI_ENABLED: { values: ["true", "false"], neededFor: "the AI kill switch" },
+  SHOPPER_CARD_PAYMENTS: { values: ["true", "false"], neededFor: "shoppers paying by card" },
   COOKIE_SAME_SITE: { values: ["lax", "none"], neededFor: "staying signed in when the web app and the API are on different sites" },
 };
 
@@ -170,7 +171,11 @@ const URLS: Record<string, { schemes: string[]; neededFor: string }> = {
 };
 
 const OPTIONAL_FEATURES: { feature: string; needs: (s: Source) => string[] }[] = [
-  { feature: "card payments (Stripe Checkout and plan billing)", needs: (s) => ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].filter((n) => !set(s[n])) },
+  { feature: "plan billing by card (Stripe)", needs: (s) => ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].filter((n) => !set(s[n])) },
+  {
+    feature: "shoppers paying by card (Stripe Checkout)",
+    needs: (s) => [...["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"].filter((n) => !set(s[n])), ...(s.SHOPPER_CARD_PAYMENTS === "true" ? [] : ["SHOPPER_CARD_PAYMENTS"])],
+  },
   { feature: "AI features", needs: (s) => (set(s.ANTHROPIC_API_KEY) || set(s.OPENAI_API_KEY) ? [] : ["ANTHROPIC_API_KEY (or OPENAI_API_KEY)"]) },
   {
     feature: "sending email (cart recovery, password reset)",

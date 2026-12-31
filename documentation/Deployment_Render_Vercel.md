@@ -43,7 +43,8 @@ Render creates `JWT_ACCESS_SECRET`, `COD_PHONE_PEPPER` and `METRICS_TOKEN` itsel
 | `AZURE_STORAGE_CONNECTION_STRING` | Azure storage account, Access keys | With `azure` |
 | `ANTHROPIC_API_KEY` | Anthropic console | For AI features |
 | `EMAIL_PROVIDER`, `BREVO_API_KEY`, `BREVO_FROM_EMAIL` | Brevo | For email |
-| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe, test mode only | For card payments |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Stripe, test mode only | For plan billing by card |
+| `SHOPPER_CARD_PAYMENTS` | `true` or `false` (default `false`) | Leave it out. `true` lets shoppers pay shops by card, and that money goes to ZYRO's own Stripe account, not to the shop. |
 | `PLAN_PRICES`, `PLAN_PAYMENT_METHODS`, `PLAN_APPROVER_EMAILS`, `PLAN_REFUND_INSTRUCTIONS` | You, see `Pro_Plan_Payments.md` | For Pro plan payments by transfer |
 
 Leaving an optional group empty switches that feature off with a clear message. The API refuses to
@@ -101,7 +102,7 @@ by mistake, treat the password as known to others:
   visitor's requests can be spread over several counters, and visitors who reach the same Vercel
   server can share one. Nobody can fake an address: a made-up `X-Forwarded-For` or `X-Real-IP` is
   ignored on both paths, and the `x-zyro-edge` secret cannot be guessed. At demo traffic the effect
-  is small. This is planned to be revisited after the viva.
+  is small. This is planned to be revisited before launch.
 
 ## Free-plan limits
 

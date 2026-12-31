@@ -32,6 +32,7 @@ process.env.TWO_FACTOR_KEY ??= randomBytes(32).toString("base64");
 // E2E_NO_STRIPE=1 runs the platform as a store without Stripe would (frontend/e2e/payments-no-stripe.e2e.mjs).
 process.env.STRIPE_SECRET_KEY = process.env.E2E_NO_STRIPE === "1" ? "" : "sk_test_e2e";
 process.env.STRIPE_WEBHOOK_SECRET = process.env.E2E_NO_STRIPE === "1" ? "" : "whsec_e2e_secret";
+process.env.SHOPPER_CARD_PAYMENTS ??= process.env.E2E_NO_STRIPE === "1" ? "false" : "true";
 // Plan payments by transfer (Pro plan payments): example settings only, and e2e- approvers the
 // browser test creates (cleanup-test-data.ts removes them).
 // The shop directory's showcase demo store (lib/demo.ts): a test store made into a demo store with

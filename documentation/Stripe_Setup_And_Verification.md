@@ -13,6 +13,8 @@ Until now the Stripe integration had only been tested against a stand-in. This r
 | `STRIPE_WEBHOOK_SECRET` | In `backend/.env`; verified to be the same secret the webhook forwarder signs with. |
 | Webhook forwarding | `npx --yes @stripe/cli listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired,customer.subscription.created,customer.subscription.updated,customer.subscription.deleted --forward-to localhost:5000/api/v1/webhooks/stripe` (must be running whenever you test payments locally). |
 
+Shoppers' card payments also need `SHOPPER_CARD_PAYMENTS=true` (off by default). Turn it on only to test: the money goes to ZYRO's own Stripe account, not to the shop.
+
 To repeat on another machine: install nothing globally, run `npx --yes @stripe/cli sandbox create --email <your email>`, copy the test key it saves (the CLI keeps it in `~/.config/stripe/config.toml`) into `backend/.env` as `STRIPE_SECRET_KEY`, run `npx --yes @stripe/cli listen --print-secret` and put that value in `STRIPE_WEBHOOK_SECRET`, then start the forwarder as above.
 
 ## Verified against real Stripe (22 checks, three full runs in a row)

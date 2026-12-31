@@ -170,6 +170,9 @@ export const env = {
   stripe: {
     secretKey: process.env.STRIPE_SECRET_KEY,
     webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+    // Off unless switched on by name: there is one Stripe account, ZYRO's own, so a shopper's card
+    // payment would reach ZYRO and not the shop. Plan billing does not depend on this.
+    shopperCards: process.env.SHOPPER_CARD_PAYMENTS === "true",
   },
   jwt: {
     accessSecret: jwtAccessSecret,

@@ -64,7 +64,8 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     aiGenerationsPerMonth: 800,
     aiChatMessagesPerMonth: 2500,
     analyticsMaxDays: 366, // the longest window analytics accepts at all (MAX_RANGE_DAYS)
-    customDomain: true,
+    // No plan includes one until shops are really served on their own domain (Launch_Plan.md, phase 8).
+    customDomain: false,
   },
 };
 

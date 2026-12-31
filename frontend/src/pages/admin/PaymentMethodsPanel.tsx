@@ -26,7 +26,7 @@ function Toggle({ id, label, checked, onChange }: { id: string; label: string; c
 /**
  * Which ways the store takes money (Part E), on the owner's Settings page: cash on delivery with its
  * limits and how strict the trust check is, and manual bank or wallet transfer with the details a
- * shopper needs. Card payments are always on and are set up separately.
+ * shopper needs.
  */
 export function PaymentMethodsPanel({ storeId, currency }: { storeId: string; currency: string }) {
   const [settings, setSettings] = useState<PaymentSettings | null>(null)
@@ -79,7 +79,6 @@ export function PaymentMethodsPanel({ storeId, currency }: { storeId: string; cu
   return (
     <section aria-label="Payment methods" className="rounded-2xl border border-border bg-surface p-5">
       <h2 className="font-display text-base font-bold">Ways to pay</h2>
-      <p className="mt-1 text-sm text-text-secondary">Card payments are always on. These are the other ways shoppers can pay you.</p>
 
       {notice && (
         <div className="mt-3">

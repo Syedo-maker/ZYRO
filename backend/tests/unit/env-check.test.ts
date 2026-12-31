@@ -74,7 +74,11 @@ describe("the startup environment check", () => {
   it("lists the optional features that are off, by the settings they need", () => {
     const r = checkEnv(base());
     const features = r.disabled.map((d) => d.feature);
-    expect(features).toEqual(expect.arrayContaining(["card payments (Stripe Checkout and plan billing)", "AI features", "recommendations and semantic search"]));
+    expect(features).toEqual(expect.arrayContaining(["plan billing by card (Stripe)", "shoppers paying by card (Stripe Checkout)", "AI features", "recommendations and semantic search"]));
+    // Stripe keys alone switch on plan billing, never shoppers' cards.
+    const withStripe = checkEnv({ ...base(), STRIPE_SECRET_KEY: "x", STRIPE_WEBHOOK_SECRET: "y" });
+    expect(withStripe.disabled.map((d) => d.feature)).not.toContain("plan billing by card (Stripe)");
+    expect(withStripe.disabled.find((d) => d.feature.startsWith("shoppers paying by card"))?.missing).toEqual(["SHOPPER_CARD_PAYMENTS"]);
     const withAi = checkEnv({ ...base(), ANTHROPIC_API_KEY: "x" });
     expect(withAi.disabled.map((d) => d.feature)).not.toContain("AI features");
   });

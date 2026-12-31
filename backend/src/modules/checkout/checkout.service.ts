@@ -1,7 +1,7 @@
 import { Types } from "mongoose";
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { getRedis } from "../../lib/redis";
-import { getStripeGateway } from "../../lib/stripe";
+import { getStripeGateway, shopperCardsAvailable } from "../../lib/stripe";
 import { minChargeMinor } from "../../lib/currencies";
 import { env } from "../../config/env";
 import { Product, priceOf } from "../../models/Product.model";
@@ -103,7 +103,9 @@ export const checkoutService = {
    * confirms payment (webhook.service.ts).
    */
   async createSession(storeId: string, owner: CartOwner, input: CreateSessionInput) {
-    // Fail early with a clear 503 if Stripe is not configured, before touching any data.
+    // Fail early with a clear 503 if shoppers cannot pay by card, before touching any data. Payments
+    // already started are not affected: the webhook still turns them into orders.
+    if (!shopperCardsAvailable()) throw Errors.serviceUnavailable("Card payment is not available. Choose another way to pay.");
     const stripe = getStripeGateway();
 
     const { key, tenant, shipping, snapshot, discount, subtotalCents } = await priceCart(storeId, owner, input);

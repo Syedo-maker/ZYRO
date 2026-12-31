@@ -74,15 +74,18 @@ export function LocalPaymentSection({
   const [options, setOptions] = useState<PaymentOptions | null>(null)
   const [placing, setPlacing] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   const refresh = useCallback(async () => {
     // Asked with whatever has been typed so far, so a shopper sees the choices update as they fill in.
     const probe = toOrderInput('cod', complete(delivery) ? delivery : { ...emptyDelivery, name: 'x', phone: '0000000000', line1: 'x', city: 'x' }, zoneId, code)
     setOptions(await paymentsApi.options(storeId, probe))
+    setLoadError(null)
   }, [storeId, delivery, zoneId, code])
 
   useEffect(() => {
-    refresh().catch(() => setOptions(null))
+    // A failed refresh keeps the choices already on the page; only a first load that fails says so.
+    refresh().catch((e) => setLoadError(errorMessage(e, 'Could not load the ways to pay. Reload the page to try again.')))
   }, [refresh])
 
   const set = <K extends keyof DeliveryDetails>(key: K, value: DeliveryDetails[K]) => onDeliveryChange({ ...delivery, [key]: value })
@@ -101,7 +104,7 @@ export function LocalPaymentSection({
 
   const codAvailable = options?.cod.available ?? false
   const bankAvailable = options?.bankTransfer.available ?? false
-  const cardAvailable = options?.card?.available ?? true
+  const cardAvailable = options?.card?.available ?? false
 
   // Card payment is offered only where it is set up. Without it, the first method that works is chosen
   // for the shopper, and the page is told so it does not show a card "Pay" button that cannot work.
@@ -121,6 +124,7 @@ export function LocalPaymentSection({
       </p>
     )
   }
+  if (!options && loadError) return <Alert>{loadError}</Alert>
   if (!options || (!codAvailable && !bankAvailable && method === 'card')) return null
 
   const choice = (value: PayMethod, title: string, note: string, disabled = false) => (

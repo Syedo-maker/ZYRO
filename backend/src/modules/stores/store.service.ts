@@ -4,7 +4,7 @@ import { planService } from "../billing/plan.service";
 import { Product } from "../../models/Product.model";
 import { MIN_PRODUCTS, NEW_STORE_BELOW } from "./directory.service";
 import { themeService } from "../themes/theme.service";
-import { env } from "../../config/env";
+import { shopperCardsAvailable } from "../../lib/stripe";
 import type { UpdateBrandingInput, UpdateCurrencyInput, UpdateDomainInput, UpdateTrendSharingInput } from "./store.validation";
 
 const toPublicProfile = (t: {
@@ -35,9 +35,9 @@ export const storeService = {
     return {
       ...toPublicProfile(tenant),
       theme: await themeService.publishedFor(storeId),
-      // Whether shoppers can pay by card here: the platform's Stripe keys and webhook are set (the same
-      // rule as checkout's payment options). The storefront footer says "Secure checkout by Stripe" only then.
-      cardPayments: Boolean(env.stripe.secretKey && env.stripe.webhookSecret),
+      // The same rule as checkout's payment options. The storefront footer says "Secure checkout by
+      // Stripe" only then.
+      cardPayments: shopperCardsAvailable(),
     };
   },
 
@@ -114,7 +114,7 @@ export const storeService = {
   },
 
   /**
-   * Sets or clears the store's custom domain. Setting one needs a plan that includes it (Business);
+   * Sets or clears the store's custom domain. Setting one needs a plan that includes it (none does yet);
    * clearing one is always allowed, so a store that lapses to Free can still remove its domain.
    * Only the name is stored: serving the storefront on that domain is not built yet.
    */

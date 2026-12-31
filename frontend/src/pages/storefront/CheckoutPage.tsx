@@ -94,8 +94,8 @@ export function CheckoutPage() {
 
   // Part E: a local method places the order here rather than sending the shopper to Stripe.
   const [method, setMethod] = useState<PayMethod>('card')
-  // Whether this platform takes cards (Stripe set up); the payment section reports it.
-  const [cardOffered, setCardOffered] = useState(true)
+  // Off until the payment section reports that cards are offered here.
+  const [cardOffered, setCardOffered] = useState(false)
   const onAvailability = useCallback((a: { card: boolean }) => setCardOffered(a.card), [])
   const showCard = method === 'card' && cardOffered
   const [delivery, setDelivery] = useState<DeliveryDetails>(emptyDelivery)

@@ -112,7 +112,7 @@ async function main() {
     const day = 24 * 3600 * 1000, now = Date.now();
     const range = (d: number) => `?from=${new Date(now - d * day).toISOString()}&to=${new Date(now).toISOString()}`;
     check("limits: analytics 30 days is fine on Free, 60 days is 402", (await api("GET", `/stores/${A.storeId}/analytics/summary${range(30)}`, { token: A.token })).status === 200 && (await api("GET", `/stores/${A.storeId}/analytics/summary${range(60)}`, { token: A.token })).json.upgrade?.feature === "analytics_range");
-    check("limits: a custom domain on Free is 402 (Business only)", (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "shop.example.com" } })).json?.upgrade?.requiredPlan === "Business");
+    check("limits: a custom domain on Free is 402", (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "shop.example.com" } })).status === 402);
     check("limits: clearing a domain is always allowed", (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: null } })).status === 200);
 
     // ---- subscribe ----
@@ -155,7 +155,7 @@ async function main() {
     await handleStripeEvent({ type: "checkout.session.completed", data: { object: { id: "cs_sub2", mode: "subscription", payment_status: "paid", amount_total: 3900, currency: "usd", customer: "cus_1", subscription: "sub_2", metadata: { purpose: "subscription", tenantId: A.storeId, plan: "BUSINESS" } } } } as any);
     check("resubscribe: Business after a lapse", (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json.plan.tier === "BUSINESS");
     check("out of order: a late 'deleted' about the OLD subscription is ignored", (await handleStripeEvent({ type: "customer.subscription.deleted", data: { object: { id: "sub_1" } } } as any)) === "ignored" && (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json.plan.tier === "BUSINESS");
-    check("business: a custom domain can be set, is validated, and is unique", (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "Shop.Example.com" } })).json.customDomain === "shop.example.com" && (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "https://x.com/path" } })).status === 400);
+    check("business: a custom domain is refused too while shops cannot use one, and a bad name is a 400", (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "shop.example.com" } })).status === 402 && (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "https://x.com/path" } })).status === 400);
     // lazy expiry with no webhook at all
     await prismaUnscoped.tenant.update({ where: { id: A.storeId }, data: { planExpiresAt: new Date(Date.now() - 3 * day) } });
     const lapsed = (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json;
@@ -243,7 +243,7 @@ declare([
   "limits: a third staff account on Free is 402 with an upgrade hint to Pro",
   "limits: the 51st product on Free is 402 with an upgrade hint",
   "limits: analytics 30 days is fine on Free, 60 days is 402",
-  "limits: a custom domain on Free is 402 (Business only)",
+  "limits: a custom domain on Free is 402",
   "limits: clearing a domain is always allowed",
   "subscribe: returns the Checkout URL, and the price sent to Stripe is the server's (1200), not anything from the client",
   "subscribe: an unknown plan and the Free plan are 400",
@@ -266,7 +266,7 @@ declare([
   "free again: over the limit means no new products, existing ones stay",
   "resubscribe: Business after a lapse",
   "out of order: a late 'deleted' about the OLD subscription is ignored",
-  "business: a custom domain can be set, is validated, and is unique",
+  "business: a custom domain is refused too while shops cannot use one, and a bad name is a 400",
   "expiry: past the paid period plus grace the store is Free even with no webhook, and says what it lapsed from",
   "expiry: inside the 24 hour grace the paid plan still works",
   "top-up: returns a Checkout URL priced by the server",

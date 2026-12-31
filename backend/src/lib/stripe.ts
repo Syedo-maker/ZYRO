@@ -302,6 +302,9 @@ const stripeBreaker = createBreaker("stripe", {
   openError: () => Errors.serviceUnavailable("Card payments are temporarily unavailable. Please try again in a moment, or choose another way to pay."),
 });
 
+/** Whether shoppers may pay a shop by card. Separate from plan billing, where the money is ZYRO's. */
+export const shopperCardsAvailable = () => env.stripe.shopperCards && Boolean(env.stripe.secretKey && env.stripe.webhookSecret);
+
 export function getStripeGateway(): StripeGateway {
   if (override) return override;
   real ??= guard(stripeBreaker, createRealGateway(), { skip: ["constructEvent"] });

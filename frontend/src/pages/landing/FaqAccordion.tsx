@@ -28,11 +28,11 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'Do you support cash on delivery?',
-    a: 'Yes. You can take cash on delivery and bank transfers, and card payments too once they are switched on. For a transfer, the shopper sends a photo of the receipt and the AI reads it to help you check it, but you confirm every payment yourself. Cash-on-delivery orders get a risk assessment you can act on or ignore.',
+    a: 'Yes. You can take cash on delivery and bank transfers. For a transfer, the shopper sends a photo of the receipt and the AI reads it to help you check it, but you confirm every payment yourself. Cash-on-delivery orders get a risk assessment you can act on or ignore.',
   },
   {
     q: 'Can I use my own domain name?',
-    a: 'Not yet, honestly. The Business plan reserves a custom domain and you can save one, but serving your shop on it is still being built. Until then every shop runs on its own ZYRO link, which works perfectly well for sharing.',
+    a: 'Not yet. Every shop has its own ZYRO link.',
   },
   {
     q: 'Does it work on a phone?',

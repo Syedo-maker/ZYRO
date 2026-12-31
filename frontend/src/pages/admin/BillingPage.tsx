@@ -24,7 +24,7 @@ function features(p: PlanInfo): string[] {
     `${p.aiGenerationsPerMonth} AI generations a month`,
     `${p.aiChatMessagesPerMonth} assistant replies a month`,
     `Sales reports up to ${p.analyticsMaxDays} days`,
-    p.customDomain ? 'Your own domain name' : 'No custom domain',
+    ...(p.customDomain ? ['Your own domain name'] : []),
   ]
 }
 

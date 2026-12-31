@@ -41,6 +41,7 @@ x-backend-env: &backend-env
   # Optional: pass real test keys through from your shell to try payments or AI here.
   STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
   STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+  SHOPPER_CARD_PAYMENTS: ${SHOPPER_CARD_PAYMENTS:-false}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
 
 x-limits: &small
