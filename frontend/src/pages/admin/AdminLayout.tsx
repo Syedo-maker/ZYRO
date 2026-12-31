@@ -79,7 +79,7 @@ const PLATFORM_ITEM: NavItem = { label: 'Platform', to: '/admin/platform', icon:
 /** On a phone these three are always one tap away, beside Menu. */
 const PHONE_BAR = ['/admin/dashboard', '/admin/orders', '/admin/products']
 
-const ROW = 'flex min-h-11 items-center gap-3 rounded-control px-3 text-sm lg:min-h-8'
+const ROW = 'flex min-h-11 items-center gap-3 rounded-full px-3.5 text-sm lg:min-h-9'
 const QUIET = 'font-medium text-on-inverse-secondary hover:bg-subtle hover:text-on-inverse'
 const BAR = 'flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium -outline-offset-2'
 
@@ -138,7 +138,7 @@ export function AdminLayout() {
         <div className="mb-2 flex min-h-11 items-center justify-between pl-3">
           {/* The logo goes to this person's home: Home, the register for a Cashier, or Platform. */}
           <Link to={homePath(user, stores, activeStore)} aria-label="ZYRO, go to your home page" className="rounded-control">
-            <Wordmark className="text-xl text-on-inverse" />
+            <Wordmark className="text-2xl text-on-inverse" />
           </Link>
           <button type="button" onClick={() => setMenuOpen(false)} aria-label="Close menu" className="grid h-11 w-11 place-items-center rounded-control text-on-inverse-secondary hover:bg-subtle lg:hidden">
             <X aria-hidden="true" className="h-5 w-5" />
@@ -149,7 +149,7 @@ export function AdminLayout() {
             <ul key={group[0].to} role="list" className="flex flex-col">
               {group.map((item) => (
                 <li key={item.to}>
-                  <NavLink to={item.to} className={({ isActive }) => `${ROW} ${isActive ? 'bg-brand-soft font-semibold text-brand-ink' : QUIET}`}>
+                  <NavLink to={item.to} className={({ isActive }) => `${ROW} ${isActive ? 'bg-brand font-bold text-on-brand' : QUIET}`}>
                     <Icon of={item.icon} />
                     {item.label}
                   </NavLink>

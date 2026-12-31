@@ -82,7 +82,7 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
       <div className="flex flex-col gap-5">
         <div className="flex items-baseline justify-between">
           <span className="text-sm text-text-secondary">Total due</span>
-          <span className="font-display text-3xl font-bold tabular-nums">{money(quote.total)}</span>
+          <span className="font-serif text-5xl leading-none tracking-tight">{money(quote.total)}</span>
         </div>
 
         <ul className="flex flex-col gap-4">
@@ -97,7 +97,7 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
                       aria-pressed={r.method === m.value}
                       onClick={() => update(r.id, { method: m.value, tendered: '' })}
                       className={`flex-1 h-11 rounded-control border text-sm font-semibold ${
-                        r.method === m.value ? 'border-brand-ink bg-brand-soft text-brand-ink' : 'border-border hover:bg-bg'
+                        r.method === m.value ? 'border-text bg-text text-bg' : 'border-border hover:bg-bg'
                       }`}
                     >
                       {m.label}
@@ -189,7 +189,7 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
         {changeCents > 0 && (
           <div className="rounded-xl bg-success-soft px-4 py-3 flex justify-between items-baseline" aria-live="polite">
             <span className="text-sm font-semibold text-success">Change to give</span>
-            <span className="font-display text-2xl font-bold text-success tabular-nums">{money(changeCents / 100)}</span>
+            <span className="font-serif text-4xl leading-none text-success">{money(changeCents / 100)}</span>
           </div>
         )}
         {tenderedShort && <Alert>The cash received is less than the cash payment.</Alert>}

@@ -266,7 +266,7 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
                   aria-pressed={discountType === t}
                   aria-label={t === 'amount' ? `Discount in ${currency}` : 'Discount in percent'}
                   onClick={() => switchDiscount(t)}
-                  className={`h-9 min-w-11 rounded-lg px-3 text-sm font-semibold ${discountType === t ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`}
+                  className={`h-9 min-w-11 rounded-lg px-3 text-sm font-semibold ${discountType === t ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
                 >
                   {t === 'amount' ? currencySymbol(currency) : '%'}
                 </button>

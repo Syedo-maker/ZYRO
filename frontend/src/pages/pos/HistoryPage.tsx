@@ -65,7 +65,7 @@ export function HistoryPage() {
   return (
     <div className="max-w-6xl mx-auto p-6 flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-xl font-bold">Sales history</h1>
+        <h1 className="title">Sales history</h1>
         <div className="flex flex-col gap-1.5 w-full sm:w-80">
           <label htmlFor="sales-search" className="text-sm font-medium text-text">
             Find a sale by number, customer name or email

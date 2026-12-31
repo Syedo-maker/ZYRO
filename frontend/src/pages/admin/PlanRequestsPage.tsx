@@ -41,7 +41,7 @@ export function PlanRequestsPage() {
     <div className="flex max-w-6xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Plan payments</h1>
+          <h1 className="title">Plan payments</h1>
           <p className="mt-1 text-sm text-text-secondary">Owners paying by transfer. Only you decide: the automatic checks only help.</p>
         </div>
         <label className="flex items-center gap-2 text-sm text-text-secondary">
@@ -169,7 +169,7 @@ function PlanRequestDetail({ id, token }: { id: string; token?: string }) {
     <div className="flex max-w-4xl flex-col gap-6">
       <div>
         {/* The way back to the queue is the "Back to plan payments" link above the page (AdminLayout). */}
-        <h1 className="text-2xl font-bold tracking-tight">{r.storeName}</h1>
+        <h1 className="title">{r.storeName}</h1>
         <p className="mt-1 text-sm text-text-secondary">{r.ownerEmail}</p>
       </div>
       {error && <Alert>{error}</Alert>}

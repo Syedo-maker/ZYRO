@@ -39,7 +39,7 @@ export function StockStepper({
           aria-label={`One less (${label})`}
           disabled={disabled || !valid || n <= 0}
           onClick={() => onChange(String(n - 1))}
-          className={`${stepButton} rounded-l-[10px]`}
+          className={`${stepButton} rounded-l-full`}
         >
           −
         </button>
@@ -61,7 +61,7 @@ export function StockStepper({
           aria-label={`One more (${label})`}
           disabled={disabled || !valid}
           onClick={() => onChange(String(n + 1))}
-          className={`${stepButton} rounded-r-[10px]`}
+          className={`${stepButton} rounded-r-full`}
         >
           +
         </button>

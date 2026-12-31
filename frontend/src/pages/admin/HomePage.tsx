@@ -78,6 +78,8 @@ function HomeContent() {
     <div className="flex max-w-6xl flex-col gap-5">
       <PageHeader title="Home" />
 
+      <div className="grid items-start gap-5 lg:grid-cols-3">
+      <div className="flex min-w-0 flex-col gap-5 lg:col-start-3 lg:row-start-1">
       <Panel title="To do">
         {!tasks ? (
           <Spinner label="Loading your tasks" />
@@ -97,23 +99,6 @@ function HomeContent() {
           </ul>
         )}
       </Panel>
-
-      <div className="grid items-start gap-5 lg:grid-cols-3">
-        <Panel title={`Sales, last ${DAYS} days`} className="lg:col-span-2" action={<Link to="/admin/reports" className={LINK}>See reports</Link>}>
-          {!sales ? (
-            <Spinner label="Loading your sales" />
-          ) : sales.totals.orders === 0 ? (
-            <p className="text-text-secondary">No sales yet.</p>
-          ) : (
-            <>
-              <p className="mb-5 flex flex-wrap items-baseline gap-x-3">
-                <span className="text-3xl font-bold tracking-tight tabular-nums">{formatMoney(sales.totals.netSales, sales.currency)}</span>
-                <span className="text-text-secondary">from {count(sales.totals.orders, 'order', 'orders')}{sales.totals.refunds.total > 0 && `, after ${formatMoney(sales.totals.refunds.total, sales.currency)} refunded`}</span>
-              </p>
-              <SalesByDayChart daily={sales.daily} currency={sales.currency} />
-            </>
-          )}
-        </Panel>
 
         <Panel title="Running out">
           {!todo ? (
@@ -150,6 +135,23 @@ function HomeContent() {
               {todo.lowStock.total > todo.lowStock.items.length && (
                 <p className="mt-4 text-sm text-text-secondary">And {todo.lowStock.total - todo.lowStock.items.length} more.</p>
               )}
+            </>
+          )}
+        </Panel>
+      </div>
+
+        <Panel brand title={`Sales, last ${DAYS} days`} className="sm:p-8 lg:col-span-2 lg:col-start-1 lg:row-start-1" action={<Link to="/admin/reports" className={LINK}>See reports</Link>}>
+          {!sales ? (
+            <Spinner label="Loading your sales" />
+          ) : sales.totals.orders === 0 ? (
+            <p className="text-text-secondary">No sales yet.</p>
+          ) : (
+            <>
+              <p className="mb-8 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <span className="font-serif text-figure tracking-tight">{formatMoney(sales.totals.netSales, sales.currency)}</span>
+                <span className="text-text-secondary">from {count(sales.totals.orders, 'order', 'orders')}{sales.totals.refunds.total > 0 && `, after ${formatMoney(sales.totals.refunds.total, sales.currency)} refunded`}</span>
+              </p>
+              <SalesByDayChart daily={sales.daily} currency={sales.currency} />
             </>
           )}
         </Panel>

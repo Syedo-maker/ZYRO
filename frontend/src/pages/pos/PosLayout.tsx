@@ -25,7 +25,7 @@ export function PosEntry() {
   if (stores.length === 1) return <Navigate to={`/pos/${stores[0].id}`} replace />
   return (
     <Centered>
-      <h1 className="font-display text-lg font-bold mb-3">Which store?</h1>
+      <h1 className="title mb-3">Which store?</h1>
       <ul className="flex flex-col gap-2">
         {stores.map((s) => (
           <li key={s.id}>
@@ -120,7 +120,7 @@ function PosFrame() {
   const [closing, setClosing] = useState(false)
 
   const link = ({ isActive }: { isActive: boolean }) =>
-    `inline-flex min-h-11 items-center rounded-control px-4 py-2 text-sm font-semibold transition-colors ${isActive ? 'bg-on-inverse/15 text-on-inverse' : 'text-on-inverse/75 hover:text-on-inverse'}`
+    `inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-semibold transition-colors ${isActive ? 'bg-brand text-on-brand' : 'text-on-inverse/75 hover:text-on-inverse'}`
 
   async function signOut() {
     await logout()
@@ -129,7 +129,7 @@ function PosFrame() {
 
   return (
     <div className="min-h-screen flex flex-col bg-bg print:bg-surface">
-      <header className="bg-inverse text-on-inverse flex flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 print:hidden">
+      <header className="bg-inverse text-on-inverse flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border px-5 py-3 print:hidden">
         {/* The logo goes to this person's home: the dashboard for an owner or Manager, the register for a Cashier. */}
         <Link
           to={dashboard ?? `/pos/${storeId}`}
@@ -137,7 +137,7 @@ function PosFrame() {
           aria-label="ZYRO, go to your home page"
           className="inline-flex min-h-11 items-center rounded-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
-          <Wordmark className="text-lg" />
+          <Wordmark className="text-2xl" />
         </Link>
         <div className="text-sm text-on-inverse/75">{session.store.name}</div>
         <nav aria-label="Register sections" className="flex gap-1">
@@ -169,7 +169,7 @@ function PosFrame() {
               <span className="text-on-inverse/75">Shift open since {formatDateTime(shift.openedAt)}</span>
               <button
                 onClick={() => setClosing(true)}
-                className="rounded-control border border-on-inverse/40 px-3 py-1.5 font-semibold hover:bg-on-inverse/10"
+                className="rounded-full border border-on-inverse/40 px-4 py-1.5 font-semibold hover:bg-on-inverse/10"
               >
                 Close shift
               </button>

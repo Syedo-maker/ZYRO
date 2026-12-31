@@ -70,7 +70,7 @@ export function StudioPreview({ storeId, productId, theme, tokens }: { storeId: 
   }[page]
 
   const segment = (active: boolean) =>
-    `inline-flex min-h-9 items-center gap-1.5 rounded-control px-3 text-xs font-semibold transition-colors ${active ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`
+    `inline-flex min-h-9 items-center gap-1.5 rounded-control px-3 text-xs font-semibold transition-colors ${active ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`
 
   return (
     <section aria-label="Live preview" className="flex min-h-0 flex-1 flex-col gap-3">

@@ -157,7 +157,7 @@ export function ProductScoutPanel({ onAdd }: { onAdd: (prefill: ScoutPrefill) =>
                       type="button"
                       aria-pressed={period === d}
                       onClick={() => setPeriod(d)}
-                      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${period === d ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`}
+                      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${period === d ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
                     >
                       {d} days
                     </button>

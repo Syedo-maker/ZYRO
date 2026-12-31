@@ -86,7 +86,7 @@ export function UpgradeProPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Upgrade to Pro</h1>
+        <h1 className="title">Upgrade to Pro</h1>
         <p className="mt-1 text-sm text-text-secondary">
           {activeStore.name}. <Link to="/admin/billing" className="underline underline-offset-4">See what each plan includes</Link>
         </p>
@@ -115,7 +115,7 @@ export function UpgradeProPage() {
         <section aria-label="Price and payment details" className="flex flex-col gap-4 rounded-2xl border border-border bg-surface p-5">
           <div className="flex flex-wrap items-baseline justify-between gap-3">
             <h2 className="font-display text-lg font-bold">Pro, 30 days</h2>
-            <p className="font-display text-2xl font-bold" aria-label="Price">
+            <p className="font-serif text-5xl leading-none tracking-tight" aria-label="Price">
               {priceLabel(data.price.amountMinor, data.price.currency, formatMoney)}
             </p>
           </div>

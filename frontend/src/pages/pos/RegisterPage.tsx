@@ -142,7 +142,7 @@ function Register() {
           )}
         </div>
 
-        <div className="border-t border-border px-5 py-4 flex flex-col gap-3">
+        <div className="brand-block m-3 mt-0 flex flex-col gap-4 rounded-3xl p-5">
           <div className="flex gap-2 text-sm">
             <button
               onClick={() => setDialog('customer')}
@@ -186,8 +186,8 @@ function Register() {
             )}
             <dt className="text-text-secondary">Tax</dt>
             <dd className="text-right tabular-nums">{quote ? money(quote.taxAmount) : '-'}</dd>
-            <dt className="font-display text-lg font-bold pt-1">Total</dt>
-            <dd className="text-right font-display text-lg font-bold pt-1 tabular-nums">{quote ? money(quote.total) : '-'}</dd>
+            <dt className="self-end pt-2 text-lg font-bold">Total</dt>
+            <dd className="pt-2 text-right font-serif text-5xl leading-none tracking-tight">{quote ? money(quote.total) : '-'}</dd>
           </dl>
 
           <div className="flex gap-2">
@@ -365,12 +365,12 @@ function ProductPane({
                     searchRef.current?.focus()
                   }}
                   disabled={out}
-                  className="w-full h-full text-left rounded-xl border border-border bg-surface p-3 flex flex-col gap-1 hover:border-brand-ink disabled:opacity-60 disabled:hover:border-border"
+                  className="w-full h-full text-left rounded-2xl border border-border bg-surface p-3 flex flex-col gap-1 hover:bg-subtle disabled:opacity-60 disabled:hover:border-border"
                 >
                   {p.image ? (
-                    <img src={p.image} alt="" className="h-20 w-full object-cover rounded-lg mb-1" />
+                    <img src={p.image} alt="" className="h-28 w-full object-cover rounded-xl mb-1" />
                   ) : (
-                    <span aria-hidden="true" className="h-20 w-full rounded-lg bg-bg mb-1" />
+                    <span aria-hidden="true" className="h-28 w-full rounded-xl bg-bg mb-1" />
                   )}
                   <span className="text-sm font-semibold leading-tight">{p.title}</span>
                   <span className="text-sm tabular-nums">{money(p.price)}</span>

@@ -240,7 +240,7 @@ export function BillingPage() {
                 <section aria-label={`${p.name} plan`} className={`flex h-full flex-col gap-4 rounded-2xl border bg-surface p-5 ${current ? 'border-brand-ink' : 'border-border'}`}>
                   <div>
                     <h3 className="font-display text-base font-bold">{p.name}</h3>
-                    <p className="mt-1 font-display text-2xl font-bold">{price}</p>
+                    <p className="mt-1 font-serif text-5xl leading-none tracking-tight">{price}</p>
                   </div>
                   <ul className="flex flex-1 flex-col gap-1.5 text-sm text-text-secondary">
                     {features(p).map((f) => (

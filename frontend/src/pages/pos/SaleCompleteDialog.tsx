@@ -12,7 +12,7 @@ export function SaleCompleteDialog({ sale, onClose }: { sale: Sale; onClose: () 
         {sale.changeDue > 0 && (
           <div className="rounded-xl bg-success-soft px-4 py-4 text-center" role="status">
             <div className="text-sm font-semibold text-success">Change to give</div>
-            <div className="font-display text-4xl font-bold text-success tabular-nums">{formatMoney(sale.changeDue, sale.currency)}</div>
+            <div className="font-serif text-7xl leading-none text-success">{formatMoney(sale.changeDue, sale.currency)}</div>
           </div>
         )}
         <div className="max-h-[46vh] overflow-y-auto rounded-xl border border-border py-4 px-3">

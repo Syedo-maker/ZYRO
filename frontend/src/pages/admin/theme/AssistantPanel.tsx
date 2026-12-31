@@ -96,7 +96,7 @@ export function AssistantPanel({
                   {t.options?.map((o, i) => {
                     const current = (tried[t.id] ?? t.applied) === i
                     return (
-                      <li key={i} className={`flex flex-col gap-2 rounded-xl border p-3 ${current ? 'border-brand-ink bg-brand-soft' : 'border-border bg-surface'}`}>
+                      <li key={i} className={`flex flex-col gap-2 rounded-xl border p-3 ${current ? 'border-brand-ink bg-subtle' : 'border-border bg-surface'}`}>
                         <ThemeSwatch tokens={o.tokens} />
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0">

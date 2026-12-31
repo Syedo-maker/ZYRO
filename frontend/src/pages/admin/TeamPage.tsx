@@ -211,7 +211,7 @@ export function TeamPage() {
           {(Object.keys(ROLES) as Role[]).map((r) => (
             <label
               key={r}
-              className={`rounded-xl border p-4 cursor-pointer flex flex-col gap-1 ${form.role === r ? 'border-brand-ink bg-brand-soft' : 'border-border'}`}
+              className={`rounded-xl border p-4 cursor-pointer flex flex-col gap-1 ${form.role === r ? 'border-brand-ink bg-subtle' : 'border-border'}`}
             >
               <span className="flex items-center gap-2 text-sm font-semibold">
                 <input type="radio" name="role" className="h-6 w-6 accent-brand-ink" checked={form.role === r} onChange={() => setForm({ ...form, role: r })} />

@@ -20,7 +20,7 @@ function Step({ label, value, sent, note }: { label: string; value: number | nul
   return (
     <div className="flex flex-col gap-1">
       <dt className="text-xs font-semibold text-text-secondary">{label}</dt>
-      <dd className="font-display text-2xl font-bold tabular-nums">
+      <dd className="font-serif text-5xl leading-none tracking-tight">
         {value === null ? <span className="text-base font-semibold text-text-secondary">Not tracked</span> : value}
         {value !== null && sent > 0 && label !== 'Sent' && <span className="ml-1.5 text-sm font-semibold text-text-secondary">({Math.round((value / sent) * 100)}%)</span>}
       </dd>

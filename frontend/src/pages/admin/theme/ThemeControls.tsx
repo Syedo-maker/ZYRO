@@ -39,7 +39,7 @@ function Choice<T extends string>({ label, value, options, onChange }: { label: 
             role="radio"
             aria-checked={value === o.id}
             onClick={() => onChange(o.id)}
-            className={`min-h-9 rounded-control border px-3 text-xs font-semibold transition-colors ${value === o.id ? 'border-brand-ink bg-brand-soft text-brand-ink' : 'border-border text-text-secondary hover:border-text/40 hover:text-text'}`}
+            className={`min-h-9 rounded-control border px-3 text-xs font-semibold transition-colors ${value === o.id ? 'border-text bg-text text-bg' : 'border-border text-text-secondary hover:border-text/40 hover:text-text'}`}
           >
             {o.label}
           </button>
@@ -137,7 +137,7 @@ export function ThemeControls({
                 type="button"
                 onClick={() => applyPreset(p)}
                 aria-pressed={theme.preset === p.id}
-                className={`flex w-full flex-col gap-1.5 rounded-xl border p-2 text-left transition-colors ${theme.preset === p.id ? 'border-brand-ink bg-brand-soft' : 'border-border hover:border-text/40'}`}
+                className={`flex w-full flex-col gap-1.5 rounded-xl border p-2 text-left transition-colors ${theme.preset === p.id ? 'border-brand-ink bg-subtle' : 'border-border hover:border-text/40'}`}
               >
                 <ThemeSwatch tokens={p.tokens} className="h-12" />
                 <span className="text-xs font-semibold text-text">{p.name}</span>

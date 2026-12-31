@@ -101,7 +101,7 @@ export function ScoutOnboarding({
                     type="button"
                     aria-pressed={on}
                     onClick={() => toggle(name)}
-                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? 'border-brand-ink bg-brand-soft text-brand-ink' : 'border-border text-text-secondary hover:bg-bg'}`}
+                    className={`rounded-full border px-3 py-1 text-xs font-semibold ${on ? 'border-text bg-text text-bg' : 'border-border text-text-secondary hover:bg-bg'}`}
                   >
                     {on ? '✓ ' : ''}
                     {name}

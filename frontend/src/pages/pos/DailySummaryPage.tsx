@@ -56,7 +56,7 @@ export function DailySummaryPage() {
   return (
     <div className="max-w-6xl mx-auto p-6 flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-xl font-bold">Daily summary</h1>
+        <h1 className="title">Daily summary</h1>
         <div className="flex items-end gap-3 print:hidden">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="summary-date" className="text-sm font-medium text-text">
@@ -154,9 +154,9 @@ export function DailySummaryPage() {
 
 function Stat({ label, value, note, strong }: { label: string; value: string; note?: string; strong?: boolean }) {
   return (
-    <div className={`rounded-2xl border p-4 ${strong ? 'border-brand-ink bg-brand-soft' : 'border-border bg-surface'}`}>
+    <div className={`rounded-2xl p-5 ${strong ? 'brand-block' : 'border border-border bg-surface'}`}>
       <div className="text-xs font-semibold text-text-secondary">{label}</div>
-      <div className="font-display text-2xl font-bold tabular-nums mt-1">{value}</div>
+      <div className="font-serif text-4xl leading-tight tracking-tight mt-1">{value}</div>
       {note && <div className="text-xs text-text-secondary mt-0.5">{note}</div>}
     </div>
   )

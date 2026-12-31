@@ -73,7 +73,7 @@ export function WriteWithAi({ storeId, draft, onUse }: WriteWithAiProps) {
             type="button"
             aria-pressed={mode === 'manual'}
             onClick={() => setMode('manual')}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${mode === 'manual' ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium ${mode === 'manual' ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
           >
             Write it myself
           </button>
@@ -81,7 +81,7 @@ export function WriteWithAi({ storeId, draft, onUse }: WriteWithAiProps) {
             type="button"
             aria-pressed={mode === 'ai'}
             onClick={() => setMode('ai')}
-            className={`rounded-md px-3 py-1.5 text-sm font-medium ${mode === 'ai' ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium ${mode === 'ai' ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
           >
             Write with AI
           </button>

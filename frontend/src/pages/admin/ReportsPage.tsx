@@ -61,7 +61,7 @@ function ReportsContent() {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Reports">
-        <div role="group" aria-label="Period" className="flex rounded-control border border-border-input bg-surface p-0.5">
+        <div role="group" aria-label="Period" className="flex rounded-full border border-border-input bg-surface p-1">
           {PERIODS.map((d) => (
             <button
               key={d}
@@ -71,7 +71,7 @@ function ReportsContent() {
                 pick(d)
               }}
               aria-pressed={days === d}
-              className={`h-9 rounded-md px-3 text-sm font-medium ${days === d ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`}
+              className={`h-9 rounded-full px-4 text-sm font-medium ${days === d ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
             >
               {d} days
             </button>
@@ -85,11 +85,15 @@ function ReportsContent() {
 
       {data && t && p && (
         <>
-          <section aria-label="Key figures" className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-2xl border border-border bg-surface p-5 xl:grid-cols-4">
-            <StatTile label="Net sales" value={money(t.netSales)} current={t.netSales} previous={p.netSales} />
+          <section aria-label="Key figures" className="grid gap-5 lg:grid-cols-5">
+            <div className="brand-block rounded-2xl p-6 lg:col-span-2">
+              <StatTile big label="Net sales" value={money(t.netSales)} current={t.netSales} previous={p.netSales} />
+            </div>
+            <div className="grid grid-cols-2 content-center gap-x-6 gap-y-5 rounded-2xl border border-border bg-surface p-6 sm:grid-cols-3 lg:col-span-3">
             <StatTile label="Orders" value={String(t.orders)} current={t.orders} previous={p.orders} />
             <StatTile label="Average order" value={money(t.averageOrderValue)} current={t.averageOrderValue} previous={p.averageOrderValue} />
             <StatTile label="Refunds" value={money(t.refunds.total)} current={t.refunds.total} previous={p.refunds.total} invert />
+            </div>
           </section>
 
           {t.orders === 0 && t.refunds.count === 0 ? (

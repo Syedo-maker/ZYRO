@@ -137,7 +137,7 @@ export function ReturnDialog({ sale, onClose, onReturned }: { sale: Sale; onClos
                 aria-pressed={method === m}
                 onClick={() => setMethod(m)}
                 className={`flex-1 h-11 rounded-control border text-sm font-semibold capitalize ${
-                  method === m ? 'border-brand-ink bg-brand-soft text-brand-ink' : 'border-border hover:bg-bg'
+                  method === m ? 'border-text bg-text text-bg' : 'border-border hover:bg-bg'
                 }`}
               >
                 {m}
@@ -166,7 +166,7 @@ export function ReturnDialog({ sale, onClose, onReturned }: { sale: Sale; onClos
 
         <div className="rounded-xl bg-bg px-4 py-3 flex items-baseline justify-between" aria-live="polite">
           <span className="text-sm text-text-secondary">Refund to give</span>
-          <span className="font-display text-2xl font-bold tabular-nums">{picked > 0 ? money(estimate) : '-'}</span>
+          <span className="font-serif text-5xl leading-none tracking-tight">{picked > 0 ? money(estimate) : '-'}</span>
         </div>
         {error && <Alert>{error}</Alert>}
 

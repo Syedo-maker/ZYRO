@@ -146,7 +146,7 @@ function Studio({ storeId }: { storeId: string }) {
       aria-selected={tab === id}
       aria-controls={`studio-panel-${id}`}
       onClick={() => setTab(id)}
-      className={`min-h-10 flex-1 rounded-control text-sm font-semibold transition-colors ${tab === id ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`}
+      className={`min-h-10 flex-1 rounded-control text-sm font-semibold transition-colors ${tab === id ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
     >
       {label}
     </button>
@@ -156,7 +156,7 @@ function Studio({ storeId }: { storeId: string }) {
     <div className="-m-4 flex min-h-[calc(100vh-68px)] flex-col gap-4 p-4 pb-28 lg:-m-8 lg:p-8 lg:pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h1 className="text-2xl font-bold tracking-tight">Theme</h1>
+          <h1 className="title">Theme</h1>
           <p role="status" className={`text-xs font-semibold ${state.hasUnpublishedChanges ? 'text-warning' : 'text-success'}`}>
             {status}
           </p>

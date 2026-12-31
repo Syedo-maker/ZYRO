@@ -18,7 +18,7 @@ function Tile({ label, value, note }: { label: string; value: string; note?: str
   return (
     <div className="rounded-2xl border border-border bg-surface p-5">
       <p className="text-xs font-semibold text-text-secondary">{label}</p>
-      <p className="mt-1 font-display text-2xl font-bold">{value}</p>
+      <p className="mt-1 font-serif text-5xl leading-none tracking-tight">{value}</p>
       {note && <p className="mt-1 text-xs text-text-secondary">{note}</p>}
     </div>
   )
@@ -68,7 +68,7 @@ export function PlatformPage() {
   return (
     <div className="flex max-w-6xl flex-col gap-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Platform</h1>
+        <h1 className="title">Platform</h1>
         <p className="mt-1 text-sm text-text-secondary">Per-store totals only. No customer data is shown here.</p>
         <Link to="/admin/platform/plan-requests" className="mt-2 inline-block text-sm font-semibold underline underline-offset-4">
           Plan payments waiting for approval
