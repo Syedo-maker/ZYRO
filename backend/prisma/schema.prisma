@@ -150,6 +150,8 @@ enum ShiftStatus {
 enum DiscountType {
   PERCENTAGE
   FIXED
+  FREE_SHIPPING
+  BUY_X_GET_Y
 }
 
 enum CartRecoveryStatus {
@@ -1026,12 +1028,22 @@ model ShippingZone {
 model DiscountCode {
   id          String       @id @default(cuid())
   tenantId    String
+  /// What the shopper types; for an automatic discount, the name they see.
   code        String
   type        DiscountType
-  /// A percentage (0 to 100) or an amount in the store's currency, depending on `type`.
+  /// Applies by itself to every cart it fits, online and at the register.
+  automatic   Boolean      @default(false)
+  /// A percentage (0 to 100) or an amount in the store's currency, depending on `type`; 0 for the other types.
   value       Decimal      @db.Decimal(10, 2)
   /// The smallest subtotal (before discount and tax) the code applies to; null for any.
   minSubtotal Decimal?     @db.Decimal(10, 2)
+  /// BUY_X_GET_Y: in every (buy + get) units, the cheapest `get` are free.
+  buyQuantity Int?
+  getQuantity Int?
+  /// BUY_X_GET_Y: the products it counts; empty for the whole shop.
+  productIds  String[]     @default([])
+  oncePerCustomer Boolean  @default(false)
+  startsAt    DateTime?
   expiresAt   DateTime?
   /// Null means unlimited. Counted when an order is written; pending online checkouts
   /// count against it until they finish or lapse, so it cannot be overshot.

@@ -1,5 +1,6 @@
 // Mirrors the cart, checkout, order and shipping schemas in backend/openapi.yaml.
 import type { Store } from './api'
+import type { DiscountType } from './shop'
 import type { PublishedTheme } from '../lib/storeTheme'
 
 export interface StoreProfile extends Store {
@@ -53,8 +54,8 @@ export type DeliveryOption = Omit<ShippingZone, 'cities'> & { amount: number }
 
 export interface Quote {
   currency: string
-  /** The discount code that was applied, if any. */
-  discount?: { code: string; type: 'percentage' | 'fixed'; value: number } | null
+  /** The code typed, or the shop's automatic discount that takes off most. */
+  discount?: { code: string; automatic: boolean; type: DiscountType; value: number } | null
   subtotal: number
   discountAmount: number
   taxAmount: number

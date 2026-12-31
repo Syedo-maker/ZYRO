@@ -61,6 +61,8 @@ export interface PosQuote {
   lines: { productId: string; variantId: string; title: string; unitPrice: number; quantity: number; taxable: boolean; lineTotal: number }[]
   subtotal: number
   discountAmount: number
+  /** The shop's automatic discount that was applied, by name. */
+  discountCode: string | null
   discountPercent: number
   taxAmount: number
   taxIncluded: boolean

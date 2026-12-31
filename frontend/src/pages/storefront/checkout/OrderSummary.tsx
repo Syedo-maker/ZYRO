@@ -76,7 +76,7 @@ export function OrderSummary({ cart, quote, updating, code, codeError, onApplyCo
         <div aria-live="polite" aria-busy={updating} className={updating ? 'opacity-60' : ''}>
           <dl className="flex flex-col gap-2.5 border-t border-border pt-5">
             <Row label="Subtotal" value={formatMoney(quote.subtotal, quote.currency)} />
-            {quote.discountAmount > 0 && <Row label="Discount" value={`-${formatMoney(quote.discountAmount, quote.currency)}`} />}
+            {quote.discountAmount > 0 && <Row label={quote.discount?.automatic ? quote.discount.code : 'Discount'} value={`-${formatMoney(quote.discountAmount, quote.currency)}`} />}
             <Row
               label={days ? `Delivery, ${days.toLowerCase()}` : 'Delivery'}
               value={free ? 'Free' : chosen ? formatMoney(quote.shippingAmount, quote.currency) : quote.delivery.delivers ? 'Enter your city' : 'Not available'}

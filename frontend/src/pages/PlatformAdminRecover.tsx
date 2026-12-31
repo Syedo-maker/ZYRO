@@ -8,6 +8,7 @@ import { AuthShell, AUTH_LINK, AUTH_TITLE } from '../components/ui/AuthShell'
 import { apiFetch, authErrorMessage } from '../lib/apiClient'
 import { adminSecurityApi } from '../lib/adminSecurityApi'
 import { usePageMeta } from '../lib/pageMeta'
+import { useAuth } from '../context/AuthContext'
 
 /**
  * Getting back into the platform admin account (2026-12). By email when the site can send email (the
@@ -17,6 +18,7 @@ import { usePageMeta } from '../lib/pageMeta'
  */
 export function PlatformAdminRecoverPage() {
   usePageMeta({ title: 'Platform admin account recovery | ZYRO', description: 'Get back into the ZYRO platform admin account.' })
+  const { user } = useAuth()
   const [emailSetUp, setEmailSetUp] = useState<boolean | null>(null)
   const [email, setEmail] = useState('')
   const [sent, setSent] = useState<string | null>(null)
@@ -87,11 +89,13 @@ export function PlatformAdminRecoverPage() {
         <p>Change the password at once (by email or the terminal): that signs out every session. Then check Platform, Security for sign-ins that were not yours, make new recovery codes, and follow the platform admin guide for the keys to change.</p>
       </section>
 
-      <p className="text-center text-sm text-text-secondary">
-        <Link to="/login" className={AUTH_LINK}>
-          Log in
-        </Link>
-      </p>
+      {!user && (
+        <p className="text-center text-sm text-text-secondary">
+          <Link to="/login" className={AUTH_LINK}>
+            Log in
+          </Link>
+        </p>
+      )}
     </AuthShell>
   )
 }

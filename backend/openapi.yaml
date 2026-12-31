@@ -2674,10 +2674,11 @@ paths:
                   currency: { type: string }
                   discount:
                     type: [object, "null"]
-                    description: The code that was applied, or null.
+                    description: "What was applied: the typed code, or the automatic discount that takes off most. Null for neither."
                     properties:
                       code: { type: string }
-                      type: { type: string, enum: [percentage, fixed] }
+                      automatic: { type: boolean }
+                      type: { $ref: "#/components/schemas/DiscountType" }
                       value: { type: number }
                   subtotal: { type: number }
                   discountAmount: { type: number }
@@ -4962,7 +4963,8 @@ paths:
       description: |
         Requires the `discounts_write` staff permission (or owner). Codes are stored upper-case
         and matched ignoring case, and are unique within a store (two stores can both have
-        SAVE10). One code per order, no stacking, no partial application.
+        SAVE10). One discount per order, no stacking, no partial application: a code is refused
+        when an automatic discount already takes off more.
       requestBody:
         required: true
         content:
@@ -5011,6 +5013,7 @@ paths:
               properties:
                 active: { type: boolean }
                 usageLimit: { type: [integer, "null"], minimum: 1 }
+                startsAt: { type: [string, "null"], format: date-time }
                 expiresAt: { type: [string, "null"], format: date-time }
                 minSubtotal: { type: [number, "null"], minimum: 0 }
       responses:
@@ -5065,9 +5068,9 @@ paths:
                 properties:
                   valid: { type: boolean, enum: [true] }
                   code: { type: string }
-                  type: { type: string, enum: [percentage, fixed] }
+                  type: { $ref: "#/components/schemas/DiscountType" }
                   value: { type: number }
-                  discountAmount: { type: number }
+                  discountAmount: { type: number, description: "0 for `free_shipping` and `buy_x_get_y`, whose worth depends on the cart itself." }
         "400":
           description: |
             Code unknown, switched off, expired, used up, or the cart is below its minimum spend
@@ -9191,7 +9194,7 @@ components:
               lineTotal: { type: number }
         subtotal: { type: number }
         discountAmount: { type: number }
-        discountCode: { type: [string, "null"], description: "The store code applied, if any." }
+        discountCode: { type: [string, "null"], description: "The store code or the automatic discount applied, if any." }
         discountPercent: { type: number }
         taxAmount: { type: number }
         taxIncluded: { type: boolean }
@@ -9641,15 +9644,22 @@ components:
 
     DiscountType:
       type: string
-      enum: [percentage, fixed]
+      enum: [percentage, fixed, free_shipping, buy_x_get_y]
+      description: "`buy_x_get_y`: in every (buy + get) units that count, the cheapest `get` are free."
 
     DiscountCodeInput:
       type: object
-      required: [code, type, value]
+      required: [code, type]
       properties:
-        code: { type: string, pattern: "^[A-Za-z0-9_-]{3,30}$", description: "Letters, digits, hyphens and underscores; stored upper-case." }
+        code: { type: string, minLength: 3, maxLength: 30, description: "What shoppers type: letters, digits, hyphens and underscores, stored upper-case. For an automatic discount, the name they see, kept as written." }
+        automatic: { type: boolean, default: false, description: "Applies by itself to every cart it fits, online and at the register (free delivery only online). When several fit, the shopper gets the one that takes off most. Cannot have a usage limit or be once per customer." }
         type: { $ref: "#/components/schemas/DiscountType" }
-        value: { type: number, exclusiveMinimum: 0, description: "A percentage up to 100 for `percentage`, an amount in the store currency for `fixed`." }
+        value: { type: number, exclusiveMinimum: 0, description: "A percentage up to 100 for `percentage`, an amount in the store currency for `fixed`; left out for the others." }
+        buyQuantity: { type: integer, minimum: 1, maximum: 100, description: "`buy_x_get_y` only, and needed for it." }
+        getQuantity: { type: integer, minimum: 1, maximum: 100, description: "`buy_x_get_y` only, and needed for it." }
+        productIds: { type: array, maxItems: 100, items: { type: string }, description: "`buy_x_get_y` only: the products that count. Empty for the whole shop." }
+        oncePerCustomer: { type: boolean, default: false, description: "Each customer, known by account, email or phone, can use the code on one order. A cancelled order gives it back." }
+        startsAt: { type: string, format: date-time, description: "Until then it is `scheduled`." }
         minSubtotal: { type: number, minimum: 0, description: The smallest cart subtotal (before discount and tax) the code applies to. }
         usageLimit: { type: integer, minimum: 1, description: Omit for unlimited. }
         expiresAt: { type: string, format: date-time, description: Must be in the future when creating. }
@@ -9675,18 +9685,24 @@ components:
 
     DiscountCode:
       type: object
-      required: [id, code, type, value, usageCount, active, status]
+      required: [id, code, automatic, type, value, oncePerCustomer, usageCount, active, status]
       properties:
         id: { type: string }
         code: { type: string }
+        automatic: { type: boolean }
         type: { $ref: "#/components/schemas/DiscountType" }
-        value: { type: number }
+        value: { type: number, description: "0 for `free_shipping` and `buy_x_get_y`." }
+        buyQuantity: { type: [integer, "null"] }
+        getQuantity: { type: [integer, "null"] }
+        productIds: { type: array, items: { type: string } }
+        oncePerCustomer: { type: boolean }
+        startsAt: { type: [string, "null"], format: date-time }
         minSubtotal: { type: [number, "null"] }
         usageLimit: { type: [integer, "null"] }
         expiresAt: { type: [string, "null"], format: date-time }
         usageCount: { type: integer, description: Orders that have used the code. Refunds do not give a use back. }
         active: { type: boolean }
-        status: { type: string, enum: [active, inactive, expired, used_up] }
+        status: { type: string, enum: [active, inactive, scheduled, expired, used_up] }
         createdAt: { type: string, format: date-time }
 
     AnalyticsChannelFigures:

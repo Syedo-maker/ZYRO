@@ -178,7 +178,8 @@ async function linksOn(page) {
 }
 
 try {
-  for (const [role, r] of Object.entries(ROLES)) {
+  // ROLE=owner crawls as one of them, so several can run side by side.
+  for (const [role, r] of Object.entries(ROLES).filter(([name]) => !process.env.ROLE || name === process.env.ROLE)) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const page = await context.newPage()
     page.on('pageerror', (e) => problems.push(`${role}: ${e.message}`))

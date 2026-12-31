@@ -24,7 +24,7 @@ export const checkoutService = {
     const t = snapshot.totals;
     return {
       currency: tenant.currency,
-      discount: discount ? { code: discount.code, type: discount.type.toLowerCase(), value: discount.value } : null,
+      discount: discount ? { code: discount.code, type: discount.type.toLowerCase(), value: discount.value, automatic: discount.automatic } : null,
       subtotal: Number(t.subtotal),
       discountAmount: Number(t.discountAmount),
       taxAmount: Number(t.taxAmount),
@@ -54,6 +54,7 @@ export const checkoutService = {
     const snapshot: OrderSnapshot = { ...priced.snapshot, ...(delivery ? { delivery: { name: delivery.name, phone: delivery.phone, address: addressOf(delivery) } } : {}) };
     const { lines, totals, shipping } = snapshot;
     assertExpectedTotal(input.expectedTotal, totals.totalCents, tenant.currency);
+    await discountService.assertFirstUse(discount, storeId, { userId: owner.kind === "user" ? owner.id : null, email: delivery?.email, phone: delivery?.phone });
 
     // Stripe refuses a card payment under its minimum (lib/currencies.ts), so say so here, before
     // the shopper is sent to a payment page that would fail. A discount must never cause it either.
@@ -96,7 +97,7 @@ export const checkoutService = {
     // With a code, the record is created in the same transaction that checks the code still has
     // a use to give, so the pending checkout holds that use from the moment it exists.
     const record = await prisma.$transaction(async (tx) => {
-      if (discount) await discountService.assertCanHold(tx, storeId, discount.codeId, subtotalCents);
+      if (discount) await discountService.assertCanHold(tx, storeId, discount.codeId, subtotalCents, lines);
       return tx.checkoutSession.create({
         data: {
           tenantId: storeId,

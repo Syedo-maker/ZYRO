@@ -186,7 +186,7 @@ function Register() {
             <dd className="text-right tabular-nums">{quote ? money(quote.subtotal) : '-'}</dd>
             {quote && quote.discountAmount > 0 && (
               <>
-                <dt className="text-text-secondary">Discount ({quote.discountPercent}%)</dt>
+                <dt className="text-text-secondary">{quote.discountCode ?? `Discount (${quote.discountPercent}%)`}</dt>
                 <dd className="text-right tabular-nums">-{money(quote.discountAmount)}</dd>
               </>
             )}

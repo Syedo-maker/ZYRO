@@ -173,13 +173,23 @@ export interface CartRecoveryPerformance {
 
 // ---- Discount codes ----
 
-export type DiscountStatus = 'active' | 'inactive' | 'expired' | 'used_up'
+export type DiscountStatus = 'active' | 'inactive' | 'scheduled' | 'expired' | 'used_up'
+export type DiscountType = 'percentage' | 'fixed' | 'free_shipping' | 'buy_x_get_y'
 
 export interface DiscountCode {
   id: string
+  /** What shoppers type, or the name they see when it applies by itself. */
   code: string
-  type: 'percentage' | 'fixed'
+  automatic: boolean
+  type: DiscountType
+  /** 0 for free delivery and buy and get. */
   value: number
+  buyQuantity: number | null
+  getQuantity: number | null
+  /** Buy and get: the products that count; empty for all. */
+  productIds: string[]
+  oncePerCustomer: boolean
+  startsAt: string | null
   minSubtotal: number | null
   usageLimit: number | null
   expiresAt: string | null
@@ -191,8 +201,14 @@ export interface DiscountCode {
 
 export interface DiscountInput {
   code: string
-  type: 'percentage' | 'fixed'
-  value: number
+  automatic?: boolean
+  type: DiscountType
+  value?: number
+  buyQuantity?: number
+  getQuantity?: number
+  productIds?: string[]
+  oncePerCustomer?: boolean
+  startsAt?: string
   minSubtotal?: number
   usageLimit?: number
   expiresAt?: string
@@ -201,6 +217,7 @@ export interface DiscountInput {
 export interface DiscountUpdate {
   active?: boolean
   usageLimit?: number | null
+  startsAt?: string | null
   expiresAt?: string | null
   minSubtotal?: number | null
 }

@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { buttonStyles } from '../../components/ui/Button'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
 import { Spinner } from '../../components/ui/Spinner'
+import { checkoutApi } from '../../lib/storefrontApi'
+import type { Quote } from '../../types/commerce'
 import { deliverySummary } from '../../lib/delivery'
 import { useDeliveryAreas } from '../../lib/useDeliveryAreas'
 import { formatMoney } from '../../lib/format'
@@ -19,6 +21,17 @@ export function CartPage() {
   const areas = useDeliveryAreas(store.id)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** What the shop's automatic discount takes off this cart, if it has one. */
+  const [quote, setQuote] = useState<Quote | null>(null)
+
+  useEffect(() => {
+    if (!cart || cart.items.length === 0) return
+    let cancelled = false
+    checkoutApi.quote(store.id, {}).then((q) => !cancelled && setQuote(q)).catch(() => !cancelled && setQuote(null)) // the checkout says what is wrong
+    return () => {
+      cancelled = true
+    }
+  }, [cart, store.id])
 
   async function run(action: () => Promise<void>) {
     setBusy(true)
@@ -74,11 +87,17 @@ export function CartPage() {
           <h2 className="text-base font-bold">Order summary</h2>
 
           <div className="h-px bg-border" />
+          {quote?.discount && (
+            <div className="flex items-baseline justify-between gap-4 text-sm">
+              <span>{quote.discount.code}</span>
+              <span className="font-semibold tabular-nums">{quote.discount.type === 'free_shipping' ? 'Free delivery' : `-${formatMoney(quote.discountAmount, cart.currency)}`}</span>
+            </div>
+          )}
           <div className="flex items-baseline justify-between text-sm text-text-secondary">
             <span>Subtotal</span>
-            <span className="font-serif text-4xl leading-none text-text">{formatMoney(cart.subtotal, cart.currency)}</span>
+            <span className="font-serif text-4xl leading-none text-text">{formatMoney(cart.subtotal - (quote?.discountAmount ?? 0), cart.currency)}</span>
           </div>
-          {areas && <p className="text-sm">{deliverySummary(areas, (n) => formatMoney(n, cart.currency))}</p>}
+          {areas && quote?.discount?.type !== 'free_shipping' && <p className="text-sm">{deliverySummary(areas, (n) => formatMoney(n, cart.currency))}</p>}
 
           {hasStockProblem ? (
             <p className="text-xs font-semibold text-danger">Fix the items marked above to continue.</p>

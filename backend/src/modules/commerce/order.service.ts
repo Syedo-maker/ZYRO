@@ -288,7 +288,7 @@ export async function createOrder(input: CreateOrderInput, outerTx?: PrismaTx) {
     });
 
     if (input.discountCodeId) {
-      await discountService.redeem(tx, { tenantId: input.tenantId, codeId: input.discountCodeId, mode: input.redeem ?? "strict" });
+      await discountService.redeem(tx, { tenantId: input.tenantId, codeId: input.discountCodeId, mode: input.redeem ?? "strict", orderId: order.id, who: { customerId: input.customerId, email: input.guestEmail, phone: input.shipping?.address.phone } });
     }
 
     await inventoryService.deduct(tx, {

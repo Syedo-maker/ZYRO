@@ -1,5 +1,7 @@
 # Phase 3, Module 7 (part): Discount Codes (backend)
 
+> Extended on 2026-12-31 (launch plan, phase 6): automatic discounts, free delivery, buy and get, a first day and once per customer. `backend/openapi.yaml` is current; where this page says shipping is never discounted or lists two types, that was the first version.
+
 Status: complete and verified (103 new backend checks plus 4 in the security suite, and 16 checks against real Stripe). The other half of Module 7, the analytics dashboard, is a separate item in the plan and has not been started. The screens for entering a code and for managing codes belong to the Phase 3 frontend item and are not built here.
 
 ## What it does

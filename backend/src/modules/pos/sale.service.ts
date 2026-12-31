@@ -5,7 +5,7 @@ import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
 import { createOrder, priceFromCatalog, OrderSnapshot, type OrderItemInput } from "../commerce/order.service";
 import { calculateTotals, taxOf } from "../commerce/pricing.service";
-import { discountService, type ResolvedDiscount } from "../discounts/discount.service";
+import { amountOff, discountService, type ResolvedDiscount } from "../discounts/discount.service";
 import { orderInclude, toOrderView } from "../orders/order.presenter";
 import { posCatalogService } from "./catalog.service";
 import { shiftService, toCents } from "./shift.service";
@@ -61,14 +61,23 @@ export const saleService = {
 
     // A store code is set by the merchant, so it is not held to the cashier's manual-discount
     // limit; it must still pass its own rules (active, unexpired, under its limit, minimum spend).
+    // With neither, the best automatic discount applies, as it does online. Delivery ones mean nothing here.
     let code: ResolvedDiscount | null = null;
+    const subtotal = toCents(priced.totals.subtotal);
     if (discountCode) {
-      code = await discountService.resolve(prisma, tenantId, discountCode, toCents(priced.totals.subtotal));
+      code = await discountService.resolve(prisma, tenantId, discountCode, subtotal, { lines: priced.lines });
+      if (code.freeShipping) throw Errors.discountInvalid("This code gives free delivery, so it takes nothing off here.");
+    } else if (!discount) {
+      for (const a of await discountService.automatic(prisma, tenantId, priced.lines, subtotal)) {
+        if (a.discountCents > (code?.discountCents ?? 0)) code = a;
+      }
+    }
+    if (code) {
       priced = {
         lines: priced.lines,
         totals: calculateTotals({
           lines: priced.lines,
-          discount: { type: code.type, value: code.value },
+          discount: amountOff(code),
           ...taxOf(tenant),
         }),
       };
@@ -168,6 +177,8 @@ export const saleService = {
         if (input.customerId) customerId = (await posCatalogService.requireCustomer(tx, tenantId, input.customerId)).id;
         else if (input.customer) customerId = (await posCatalogService.upsertCustomer(tx, tenantId, input.customer)).id;
 
+        if (code?.oncePerCustomer && !customerId) throw Errors.validation("Add the customer first: this code can be used once per customer");
+
         const order = await createOrder(
           {
             tenantId,
@@ -175,7 +186,7 @@ export const saleService = {
             locationId: shift.locationId,
             cashierUserId: userId,
             shiftId: shift.id,
-            discountReason: input.discount?.reason ?? (code ? `Code ${code.code}` : undefined),
+            discountReason: input.discount?.reason ?? (code ? (code.automatic ? code.code : `Code ${code.code}`) : undefined),
             // Counted inside the sale itself: if the code stopped being usable meanwhile, the sale is refused.
             discountCodeId: code?.codeId,
             redeem: "strict",

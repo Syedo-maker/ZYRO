@@ -226,7 +226,7 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 ### Phase 6: Marketing and Online store (medium)
 
-- Automatic discounts, free shipping, buy one get one, per-customer limits, start and end dates
+- Automatic discounts, free shipping, buy one get one, per-customer limits, start and end dates (done 2026-12-31: one discount per order, the best automatic one unless a code takes off more, online and at the register)
 - Email campaigns to customer groups, only to people who agreed, with unsubscribe
 - Pages, menus and simpler theme editing with ready-made themes
 - SEO titles, redirects and product data for Google
@@ -246,7 +246,7 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 - Setup guide after sign-up: add a product, set shipping, choose payments, open the shop
 - Settings in separate pages with one save bar (done 2026-12-31: Settings, Ways to pay, Policies)
-- Verified email, staff invited by email, two-step login for owners, list of signed-in devices
+- Verified email, staff invited by email (both done 2026-12-31), two-step login for owners, list of signed-in devices
 - Activity log for important changes
 - Export shop data, close the shop, answer customer data requests
 - Shop's own domain with automatic HTTPS. Only then does the plan sell it again.
