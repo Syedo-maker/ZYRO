@@ -68,7 +68,10 @@ const SECTIONS: NavSection[] = [
     ],
   },
   { label: 'Customers', to: '/admin/customers', icon: UserRound, needs: 'orders_write' },
-  { label: 'Marketing', to: '/admin/marketing', icon: Megaphone, needs: 'discounts_write' },
+  {
+    label: 'Marketing', to: '/admin/marketing', icon: Megaphone, needs: 'discounts_write',
+    pages: [{ label: 'Emails', to: '/admin/marketing/emails', needs: 'discounts_write' }],
+  },
   {
     label: 'Reports', to: '/admin/reports', icon: ChartColumn, needs: 'analytics_read',
     pages: [{ label: 'Money', to: '/admin/reports/money', needs: 'analytics_read' }],

@@ -421,6 +421,8 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
     ['admin payments', `${WEB}/admin/payments`],
     ['admin team', `${WEB}/admin/team`],
     ['admin marketing', `${WEB}/admin/marketing`],
+    ['admin emails', `${WEB}/admin/marketing/emails`],
+    ['admin write email', `${WEB}/admin/marketing/emails/new`],
     ['admin reviews', `${WEB}/admin/reviews`],
     ['admin voice notes', `${WEB}/admin/voice-notes`],
   ]) {

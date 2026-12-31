@@ -9,6 +9,7 @@ import { errorMessage, logger } from "./lib/logger";
 import { logEnvReport } from "./config/envLog";
 import { initErrorTracking } from "./lib/errorTracking";
 import { closeQueuesOnShutdown, startWorkers } from "./workers";
+import { wakeCampaignsFromHere } from "./lib/campaignQueue";
 import { wakeEmailsFromHere } from "./lib/emailQueue";
 import { checkAiProviders, describeAiHealth } from "./lib/aiHealth";
 
@@ -21,6 +22,7 @@ async function main() {
   registerConnectionClosers();
   closeQueuesOnShutdown();
   wakeEmailsFromHere();
+  wakeCampaignsFromHere();
   if (env.workers.inProcess) await startWorkers();
   // Which AI key works, logged once by variable name (never its value), so a rejected key is found
   // here instead of as every AI feature failing. In the background: the API does not wait for it.

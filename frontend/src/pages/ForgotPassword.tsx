@@ -4,6 +4,7 @@ import { Button } from '../components/ui/Button'
 import { Input } from '../components/ui/Input'
 import { Alert } from '../components/ui/Alert'
 import { AuthShell, AUTH_LINK, AUTH_TITLE } from '../components/ui/AuthShell'
+import { useAuth } from '../context/AuthContext'
 import { apiFetch, authErrorMessage } from '../lib/apiClient'
 
 /**
@@ -14,7 +15,8 @@ import { apiFetch, authErrorMessage } from '../lib/apiClient'
 export function ForgotPasswordPage() {
   const [params] = useSearchParams()
   const storeId = params.get('store') ?? undefined
-  const [email, setEmail] = useState('')
+  const { user } = useAuth()
+  const [email, setEmail] = useState(user?.email ?? '')
   const [sent, setSent] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -57,12 +59,14 @@ export function ForgotPasswordPage() {
         </form>
       )}
 
-      <p className="text-center text-sm text-text-secondary">
-        {!sent && 'Remembered it? '}
-        <Link to={backTo} className={AUTH_LINK}>
-          Log in
-        </Link>
-      </p>
+      {!user && (
+        <p className="text-center text-sm text-text-secondary">
+          {!sent && 'Remembered it? '}
+          <Link to={backTo} className={AUTH_LINK}>
+            Log in
+          </Link>
+        </p>
+      )}
     </AuthShell>
   )
 }

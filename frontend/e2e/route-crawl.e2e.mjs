@@ -195,7 +195,8 @@ try {
     await page.getByRole('button', { name: /add to cart/i }).first().click().catch(() => undefined)
     await page.getByRole('link', { name: /^Cart, 1 item/ }).first().waitFor({ timeout: 15000 }).catch(() => undefined)
 
-    const queue = [r.home]
+    // The shop list may not show our two shops on its first page, so both are starting points as well.
+    const queue = [r.home, `/store/${A.slug}`, `/store/${B.slug}`]
     const seen = new Set(queue)
     const pages = []
     /** For each page found, the page whose link led to it (where "forward" starts). */

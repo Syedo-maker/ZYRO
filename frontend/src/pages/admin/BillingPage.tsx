@@ -24,6 +24,7 @@ function features(p: PlanInfo): string[] {
     `${p.maxStaff} staff ${p.maxStaff === 1 ? 'account' : 'accounts'}`,
     `${p.aiGenerationsPerMonth} AI generations a month`,
     `${p.aiChatMessagesPerMonth} assistant replies a month`,
+    `${p.marketingEmailsPerMonth.toLocaleString()} emails to customers a month`,
     `Sales reports up to ${p.analyticsMaxDays} days`,
     ...(p.customDomain ? ['Your own domain name'] : []),
   ]
@@ -226,6 +227,7 @@ export function BillingPage() {
           <UsageBar label="Staff accounts" used={usage.staff.used} limit={usage.staff.limit} unit="used" />
           <UsageBar label="AI generations this month" used={usage.aiGenerations.used} limit={usage.aiGenerations.limit} />
           <UsageBar label="Assistant replies this month" used={usage.aiChatMessages.used} limit={usage.aiChatMessages.limit} />
+          <UsageBar label="Emails to customers this month" used={usage.marketingEmails.used} limit={usage.marketingEmails.limit} />
         </div>
       </section>
 

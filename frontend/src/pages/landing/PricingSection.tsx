@@ -37,6 +37,7 @@ function planPoints(plan: PlanInfo): string[] {
     `${plan.maxProducts.toLocaleString()} products`,
     `${plan.aiGenerationsPerMonth} AI generations a month`,
     `${plan.aiChatMessagesPerMonth.toLocaleString()} shop assistant messages a month`,
+    `${plan.marketingEmailsPerMonth.toLocaleString()} emails to customers a month`,
     `${plan.maxStaff} staff accounts besides you`,
     plan.analyticsMaxDays >= 366 ? 'A full year of reports' : `${plan.analyticsMaxDays} days of reports`,
     plan.customDomain ? 'Your own domain name' : 'Your shop on a ZYRO link',

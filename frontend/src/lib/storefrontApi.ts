@@ -10,6 +10,8 @@ export interface CheckoutExtras {
   discountCode?: string
   /** The total on screen; the order is refused if it is no longer that. */
   expectedTotal?: number
+  /** They ticked "Email me offers". */
+  offers?: boolean
   saveAddress?: boolean
 }
 

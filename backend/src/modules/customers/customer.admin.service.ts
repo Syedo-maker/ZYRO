@@ -96,7 +96,7 @@ export const customerAdminService = {
   async get(tenantId: string, customerId: string) {
     const [[row], customer, currency, recent] = await Promise.all([
       rowsSql(tenantId, Prisma.sql`c."tenantId" = ${tenantId} AND c."id" = ${customerId}`, SORT.newest, 1, 0, customerId),
-      prisma.customer.findFirst({ where: { id: customerId, tenantId }, select: { note: true, userId: true } }),
+      prisma.customer.findFirst({ where: { id: customerId, tenantId }, select: { note: true, userId: true, offersAgreedAt: true, offersStoppedAt: true } }),
       currencyOf(tenantId),
       prisma.order.findMany({ where: { tenantId, customerId, channel: "ONLINE" }, orderBy: { createdAt: "desc" }, take: 50, select: { shippingName: true, shippingAddress: true } }),
     ]);
@@ -116,17 +116,19 @@ export const customerAdminService = {
       note: customer.note,
       /** They sign in with this email, so only they can change it. */
       hasAccount: customer.userId !== null,
+      /** Emails about offers: agreed, stopped by them, or never asked. */
+      offers: customer.offersStoppedAt ? "stopped" : customer.offersAgreedAt ? "agreed" : "none",
       addresses: [...addresses.values()].slice(0, 5),
     };
   },
 
-  async create(tenantId: string, input: CustomerDetails) {
+  async create(tenantId: string, { offers, ...input }: CustomerDetails) {
     const phoneKey = phoneKeyOf(input.phone);
     if (phoneKey && (await prisma.customer.findFirst({ where: { tenantId, phoneKey }, select: { id: true } }))) {
       throw Errors.conflict("A customer with this phone number already exists");
     }
     try {
-      const { id } = await prisma.customer.create({ data: { ...input, tenantId, phoneKey, tags: uniqueTags(input.tags ?? []) } });
+      const { id } = await prisma.customer.create({ data: { ...input, tenantId, phoneKey, tags: uniqueTags(input.tags ?? []), ...(offers && input.email ? { offersAgreedAt: new Date() } : {}) } });
       return this.get(tenantId, id);
     } catch (err) {
       if (taken(err)) throw Errors.conflict("A customer with this email already exists");
@@ -134,18 +136,22 @@ export const customerAdminService = {
     }
   },
 
-  async update(tenantId: string, customerId: string, input: CustomerDetails) {
+  async update(tenantId: string, customerId: string, { offers, ...input }: CustomerDetails) {
     const current = await prisma.customer.findFirst({ where: { id: customerId, tenantId } });
     if (!current) throw Errors.notFound("Customer");
     if (input.email !== undefined && input.email !== current.email && current.userId) {
       throw Errors.conflict("This customer signs in with their email, so only they can change it");
     }
+    if (offers && current.offersStoppedAt) throw Errors.conflict("They stopped these emails, so only they can start them again");
+    // Another address is another agreement.
+    const moved = input.email !== undefined && input.email !== current.email;
+    const agreed = offers === undefined ? (moved ? { offersAgreedAt: null } : {}) : { offersAgreedAt: offers ? (moved ? null : current.offersAgreedAt) ?? new Date() : null };
     const next = { name: current.name, email: current.email, phone: current.phone, ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)) };
     if (!next.name && !next.email && !next.phone) throw Errors.validation("Keep a name, email or phone");
     try {
       await prisma.customer.updateMany({
         where: { id: customerId, tenantId },
-        data: { ...input, ...(input.phone !== undefined ? { phoneKey: phoneKeyOf(input.phone) } : {}), ...(input.tags ? { tags: uniqueTags(input.tags) } : {}) },
+        data: { ...input, ...agreed, ...(input.phone !== undefined ? { phoneKey: phoneKeyOf(input.phone) } : {}), ...(input.tags ? { tags: uniqueTags(input.tags) } : {}) },
       });
     } catch (err) {
       if (taken(err)) throw Errors.conflict("A customer with this email already exists");

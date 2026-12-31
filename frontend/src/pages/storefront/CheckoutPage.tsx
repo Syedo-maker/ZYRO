@@ -61,6 +61,8 @@ export function CheckoutPage() {
   /** The kept address in use; null for the form. */
   const [savedId, setSavedId] = useState<string | null>(null)
   const [save, setSave] = useState(true)
+  /** Never ticked for them: it is their choice to make. */
+  const [offers, setOffers] = useState(false)
   const [problems, setProblems] = useState<Partial<Record<DeliveryField, string>>>({})
   /** The city the delivery cost was asked for: the typed one once it is complete. */
   const [city, setCity] = useState(() => typed.city.trim())
@@ -216,6 +218,7 @@ export function CheckoutPage() {
         discountCode: code,
         expectedTotal: now.total,
         saveAddress: isAuthenticated && (Boolean(kept) || save),
+        offers: (offers && details.email.trim() !== '') || undefined,
       }
       if (method === 'card') {
         const { checkoutUrl } = await checkoutApi.createSession(store.id, { delivery: deliveryBody(details), ...extras })
@@ -276,6 +279,12 @@ export function CheckoutPage() {
                   </label>
                 )}
               </>
+            )}
+            {details.email.trim() && (
+              <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3 text-sm">
+                <input type="checkbox" checked={offers} onChange={(e) => setOffers(e.target.checked)} className="h-4 w-4 accent-brand-ink" />
+                Email me offers from {store.name}
+              </label>
             )}
             {kept && refused && <Alert>{refused}.</Alert>}
           </section>

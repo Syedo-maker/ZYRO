@@ -227,7 +227,7 @@ Each phase ends with something you can open and try. Size compares the phases wi
 ### Phase 6: Marketing and Online store (medium)
 
 - Automatic discounts, free shipping, buy one get one, per-customer limits, start and end dates (done 2026-12-31: one discount per order, the best automatic one unless a code takes off more, online and at the register)
-- Email campaigns to customer groups, only to people who agreed, with unsubscribe
+- Email campaigns to customer groups, only to people who agreed, with unsubscribe (done 2027-01-01: 50, 500 or 1,000 emails a month by plan; each email shows the orders its readers placed in the week after)
 - Pages, menus and simpler theme editing with ready-made themes
 - SEO titles, redirects and product data for Google
 

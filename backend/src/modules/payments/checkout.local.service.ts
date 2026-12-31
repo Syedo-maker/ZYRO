@@ -104,15 +104,17 @@ export const localCheckoutService = {
     // Without it a shopper's first cash-on-delivery or bank-transfer order was attached to no one:
     // missing from their "My orders" and from the store's customers. (The risk score above uses
     // only a customer that already existed, so a new one cannot vouch for itself.)
-    const orderCustomerId = await prisma.$transaction((tx) =>
-      customerService.findOrCreate(tx, {
+    const orderCustomerId = await prisma.$transaction(async (tx) => {
+      const id = await customerService.findOrCreate(tx, {
         tenantId: storeId,
         userId: owner.kind === "user" ? owner.id : undefined,
         email: input.email ?? undefined,
         name: input.name,
         phone: input.phone,
-      })
-    );
+      });
+      if (id && input.offers) await customerService.agreeToOffers(tx, storeId, id, owner.kind === "user");
+      return id;
+    });
 
     const order = await createOrder({
       tenantId: storeId,

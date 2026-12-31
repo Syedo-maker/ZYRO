@@ -29,6 +29,7 @@ const publicPlan = (p: (typeof PLANS)[keyof typeof PLANS]) => ({
   maxStaff: p.maxStaff,
   aiGenerationsPerMonth: p.aiGenerationsPerMonth,
   aiChatMessagesPerMonth: p.aiChatMessagesPerMonth,
+  marketingEmailsPerMonth: p.marketingEmailsPerMonth,
   analyticsMaxDays: p.analyticsMaxDays,
   customDomain: p.customDomain,
 });
@@ -53,7 +54,8 @@ export const billingService = {
   /** A store's plan, its limits, and how much of each it has used. Runs inside the store's tenant context. */
   async overview(storeId: string) {
     const plan = await planService.getTenantPlan(storeId);
-    const [products, staff, quota, topUp] = await Promise.all([
+    const [marketingEmails, products, staff, quota, topUp] = await Promise.all([
+      planService.marketingEmails(storeId),
       planService.countProducts(storeId),
       planService.countStaff(storeId),
       getOrCreateQuota(storeId),
@@ -76,6 +78,7 @@ export const billingService = {
         staff: { used: staff, limit: plan.definition.maxStaff },
         aiGenerations: { used: quota.generationsUsed, limit: quota.generationsLimit },
         aiChatMessages: { used: quota.chatMessagesUsed, limit: quota.chatMessagesLimit },
+        marketingEmails,
       },
       topUp: { generations: topUp.generations, chatMessages: topUp.chatMessages },
     };

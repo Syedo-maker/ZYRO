@@ -11,6 +11,7 @@ import { initErrorTracking } from "./lib/errorTracking";
 import { metricsAllowed, metricsText } from "./lib/metrics";
 import { registerQueueMetrics } from "./lib/queueMetrics";
 import { closeQueuesOnShutdown, startWorkers } from "./workers";
+import { wakeCampaignsFromHere } from "./lib/campaignQueue";
 import { wakeEmailsFromHere } from "./lib/emailQueue";
 
 /**
@@ -31,6 +32,7 @@ async function main() {
   registerConnectionClosers();
   closeQueuesOnShutdown();
   wakeEmailsFromHere();
+  wakeCampaignsFromHere();
   await startWorkers();
 
   const health = createServer(async (req, res) => {

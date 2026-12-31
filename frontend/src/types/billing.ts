@@ -12,6 +12,7 @@ export interface PlanInfo {
   maxStaff: number
   aiGenerationsPerMonth: number
   aiChatMessagesPerMonth: number
+  marketingEmailsPerMonth: number
   analyticsMaxDays: number
   customDomain: boolean
 }
@@ -52,6 +53,7 @@ export interface BillingOverview {
     staff: UsageFigure
     aiGenerations: UsageFigure
     aiChatMessages: UsageFigure
+    marketingEmails: UsageFigure
   }
   topUp: { generations: number; chatMessages: number }
 }

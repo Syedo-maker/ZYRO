@@ -64,7 +64,7 @@ await pa.getByRole('link', { name: 'Plan and billing' }).click()
 await pa.getByRole('heading', { name: 'Plan and billing' }).waitFor()
 await pa.getByRole('heading', { name: 'Free plan' }).waitFor()
 check('billing: a new shop sees its Free plan, three plans and two AI packs', (await pa.getByRole('region', { name: /^(Free|Pro|Business) plan$/ }).count()) === 3 && (await pa.getByRole('button', { name: /^Buy for/ }).count()) === 2)
-check('billing: usage bars for products, staff and both AI allowances', (await pa.getByRole('progressbar').count()) === 4)
+check('billing: usage bars for products, staff and AI and emails', (await pa.getByRole('progressbar').count()) === 5)
 check('billing: on Free the paid plans offer Choose, and the current one says Your plan', (await pa.getByRole('button', { name: 'Choose Pro' }).isEnabled()) && (await pa.getByRole('button', { name: 'Your plan' }).isDisabled()))
 await pa.screenshot({ path: path.join(SHOTS, 'pa-billing-free.png'), fullPage: true })
 

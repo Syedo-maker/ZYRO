@@ -19,6 +19,8 @@ export interface PlanDefinition {
   maxStaff: number;
   aiGenerationsPerMonth: number;
   aiChatMessagesPerMonth: number;
+  /** Emails to customers (modules/campaigns). Order emails are not counted. */
+  marketingEmailsPerMonth: number;
   /** Longest window one analytics request may cover, in days. */
   analyticsMaxDays: number;
   customDomain: boolean;
@@ -39,6 +41,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     // deployment or a script can lower it without a code change.
     aiGenerationsPerMonth: env.ai.monthlyGenerationsLimit,
     aiChatMessagesPerMonth: env.ai.monthlyChatMessagesLimit,
+    marketingEmailsPerMonth: 50,
     analyticsMaxDays: 30,
     customDomain: false,
   },
@@ -50,6 +53,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     maxStaff: 5,
     aiGenerationsPerMonth: 200,
     aiChatMessagesPerMonth: 700,
+    marketingEmailsPerMonth: 500,
     analyticsMaxDays: 90,
     customDomain: false,
   },
@@ -63,6 +67,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     maxStaff: 20,
     aiGenerationsPerMonth: 800,
     aiChatMessagesPerMonth: 2500,
+    marketingEmailsPerMonth: 1000,
     analyticsMaxDays: 366, // the longest window analytics accepts at all (MAX_RANGE_DAYS)
     // No plan includes one until shops are really served on their own domain (Launch_Plan.md, phase 8).
     customDomain: false,
@@ -118,6 +123,9 @@ export const AI_COST_CEILING_USD = { generation: 0.02, chat: 0.006 };
 /** Hosting, database and email share per paying store per month (an estimate, in US dollars). */
 export const SERVER_COST_USD: Record<PlanTier, number> = { FREE: 0.1, PRO: 1.5, BUSINESS: 4 };
 
+/** One email, in US dollars: Brevo's smallest paid plan is $9 for 5,000 (checked 2026-12-31). Larger plans cost less per email. */
+export const EMAIL_COST_USD = 0.0018;
+
 /** Stripe's card fee: 2.9% plus 30 cents. */
 const stripeFeeUsd = (priceCents: number) => (priceCents > 0 ? (priceCents * 0.029 + 30) / 100 : 0);
 
@@ -126,7 +134,7 @@ export const aiCeilingCostUsd = (generations: number, chatMessages: number) =>
 
 /** Worst-case monthly cost of a plan to the platform, in US dollars. */
 export function worstCaseMonthlyCostUsd(plan: PlanDefinition): number {
-  return aiCeilingCostUsd(plan.aiGenerationsPerMonth, plan.aiChatMessagesPerMonth) + SERVER_COST_USD[plan.tier] + stripeFeeUsd(plan.priceCents);
+  return aiCeilingCostUsd(plan.aiGenerationsPerMonth, plan.aiChatMessagesPerMonth) + plan.marketingEmailsPerMonth * EMAIL_COST_USD + SERVER_COST_USD[plan.tier] + stripeFeeUsd(plan.priceCents);
 }
 
 /** The most a Free store is allowed to cost the platform in a month, in US dollars. */

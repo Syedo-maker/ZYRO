@@ -1,5 +1,5 @@
 import type { PlanTier } from "@prisma/client";
-import { prisma } from "../../lib/prisma";
+import { prisma, type PrismaTx } from "../../lib/prisma";
 import { Product } from "../../models/Product.model";
 import { Errors } from "../../errors/AppError";
 import { PLANS, PLAN_ORDER, effectiveTier, type PlanDefinition } from "../../lib/plans";
@@ -107,6 +107,28 @@ export const planService = {
         upgradeFor(plan, (p) => p.maxStaff > limit, "staff", limit)
       );
     }
+  },
+
+  /** Emails to customers this calendar month (UTC), as the AI allowance counts. One that was never sent does not count. */
+  async marketingEmails(tenantId: string, db: PrismaTx | typeof prisma = prisma): Promise<{ used: number; limit: number }> {
+    const plan = await getTenantPlan(tenantId);
+    const now = new Date();
+    const used = await db.campaignEmail.count({
+      where: { tenantId, createdAt: { gte: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)) }, status: { in: ["PENDING", "SENDING", "SENT"] } },
+    });
+    return { used, limit: plan.definition.marketingEmailsPerMonth };
+  },
+
+  /** Before a campaign goes out: all of it fits in this month, or none of it is sent. */
+  async assertCanEmail(tenantId: string, people: number, tx: PrismaTx): Promise<void> {
+    const { used, limit } = await this.marketingEmails(tenantId, tx);
+    if (used + people <= limit) return;
+    const plan = await getTenantPlan(tenantId);
+    const left = Math.max(0, limit - used);
+    throw Errors.planLimit(
+      `This email goes to ${people} ${people === 1 ? "person" : "people"}. The ${plan.definition.name} plan has ${left} of its ${limit} emails left this month.`,
+      upgradeFor(plan, (p) => p.marketingEmailsPerMonth >= used + people, "marketing_emails", limit)
+    );
   },
 
   /** A report window longer than the plan allows. */

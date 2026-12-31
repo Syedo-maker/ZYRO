@@ -3,7 +3,7 @@
 // - the platform's Terms and Privacy marked as a template, and the contact page;
 // - a shop's own policies, written in Settings from a template and read from the storefront footer
 //   as plain text;
-// - unsubscribing from cart reminders with a signed link;
+// - unsubscribing from a shop's offers and cart reminders with a signed link;
 // - page titles, canonical links, noindex on private pages, robots.txt and the sitemap.
 //
 // Setup: the e2e server and Vite on their usual ports (backend: npx tsx scripts/e2e-server.ts;
@@ -144,12 +144,12 @@ try {
   const u = await page()
   await u.goto(`${WEB}/unsubscribe?t=${token}`)
   await u.getByRole('button', { name: 'Stop these emails' }).waitFor()
-  check('unsubscribe: opening the link only asks, it names the shop', await u.getByText(new RegExp(`Stop these reminders from Pages owner ${suffix}\\?`)).isVisible())
+  check('unsubscribe: opening the link only asks, it names the shop', await u.getByRole('heading', { name: `Emails from Pages owner ${suffix}` }).isVisible())
   check('unsubscribe: the page is noindex', (await meta(u, 'meta[name="robots"]')) === 'noindex')
   const before = await api('GET', `/unsubscribe?t=${token}`)
   check('unsubscribe: still subscribed until the button is pressed', before.json.unsubscribed === false)
   await u.getByRole('button', { name: 'Stop these emails' }).click()
-  await u.getByText(`You will not get any more cart reminders from Pages owner ${suffix}.`).waitFor()
+  await u.getByText(`You will not get offers or cart reminders from Pages owner ${suffix}.`).waitFor()
   check('unsubscribe: confirmed', (await api('GET', `/unsubscribe?t=${token}`)).json.unsubscribed === true)
   await u.getByRole('button', { name: /Changed your mind/ }).click()
   await u.getByRole('button', { name: 'Stop these emails' }).waitFor()

@@ -25,6 +25,8 @@ const details = {
   phone: phone.nullable().optional(),
   note: z.string().trim().max(2000).nullable().optional(),
   tags: z.array(tagSchema).max(20).optional(),
+  /** The customer told the shop they want its emails about offers, or no longer do. */
+  offers: z.boolean().optional(),
 };
 const createSchema = z.object(details).refine((v) => v.name || v.email || v.phone, "Enter a name, email or phone");
 const updateSchema = z.object(details);

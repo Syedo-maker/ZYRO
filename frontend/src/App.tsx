@@ -69,6 +69,8 @@ const ReportsPage = lazy(() => import('./pages/admin/ReportsPage').then((m) => (
 const MoneyPage = lazy(() => import('./pages/admin/MoneyPage').then((m) => ({ default: m.MoneyPage })))
 const TrendsPage = lazy(() => import('./pages/admin/TrendsPage').then((m) => ({ default: m.TrendsPage })))
 const ShippingPage = lazy(() => import('./pages/admin/ShippingPage').then((m) => ({ default: m.ShippingPage })))
+const EmailsPage = lazy(() => import('./pages/admin/EmailsPage').then((m) => ({ default: m.EmailsPage })))
+const EmailPage = lazy(() => import('./pages/admin/EmailPage').then((m) => ({ default: m.EmailPage })))
 const MarketingPage = lazy(() => import('./pages/admin/MarketingPage').then((m) => ({ default: m.MarketingPage })))
 const ReviewsAdminPage = lazy(() => import('./pages/admin/ReviewsAdminPage').then((m) => ({ default: m.ReviewsAdminPage })))
 const ThemeStudioPage = lazy(() => import('./pages/admin/theme/ThemeStudioPage').then((m) => ({ default: m.ThemeStudioPage })))
@@ -153,6 +155,9 @@ export default function App() {
               <Route path="reports/money" element={<MoneyPage />} />
               <Route path="trends" element={<TrendsPage />} />
               <Route path="marketing" element={<MarketingPage />} />
+              <Route path="marketing/emails" element={<EmailsPage />} />
+              <Route path="marketing/emails/new" element={<EmailPage />} />
+              <Route path="marketing/emails/:campaignId" element={<EmailPage />} />
               <Route path="reviews" element={<ReviewsAdminPage />} />
               <Route path="team" element={<TeamPage />} />
               <Route path="billing" element={<BillingPage />} />

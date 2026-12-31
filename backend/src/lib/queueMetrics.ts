@@ -17,6 +17,8 @@ export function registerQueueMetrics() {
       import("./advisorQueue").then((m) => ["advisor", m.getAdvisorQueue()] as const),
       import("./trendsQueue").then((m) => ["trends", m.getTrendsQueue()] as const),
       import("./productScoutQueue").then((m) => ["product-scout", m.getProductScoutQueue()] as const),
+      import("./emailQueue").then((m) => ["order-emails", m.getEmailQueue()] as const),
+      import("./campaignQueue").then((m) => ["campaign-emails", m.campaignQueue.queue()] as const),
     ]);
     for (const [name, queue] of queues) {
       const counts = await queue.getJobCounts("waiting", "active", "delayed", "failed");

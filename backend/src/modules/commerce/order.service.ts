@@ -50,7 +50,7 @@ export interface OrderSnapshot {
   /** The delivery area chosen, as it was called and promised then. */
   shipping?: { name: string; amount: number; minDays: number | null; maxDays: number | null };
   /** Where a card order goes, when the shopper told ZYRO and not the card page. */
-  delivery?: { name: string; phone: string; address: ShippingAddress };
+  delivery?: { name: string; phone: string; address: ShippingAddress; offers?: boolean };
 }
 
 export interface ShippingAddress {

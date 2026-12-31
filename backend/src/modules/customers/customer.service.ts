@@ -74,6 +74,20 @@ export const customerService = {
     const created = await tx.customer.create({ data: { tenantId, userId, email, name, phone, phoneKey } });
     return created.id;
   },
+
+  /**
+   * They ticked "Email me offers". Anyone can type an address, so a guest's tick never undoes an
+   * unsubscribe; someone logged in to the account can.
+   */
+  async agreeToOffers(tx: PrismaTx, tenantId: string, customerId: string, loggedIn: boolean): Promise<void> {
+    const { count } = await tx.customer.updateMany({
+      where: { id: customerId, tenantId, email: { not: null }, ...(loggedIn ? {} : { offersStoppedAt: null }) },
+      data: { offersAgreedAt: new Date(), offersStoppedAt: null },
+    });
+    if (count === 0 || !loggedIn) return;
+    const customer = await tx.customer.findFirst({ where: { id: customerId, tenantId }, select: { userId: true } });
+    if (customer?.userId) await tx.emailOptOut.deleteMany({ where: { tenantId, userId: customer.userId } });
+  },
 };
 
 /**
@@ -110,6 +124,8 @@ export async function claimCustomerRecords(tx: Prisma.TransactionClient, userId:
               phoneKey: guest.phoneKey ?? mine.phoneKey,
               note: [guest.note, mine.note].filter(Boolean).join("\n") || null,
               tags: [...new Set([...guest.tags, ...mine.tags])],
+              offersAgreedAt: guest.offersAgreedAt ?? mine.offersAgreedAt,
+              offersStoppedAt: guest.offersStoppedAt ?? mine.offersStoppedAt,
             }
           : {}),
       },

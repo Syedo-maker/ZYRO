@@ -91,6 +91,9 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | `/admin/reports/money` | Money | None: it is in the sidebar, where Home is too |
 | `/admin/trends` | Trends | None: it is in the sidebar, where Home is too |
 | `/admin/marketing` | Marketing | None: it is in the sidebar, where Home is too |
+| `/admin/marketing/emails` | Emails | None: it is in the sidebar, where Home is too |
+| `/admin/marketing/emails/new` | Write email | "Back to emails" (/admin/marketing/emails) |
+| `/admin/marketing/emails/:campaignId` | One email | "Back to emails" (/admin/marketing/emails) |
 | `/admin/reviews` | Reviews | None: it is in the sidebar, where Home is too |
 | `/admin/team` | Team | None: it is in the sidebar, where Home is too |
 | `/admin/billing` | Plan and billing | None: it is in the sidebar, where Home is too |

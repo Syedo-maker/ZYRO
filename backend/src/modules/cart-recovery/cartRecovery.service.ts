@@ -1,4 +1,3 @@
-import type { DiscountCode } from "@prisma/client";
 import { getRedis } from "../../lib/redis";
 import { prismaUnscoped } from "../../lib/prisma";
 import { tenantContext } from "../../lib/tenantContext";
@@ -9,7 +8,7 @@ import { emailStatus, getEmailGateway } from "../../lib/email";
 import { emailHtml } from "../../lib/emailLayout";
 import { AppError } from "../../errors/AppError";
 import { logger } from "../../lib/logger";
-import { formatPrice } from "../../lib/currencies";
+import { offerText } from "../discounts/discount.text";
 import { unsubscribeLinks, unsubscribeService } from "./unsubscribe.service";
 
 /**
@@ -56,13 +55,6 @@ async function findActiveDiscount(tenantId: string) {
     where: { tenantId, active: true, automatic: false, AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] }, { OR: [{ startsAt: null }, { startsAt: { lte: now } }] }] },
     orderBy: { createdAt: "desc" },
   });
-}
-
-/** "10% off", "Rs 500 off", "free delivery", "buy 2, get 1 free". */
-export function describeDiscount(d: Pick<DiscountCode, "type" | "value" | "buyQuantity" | "getQuantity">, currency: string): string {
-  if (d.type === "FREE_SHIPPING") return "free delivery";
-  if (d.type === "BUY_X_GET_Y") return `buy ${d.buyQuantity}, get ${d.getQuantity} free`;
-  return d.type === "PERCENTAGE" ? `${Number(d.value)}% off` : `${formatPrice(Number(d.value), currency)} off`;
 }
 
 /** One candidate cart: abandoned long enough, not already recovered recently, not already
@@ -122,7 +114,7 @@ async function recoverOneInContext(storeId: string, userId: string, key: string)
   const discount = await findActiveDiscount(storeId);
   const itemLines = cart.items.map((i) => `${i.quantity}x ${i.title}`).join(", ");
   const discountLine = discount
-    ? `Available discount code: ${discount.code} (${describeDiscount(discount, tenant.currency)})`
+    ? `Available discount code: ${discount.code} (${offerText(discount, tenant.currency)})`
     : "No discount code to mention.";
 
   let generated: Awaited<ReturnType<typeof generateRevocable>>;

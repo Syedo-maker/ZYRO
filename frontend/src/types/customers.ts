@@ -20,11 +20,15 @@ export interface Customer extends CustomerRow {
   note: string | null
   /** They sign in with this email, so only they can change it. */
   hasAccount: boolean
+  /** Emails about offers: agreed to, stopped by them, or never asked. */
+  offers: 'agreed' | 'stopped' | 'none'
   /** Where they had orders sent, newest first. */
   addresses: (ShippingAddress & { name: string | null })[]
 }
 
 export interface CustomerInput {
+  /** They told the shop they want its emails about offers, or no longer do. */
+  offers?: boolean
   name?: string | null
   email?: string | null
   phone?: string | null

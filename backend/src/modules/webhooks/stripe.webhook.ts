@@ -89,6 +89,7 @@ async function fulfil(session: Stripe.Checkout.Session): Promise<WebhookOutcome>
           name: snapshot.delivery?.name ?? session.customer_details?.name ?? undefined,
           phone: snapshot.delivery?.phone,
         });
+        if (customerId && snapshot.delivery?.offers) await customerService.agreeToOffers(tx, tenantId, customerId, Boolean(record.userId));
 
         const order = await createOrder(
           {

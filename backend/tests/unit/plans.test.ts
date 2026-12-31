@@ -2,7 +2,7 @@
  * Unit tests for the plan catalog and its rules (Part A, backend/src/lib/plans.ts). Pure
  * functions: no database, no network.
  */
-import { PLANS, PLAN_ORDER, TOP_UP_PACKS, findTopUpPack, effectiveTier, planEconomics, worstCaseMonthlyCostUsd, aiCeilingCostUsd } from "../../src/lib/plans";
+import { PLANS, PLAN_ORDER, TOP_UP_PACKS, findTopUpPack, effectiveTier, planEconomics, worstCaseMonthlyCostUsd, aiCeilingCostUsd, EMAIL_COST_USD } from "../../src/lib/plans";
 
 const HOUR = 60 * 60 * 1000;
 const now = new Date("2026-09-26T12:00:00Z");
@@ -72,11 +72,11 @@ describe("prices stay above cost", () => {
     }
   });
 
-  it("the worst case counts AI at its ceiling, servers and Stripe's fee", () => {
+  it("the worst case counts AI at its ceiling, every email, servers and Stripe's fee", () => {
     const pro = PLANS.PRO;
     const ai = aiCeilingCostUsd(pro.aiGenerationsPerMonth, pro.aiChatMessagesPerMonth);
     const stripe = (pro.priceCents * 0.029 + 30) / 100;
-    expect(worstCaseMonthlyCostUsd(pro)).toBeCloseTo(ai + 1.5 + stripe, 6);
+    expect(worstCaseMonthlyCostUsd(pro)).toBeCloseTo(ai + pro.marketingEmailsPerMonth * EMAIL_COST_USD + 1.5 + stripe, 6);
   });
 
   it("the Free plan's worst case stays within its $1 budget", () => {

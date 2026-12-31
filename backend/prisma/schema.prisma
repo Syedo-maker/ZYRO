@@ -361,6 +361,8 @@ model Tenant {
   draftOrders       DraftOrder[]
   returnRequests    ReturnRequest[]
   outboxEmails      OutboxEmail[]
+  campaigns         Campaign[]
+  campaignEmails    CampaignEmail[]
 
   @@index([ownerId])
 }
@@ -488,9 +490,13 @@ model Customer {
   /// The shop's private note about this customer. Never shown to the customer.
   note      String?
   tags      String[] @default([])
+  /// Agreed to emails about offers, and later stopped them. Emails go out only with the first and without the second.
+  offersAgreedAt  DateTime?
+  offersStoppedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
+  campaignEmails CampaignEmail[]
   tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
   orders Order[]
@@ -998,6 +1004,58 @@ model OutboxEmail {
   @@index([tenantId])
 }
 
+enum CampaignStatus {
+  DRAFT
+  SENDING
+  SENT
+}
+
+/// An email a shop writes to the customers who agreed to them (modules/campaigns).
+model Campaign {
+  id              String         @id @default(cuid())
+  tenantId        String
+  subject         String
+  body            String
+  /// all, repeat, away or tag:NAME; who that is gets decided when it is sent.
+  audience        String         @default("all")
+  discountCodeId  String?
+  status          CampaignStatus @default(DRAFT)
+  createdByUserId String?
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  sentAt          DateTime?
+
+  tenant       Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  discountCode DiscountCode?   @relation(fields: [discountCodeId], references: [id], onDelete: SetNull)
+  emails       CampaignEmail[]
+
+  @@index([tenantId, createdAt])
+  @@index([status])
+}
+
+/// One person's copy. Names the customer, never the address, so erasing a person leaves nothing here.
+model CampaignEmail {
+  id            String       @id @default(cuid())
+  tenantId      String
+  campaignId    String
+  customerId    String?
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now())
+  claimedAt     DateTime?
+  sentAt        DateTime?
+  lastError     String?
+  createdAt     DateTime     @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  customer Customer? @relation(fields: [customerId], references: [id], onDelete: SetNull)
+
+  @@unique([campaignId, customerId])
+  @@index([status, nextAttemptAt])
+  @@index([tenantId, createdAt])
+  @@index([customerId])
+}
 
 /// Flat-rate shipping cost per region, per Section 6 ("configuring shipping rates").
 /// No live carrier API integration: out of scope per Section 8 (LI-4 context).
@@ -1055,6 +1113,7 @@ model DiscountCode {
   tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   orders           Order[]
   checkoutSessions CheckoutSession[]
+  campaigns        Campaign[]
 
   @@unique([tenantId, code])
   @@index([tenantId])

@@ -107,6 +107,7 @@ function CustomerView({ customer, orders, storeId, storeName, onChanged }: { cus
               {customer.phone && <a href={`tel:${customer.phone.replace(/[^\d+]/g, '')}`} className="underline underline-offset-2">{customer.phone}</a>}
               {customer.email && <a href={`mailto:${customer.email}`} className="underline underline-offset-2">{customer.email}</a>}
               {!customer.phone && !customer.email && <span className="text-text-secondary">No phone or email</span>}
+              {customer.email && customer.offers !== 'none' && <span className="text-text-secondary">{customer.offers === 'agreed' ? 'Gets emails about offers' : 'Stopped emails about offers'}</span>}
               <span className="text-text-secondary">Customer since {formatDate(customer.createdAt)}</span>
             </div>
             <WhatsAppButton phone={customer.phone} country={customer.addresses[0]?.country} message={`Hello${customer.name ? ` ${customer.name}` : ''}, this is ${storeName}.`} className="mt-4 w-full" />

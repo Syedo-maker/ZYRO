@@ -25,6 +25,8 @@ export const orderExtras = {
   expectedTotal: z.number().min(0).max(100_000_000).optional(),
   /** Keep the address for this signed-in shopper's next checkout. */
   saveAddress: z.boolean().optional(),
+  /** The shopper ticked "Email me offers". */
+  offers: z.boolean().optional(),
 };
 
 export const quoteSchema = z.object({

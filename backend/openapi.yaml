@@ -57,6 +57,8 @@ servers:
       upstream of this contract.
 
 tags:
+  - name: campaigns
+    description: Emails a shop sends to customers who agreed to them.
   - name: auth
     description: Merchant and customer authentication.
   - name: users
@@ -2608,6 +2610,7 @@ paths:
                   allOf: [{ $ref: "#/components/schemas/CheckoutDelivery" }]
                 expectedTotal: { type: number, description: "The total on the shopper's screen. Refused (409) if it is no longer that." }
                 saveAddress: { type: boolean, description: "Keep the address for this signed-in shopper's next checkout." }
+                offers: { type: boolean, description: "The shopper agreed to this shop's emails about offers. Needs an email. A guest's yes does not undo an unsubscribe." }
       responses:
         "201":
           description: Checkout session created
@@ -5029,6 +5032,214 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/campaigns:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [campaigns]
+      operationId: campaigns_list
+      summary: Emails to customers, drafts and sent
+      description: Requires the `discounts_write` staff permission (or owner), as does everything under `/campaigns`. Newest first, at most 100.
+      responses:
+        "200":
+          description: Emails, with what came of each one sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [currency, data]
+                properties:
+                  currency: { type: string }
+                  data: { type: array, items: { $ref: "#/components/schemas/Campaign" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [campaigns]
+      operationId: campaigns_create
+      summary: Write an email as a draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignInput" }
+      responses:
+        "201":
+          description: Saved. Nothing is sent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/campaigns/groups:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [campaigns]
+      operationId: campaigns_groups
+      summary: Who can be written to
+      description: |
+        Only customers who agreed to emails about offers and have not stopped them. `all` is everyone,
+        `repeat` ordered twice or more, `away` ordered before but not for 90 days, `tag:NAME` carries the tag.
+      responses:
+        "200":
+          description: Groups with how many people are in each, and the month's allowance
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [groups, allowance, emailReady]
+                properties:
+                  groups:
+                    type: array
+                    items:
+                      type: object
+                      required: [audience, people]
+                      properties:
+                        audience: { type: string }
+                        people: { type: integer }
+                  allowance: { $ref: "#/components/schemas/UsageFigure" }
+                  emailReady: { type: boolean, description: "False while the platform has no way to send email." }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/campaigns/preview:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    post:
+      tags: [campaigns]
+      operationId: campaigns_preview
+      summary: What an email looks like
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignInput" }
+      responses:
+        "200":
+          description: The email's HTML, with everything typed escaped
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [html]
+                properties:
+                  html: { type: string }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/campaigns/{campaignId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: campaignId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [campaigns]
+      operationId: campaigns_get
+      summary: One email
+      responses:
+        "200":
+          description: The email
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [campaigns]
+      operationId: campaigns_update
+      summary: Change a draft
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CampaignInput" }
+      responses:
+        "200":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: It has been sent
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+    delete:
+      tags: [campaigns]
+      operationId: campaigns_delete
+      summary: Delete a draft
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: It has been sent
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/campaigns/{campaignId}/test:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: campaignId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [campaigns]
+      operationId: campaigns_test
+      summary: Send a copy to yourself
+      responses:
+        "200":
+          description: Sent to the caller's own address
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [to]
+                properties:
+                  to: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
+        "503":
+          description: Email is not set up on this platform
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /stores/{storeId}/campaigns/{campaignId}/send:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: campaignId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [campaigns]
+      operationId: campaigns_send
+      summary: Send it to its group
+      description: |
+        Starts the sending and answers at once; it goes out once however often this is called. Each reader is
+        asked again as their copy is sent, so someone who stopped the emails meanwhile gets none.
+      responses:
+        "200":
+          description: On its way
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Campaign" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "402": { $ref: "#/components/responses/PlanLimit" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: "Already sent, the shop is closed, or its owner has not confirmed their email"
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "503":
+          description: Email is not set up on this platform
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /stores/{storeId}/discount-codes/validate:
     parameters:
@@ -7667,13 +7878,13 @@ components:
         Carried by `402` answers: a plan limit (`plan-limit-reached`) or an used-up AI allowance
         (`ai-quota-exhausted`, which also has `topUpAvailable: true`).
       properties:
-        feature: { type: string, enum: [products, staff, analytics_range, custom_domain, ai_generations, ai_chat_messages] }
+        feature: { type: string, enum: [products, staff, marketing_emails, analytics_range, custom_domain, ai_generations, ai_chat_messages] }
         currentPlan: { type: string, example: Free }
         requiredPlan: { type: [string, "null"], description: "The cheapest plan that lifts the limit; null when even the top plan does not." }
         limit: { type: integer, description: "The current plan's limit, when it is a number." }
     PlanInfo:
       type: object
-      required: [tier, name, priceCents, currency, maxProducts, maxStaff, aiGenerationsPerMonth, aiChatMessagesPerMonth, analyticsMaxDays, customDomain]
+      required: [tier, name, priceCents, currency, maxProducts, maxStaff, aiGenerationsPerMonth, aiChatMessagesPerMonth, marketingEmailsPerMonth, analyticsMaxDays, customDomain]
       properties:
         tier: { type: string, enum: [FREE, PRO, BUSINESS] }
         name: { type: string }
@@ -7683,6 +7894,7 @@ components:
         maxStaff: { type: integer, description: "Staff accounts besides the owner." }
         aiGenerationsPerMonth: { type: integer }
         aiChatMessagesPerMonth: { type: integer }
+        marketingEmailsPerMonth: { type: integer, description: "Emails to customers in a calendar month. Order emails are not counted." }
         analyticsMaxDays: { type: integer, description: "Longest window one analytics request may cover." }
         customDomain: { type: boolean }
 
@@ -7737,6 +7949,7 @@ components:
                 staff: { $ref: "#/components/schemas/UsageFigure" }
                 aiGenerations: { $ref: "#/components/schemas/UsageFigure" }
                 aiChatMessages: { $ref: "#/components/schemas/UsageFigure" }
+                marketingEmails: { $ref: "#/components/schemas/UsageFigure" }
             topUp:
               type: object
               properties:
@@ -8037,6 +8250,7 @@ components:
         discountCode: { type: string, maxLength: 64 }
         expectedTotal: { type: number, description: "The total on the shopper's screen. The order is refused (409) if it is no longer that." }
         saveAddress: { type: boolean, description: "Keep the address for this signed-in shopper's next checkout." }
+        offers: { type: boolean, description: "The shopper agreed to this shop's emails about offers. Needs an email. A guest's yes does not undo an unsubscribe." }
 
     CheckoutDelivery:
       type: object
@@ -9535,11 +9749,12 @@ components:
       allOf:
         - $ref: "#/components/schemas/Customer"
         - type: object
-          required: [currency, addresses, hasAccount]
+          required: [currency, addresses, hasAccount, offers]
           properties:
             currency: { type: string }
             note: { type: [string, "null"], description: Only the shop sees it. }
             hasAccount: { type: boolean }
+            offers: { type: string, enum: [agreed, stopped, none], description: "Emails about offers. `stopped`: they unsubscribed, and only they can undo it." }
             addresses: { type: array, maxItems: 5, items: { type: object, additionalProperties: true } }
 
     CustomerInput:
@@ -9550,6 +9765,7 @@ components:
         phone: { type: [string, "null"], maxLength: 40 }
         note: { type: [string, "null"], maxLength: 2000 }
         tags: { type: array, maxItems: 20, items: { type: string, maxLength: 40 } }
+        offers: { type: boolean, description: "They told the shop they want its emails about offers, or no longer do. Refused (409) once they have unsubscribed. A changed email starts again at none." }
 
     StoreSearchResult:
       type: object
@@ -9664,6 +9880,38 @@ components:
         usageLimit: { type: integer, minimum: 1, description: Omit for unlimited. }
         expiresAt: { type: string, format: date-time, description: Must be in the future when creating. }
         active: { type: boolean, default: true }
+
+    CampaignInput:
+      type: object
+      required: [subject, body]
+      properties:
+        subject: { type: string, minLength: 1, maxLength: 120 }
+        body: { type: string, minLength: 1, maxLength: 5000, description: "Plain text; an empty line starts a new paragraph." }
+        audience: { type: string, default: all, pattern: "^(all|repeat|away|tag:.+)$" }
+        discountCodeId: { type: [string, "null"], description: "A code of the shop to show in the email. It must be usable when the email is sent." }
+
+    Campaign:
+      type: object
+      required: [id, subject, body, audience, discountCodeId, discountCode, status, createdAt, sentAt, results]
+      properties:
+        id: { type: string }
+        subject: { type: string }
+        body: { type: string }
+        audience: { type: string }
+        discountCodeId: { type: [string, "null"] }
+        discountCode: { type: [string, "null"] }
+        status: { type: string, enum: [draft, sending, sent] }
+        createdAt: { type: string, format: date-time }
+        sentAt: { type: [string, "null"], format: date-time }
+        results:
+          type: [object, "null"]
+          description: Null for a draft.
+          properties:
+            recipients: { type: integer }
+            sent: { type: integer }
+            failed: { type: integer }
+            orders: { type: integer, description: "Online orders its readers placed within 7 days of getting it, cancelled ones left out." }
+            sales: { type: number, description: What those orders came to. }
 
     Category:
       type: object

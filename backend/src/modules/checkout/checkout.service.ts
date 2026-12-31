@@ -51,7 +51,7 @@ export const checkoutService = {
     const { delivery } = input;
     const priced = await priceCart(storeId, owner, { ...input, city: delivery?.address.city }, true);
     const { key, tenant, discount, subtotalCents } = priced;
-    const snapshot: OrderSnapshot = { ...priced.snapshot, ...(delivery ? { delivery: { name: delivery.name, phone: delivery.phone, address: addressOf(delivery) } } : {}) };
+    const snapshot: OrderSnapshot = { ...priced.snapshot, ...(delivery ? { delivery: { name: delivery.name, phone: delivery.phone, address: addressOf(delivery), ...(input.offers ? { offers: true } : {}) } } : {}) };
     const { lines, totals, shipping } = snapshot;
     assertExpectedTotal(input.expectedTotal, totals.totalCents, tenant.currency);
     await discountService.assertFirstUse(discount, storeId, { userId: owner.kind === "user" ? owner.id : null, email: delivery?.email, phone: delivery?.phone });
