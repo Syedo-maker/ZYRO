@@ -24,6 +24,7 @@ import { errorMessage } from '../../lib/ordersApi'
 import { isDemoSlug } from '../../lib/demoStores'
 import { AccountMenu } from '../../components/nav/AccountMenu'
 import { backLabel, browsingMessage, ownStore, shopHome } from '../../lib/navigation'
+import { ClosedShop } from './ClosedShop'
 import { HomeBar } from '../../components/nav/HomeBar'
 
 function CartLink() {
@@ -70,13 +71,13 @@ function AccountLink() {
  * dashboard checks every request again anyway. Hidden inside the Theme Studio preview. On another
  * store, a platform admin, owner or staff member gets "Back to Platform" or "Back to dashboard" instead.
  */
-function BackToDashboard({ storeId }: { storeId: string }) {
+function BackToDashboard({ storeId, closed }: { storeId: string; closed: boolean }) {
   const { stores, activeStore, isLoading, user } = useAuth()
   if (isLoading || isStudioPreview()) return null
   const home = shopHome(user, stores, activeStore, storeId)
   if (ownStore(stores, storeId) && home) {
     const to = home
-    return <HomeBar name="Your store" message="You are viewing your store as shoppers see it." links={[{ to, label: to.startsWith('/pos/') ? 'Back to the register' : 'Back to dashboard' }]} />
+    return <HomeBar name="Your store" message={closed ? 'Your shop is closed. Only your team can see it.' : 'You are viewing your store as shoppers see it.'} links={[{ to, label: to.startsWith('/pos/') ? 'Back to the register' : 'Back to dashboard' }]} />
   }
   // Someone else's shop: a platform admin, or the owner or staff of another store, gets the way back
   // to the shop list (where they most likely came from) and to their own home. A visitor or a
@@ -214,6 +215,7 @@ function StoreFooter({ store, footer }: { store: { id: string; name: string; slu
  */
 export function StorefrontLayout() {
   const { theme } = useTheme()
+  const { stores, isLoading: checkingSession } = useAuth()
   const { storeId = '' } = useParams()
   const location = useLocation()
   const navigate = useNavigate()
@@ -316,13 +318,19 @@ export function StorefrontLayout() {
     )
   }
 
-  if (!store || byId) {
+  const closed = store?.open === false
+  // Its team sees the shop as it will be; anyone else only what is about orders already placed.
+  const shut = closed && !inPreview && !ownStore(stores, store.id) && !/^\/store\/[^/]+\/(account|policies|checkout\/(success|placed))/.test(location.pathname)
+
+  if (!store || byId || (shut && checkingSession)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg text-text" style={rootStyle}>
         <Spinner label="Loading store" />
       </div>
     )
   }
+
+  if (shut) return <ClosedShop store={store} style={rootStyle} />
 
   return (
     <StoreContext.Provider value={shownStore ?? store}>
@@ -331,7 +339,7 @@ export function StorefrontLayout() {
         {/* A published store theme (lib/storeTheme.ts) when there is one: the shop's own colours, fonts
             and shapes, through the same tokens. */}
         <div className="flex min-h-screen flex-col bg-bg text-text" style={rootStyle}>
-          <BackToDashboard storeId={store.id} />
+          <BackToDashboard storeId={store.id} closed={closed} />
           <header className="border-b border-border bg-surface">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-10">
               <Link to={`/store/${store.slug}`} className="flex min-h-11 items-center gap-3 font-display text-2xl font-extrabold tracking-tight text-text">

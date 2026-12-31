@@ -10,6 +10,7 @@ import { PaymentMethodsPanel } from './PaymentMethodsPanel'
 import { ContactPanel } from './ContactPanel'
 import { DirectoryPanel } from './DirectoryPanel'
 import { TrendSharingPanel } from './TrendSharingPanel'
+import { ShopStatusPanel } from './ShopStatusPanel'
 import { TaxPanel } from './TaxPanel'
 import { PoliciesPanel } from './PoliciesPanel'
 
@@ -39,6 +40,12 @@ export function SettingsPage() {
     if (!isOwner) return
     load().catch((e) => setError(errorMessage(e, 'Could not load your settings.')))
   }, [load, isOwner])
+
+  // The panels are drawn once the settings have loaded, too late for the browser's own jump to #ways-to-pay.
+  const loaded = setting !== null
+  useEffect(() => {
+    if (loaded && window.location.hash) document.getElementById(window.location.hash.slice(1))?.scrollIntoView()
+  }, [loaded])
 
   async function save(e: FormEvent) {
     e.preventDefault()
@@ -70,6 +77,12 @@ export function SettingsPage() {
 
       {error && <Alert>{error}</Alert>}
       {saved && <Alert tone="success">{saved}</Alert>}
+
+      <ShopStatusPanel storeId={activeStore.id} />
+
+      <div id="ways-to-pay" className="scroll-mt-20">
+        <PaymentMethodsPanel storeId={activeStore.id} currency={setting.currency} />
+      </div>
 
       <section aria-label="Currency" className="rounded-2xl border border-border bg-surface p-5">
         <h2 className="font-display text-base font-bold">Currency</h2>
@@ -121,8 +134,6 @@ export function SettingsPage() {
       <DirectoryPanel storeId={activeStore.id} />
 
       <TrendSharingPanel storeId={activeStore.id} />
-
-      <PaymentMethodsPanel storeId={activeStore.id} currency={setting.currency} />
 
       <PoliciesPanel storeId={activeStore.id} storeSlug={activeStore.slug} storeName={activeStore.name} />
     </div>

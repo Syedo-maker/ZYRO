@@ -12,6 +12,7 @@ import { LoginPage } from './pages/Login'
 import { RegisterPage } from './pages/Register'
 import { ForgotPasswordPage } from './pages/ForgotPassword'
 import { ResetPasswordPage } from './pages/ResetPassword'
+import { VerifyEmailPage } from './pages/VerifyEmail'
 import { PlatformAdminRecoverPage } from './pages/PlatformAdminRecover'
 import { NotFoundPage, RouteErrorBoundary } from './pages/ErrorPages'
 import { ToastProvider } from './components/ui/Toast'
@@ -59,6 +60,7 @@ const PlanRequestDetailPage = lazy(() => import('./pages/admin/PlanRequestsPage'
 const FeedbackInboxPage = lazy(() => import('./pages/admin/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })))
 const FeedbackDetailPage = lazy(() => import('./pages/admin/FeedbackInboxPage').then((m) => ({ default: m.FeedbackDetailPage })))
 const PlatformSecurityPage = lazy(() => import('./pages/admin/PlatformSecurityPage').then((m) => ({ default: m.PlatformSecurityPage })))
+const DashboardAccountPage = lazy(() => import('./pages/admin/AccountPage').then((m) => ({ default: m.AccountPage })))
 const HomePage = lazy(() => import('./pages/admin/HomePage').then((m) => ({ default: m.HomePage })))
 const ReportsPage = lazy(() => import('./pages/admin/ReportsPage').then((m) => ({ default: m.ReportsPage })))
 const TrendsPage = lazy(() => import('./pages/admin/TrendsPage').then((m) => ({ default: m.TrendsPage })))
@@ -110,6 +112,7 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
+            <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/platform-admin/recover" element={<PlatformAdminRecoverPage />} />
             <Route path="/unsubscribe" element={<UnsubscribePage />} />
             <Route path="/terms" element={<TermsPage />} />
@@ -149,6 +152,7 @@ export default function App() {
               <Route path="billing" element={<BillingPage />} />
               <Route path="payments" element={<PaymentsPage />} />
               <Route path="voice-notes" element={<VoiceNotesPage />} />
+              <Route path="account" element={<DashboardAccountPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="theme" element={<ThemeStudioPage />} />
               <Route path="upgrade" element={<UpgradeProPage />} />

@@ -4,6 +4,10 @@ export interface User {
   id: string
   email: string
   name: string | null
+  /** They showed that the email is theirs. Only /users/me reports this and the next one. */
+  emailVerified?: boolean
+  /** The address they asked to change to, until its link is used. */
+  pendingEmail?: string | null
   /** True for a platform operator (can open the platform view). Only /users/me reports it. */
   platformAdmin?: boolean
   /**

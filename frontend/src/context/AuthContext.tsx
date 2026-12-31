@@ -14,12 +14,16 @@ interface RegisterInput {
   storeSlug: string
   /** The currency the store sells in; the server defaults to USD when it is left out. */
   currency?: string
+  /** False: the shop stays closed until its owner opens it. */
+  open?: boolean
 }
 
 interface CustomerRegisterInput {
   email: string
   password: string
   name?: string
+  /** The shop they sign up at, so the link in the email brings them back to it. */
+  storeId?: string
 }
 
 interface LoginInput {
@@ -48,6 +52,8 @@ interface AuthContextValue {
   register: (input: RegisterInput) => Promise<void>
   /** A shopper's account: no store, works at every store. */
   registerCustomer: (input: CustomerRegisterInput) => Promise<void>
+  /** Reads the profile again after it changed (its name, a confirmed email). */
+  refreshUser: () => Promise<void>
   logout: () => Promise<void>
 }
 
@@ -160,28 +166,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     writeSessionHint(true)
     forgetConversation() // a different person may be signing in on this browser
     // The sign-in answer has no platformAdmin flag; /users/me does.
-    const [profile, mine] = await Promise.all([apiFetch<User>('/users/me'), apiFetch<MyStore[]>('/users/me/stores')])
-    setUser(profile)
-    setStores(mine)
-    return { user: profile, stores: mine }
+    const session = await loadSessionData()
+    setUser(session.user)
+    setStores(session.stores)
+    return session
   }
 
   async function register(input: RegisterInput) {
     const session = await apiFetch<AuthSession>('/auth/register', { method: 'POST', body: input })
-    setAccessToken(session.accessToken)
-    writeSessionHint(true)
-    forgetConversation()
-    setUser(session.user)
-    setStores(await apiFetch<MyStore[]>('/users/me/stores'))
+    await startSession(session.accessToken)
   }
 
   async function registerCustomer(input: CustomerRegisterInput) {
     const session = await apiFetch<AuthSession>('/auth/register-customer', { method: 'POST', body: input })
-    setAccessToken(session.accessToken)
-    writeSessionHint(true)
-    forgetConversation()
-    setUser(session.user)
-    setStores([])
+    await startSession(session.accessToken)
+  }
+
+  async function refreshUser() {
+    setUser(await apiFetch<User>('/users/me'))
   }
 
   async function logout() {
@@ -209,6 +211,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     completeTwoFactor,
     register,
     registerCustomer,
+    refreshUser,
     logout,
   }
 

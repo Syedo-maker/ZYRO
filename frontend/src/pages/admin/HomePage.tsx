@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Banknote, ChevronRight, PackagePlus, Receipt, Truck, Undo2, type LucideIcon } from 'lucide-react'
+import { Banknote, ChevronRight, MailCheck, PackagePlus, Receipt, Truck, Undo2, type LucideIcon } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { PageHeader, Panel } from '../../components/page/PageHeader'
 import { SalesByDayChart } from '../../components/charts/SalesByDayChart'
@@ -9,11 +9,13 @@ import { Spinner } from '../../components/ui/Spinner'
 import { formatMoney } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
 import { can, MAY_STOCK } from '../../lib/permissions'
+import { useStoreSetup } from '../../lib/setupApi'
 import { salesWindows } from '../../lib/salesPeriod'
 import { analyticsApi } from '../../lib/shopApi'
 import { todoApi, type StoreToDo } from '../../lib/todoApi'
 import type { AnalyticsSummary } from '../../types/shop'
 import { NeedsPermission } from './NeedsPermission'
+import { SetupGuide } from './SetupGuide'
 
 const DAYS = 30
 const LINK = 'text-sm font-medium underline underline-offset-4 hover:no-underline'
@@ -26,8 +28,9 @@ interface Task {
 }
 
 /** The merchant's open tasks, each a link to the page where it is done. Only what this person may do. */
-function tasksOf(todo: StoreToDo, orders: boolean, products: boolean): Task[] {
+function tasksOf(todo: StoreToDo, { orders, products, confirmEmail }: { orders: boolean; products: boolean; confirmEmail: boolean }): Task[] {
   return [
+    confirmEmail && { text: 'Confirm your email', to: '/admin/account', icon: MailCheck },
     products && todo.products === 0 && { text: 'Add your first product', to: '/admin/products/new', icon: PackagePlus },
     orders && todo.transfersToCheck > 0 && { text: `Check ${count(todo.transfersToCheck, 'bank transfer', 'bank transfers')}`, to: '/admin/payments', icon: Receipt },
     orders && todo.toShip > 0 && { text: `Ship ${count(todo.toShip, 'order', 'orders')}`, to: '/admin/orders?status=to_ship', icon: Truck },
@@ -43,6 +46,8 @@ function HomeContent() {
   const [sales, setSales] = useState<AnalyticsSummary | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  const isOwner = activeStore?.role === 'owner'
+  const { setup, setSetup, error: setupError } = useStoreSetup(storeId, isOwner)
 
   useEffect(() => {
     if (!storeId) return
@@ -73,12 +78,25 @@ function HomeContent() {
   }
 
   const mayEdit = can(activeStore, 'products_write')
-  const tasks = todo && tasksOf(todo, can(activeStore, 'orders_write'), mayEdit)
+  // The page is drawn once, when it is known whether the shop is open.
+  if (isOwner && !setup && !setupError) return <Spinner label="Loading your store" />
+  const closed = setup && !setup.open
+  // While the shop is being set up, the guide has the steps; a list of nothing beside it would only distract.
+  const quiet = closed && !sales?.totals.orders
+  const tasks =
+    todo &&
+    tasksOf(todo, {
+      orders: can(activeStore, 'orders_write'),
+      products: mayEdit && !closed,
+      confirmEmail: Boolean(setup?.open && setup.steps.some((s) => s.id === 'email' && !s.done)),
+    })
   return (
     <div className="flex max-w-6xl flex-col gap-5">
       <PageHeader title="Home" />
 
-      <div className="grid items-start gap-5 lg:grid-cols-3">
+      {closed && <SetupGuide storeId={activeStore.id} setup={setup} onChange={setSetup} />}
+
+      {!quiet && <div className="grid items-start gap-5 lg:grid-cols-3">
       <div className="flex min-w-0 flex-col gap-5 lg:col-start-3 lg:row-start-1">
       <Panel title="To do">
         {!tasks ? (
@@ -140,7 +158,7 @@ function HomeContent() {
         </Panel>
       </div>
 
-        <Panel brand title={`Sales, last ${DAYS} days`} className="sm:p-8 lg:col-span-2 lg:col-start-1 lg:row-start-1" action={<Link to="/admin/reports" className={LINK}>See reports</Link>}>
+        <Panel brand={!closed} title={`Sales, last ${DAYS} days`} className="sm:p-8 lg:col-span-2 lg:col-start-1 lg:row-start-1" action={<Link to="/admin/reports" className={LINK}>See reports</Link>}>
           {!sales ? (
             <Spinner label="Loading your sales" />
           ) : sales.totals.orders === 0 ? (
@@ -155,7 +173,7 @@ function HomeContent() {
             </>
           )}
         </Panel>
-      </div>
+      </div>}
     </div>
   )
 }

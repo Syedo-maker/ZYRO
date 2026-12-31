@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { ShopBackLink } from '../../../components/nav/ShopBackLink'
+import { AccountDetails } from '../../../components/account/AccountDetails'
 import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
 import { OrderStatusBadge } from '../../../components/OrderStatusBadge'
@@ -155,6 +156,8 @@ export function AccountPage() {
       </section>
 
       <Addresses />
+
+      <AccountDetails storeId={store.id} />
     </div>
   )
 }

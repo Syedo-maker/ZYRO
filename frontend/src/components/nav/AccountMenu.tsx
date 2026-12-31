@@ -96,6 +96,13 @@ export function AccountMenu({ tone = 'default', inDashboard = false, children }:
                 </Link>
               </li>
             )}
+            {activeStore && (
+              <li>
+                <Link to="/admin/account" onClick={close} className={item}>
+                  Your account
+                </Link>
+              </li>
+            )}
             {!inDashboard && isOwner && (
               <li>
                 <Link to="/admin/settings" onClick={close} className={item}>

@@ -86,10 +86,14 @@ export const shippingZonesApi = {
     apiFetch<void>(`/stores/${storeId}/shipping-zones/${zoneId}`, { method: 'DELETE' }),
 }
 
+/** Titles that only name the kind of failure; their detail is the sentence for the person. */
+const KIND_ONLY = ['Request validation failed', 'Conflict with the current state', 'Service unavailable']
+
 /** A readable message for an API failure, falling back to a generic one. */
 export function errorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
   if (err instanceof Error) {
     const detail = (err as { detail?: string }).detail
+    if (detail && KIND_ONLY.includes(err.message)) return detail
     return detail ? `${err.message}: ${detail}` : err.message
   }
   return fallback

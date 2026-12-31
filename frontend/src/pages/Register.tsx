@@ -67,10 +67,10 @@ export function RegisterPage() {
     setSubmitting(true)
     setRegistering(true)
     try {
-      await register({ email, password, storeName, storeSlug, currency })
+      await register({ email, password, storeName, storeSlug, currency, open: false })
       // Issue 2: they just opened a shop, so that is the experience they are in now.
       await saveExperience('owner', true)
-      navigate('/admin/products')
+      navigate('/admin/dashboard')
     } catch (err) {
       setRegistering(false)
       setError(authErrorMessage(err))

@@ -7,6 +7,8 @@ export interface StoreProfile extends Store {
   description?: string | null
   /** Whether shoppers can pay by card here (the platform's Stripe is set up). */
   cardPayments?: boolean
+  /** False: only its own team sees it, and it takes no orders. */
+  open?: boolean
   /** The store's published theme (Store Themes); null or absent means Zyro's default look. Never a draft. */
   theme?: PublishedTheme | null
 }
