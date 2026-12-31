@@ -2,6 +2,30 @@ import { Schema, model, Types } from "mongoose";
 import { tenantScopePlugin } from "./plugins/tenantScope.plugin";
 import { computePrices, DISCOUNT_TYPES, type Discount, type DiscountType } from "../lib/prices";
 
+export const PRODUCT_STATUSES = ["draft", "active", "archived"] as const;
+export type ProductStatus = (typeof PRODUCT_STATUSES)[number];
+export const MAX_OPTIONS = 3;
+export const MAX_VARIANTS = 100;
+
+/** A choice the shopper makes: "Size" with S, M and L. */
+export interface ProductOption {
+  name: string;
+  values: string[];
+}
+
+/** One combination of the options that can be bought. Its stock is in Postgres, under `variantId` = `_id`. */
+export interface ProductVariant {
+  _id: Types.ObjectId;
+  /** One value for each of the product's options, in their order. */
+  values: string[];
+  /** The full price (MRP) of this variant. The product's discount applies to every variant. */
+  actualPrice: Types.Decimal128;
+  sku?: string;
+  costPrice?: Types.Decimal128;
+  /** One of the product's images. */
+  image?: string;
+}
+
 /**
  * Product catalog entry. Bounded fields (images, basic attributes) are embedded directly,
  * per the embed/reference framework: a product's own images/attributes are 1:1 or
@@ -41,6 +65,12 @@ export interface ProductDocument {
   // deducting it is atomic with order creation for both the online store and the POS.
   sku?: string;
   taxable: boolean;
+  /** Missing on products from before 2027, which are all for sale. Read it with statusOf. */
+  status?: ProductStatus;
+  /** Both empty for a product sold in one form. Its own id is then its variant id (see sellableOf). */
+  options: ProductOption[];
+  /** With variants, the product's own prices are those of its cheapest variant, and it has no SKU or cost of its own. */
+  variants: ProductVariant[];
   costPrice?: Types.Decimal128; // enables margin analytics; never exposed to shoppers
   /** The store's own category (Category.model.ts). The source of truth for which category this is. */
   categoryId?: Types.ObjectId;
@@ -99,6 +129,25 @@ const productSchema = new Schema<ProductDocument>(
     },
     sku: { type: String, trim: true, maxlength: 100 },
     taxable: { type: Boolean, default: true },
+    status: { type: String, enum: PRODUCT_STATUSES, default: "active" },
+    options: {
+      type: [new Schema({ name: { type: String, required: true, maxlength: 40 }, values: { type: [String], required: true } }, { _id: false })],
+      default: [],
+      validate: { validator: (arr: unknown[]) => arr.length <= MAX_OPTIONS, message: `A product may have at most ${MAX_OPTIONS} options.` },
+    },
+    variants: {
+      type: [
+        new Schema({
+          values: { type: [String], required: true },
+          actualPrice: { type: Schema.Types.Decimal128, required: true },
+          sku: { type: String, trim: true, maxlength: 100 },
+          costPrice: { type: Schema.Types.Decimal128 },
+          image: { type: String },
+        }),
+      ],
+      default: [],
+      validate: { validator: (arr: unknown[]) => arr.length <= MAX_VARIANTS, message: `A product may have at most ${MAX_VARIANTS} variants.` },
+    },
     costPrice: { type: Schema.Types.Decimal128 },
     categoryId: { type: Schema.Types.ObjectId, ref: "Category" },
     category: { type: String, required: true, index: true },
@@ -146,6 +195,13 @@ productSchema.index(
   { unique: true, partialFilterExpression: { sku: { $type: "string" } } }
 );
 
+// The same for the SKUs of variants. That a variant's SKU is not some other product's own SKU is checked
+// by the server on saving (product.service.ts), because one index cannot cover both fields.
+productSchema.index(
+  { storeId: 1, "variants.sku": 1 },
+  { unique: true, partialFilterExpression: { "variants.sku": { $type: "string" } } }
+);
+
 // Sorting and filtering a store's catalogue by what customers pay.
 productSchema.index({ storeId: 1, salePrice: 1 });
 
@@ -188,6 +244,65 @@ export function priceOf(doc: PriceFields) {
     /** Whole percent off, whatever the mode; null when there is none to show (no discount, or under 0.5%). */
     percentOff: percent > 0 ? percent : null,
   };
+}
+
+/** What shoppers can see and buy: every query made for a shopper, the register or a public page includes this. */
+export const FOR_SALE: { status: { $nin: ProductStatus[] } } = { status: { $nin: ["draft", "archived"] } };
+
+export const statusOf = (doc: Pick<ProductDocument, "status">): ProductStatus => doc.status ?? "active";
+
+/** The options of a variant as one text: "Red, L". */
+export const variantTitle = (v: Pick<ProductVariant, "values">) => v.values.join(", ");
+
+type SellableFields = PriceFields & Pick<ProductDocument, "title" | "taxable" | "images" | "sku" | "costPrice" | "variants"> & { _id: Types.ObjectId };
+
+/** Exactly what is sold: a product, or one variant of it, with its own price, cost and stock. */
+export interface Sellable {
+  productId: string;
+  /** Stock and order lines are kept under this. The product's own id when it has no options. */
+  variantId: string;
+  variantTitle: string | null;
+  /** With the options: "Cotton shirt (Red, L)". */
+  title: string;
+  unitPrice: number;
+  /** The price before the product's discount. */
+  unitMrp: number;
+  unitCost: number | null;
+  taxable: boolean;
+  sku: string | null;
+  image: string | null;
+}
+
+function toSellable(doc: SellableFields, v: ProductVariant | null): Sellable {
+  const price = priceOf(v ? { actualPrice: v.actualPrice, discountType: doc.discountType, discountValue: doc.discountValue } : doc);
+  const cost = v ? v.costPrice : doc.costPrice;
+  return {
+    productId: doc._id.toString(),
+    variantId: (v ?? doc)._id.toString(),
+    variantTitle: v ? variantTitle(v) : null,
+    title: v ? `${doc.title} (${variantTitle(v)})` : doc.title,
+    unitPrice: price.sale,
+    unitMrp: price.actual,
+    unitCost: cost ? Number(cost.toString()) : null,
+    taxable: doc.taxable !== false,
+    sku: (v ? v.sku : doc.sku) ?? null,
+    image: v?.image ?? doc.images?.[0] ?? null,
+  };
+}
+
+/** Everything that can be bought of a product, in the owner's order: its variants, or the product itself. */
+export function sellablesOf(doc: SellableFields): Sellable[] {
+  return doc.variants?.length ? doc.variants.map((v) => toSellable(doc, v)) : [toSellable(doc, null)];
+}
+
+/**
+ * The one thing a cart line, an order line or a stock change is about; null when the product has no such
+ * variant any more, or has options and none was given.
+ */
+export function sellableOf(doc: SellableFields, variantId?: string | null): Sellable | null {
+  if (!doc.variants?.length) return !variantId || variantId === doc._id.toString() ? toSellable(doc, null) : null;
+  const v = doc.variants.find((x) => x._id.toString() === variantId);
+  return v ? toSellable(doc, v) : null;
 }
 
 export const Product = model<ProductDocument>("Product", productSchema);

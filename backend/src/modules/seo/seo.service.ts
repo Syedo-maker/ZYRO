@@ -2,7 +2,7 @@ import { env } from "../../config/env";
 import { prismaUnscoped } from "../../lib/prisma";
 import { formatPrice } from "../../lib/currencies";
 import { logger } from "../../lib/logger";
-import { Product } from "../../models/Product.model";
+import { FOR_SALE, Product } from "../../models/Product.model";
 import { directoryService } from "../stores/directory.service";
 
 /**
@@ -76,7 +76,7 @@ export async function sitemapXml(): Promise<string> {
 
   if (shops.length > 0) {
     const products = await Product.aggregate<{ _id: unknown; storeId: string; updatedAt?: Date }>([
-      { $match: { storeId: { $in: shops.map((s) => s.id) } } },
+      { $match: { storeId: { $in: shops.map((s) => s.id) }, ...FOR_SALE } },
       { $sort: { updatedAt: -1 } },
       { $limit: MAX_URLS },
       { $project: { _id: 1, storeId: 1, updatedAt: 1 } },
@@ -119,7 +119,7 @@ export async function previewHtml(path: unknown): Promise<string> {
     if (store) {
       card = { title: store.name, description: clamp(store.description || `Shop ${store.name} online on ZYRO.`), image: store.logoUrl ?? PLATFORM.image, url: `${base()}/store/${store.id}`, type: "website" };
       if (productId) {
-        const product = await Product.findOne({ storeId, _id: productId }).select({ title: 1, description: 1, images: 1, salePrice: 1 }).lean();
+        const product = await Product.findOne({ storeId, _id: productId, ...FOR_SALE }).select({ title: 1, description: 1, images: 1, salePrice: 1 }).lean();
         if (product) {
           const price = product.salePrice ? shownPrice(Number(product.salePrice.toString()), store.currency) : null;
           card = {

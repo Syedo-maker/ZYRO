@@ -1,7 +1,8 @@
 import { Types } from "mongoose";
 import { prisma, PrismaTx } from "../../lib/prisma";
-import { Product, priceOf } from "../../models/Product.model";
+import { FOR_SALE, Product, sellableOf } from "../../models/Product.model";
 import { Errors } from "../../errors/AppError";
+import { pricedLine } from "../cart/cart.lines";
 import { inventoryService } from "../inventory/inventory.service";
 import { discountService } from "../discounts/discount.service";
 import { usageService } from "../usage/usage.service";
@@ -14,6 +15,10 @@ export type OrderPaymentMethod = "CASH" | "CARD" | "STRIPE" | "OTHER" | "COD" | 
 
 export interface PricedLine {
   productId: string;
+  /** Absent from a checkout snapshot frozen before variants existed: the product itself. */
+  variantId?: string;
+  variantTitle?: string | null;
+  /** With the options bought: "Cotton shirt (Red, L)". */
   title: string;
   /** What the shopper pays per unit: the product's selling price. */
   unitPrice: number;
@@ -58,6 +63,13 @@ export interface ShippingAddress {
   phone?: string | null;
 }
 
+/** `variantId` is needed for a product with options, and only then. */
+export interface OrderItemInput {
+  productId: string;
+  variantId?: string | null;
+  quantity: number;
+}
+
 export interface CreateOrderInput {
   tenantId: string;
   channel: OrderChannel;
@@ -73,8 +85,8 @@ export interface CreateOrderInput {
   guestEmail?: string;
   /** Where an online order ships. */
   shipping?: { name?: string | null; address: ShippingAddress };
-  /** Product ids and quantities. Ignored when `snapshot` is given. */
-  items?: { productId: string; quantity: number }[];
+  /** What to sell. Ignored when `snapshot` is given. */
+  items?: OrderItemInput[];
   /**
    * Use a snapshot taken at checkout instead of pricing from the live catalog. Online
    * orders need this: the shopper already paid the snapshot's total, so the order must
@@ -141,23 +153,16 @@ export async function priceFromCatalog(
   }
 
   const productIds = [...new Set(items.map((i) => i.productId))];
-  const products = await Product.find({ storeId: input.tenantId, _id: { $in: productIds } });
+  const products = await Product.find({ storeId: input.tenantId, _id: { $in: productIds }, ...FOR_SALE });
   const byId = new Map(products.map((p) => [p._id.toString(), p]));
   for (const id of productIds) {
     if (!byId.has(id)) throw Errors.notFound("Product");
   }
 
   const lines: PricedLine[] = items.map((item) => {
-    const product = byId.get(item.productId)!;
-    return {
-      productId: item.productId,
-      title: product.title,
-      unitPrice: priceOf(product).sale,
-      unitMrp: priceOf(product).actual,
-      unitCost: product.costPrice ? Number(product.costPrice.toString()) : null,
-      quantity: item.quantity,
-      taxable: product.taxable !== false,
-    };
+    const sold = sellableOf(byId.get(item.productId)!, item.variantId);
+    if (!sold) throw Errors.validation(`Choose an option of ${byId.get(item.productId)!.title}`);
+    return { ...pricedLine(sold), quantity: item.quantity };
   });
 
   const totals = calculateTotals({
@@ -250,6 +255,8 @@ export async function createOrder(input: CreateOrderInput, outerTx?: PrismaTx) {
       data: lines.map((line, i) => ({
         orderId: order.id,
         productId: line.productId,
+        variantId: line.variantId ?? line.productId,
+        variantTitle: line.variantTitle,
         productTitleSnapshot: line.title,
         unitPrice: line.unitPrice.toFixed(2),
         ...priceSnapshot(line),
@@ -280,7 +287,7 @@ export async function createOrder(input: CreateOrderInput, outerTx?: PrismaTx) {
       tenantId: input.tenantId,
       locationId,
       orderId: order.id,
-      items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+      items: lines.map((l) => ({ productId: l.productId, variantId: l.variantId ?? l.productId, quantity: l.quantity })),
       userId: input.cashierUserId,
     });
 

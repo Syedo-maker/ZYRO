@@ -74,7 +74,7 @@ async function cancelUnpaid(tenantId: string, orderId: string, userId: string) {
       tenantId,
       locationId: order.locationId ?? (await inventoryService.getDefaultLocationId(tx, tenantId)),
       orderId,
-      items: order.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
+      items: order.items.map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })),
       userId,
     });
     await recordEvent(tx, { tenantId, orderId, type: "cancelled", userId });

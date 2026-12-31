@@ -1,7 +1,7 @@
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
 import { planService } from "../billing/plan.service";
-import { Product } from "../../models/Product.model";
+import { FOR_SALE, Product } from "../../models/Product.model";
 import { MIN_PRODUCTS, NEW_STORE_BELOW } from "./directory.service";
 import { themeService } from "../themes/theme.service";
 import { shopperCardsAvailable } from "../../lib/stripe";
@@ -86,7 +86,7 @@ export const storeService = {
     });
     if (!tenant) throw Errors.notFound("Store");
 
-    const products = await Product.countDocuments({ storeId });
+    const products = await Product.countDocuments({ storeId, ...FOR_SALE });
     const listed = tenant.listedInDirectory && products >= MIN_PRODUCTS;
     let reason: string | null = null;
     if (!tenant.listedInDirectory) reason = "Your shop is not listed because you have turned the directory listing off.";

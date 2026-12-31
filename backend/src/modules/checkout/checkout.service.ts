@@ -1,16 +1,13 @@
-import { Types } from "mongoose";
 import { prisma, prismaUnscoped } from "../../lib/prisma";
-import { getRedis } from "../../lib/redis";
 import { getStripeGateway, shopperCardsAvailable } from "../../lib/stripe";
 import { minChargeMinor } from "../../lib/currencies";
 import { env } from "../../config/env";
-import { Product, priceOf } from "../../models/Product.model";
 import { Errors } from "../../errors/AppError";
-import { inventoryService } from "../inventory/inventory.service";
 import { calculateTotals } from "../commerce/pricing.service";
 import { discountService, type ResolvedDiscount } from "../discounts/discount.service";
-import type { OrderSnapshot, PricedLine } from "../commerce/order.service";
+import type { OrderSnapshot } from "../commerce/order.service";
 import { savingsOf } from "../orders/order.presenter";
+import { cartLines } from "../cart/cart.lines";
 import { cartKey, CartOwner } from "../cart/cart.service";
 import type { CreateSessionInput, QuoteInput } from "./checkout.validation";
 
@@ -24,39 +21,9 @@ const SESSION_MINUTES = 31;
  */
 async function priceCart(storeId: string, owner: CartOwner, input: QuoteInput) {
   const key = cartKey(storeId, owner);
-  const raw = await getRedis().hgetall(key);
-  const cartEntries = Object.entries(raw);
-  if (cartEntries.length === 0) throw Errors.validation("Your cart is empty");
-
-  const productIds = cartEntries.map(([id]) => id);
-  if (!productIds.every((id) => Types.ObjectId.isValid(id))) throw Errors.validation("Your cart has an invalid item");
-  const products = await Product.find({ storeId, _id: { $in: productIds } });
-  const byId = new Map(products.map((p) => [p._id.toString(), p]));
-  if (productIds.some((id) => !byId.has(id))) {
-    throw Errors.validation("Some items in your cart are no longer available; please review your cart");
-  }
-
+  const lines = await cartLines(storeId, key);
   const tenant = await prisma.tenant.findUnique({ where: { id: storeId } });
   if (!tenant) throw Errors.notFound("Store");
-
-  const locationId = await inventoryService.getDefaultLocationId(prisma, storeId);
-  const stock = await inventoryService.getTotals(prisma, storeId, productIds, locationId);
-  const lines: PricedLine[] = cartEntries.map(([id, qty]) => {
-    const product = byId.get(id)!;
-    const quantity = Number(qty);
-    if ((stock.get(id) ?? 0) < quantity) {
-      throw Errors.insufficientStock(`Not enough stock for "${product.title}"`);
-    }
-    return {
-      productId: id,
-      title: product.title,
-      unitPrice: priceOf(product).sale,
-      unitMrp: priceOf(product).actual,
-      unitCost: product.costPrice ? Number(product.costPrice.toString()) : null,
-      quantity,
-      taxable: product.taxable !== false,
-    };
-  });
 
   let shipping: { name: string; amount: number } | undefined;
   if (input.shippingZoneId) {

@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma, type PrismaTx } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
-import { inventoryService } from "../inventory/inventory.service";
+import { inventoryService, type StockItem } from "../inventory/inventory.service";
 import { recordEvent } from "../orders/order.events";
 import { lockOrder } from "../orders/order.lock";
 import { lineUnits, refreshFulfilment } from "../orders/order.shipping";
@@ -220,7 +220,7 @@ async function markDelivered(tx: PrismaTx, tenantId: string, orderId: string) {
 }
 
 /** Puts a refused parcel's goods back on the shelf, through the same path a return uses. */
-async function restock(tx: PrismaTx, tenantId: string, orderId: string, items: { productId: string; quantity: number }[]) {
+async function restock(tx: PrismaTx, tenantId: string, orderId: string, items: StockItem[]) {
   const locationId = await inventoryService.getDefaultLocationId(tx, tenantId);
-  await inventoryService.restock(tx, { tenantId, locationId, orderId, items: items.map((i) => ({ productId: i.productId, quantity: i.quantity })) });
+  await inventoryService.restock(tx, { tenantId, locationId, orderId, items: items.map((i) => ({ productId: i.productId, variantId: i.variantId, quantity: i.quantity })) });
 }

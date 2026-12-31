@@ -4,6 +4,7 @@ import { getRedis } from "../../lib/redis";
 import { getStorage } from "../../lib/storage";
 import { Product } from "../../models/Product.model";
 import { Category } from "../../models/Category.model";
+import { Collection } from "../../models/Collection.model";
 import { ProductReview } from "../../models/ProductReview.model";
 import { AiGeneratedContent } from "../../models/AiGeneratedContent.model";
 import { ChatTranscript } from "../../models/ChatTranscript.model";
@@ -43,7 +44,7 @@ export async function exportStore(storeId: string) {
   const store = await db.tenant.findUnique({ where: { id: storeId } });
   if (!store) throw new Error(`No store ${storeId}`);
   const where = { tenantId: storeId };
-  const [owner, staff, customers, orders, draftOrders, discountCodes, shippingZones, paymentSettings, theme, themeVersions, voiceNotes, proofs] = await Promise.all([
+  const [owner, staff, customers, orders, draftOrders, discountCodes, shippingZones, paymentSettings, theme, themeVersions, voiceNotes, proofs, locations, stockLevels, stockMovements] = await Promise.all([
     db.user.findUnique({ where: { id: store.ownerId }, select: { id: true, email: true, name: true, createdAt: true } }),
     db.staffMember.findMany({ where, include: { user: { select: { id: true, email: true, name: true } } } }),
     db.customer.findMany({ where }),
@@ -56,10 +57,14 @@ export async function exportStore(storeId: string) {
     db.storeThemeVersion.findMany({ where }),
     db.voiceNote.findMany({ where, select: { id: true, status: true, transcript: true, audioUrl: true, createdAt: true } }),
     db.paymentProof.findMany({ where, select: { id: true, orderId: true, imageUrl: true, declaredAmount: true, declaredReference: true, status: true, createdAt: true } }),
+    db.location.findMany({ where }),
+    db.inventoryLevel.findMany({ where }),
+    db.stockMovement.findMany({ where, orderBy: { createdAt: "asc" } }),
   ]);
-  const [products, categories, reviews, aiContent] = await Promise.all([
+  const [products, categories, collections, reviews, aiContent] = await Promise.all([
     Product.find({ storeId }).lean(),
     Category.find({ storeId }).lean(),
+    Collection.find({ storeId }).lean(),
     ProductReview.find({ storeId }).lean(),
     AiGeneratedContent.find({ storeId }).lean(),
   ]);
@@ -75,7 +80,8 @@ export async function exportStore(storeId: string) {
     shippingZones,
     paymentSettings,
     theme: { current: theme, versions: themeVersions },
-    catalogue: { products, categories },
+    catalogue: { products, categories, collections },
+    stock: { locations, levels: stockLevels, movements: stockMovements },
     reviews,
     aiContent,
     voiceNotes,
@@ -113,6 +119,7 @@ export async function deleteStore(storeId: string) {
   const mongo = {
     products: (await Product.deleteMany({ storeId })).deletedCount,
     categories: (await Category.deleteMany({ storeId })).deletedCount,
+    collections: (await Collection.deleteMany({ storeId })).deletedCount,
     reviews: (await ProductReview.deleteMany({ storeId })).deletedCount,
     aiContent: (await AiGeneratedContent.deleteMany({ storeId })).deletedCount,
     chatTranscripts: (await ChatTranscript.deleteMany({ storeId })).deletedCount,

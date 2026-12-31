@@ -1,4 +1,4 @@
-import { Product } from "../../models/Product.model";
+import { FOR_SALE, Product } from "../../models/Product.model";
 import { getRedis } from "../../lib/redis";
 import { correct, expandAll, hasSynonym, normalise, toTextQuery, tokenise, type Correction } from "./search.query";
 
@@ -39,7 +39,7 @@ export async function vocabularyFor(storeId: string): Promise<string[]> {
     // Redis down: build it now. Slower, but search still works, which is the point.
   }
 
-  const docs = await Product.find({ storeId }).select("title category").limit(5000);
+  const docs = await Product.find({ storeId, ...FOR_SALE }).select("title category").limit(5000);
   const words = new Set<string>();
   for (const d of docs) {
     for (const w of tokenise(`${d.title} ${d.category}`)) {

@@ -221,7 +221,10 @@ async function finish(attemptId: string, tenantId: string, stripeRefunds: Record
         tenantId,
         locationId: order.locationId ?? (await inventoryService.getDefaultLocationId(tx, tenantId)),
         orderId: order.id,
-        items: back.map((i) => ({ productId: order.items.find((x) => x.id === i.orderItemId)!.productId, quantity: i.quantity })),
+        items: back.map((i) => {
+          const line = order.items.find((x) => x.id === i.orderItemId)!;
+          return { productId: line.productId, variantId: line.variantId, quantity: i.quantity };
+        }),
         userId: found.createdByUserId ?? undefined,
       });
     }

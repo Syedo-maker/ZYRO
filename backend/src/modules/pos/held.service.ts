@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
-import { Product } from "../../models/Product.model";
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
+import { lineKey, sellablesFor } from "../cart/cart.lines";
 import { posCatalogService } from "./catalog.service";
 import type { ManualDiscount } from "./pos.validation";
 
@@ -9,17 +9,14 @@ const MAX_HELD_SALES = 50;
 
 interface StoredItem {
   productId: string;
+  variantId?: string | null;
   quantity: number;
 }
 
 type HeldRow = Prisma.HeldSaleGetPayload<object>;
 
 async function toView(tenantId: string, rows: HeldRow[]) {
-  const productIds = [...new Set(rows.flatMap((r) => (r.items as unknown as StoredItem[]).map((i) => i.productId)))];
-  const products = productIds.length
-    ? await Product.find({ storeId: tenantId, _id: { $in: productIds.filter((id) => /^[a-f0-9]{24}$/i.test(id)) } })
-    : [];
-  const titleById = new Map(products.map((p) => [p._id.toString(), p.title]));
+  const sold = await sellablesFor(tenantId, rows.flatMap((r) => (r.items as unknown as StoredItem[]).map(lineKey)));
 
   const customerIds = [...new Set(rows.map((r) => r.customerId).filter((c): c is string => !!c))];
   const customers = customerIds.length ? await prisma.customer.findMany({ where: { tenantId, id: { in: customerIds } } }) : [];
@@ -34,8 +31,9 @@ async function toView(tenantId: string, rows: HeldRow[]) {
   return rows.map((r) => {
     const items = (r.items as unknown as StoredItem[]).map((i) => ({
       productId: i.productId,
+      variantId: i.variantId ?? i.productId,
       quantity: i.quantity,
-      title: titleById.get(i.productId) ?? "Item no longer in the catalog",
+      title: sold.get(lineKey(i))?.title ?? "Item no longer in the catalog",
     }));
     return {
       id: r.id,

@@ -3,9 +3,22 @@ import { Errors } from "../../errors/AppError";
 
 type Db = PrismaTx | typeof prisma;
 
-export interface DeductItem {
+export interface StockItem {
   productId: string;
+  /** Product.variants._id, or the product's own id when it has no options. */
+  variantId: string;
   quantity: number;
+}
+
+/** Why a person changed a count by hand. Kept as text, so a new reason needs no migration. */
+export const STOCK_REASONS = ["count", "received", "damaged", "lost", "given_away", "transfer", "product_edit", "import", "options_changed", "other"] as const;
+export type StockReason = (typeof STOCK_REASONS)[number];
+
+/** One line a variant, in the order rows are locked. */
+function mergedByVariant(items: StockItem[]): StockItem[] {
+  const by = new Map<string, StockItem>();
+  for (const i of items) by.set(i.variantId, { ...i, quantity: (by.get(i.variantId)?.quantity ?? 0) + i.quantity });
+  return [...by.values()].sort((a, b) => (a.variantId < b.variantId ? -1 : 1));
 }
 
 /**
@@ -49,6 +62,19 @@ export const inventoryService = {
     return totals;
   },
 
+  /** The same per variant. */
+  async getVariantTotals(db: Db, tenantId: string, variantIds: string[], locationId?: string): Promise<Map<string, number>> {
+    const totals = new Map<string, number>(variantIds.map((id) => [id, 0]));
+    if (variantIds.length === 0) return totals;
+    const rows = await db.inventoryLevel.groupBy({
+      by: ["variantId"],
+      where: { tenantId, variantId: { in: variantIds }, ...(locationId ? { locationId } : {}) },
+      _sum: { quantity: true },
+    });
+    for (const row of rows) totals.set(row.variantId, row._sum.quantity ?? 0);
+    return totals;
+  },
+
   /**
    * Sets the on-hand quantity at a location to an exact target (initial stock, a stock
    * count, a merchant edit). Records the difference as a movement. No-op if unchanged.
@@ -59,80 +85,92 @@ export const inventoryService = {
       tenantId: string;
       locationId: string;
       productId: string;
+      variantId: string;
       target: number;
       type: "INITIAL" | "ADJUSTMENT";
+      reason?: StockReason;
       userId?: string;
       note?: string;
     }
   ): Promise<void> {
-    const { tenantId, locationId, productId, target } = args;
-    const existing = await tx.inventoryLevel.findFirst({ where: { tenantId, locationId, productId } });
-
-    if (!existing) {
-      await tx.inventoryLevel.create({ data: { tenantId, locationId, productId, quantity: target } });
-      if (target !== 0) {
-        await tx.stockMovement.create({
-          data: {
-            tenantId,
-            locationId,
-            productId,
-            type: "INITIAL",
-            quantityChange: target,
-            quantityAfter: target,
-            createdByUserId: args.userId,
-            note: args.note,
-          },
-        });
-      }
-      return;
+    const { tenantId, locationId, productId, variantId, target } = args;
+    const existing = await tx.inventoryLevel.findFirst({ where: { tenantId, locationId, variantId } });
+    if (!existing) await tx.inventoryLevel.create({ data: { tenantId, locationId, productId, variantId, quantity: target } });
+    const before = existing?.quantity ?? 0;
+    if (before === target) return;
+    if (existing) {
+      // Against the count just read, so a sale in between is never overwritten without a line in the history.
+      const { count } = await tx.inventoryLevel.updateMany({ where: { tenantId, locationId, variantId, quantity: before }, data: { quantity: target } });
+      if (count === 0) throw Errors.conflict("The stock changed while you were saving; try again");
     }
-
-    const change = target - existing.quantity;
-    if (change === 0) return;
-
-    await tx.inventoryLevel.updateMany({
-      where: { tenantId, locationId, productId },
-      data: { quantity: target },
-    });
     await tx.stockMovement.create({
       data: {
         tenantId,
         locationId,
         productId,
-        type: args.type === "INITIAL" ? "ADJUSTMENT" : args.type,
-        quantityChange: change,
+        variantId,
+        type: existing ? "ADJUSTMENT" : "INITIAL",
+        quantityChange: target - before,
         quantityAfter: target,
         createdByUserId: args.userId,
+        reason: args.reason,
         note: args.note,
       },
     });
   },
 
+  /** Empties what is left of variants a product no longer has, so their units are not counted for ever. */
+  async clearVariants(tx: PrismaTx, args: { tenantId: string; productId: string; keep: string[]; userId?: string }): Promise<void> {
+    const { tenantId, productId } = args;
+    const gone = await tx.inventoryLevel.findMany({ where: { tenantId, productId, variantId: { notIn: args.keep }, quantity: { not: 0 } } });
+    for (const l of gone) {
+      await this.setQuantity(tx, { tenantId, locationId: l.locationId, productId, variantId: l.variantId, target: 0, type: "ADJUSTMENT", reason: "options_changed", userId: args.userId });
+    }
+  },
+
+  /** Adds or takes away units by hand: a delivery, a breakage, a move to another location. Never below zero. */
+  async change(
+    tx: PrismaTx,
+    args: { tenantId: string; locationId: string; productId: string; variantId: string; by: number; type: "ADJUSTMENT" | "RESTOCK"; reason: StockReason; userId?: string; note?: string }
+  ): Promise<number> {
+    const { tenantId, locationId, productId, variantId, by } = args;
+    const { count } = await tx.inventoryLevel.updateMany({
+      where: { tenantId, locationId, variantId, ...(by < 0 ? { quantity: { gte: -by } } : {}) },
+      data: { quantity: { increment: by } },
+    });
+    if (count === 0) {
+      if (by < 0) throw Errors.insufficientStock("There is not that much in stock here");
+      await tx.inventoryLevel.create({ data: { tenantId, locationId, productId, variantId, quantity: by } });
+    }
+    const level = await tx.inventoryLevel.findFirstOrThrow({ where: { tenantId, locationId, variantId } });
+    await tx.stockMovement.create({
+      data: { tenantId, locationId, productId, variantId, type: args.type, quantityChange: by, quantityAfter: level.quantity, createdByUserId: args.userId, reason: args.reason, note: args.note },
+    });
+    return level.quantity;
+  },
+
   /** Puts returned or cancelled quantities back on the shelf, recorded as RETURN movements. */
   async restock(
     tx: PrismaTx,
-    args: { tenantId: string; locationId: string; orderId: string; items: DeductItem[]; userId?: string }
+    args: { tenantId: string; locationId: string; orderId: string; items: StockItem[]; userId?: string }
   ): Promise<void> {
     const { tenantId, locationId, orderId } = args;
-    const merged = new Map<string, number>();
-    for (const item of args.items) {
-      merged.set(item.productId, (merged.get(item.productId) ?? 0) + item.quantity);
-    }
 
-    for (const [productId, quantity] of [...merged.entries()].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    for (const { productId, variantId, quantity } of mergedByVariant(args.items)) {
       const { count } = await tx.inventoryLevel.updateMany({
-        where: { tenantId, locationId, productId },
+        where: { tenantId, locationId, variantId },
         data: { quantity: { increment: quantity } },
       });
       if (count === 0) {
-        await tx.inventoryLevel.create({ data: { tenantId, locationId, productId, quantity } });
+        await tx.inventoryLevel.create({ data: { tenantId, locationId, productId, variantId, quantity } });
       }
-      const level = await tx.inventoryLevel.findFirst({ where: { tenantId, locationId, productId } });
+      const level = await tx.inventoryLevel.findFirst({ where: { tenantId, locationId, variantId } });
       await tx.stockMovement.create({
         data: {
           tenantId,
           locationId,
           productId,
+          variantId,
           type: "RETURN",
           quantityChange: quantity,
           quantityAfter: level?.quantity ?? quantity,
@@ -147,35 +185,30 @@ export const inventoryService = {
    * Deducts sold quantities. The decrement is a single conditional UPDATE
    * (`quantity >= n`), so two sales racing for the last unit cannot both succeed:
    * whichever statement runs second matches zero rows and the whole transaction rolls back.
-   * Items are processed in productId order so concurrent multi-item sales lock rows in the
+   * Items are processed in variantId order so concurrent multi-item sales lock rows in the
    * same order and cannot deadlock each other.
    */
   async deduct(
     tx: PrismaTx,
-    args: { tenantId: string; locationId: string; orderId: string; items: DeductItem[]; userId?: string }
+    args: { tenantId: string; locationId: string; orderId: string; items: StockItem[]; userId?: string }
   ): Promise<void> {
     const { tenantId, locationId, orderId } = args;
-    const merged = new Map<string, number>();
-    for (const item of args.items) {
-      merged.set(item.productId, (merged.get(item.productId) ?? 0) + item.quantity);
-    }
-    const ordered = [...merged.entries()].sort(([a], [b]) => (a < b ? -1 : 1));
-
-    for (const [productId, quantity] of ordered) {
+    for (const { productId, variantId, quantity } of mergedByVariant(args.items)) {
       const { count } = await tx.inventoryLevel.updateMany({
-        where: { tenantId, locationId, productId, quantity: { gte: quantity } },
+        where: { tenantId, locationId, variantId, quantity: { gte: quantity } },
         data: { quantity: { decrement: quantity } },
       });
       if (count === 0) {
-        throw Errors.insufficientStock(`Not enough stock for product ${productId}`);
+        throw Errors.insufficientStock("Not enough stock");
       }
 
-      const level = await tx.inventoryLevel.findFirst({ where: { tenantId, locationId, productId } });
+      const level = await tx.inventoryLevel.findFirst({ where: { tenantId, locationId, variantId } });
       await tx.stockMovement.create({
         data: {
           tenantId,
           locationId,
           productId,
+          variantId,
           type: "SALE",
           quantityChange: -quantity,
           quantityAfter: level?.quantity ?? 0,

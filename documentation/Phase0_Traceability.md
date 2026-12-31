@@ -44,6 +44,10 @@ These were added in later phases; the screen itself was designed in code.
 |---|---|---|
 | Merchant sign up and sign in | Phase 1 | auth_register, auth_login, auth_refresh, auth_logout, auth_forgot_password, auth_reset_password, users_me_get, users_me_stores_list |
 | Customer sign up, sign in, My account and order | Phase 3 | auth_register_customer, auth_login, orders_mine, orders_get |
+| Products list, bulk changes, and CSV import and export | Launch phase 3 | catalog_products_list, catalog_bulk, catalog_export, catalog_import_preview, catalog_import, products_set_stock |
+| Product page with options and variants | Launch phase 3 | catalog_product_get, products_create, products_update, products_delete |
+| Collections, chosen by hand or by rules, and the shop pages that show them | Launch phase 3 | catalog_collections_list, catalog_collections_create, catalog_collections_get, catalog_collections_update, catalog_collections_delete, collections_list |
+| Stock, its history, moves between locations, and the locations themselves | Launch phase 3 | stock_list, stock_history, stock_adjust, stock_transfer, stock_low_at_set, locations_list, locations_create, locations_update, locations_delete |
 | Draft orders (an order the shop writes for a customer) | Launch phase 2 | draft_orders_list, draft_orders_create, draft_orders_get, draft_orders_update, draft_orders_delete, draft_orders_place, products_list, customers_list |
 | Returns shoppers asked for | Launch phase 2 | returns_list, returns_decide, orders_refund |
 | Customers, and one customer | Launch phase 2 | customers_list, customers_create, customers_get, customers_update, customers_export, customers_tags_list, orders_list |

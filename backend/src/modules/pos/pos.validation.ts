@@ -9,6 +9,8 @@ const method = z
 
 const cartItem = z.object({
   productId: z.string().min(1).max(64),
+  /** The option chosen; needed for a product with options, and only then. */
+  variantId: z.string().min(1).max(64).nullish(),
   quantity: z.number().int().min(1).max(10_000),
 });
 

@@ -1,7 +1,7 @@
 import { prismaUnscoped } from "../../lib/prisma";
 import { isDemoSlug, notDemoTenant } from "../../lib/demo";
 import { env } from "../../config/env";
-import { Product } from "../../models/Product.model";
+import { FOR_SALE, Product } from "../../models/Product.model";
 
 /**
  * The public shop directory behind /shop (Issue 2).
@@ -63,7 +63,7 @@ interface Counted {
 async function countsByStore(storeIds: string[]): Promise<Map<string, Counted>> {
   if (storeIds.length === 0) return new Map();
   const rows = await Product.aggregate<{ _id: string; count: number; categories: { category: string; n: number }[] }>([
-    { $match: { storeId: { $in: storeIds } } },
+    { $match: { storeId: { $in: storeIds }, ...FOR_SALE } },
     { $group: { _id: { storeId: "$storeId", category: "$category" }, n: { $sum: 1 } } },
     {
       $group: {

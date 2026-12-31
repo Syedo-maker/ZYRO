@@ -92,6 +92,7 @@ export function toOrderView(o: OrderWithRelations) {
       return {
       id: i.id,
       productId: i.productId,
+      variantId: i.variantId,
       productTitleSnapshot: i.productTitleSnapshot,
       unitPrice: num(i.unitPrice),
       /** The MRP and the discount per unit when sold; unitMrp - unitDiscount = unitPrice. */

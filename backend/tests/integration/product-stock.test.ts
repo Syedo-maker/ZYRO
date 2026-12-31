@@ -73,7 +73,7 @@ describe("changing the stock alone", () => {
   it("sets 11 to 7, and the product shows 7 everywhere at once", async () => {
     const res = await api("PATCH", stockPath(A.storeId, productId), { token: A.token, body: { stock: 7 } });
     expect(res.status).toBe(200);
-    expect(res.json).toEqual({ id: productId, stock: 7 });
+    expect(res.json).toEqual({ id: productId, variantId: productId, stock: 7 });
     expect((await api("GET", `/stores/${A.storeId}/products/${productId}`)).json.stock).toBe(7);
     const listed = (await api("GET", `/stores/${A.storeId}/products`)).json.data.find((p: { id: string }) => p.id === productId);
     expect(listed.stock).toBe(7);

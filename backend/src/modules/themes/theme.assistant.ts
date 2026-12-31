@@ -3,7 +3,7 @@ import { prisma } from "../../lib/prisma";
 import { AppError, Errors } from "../../errors/AppError";
 import { FRIENDLY_AI_UNAVAILABLE } from "../../lib/aiErrors";
 import { logger } from "../../lib/logger";
-import { Product } from "../../models/Product.model";
+import { FOR_SALE, Product } from "../../models/Product.model";
 import { generateRevocable } from "../ai/ai.orchestrator";
 import { FONT_PAIRS } from "./theme.fonts";
 import { BUTTON_STYLES, CARD_STYLES, FOOTER_STYLES, RADIUS_SIZES, SECTION_IDS, SURFACE_STYLES, themeSchema, type Theme } from "./theme.schema";
@@ -156,8 +156,8 @@ export function parseDesign(text: string, current: Theme): { reply: string; ques
 async function storeData(storeId: string): Promise<string> {
   const tenant = await prisma.tenant.findUnique({ where: { id: storeId }, select: { name: true, description: true } });
   const [categories, products] = await Promise.all([
-    Product.distinct("category", { storeId }),
-    Product.find({ storeId }).sort({ createdAt: -1 }).limit(12).select("title"),
+    Product.distinct("category", { storeId, ...FOR_SALE }),
+    Product.find({ storeId, ...FOR_SALE }).sort({ createdAt: -1 }).limit(12).select("title"),
   ]);
   const lines = [`Shop name: ${tenant?.name ?? ""}`];
   if (tenant?.description) lines.push(`About the shop: ${tenant.description}`);

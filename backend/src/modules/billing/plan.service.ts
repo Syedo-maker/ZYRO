@@ -73,7 +73,8 @@ export const planService = {
   getTenantPlan,
 
   async countProducts(tenantId: string): Promise<number> {
-    return Product.countDocuments({ storeId: tenantId });
+    // An archived product costs nothing and sells nothing, so it does not use up the plan.
+    return Product.countDocuments({ storeId: tenantId, status: { $ne: "archived" } });
   },
 
   async countStaff(tenantId: string): Promise<number> {
@@ -85,10 +86,10 @@ export const planService = {
    * simultaneous creates and overshoot the limit by a few products; that is accepted, because it
    * costs the platform nothing (products carry no per-unit cost) and the next attempt is refused.
    */
-  async assertCanAddProduct(tenantId: string): Promise<void> {
+  async assertCanAddProduct(tenantId: string, adding = 1): Promise<void> {
     const plan = await getTenantPlan(tenantId);
     const limit = plan.definition.maxProducts;
-    if ((await this.countProducts(tenantId)) >= limit) {
+    if ((await this.countProducts(tenantId)) + adding > limit) {
       throw Errors.planLimit(
         `The ${plan.definition.name} plan includes up to ${limit} products.`,
         upgradeFor(plan, (p) => p.maxProducts > limit, "products", limit)

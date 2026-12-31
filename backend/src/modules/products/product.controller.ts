@@ -71,7 +71,7 @@ export const productController = {
     const parsed = stockUpdateSchema.safeParse(req.body);
     if (!parsed.success) return next(Errors.validation(parsed.error.message));
     try {
-      res.status(200).json(await productService.setStock(req.params.storeId, req.params.productId, parsed.data.stock, req.userId));
+      res.status(200).json(await productService.setStock(req.params.storeId, req.params.productId, parsed.data.stock, req.userId, parsed.data.variantId));
     } catch (err) {
       next(err);
     }

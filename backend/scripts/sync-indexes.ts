@@ -10,10 +10,11 @@ import mongoose from "mongoose";
 import { connectMongo } from "../src/lib/mongo";
 import { Product } from "../src/models/Product.model";
 import { ProductReview } from "../src/models/ProductReview.model";
+import { Collection } from "../src/models/Collection.model";
 
 async function main() {
   await connectMongo();
-  for (const model of [Product, ProductReview]) {
+  for (const model of [Product, ProductReview, Collection]) {
     const dropped = await model.syncIndexes();
     console.log(`${model.collection.name}: indexes in sync${dropped.length ? ` (dropped ${dropped.join(", ")})` : ""}`);
   }

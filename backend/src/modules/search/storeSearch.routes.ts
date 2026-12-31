@@ -42,7 +42,7 @@ storeSearchRouter.get(
           })
         : [],
       mayOrders ? customerAdminService.list(tenantId, { q, sort: "last_order", limit: EACH, offset: 0 }).then((r) => r.data) : [],
-      Product.find({ storeId: tenantId, $or: [{ title: text }, { sku: text }] }).sort({ updatedAt: -1 }).limit(EACH),
+      Product.find({ storeId: tenantId, $or: [{ title: text }, { sku: text }, { "variants.sku": text }] }).sort({ updatedAt: -1 }).limit(EACH),
     ]);
     return {
       orders: orders.map((o) => ({ id: o.id, orderNumber: o.orderNumber, status: o.status.toLowerCase(), total: Number(o.total.toString()), currency: o.currency, customerName: o.customer?.name ?? o.shippingName, createdAt: o.createdAt })),

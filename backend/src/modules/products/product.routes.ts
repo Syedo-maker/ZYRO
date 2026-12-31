@@ -42,7 +42,7 @@ productRouter.patch(
   "/:productId/stock",
   requireAuth,
   withTenantContext,
-  requirePermission("PRODUCTS_WRITE"),
+  requirePermission("INVENTORY_WRITE", "PRODUCTS_WRITE"),
   productController.setStock
 );
 productRouter.delete(

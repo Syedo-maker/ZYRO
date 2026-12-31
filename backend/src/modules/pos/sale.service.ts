@@ -3,7 +3,7 @@ import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { hasStorePermission } from "../../lib/permissions";
 import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
-import { createOrder, priceFromCatalog, OrderSnapshot } from "../commerce/order.service";
+import { createOrder, priceFromCatalog, OrderSnapshot, type OrderItemInput } from "../commerce/order.service";
 import { calculateTotals } from "../commerce/pricing.service";
 import { discountService, type ResolvedDiscount } from "../discounts/discount.service";
 import { orderInclude, toOrderView } from "../orders/order.presenter";
@@ -43,7 +43,7 @@ export const saleService = {
   async quote(
     tenantId: string,
     userId: string,
-    items: { productId: string; quantity: number }[],
+    items: OrderItemInput[],
     discount?: ManualDiscount | null,
     discountCode?: string
   ) {
@@ -90,12 +90,14 @@ export const saleService = {
     }
 
     const locationId = await inventoryService.getDefaultLocationId(prisma, tenantId);
-    const stock = await inventoryService.getTotals(prisma, tenantId, [...new Set(items.map((i) => i.productId))], locationId);
-    const wanted = new Map<string, number>();
-    for (const i of items) wanted.set(i.productId, (wanted.get(i.productId) ?? 0) + i.quantity);
-    const shortages = [...wanted.entries()]
-      .filter(([id, qty]) => (stock.get(id) ?? 0) < qty)
-      .map(([productId, quantity]) => ({ productId, requested: quantity, available: stock.get(productId) ?? 0 }));
+    const wanted = new Map<string, { productId: string; variantId: string; title: string; requested: number }>();
+    for (const l of priced.lines) {
+      const variantId = l.variantId ?? l.productId;
+      const same = wanted.get(variantId);
+      wanted.set(variantId, { productId: l.productId, variantId, title: l.title, requested: (same?.requested ?? 0) + l.quantity });
+    }
+    const stock = await inventoryService.getVariantTotals(prisma, tenantId, [...wanted.keys()], locationId);
+    const shortages = [...wanted.values()].map((w) => ({ ...w, available: stock.get(w.variantId) ?? 0 })).filter((w) => w.available < w.requested);
 
     const t = priced.totals;
     return {
@@ -106,6 +108,7 @@ export const saleService = {
         taxRate: Number(tenant.taxRate.toString()),
         lines: priced.lines.map((l, i) => ({
           productId: l.productId,
+          variantId: l.variantId ?? l.productId,
           title: l.title,
           unitPrice: l.unitPrice,
           quantity: l.quantity,
@@ -136,7 +139,7 @@ export const saleService = {
     if (view.shortages.length > 0) {
       const s = view.shortages[0];
       throw Errors.insufficientStock(
-        `Not enough stock for ${priced.lines.find((l) => l.productId === s.productId)?.title ?? "an item"}: ${s.available} available, ${s.requested} requested`
+        `Not enough stock for ${s.title}: ${s.available} available, ${s.requested} requested`
       );
     }
     const totalCents = priced.totals.totalCents;

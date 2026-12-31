@@ -67,6 +67,8 @@ tags:
     description: Store Themes. The owner's draft, publish, versions and undo; shoppers get the published theme with the store profile.
   - name: catalog
     description: Product catalog browsing and management.
+  - name: inventory
+    description: Stock at each location, its history, and the locations.
   - name: reviews
     description: Customer product reviews.
   - name: uploads
@@ -1299,6 +1301,10 @@ paths:
         - name: category
           in: query
           schema: { type: string }
+        - name: collection
+          in: query
+          description: "A collection's id: only what is in it. 404 for a hidden one."
+          schema: { type: string }
         - name: minPrice
           in: query
           description: "Inclusive lower bound on price."
@@ -1464,7 +1470,7 @@ paths:
         The quick stock control on the admin products list (for example 11 to 7). Sets the on-hand
         count at the store's default location and records a stock adjustment by the caller, as a
         full edit that changes the stock would. The shop, the cart and the register read stock live,
-        so the new count applies at once. Requires the `products_write` staff permission (or owner).
+        so the new count applies at once. Requires the `inventory_write` or `products_write` staff permission (or owner).
       requestBody:
         required: true
         content:
@@ -1475,6 +1481,7 @@ paths:
               additionalProperties: false
               properties:
                 stock: { type: integer, minimum: 0, maximum: 1000000 }
+                variantId: { type: string, description: "Which option, for a product that has them." }
       responses:
         "200":
           description: The product's stock now
@@ -1482,10 +1489,11 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [id, stock]
+                required: [id, variantId, stock]
                 properties:
                   id: { type: string }
-                  stock: { type: integer, minimum: 0, description: "On-hand across the store's locations, as Product.stock." }
+                  variantId: { type: string }
+                  stock: { type: integer, minimum: 0, description: "On hand at the default location, as Product.stock." }
         "400":
           description: Stock missing, negative or not a whole number
           content:
@@ -2161,6 +2169,7 @@ paths:
               required: [productId, quantity]
               properties:
                 productId: { type: string }
+                variantId: { type: string, description: "Needed for a product with options, and only then." }
                 quantity: { type: integer, minimum: 1 }
       responses:
         "200":
@@ -3890,6 +3899,494 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
 
   # ── DISCOUNTS ─────────────────────────────────────────────────────────
+  /stores/{storeId}/catalog/products:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [catalog]
+      operationId: catalog_products_list
+      summary: The shop's own product list
+      description: |
+        For the store's team: drafts and archived products too, with cost (only with `products_write`) and the stock kept at other locations.
+      parameters:
+        - { name: status, in: query, description: "Leave out for every status.", schema: { type: string, enum: [draft, active, archived] } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: category, in: query, schema: { type: string } }
+        - { name: collection, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string, enum: [relevance, newest, price_asc, price_desc, title] } }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: 
+                type: object
+                required: [data, pagination]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/OwnerProduct" } }
+                  pagination: { $ref: "#/components/schemas/PaginationInfo" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/catalog/products/{productId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: productId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [catalog]
+      operationId: catalog_product_get
+      summary: One product, whatever its status
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/OwnerProduct" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/catalog/bulk:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    post:
+      tags: [catalog]
+      operationId: catalog_bulk
+      summary: Change several products at once
+      description: |
+        `action` is status, category, add_tags, remove_tags, discount or delete. Products that cannot be changed are listed with the reason; the rest are changed. Requires `products_write`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              required: [action, ids]
+              properties:
+                action: { type: string, enum: [status, category, add_tags, remove_tags, discount, delete] }
+                ids: { type: array, minItems: 1, maxItems: 100, items: { type: string } }
+                status: { type: string, enum: [draft, active, archived] }
+                categoryId: { type: string }
+                tags: { type: array, maxItems: 10, items: { type: string, maxLength: 30 } }
+                type: { type: string, enum: [amount, percent] }
+                value: { type: number, minimum: 0, description: "0 takes the discount off." }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: 
+                type: object
+                required: [changed, failed]
+                properties:
+                  changed: { type: integer }
+                  failed: { type: array, items: { type: object, required: [id, title, problem], properties: { id: { type: string }, title: { type: string }, problem: { type: string } } } }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/catalog/export:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [catalog]
+      operationId: catalog_export
+      summary: Products as a CSV file
+      description: |
+        One row for each thing that can be sold. The import reads the same file back. Requires `products_write`.
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [draft, active, archived] } }
+      responses:
+        "200":
+          description: The file
+          content:
+            text/csv:
+              schema: { type: string }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/catalog/import/preview:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    post:
+      tags: [catalog]
+      operationId: catalog_import_preview
+      summary: What a CSV file would change
+      description: |
+        Saves nothing. Our own export and Shopify product files are both read. A product is matched by id, then SKU, then exact title. Requires `products_write`.
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: 
+                type: object
+                required: [total, create, update, errors, overPlan, rows]
+                properties:
+                  total: { type: integer, description: Products in the file. }
+                  create: { type: integer }
+                  update: { type: integer }
+                  errors: { type: integer }
+                  overPlan: { type: integer, description: "New products beyond what the plan still allows." }
+                  rows:
+                    type: array
+                    description: "The first 200, those with a mistake first."
+                    items:
+                      type: object
+                      required: [line, title, action, problem, variants, price]
+                      properties:
+                        line: { type: integer }
+                        title: { type: string }
+                        action: { type: string, enum: [create, update, error] }
+                        problem: { type: [string, "null"] }
+                        variants: { type: integer }
+                        price: { type: [number, "null"] }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/catalog/import:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    post:
+      tags: [catalog]
+      operationId: catalog_import
+      summary: Import the next 25 products of a CSV file
+      description: |
+        Send the same file again with `offset` set to the `done` of the last answer until `done` equals `total`. Requires `products_write`.
+      parameters:
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      requestBody:
+        required: true
+        content:
+          text/csv:
+            schema: { type: string }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: 
+                type: object
+                required: [total, done, created, updated, failed]
+                properties:
+                  total: { type: integer }
+                  done: { type: integer }
+                  created: { type: integer }
+                  updated: { type: integer }
+                  failed: { type: array, items: { type: object, required: [line, title, problem], properties: { line: { type: integer }, title: { type: string }, problem: { type: string } } } }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/catalog/collections:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [catalog]
+      operationId: catalog_collections_list
+      summary: The shop's collections, hidden ones too
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Collection" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [catalog]
+      operationId: catalog_collections_create
+      summary: Create a collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CollectionInput" }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /stores/{storeId}/catalog/collections/{collectionId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: collectionId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [catalog]
+      operationId: catalog_collections_get
+      summary: One collection
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [catalog]
+      operationId: catalog_collections_update
+      summary: Change a collection
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CollectionInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Collection" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [catalog]
+      operationId: catalog_collections_delete
+      summary: Delete a collection; its products stay
+      responses:
+        "204": { description: Done }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/collections:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [catalog]
+      operationId: collections_list
+      summary: Collections shoppers can browse
+      description: |
+        Public. Visible collections that have something for sale in them; list what is in one with `products?collection=`.
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: 
+                type: array
+                items:
+                  type: object
+                  required: [id, title, description, image, productCount]
+                  properties:
+                    id: { type: string }
+                    title: { type: string }
+                    description: { type: string }
+                    image: { type: [string, "null"] }
+                    productCount: { type: integer }
+
+  /stores/{storeId}/stock:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [inventory]
+      operationId: stock_list
+      summary: Stock at one location
+      description: |
+        One line for each thing that can be sold. Requires `inventory_write` or `products_write`, as do all the stock and location routes.
+      parameters:
+        - { name: q, in: query, description: "Title, SKU or option.", schema: { type: string, maxLength: 100 } }
+        - { name: state, in: query, schema: { type: string, enum: [low, out] } }
+        - { name: location, in: query, description: "The default location when left out.", schema: { type: string } }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: 
+                type: object
+                required: [location, usualLowAt, counts, data, pagination]
+                properties:
+                  location: { type: object, required: [id, name], properties: { id: { type: string }, name: { type: string } } }
+                  usualLowAt: { type: integer }
+                  counts: { type: object, required: [all, low, out], properties: { all: { type: integer }, low: { type: integer }, out: { type: integer } } }
+                  data: { type: array, items: { $ref: "#/components/schemas/StockRow" } }
+                  pagination: { $ref: "#/components/schemas/PaginationInfo" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/stock/history:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [inventory]
+      operationId: stock_history
+      summary: What changed the stock, newest first
+      parameters:
+        - { name: productId, in: query, schema: { type: string } }
+        - { name: variantId, in: query, schema: { type: string } }
+        - { name: location, in: query, schema: { type: string } }
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: 
+                type: object
+                required: [data, pagination]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/StockChange" } }
+                  pagination: { $ref: "#/components/schemas/PaginationInfo" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/stock/adjust:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    post:
+      tags: [inventory]
+      operationId: stock_adjust
+      summary: Change counts by hand
+      description: |
+        All of them or none. Each item is set to a count (`set`) or changed by some units (`by`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              required: [items, reason]
+              properties:
+                locationId: { type: string }
+                reason: { type: string, enum: [count, received, damaged, lost, given_away, other] }
+                note: { type: string, maxLength: 200 }
+                items: { type: array, minItems: 1, maxItems: 100, items: { type: object, required: [productId], properties: { productId: { type: string }, variantId: { type: [string, "null"] }, set: { type: integer, minimum: 0 }, by: { type: integer } } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: 
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { type: object, required: [productId, variantId, quantity], properties: { productId: { type: string }, variantId: { type: string }, quantity: { type: integer } } } }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /stores/{storeId}/stock/transfer:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    post:
+      tags: [inventory]
+      operationId: stock_transfer
+      summary: Move stock to another location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: 
+              type: object
+              required: [fromLocationId, toLocationId, items]
+              properties:
+                fromLocationId: { type: string }
+                toLocationId: { type: string }
+                items: { type: array, minItems: 1, maxItems: 100, items: { type: object, required: [productId], properties: { productId: { type: string }, variantId: { type: [string, "null"] }, quantity: { type: integer, minimum: 1 } } } }
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /stores/{storeId}/stock/low-at:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    put:
+      tags: [inventory]
+      operationId: stock_low_at_set
+      summary: Set the count at which something is called low
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [productId], properties: { productId: { type: string }, variantId: { type: [string, "null"] }, locationId: { type: string }, lowAt: { type: [integer, "null"], minimum: 0, description: "null: the usual one." } } }
+      responses:
+        "204": { description: Done }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/locations:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [inventory]
+      operationId: locations_list
+      summary: Where the shop keeps stock
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Location" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [inventory]
+      operationId: locations_create
+      summary: Add a location
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [name], properties: { name: { type: string, minLength: 1, maxLength: 60 } } }
+      responses:
+        "201":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Location" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /stores/{storeId}/locations/{locationId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: locationId, in: path, required: true, schema: { type: string } }
+    patch:
+      tags: [inventory]
+      operationId: locations_update
+      summary: Rename a location, or serve online orders and the register from it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { name: { type: string, minLength: 1, maxLength: 60 }, isDefault: { type: boolean, const: true } } }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Location" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+    delete:
+      tags: [inventory]
+      operationId: locations_delete
+      summary: Delete a location that was never used
+      responses:
+        "204": { description: Done }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /stores/{storeId}/categories:
     parameters:
       - $ref: "#/components/parameters/StoreId"
@@ -6404,6 +6901,16 @@ components:
       schema: { type: integer, default: 0, minimum: 0 }
 
   responses:
+    ValidationError:
+      description: Something in the request is missing or wrong; `detail` says what
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Conflict:
+      description: It clashes with how things are now; `detail` says how
+      content:
+        application/problem+json:
+          schema: { $ref: "#/components/schemas/Error" }
     NotFound:
       description: Resource not found
       content:
@@ -7376,6 +7883,119 @@ components:
           type: array
           items: { $ref: "#/components/schemas/StaffPermission" }
 
+    ProductOption:
+      type: object
+      required: [name, values]
+      properties:
+        name: { type: string, maxLength: 40 }
+        values: { type: array, minItems: 1, items: { type: string, maxLength: 40 } }
+
+    ProductVariant:
+      type: object
+      required: [id, title, values, actualPrice, salePrice, sku, image, stock]
+      properties:
+        id: { type: string }
+        title: { type: string, description: "The values together, such as \"Red, L\"." }
+        values: { type: array, items: { type: string } }
+        actualPrice: { type: number }
+        salePrice: { type: number, description: "What customers pay: the actual price with the product's discount taken off." }
+        sku: { type: [string, "null"] }
+        image: { type: [string, "null"] }
+        stock: { type: integer }
+        costPrice: { type: [number, "null"], description: "Only for the shop's team, with products_write." }
+        stockElsewhere: { type: integer, description: "Only for the shop's team: units at the other locations." }
+
+    OwnerProduct:
+      description: A product with what only the shop's team sees.
+      allOf:
+        - { $ref: "#/components/schemas/Product" }
+        - type: object
+          required: [costPrice, stockElsewhere, updatedAt]
+          properties:
+            costPrice: { type: [number, "null"], description: "Null without products_write, or when none is set." }
+            stockElsewhere: { type: integer, description: "Units at the shop's other locations." }
+            updatedAt: { type: string, format: date-time }
+
+    CollectionInput:
+      type: object
+      required: [title, kind]
+      properties:
+        title: { type: string, maxLength: 80 }
+        description: { type: string, maxLength: 1000 }
+        image: { type: [string, "null"], format: uri }
+        kind: { type: string, enum: [chosen, rules], description: "Picked one by one, or every product that fits the rules." }
+        productIds: { type: array, maxItems: 500, items: { type: string } }
+        match: { type: string, enum: [all, any], default: all }
+        rules:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [field]
+            properties:
+              field: { type: string, enum: [category, tag, title, price_below, price_above, discounted] }
+              value: { type: [string, "null"], maxLength: 100, description: "A category id, a tag, words from the title, or a price; none for discounted." }
+        visible: { type: boolean, default: true }
+
+    Collection:
+      type: object
+      required: [id, title, description, image, productCount, ownImage, kind, productIds, match, rules, visible, updatedAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        description: { type: string }
+        image: { type: [string, "null"], description: "Its own picture, or that of a product in it." }
+        ownImage: { type: [string, "null"] }
+        productCount: { type: integer, description: "Products for sale in it." }
+        kind: { type: string, enum: [chosen, rules] }
+        productIds: { type: array, items: { type: string } }
+        match: { type: string, enum: [all, any] }
+        rules: { type: array, items: { type: object, required: [field, value], properties: { field: { type: string }, value: { type: [string, "null"] } } } }
+        visible: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+
+    Location:
+      type: object
+      required: [id, name, isDefault, units]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        isDefault: { type: boolean, description: "Online orders and the register are served from this one." }
+        units: { type: integer }
+
+    StockRow:
+      type: object
+      required: [productId, variantId, title, variantTitle, sku, image, quantity, lowAt, state]
+      properties:
+        productId: { type: string }
+        variantId: { type: string }
+        title: { type: string }
+        variantTitle: { type: [string, "null"] }
+        sku: { type: [string, "null"] }
+        image: { type: [string, "null"] }
+        quantity: { type: integer }
+        lowAt: { type: [integer, "null"], description: "The count at which it is called low; null means the usual one." }
+        state: { type: string, enum: [ok, low, out] }
+
+    StockChange:
+      type: object
+      required: [id, productId, variantId, title, variantTitle, type, reason, note, change, after, location, by, order, createdAt]
+      properties:
+        id: { type: string }
+        productId: { type: string }
+        variantId: { type: string }
+        title: { type: [string, "null"], description: "Null when the product was deleted." }
+        variantTitle: { type: [string, "null"] }
+        type: { type: string, enum: [initial, sale, return, adjustment, restock] }
+        reason: { type: [string, "null"] }
+        note: { type: [string, "null"] }
+        change: { type: integer }
+        after: { type: integer }
+        location: { type: string }
+        by: { type: [string, "null"] }
+        order: { type: [object, "null"], required: [id, number], properties: { id: { type: string }, number: { type: integer } } }
+        createdAt: { type: string, format: date-time }
+
     ProductInput:
       type: object
       description: |
@@ -7390,7 +8010,7 @@ components:
         the MRP minus the discount. On an edit, leaving the discount out (or null) removes it.
         `discountPrice` (the discounted price itself) is still accepted from older callers and read as an
         amount off; send it or a type and value, not both.
-      required: [title, stock]
+      required: [title]
       properties:
         title: { type: string, maxLength: 200 }
         description: { type: string, maxLength: 5000 }
@@ -7405,19 +8025,45 @@ components:
           description: |
             On-hand quantity at the store's default location. Stored in the Postgres inventory
             tables (the single source of truth shared by the online store and the POS), not on
-            the product document. Writing a different value records a stock adjustment.
+            the product document. Writing a different value records a stock adjustment. Left out:
+            unchanged, or 0 for a new product. Not used for a product with variants.
+        status: { type: string, enum: [draft, active, archived], description: "Only an active product is for sale. Left out: unchanged, or active for a new product." }
+        options:
+          type: array
+          maxItems: 3
+          description: |
+            What the shopper chooses between, such as Size and Colour. Left out together with
+            `variants`: unchanged. Two empty lists remove them.
+          items: { $ref: "#/components/schemas/ProductOption" }
+        variants:
+          type: array
+          maxItems: 100
+          description: |
+            Every combination that is sold. Send all of them: one that is left out is removed and its
+            stock set to 0. Send the `id` of an existing one to keep its stock and history.
+          items:
+            type: object
+            required: [values, actualPrice]
+            properties:
+              id: { type: string }
+              values: { type: array, items: { type: string, maxLength: 40 }, description: "One value for each option, in their order." }
+              actualPrice: { type: number, exclusiveMinimum: 0, maximum: 10000000 }
+              sku: { type: [string, "null"], maxLength: 100 }
+              costPrice: { type: [number, "null"], minimum: 0 }
+              image: { type: string, description: "One of the product's images." }
+              stock: { type: integer, minimum: 0, description: "Left out: unchanged." }
         sku:
-          type: string
+          type: [string, "null"]
           maxLength: 100
-          description: Unique per store when set.
+          description: Unique per store when set, among products and variants together. Null removes it.
         taxable:
           type: boolean
           default: true
           description: Whether the store's tax rate applies to this product.
         costPrice:
-          type: number
+          type: [number, "null"]
           minimum: 0
-          description: Merchant-only cost, used for margin analytics. Never shown to shoppers.
+          description: Merchant-only cost, used for margin analytics. Never shown to shoppers. Null removes it.
         categoryId: { type: string, description: "One of the store's active categories." }
         category: { type: string, maxLength: 60, description: "A category by name, for callers without an id; see above." }
         images:
@@ -7458,7 +8104,10 @@ components:
         stock: { type: integer, minimum: 0, description: "On-hand quantity at the default location (see ProductInput)." }
         sku: { type: [string, "null"], maxLength: 100 }
         taxable: { type: boolean }
-        costPrice: { type: number, minimum: 0, description: "Merchant-only; absent for shoppers." }
+        status: { type: string, enum: [draft, active, archived], description: "Always active on the public routes." }
+        options: { type: array, items: { $ref: "#/components/schemas/ProductOption" } }
+        variants: { type: array, items: { $ref: "#/components/schemas/ProductVariant" }, description: "Empty for a product sold in one form. The prices above are then those of the cheapest, and stock the total." }
+        priceVaries: { type: boolean, description: "The variants have different prices: show \"From\"." }
         categoryId: { type: [string, "null"], description: "The store's category. Null only for a product listed before categories existed and not yet migrated." }
         category: { type: string, description: "The category's name, kept in step with it by the server." }
         images: { type: array, items: { type: string, format: uri }, maxItems: 10 }
@@ -7579,9 +8228,10 @@ components:
               items:
                 type: object
                 additionalProperties: false
-                required: [productId, title, quantity, daysOfSupply]
+                required: [productId, variantId, title, quantity, daysOfSupply]
                 properties:
                   productId: { type: string }
+                  variantId: { type: string }
                   title: { type: string }
                   quantity: { type: integer }
                   daysOfSupply: { type: [number, "null"], description: "At the recent rate of sale; null when nothing has sold lately." }
@@ -7617,8 +8267,10 @@ components:
         Carts store only product ids and quantities (in Redis, 7-day expiry). Title, image,
         price and stock are looked up fresh on every read, so a cart never holds a stale price.
       properties:
-        id: { type: string, description: Same as productId; use it as `itemId` in the item routes. }
+        id: { type: string, description: Use it as `itemId` in the item routes. }
         productId: { type: string }
+        variantId: { type: string, description: "The option chosen; the product's own id when it has none." }
+        variantTitle: { type: [string, "null"], description: "The options, such as \"Red, L\"; title has them too." }
         title: { type: string }
         imageUrl: { type: [string, "null"] }
         quantity: { type: integer, minimum: 1 }
@@ -7656,6 +8308,7 @@ components:
       properties:
         id: { type: string, description: Identifies the line when returning items. }
         productId: { type: string }
+        variantId: { type: string }
         productTitleSnapshot: { type: string }
         unitPrice: { type: number, description: "The price paid per unit." }
         unitMrp: { type: number, description: "The product's actual price (MRP) per unit at the time of sale. Old orders: the price paid." }
@@ -7837,7 +8490,9 @@ components:
         sku: { type: [string, "null"] }
         category: { type: string }
         image: { type: [string, "null"] }
-        stock: { type: integer, description: On hand at the store's location. }
+        stock: { type: integer, description: On hand at the store's location; the total when there are variants. }
+        variants: { type: array, items: { type: object, required: [id, title, price, sku, image, stock], properties: { id: { type: string }, title: { type: string }, price: { type: number }, sku: { type: [string, "null"] }, image: { type: [string, "null"] }, stock: { type: integer } } } }
+        variantId: { type: [string, "null"], description: "The variant whose SKU was scanned." }
 
     PosCustomerInput:
       type: object
@@ -7860,6 +8515,7 @@ components:
       required: [productId, quantity]
       properties:
         productId: { type: string }
+        variantId: { type: [string, "null"], description: "Needed for a product with options, and only then." }
         quantity: { type: integer, minimum: 1 }
 
     ManualDiscount:
@@ -7881,6 +8537,7 @@ components:
             type: object
             properties:
               productId: { type: string }
+              variantId: { type: string }
               title: { type: string }
               unitPrice: { type: number }
               quantity: { type: integer }
@@ -8015,6 +8672,7 @@ components:
             type: object
             properties:
               productId: { type: string }
+              variantId: { type: string }
               title: { type: string }
               quantity: { type: integer }
         discount: { oneOf: [{ $ref: "#/components/schemas/ManualDiscount" }, { type: "null" }] }
@@ -8147,7 +8805,7 @@ components:
         email: { type: [string, "null"], maxLength: 254 }
         phone: { type: [string, "null"], maxLength: 40 }
         address: { type: [object, "null"], additionalProperties: true }
-        items: { type: array, maxItems: 200, items: { type: object, required: [productId, quantity], properties: { productId: { type: string }, quantity: { type: integer, minimum: 1 } } } }
+        items: { type: array, maxItems: 200, items: { type: object, required: [productId, quantity], properties: { productId: { type: string }, variantId: { type: [string, "null"] }, quantity: { type: integer, minimum: 1 } } } }
         shippingAmount: { type: number, minimum: 0 }
         discountAmount: { type: number, minimum: 0 }
         discountReason: { type: [string, "null"], maxLength: 200 }
@@ -8173,6 +8831,7 @@ components:
             required: [productId, quantity, available]
             properties:
               productId: { type: string }
+              variantId: { type: string }
               quantity: { type: integer }
               title: { type: [string, "null"] }
               image: { type: [string, "null"] }

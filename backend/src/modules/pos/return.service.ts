@@ -124,7 +124,7 @@ export const returnService = {
           tenantId,
           locationId,
           orderId: order.id,
-          items: lines.map((l) => ({ productId: l.item.productId, quantity: l.quantity })),
+          items: lines.map((l) => ({ productId: l.item.productId, variantId: l.item.variantId, quantity: l.quantity })),
           userId,
         });
       }

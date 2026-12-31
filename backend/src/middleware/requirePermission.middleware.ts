@@ -25,7 +25,8 @@ const PERMISSION_NAMES: Record<StaffPermission, string> = {
   REFUNDS: "Refunds",
 };
 
-export function requirePermission(permission: StaffPermission): RequestHandler {
+/** Any one of the permissions is enough. */
+export function requirePermission(...permissions: [StaffPermission, ...StaffPermission[]]): RequestHandler {
   return async (req, _res, next) => {
     const storeId = req.params.storeId;
 
@@ -43,10 +44,10 @@ export function requirePermission(permission: StaffPermission): RequestHandler {
       return next(err);
     }
 
-    if (!staffMember || !staffMember.permissions.includes(permission)) {
+    if (!staffMember || !permissions.some((p) => staffMember.permissions.includes(p))) {
       return next(
         Errors.forbidden(
-          `This needs the ${PERMISSION_NAMES[permission]} permission (${permission.toLowerCase()}), which your account does not have in this store. Ask the store owner for it.`
+          `This needs the ${permissions.map((p) => `${PERMISSION_NAMES[p]} permission (${p.toLowerCase()})`).join(" or the ")}, which your account does not have in this store. Ask the store owner for it.`
         )
       );
     }

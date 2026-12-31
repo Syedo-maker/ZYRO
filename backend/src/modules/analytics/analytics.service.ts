@@ -131,7 +131,8 @@ async function compute(tenantId: string, from: Date, to: Date, tz: number) {
 
     prisma.$queryRaw<{ product_id: string; title: string; units: number; revenue: string; units_online: number; units_pos: number; margin: string; units_with_cost: number }[]>`
       SELECT oi."productId" AS product_id,
-             (array_agg(oi."productTitleSnapshot" ORDER BY o."createdAt" DESC))[1] AS title,
+             -- The product without the option bought: the snapshot is "Cotton shirt (Red, L)".
+             (array_agg(CASE WHEN oi."variantTitle" IS NULL THEN oi."productTitleSnapshot" ELSE left(oi."productTitleSnapshot", -(length(oi."variantTitle") + 3)) END ORDER BY o."createdAt" DESC))[1] AS title,
              sum(oi."quantity" - oi."returnedQuantity")::int AS units,
              COALESCE(sum(oi."lineTotal" * (oi."quantity" - oi."returnedQuantity")::numeric / oi."quantity"), 0)::text AS revenue,
              COALESCE(sum(oi."quantity" - oi."returnedQuantity") FILTER (WHERE o."channel" = 'ONLINE'), 0)::int AS units_online,

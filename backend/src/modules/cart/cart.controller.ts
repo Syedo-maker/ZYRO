@@ -33,7 +33,7 @@ export const cartController = {
       const cart = await cartService.addItem(
         req.params.storeId,
         req.cartOwner!,
-        parsed.data.productId,
+        parsed.data,
         parsed.data.quantity
       );
       res.status(200).json(cart);

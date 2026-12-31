@@ -1,4 +1,4 @@
-import { Product, priceOf } from "../../models/Product.model";
+import { FOR_SALE, Product, sellablesOf } from "../../models/Product.model";
 import { prisma, PrismaTx } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
@@ -18,32 +18,42 @@ const toCustomerView = (c: { id: string; name: string | null; email: string | nu
 export const posCatalogService = {
   /**
    * Finds products by what a cashier has: a SKU, scanned or typed (exact), or part of a
-   * title. Returns on-hand stock at the store's location so the register can warn before
+   * title. A product with options is one result with its `variants`; a SKU that belongs to one of them
+   * is returned as `variantId`, so a scan adds exactly that. Returns on-hand stock at the store's location so the register can warn before
    * the customer is at the counter with something that is not there.
    */
   async searchProducts(tenantId: string, query: { q?: string; code?: string; limit: number }) {
-    const filter: Record<string, unknown> = { storeId: tenantId };
+    const filter: Record<string, unknown> = { storeId: tenantId, ...FOR_SALE };
     if (query.code) {
-      filter.sku = query.code;
+      filter.$or = [{ sku: query.code }, { "variants.sku": query.code }];
     } else if (query.q) {
       const pattern = new RegExp(escapeRegex(query.q), "i");
-      filter.$or = [{ title: pattern }, { sku: pattern }];
+      filter.$or = [{ title: pattern }, { sku: pattern }, { "variants.sku": pattern }];
     }
 
     const docs = await Product.find(filter).sort({ title: 1 }).limit(query.limit);
     const locationId = await inventoryService.getDefaultLocationId(prisma, tenantId);
-    const stock = await inventoryService.getTotals(prisma, tenantId, docs.map((d) => d._id.toString()), locationId);
+    const sold = docs.map((d) => sellablesOf(d));
+    const stock = await inventoryService.getVariantTotals(prisma, tenantId, sold.flat().map((s) => s.variantId), locationId);
 
-    return docs.map((d) => ({
-      id: d._id.toString(),
-      title: d.title,
-      price: priceOf(d).sale,
-      taxable: d.taxable !== false,
-      sku: d.sku ?? null,
-      category: d.category,
-      image: d.images[0] ?? null,
-      stock: stock.get(d._id.toString()) ?? 0,
-    }));
+    return docs.map((d, i) => {
+      const variants = d.variants.length
+        ? sold[i].map((s) => ({ id: s.variantId, title: s.variantTitle!, price: s.unitPrice, sku: s.sku, image: s.image, stock: stock.get(s.variantId) ?? 0 }))
+        : [];
+      return {
+        id: d._id.toString(),
+        title: d.title,
+        /** The lowest, when the options have different prices. */
+        price: Math.min(...sold[i].map((s) => s.unitPrice)),
+        taxable: d.taxable !== false,
+        sku: d.sku ?? null,
+        category: d.category,
+        image: d.images[0] ?? null,
+        stock: sold[i].reduce((n, s) => n + (stock.get(s.variantId) ?? 0), 0),
+        variants,
+        variantId: query.code ? (variants.find((v) => v.sku === query.code)?.id ?? null) : null,
+      };
+    });
   },
 
   async searchCustomers(tenantId: string, q?: string) {

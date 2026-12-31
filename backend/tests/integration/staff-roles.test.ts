@@ -126,7 +126,7 @@ describe("a Manager runs the catalogue", () => {
     expect(edited.status).toBe(200);
     expect(edited.json).toMatchObject({ title: "Steel Pot, large", salePrice: 800 });
     const stock = await api("PATCH", `/stores/${O.storeId}/products/${productId}/stock`, { token: manager.token, body: { stock: 7 } });
-    expect(stock.json).toEqual({ id: productId, stock: 7 });
+    expect(stock.json).toEqual({ id: productId, variantId: productId, stock: 7 });
   });
 
   it("manages categories", async () => {

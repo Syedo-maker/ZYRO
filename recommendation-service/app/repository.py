@@ -46,7 +46,7 @@ class MongoProductRepository:
         self._products: AsyncIOMotorCollection = db["products"]
 
     async def list_products(self, store_id: str, limit: int) -> list[dict[str, Any]]:
-        cursor = self._products.find({"storeId": store_id}, _PROJECTION).sort("_id", 1).limit(limit)
+        cursor = self._products.find({"storeId": store_id, "status": {"$nin": ["draft", "archived"]}}, _PROJECTION).sort("_id", 1).limit(limit)
         return [_shape(doc) async for doc in cursor]
 
     async def get_product(self, store_id: str, product_id: str) -> dict[str, Any] | None:

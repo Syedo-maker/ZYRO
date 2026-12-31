@@ -30,7 +30,7 @@ export const todoService = {
       products,
       lowStock: {
         total: low.length,
-        items: low.slice(0, LOW_STOCK_SHOWN).map(({ productId, title, quantity, daysOfSupply }) => ({ productId, title, quantity, daysOfSupply })),
+        items: low.slice(0, LOW_STOCK_SHOWN).map(({ productId, variantId, title, quantity, daysOfSupply }) => ({ productId, variantId, title, quantity, daysOfSupply })),
       },
     };
   },

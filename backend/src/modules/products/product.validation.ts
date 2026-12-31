@@ -1,5 +1,11 @@
 import { z } from "zod";
 import { DISCOUNT_TYPES, priceProblem, type Discount } from "../../lib/prices";
+import { MAX_OPTIONS, MAX_VARIANTS, PRODUCT_STATUSES } from "../../models/Product.model";
+import { variantProblem } from "./product.variants";
+
+const sku = z.string().trim().min(1).max(100, "The SKU can be at most 100 characters").nullish();
+const count = z.number().int("Stock is a whole number").min(0, "Stock cannot be below zero").max(1_000_000);
+const optionText = z.string().trim().min(1, "An option needs a name and values").max(40, "Option names and values can be at most 40 characters");
 
 // Mirrors ProductInput in backend/openapi.yaml.
 export const productInputSchema = z.object({
@@ -19,11 +25,35 @@ export const productInputSchema = z.object({
   discountPrice: z.number().positive("A discounted price must be more than zero").max(10_000_000).nullable().optional(),
   /** The single price of the API before the three; read as the actual price. Kept for older callers. */
   price: z.number().positive("The price must be more than zero").max(10_000_000).optional(),
-  /** Target on-hand quantity at the store's default location; stored in inventory, not on the product. */
-  stock: z.number().int("Stock is a whole number").min(0, "Stock cannot be below zero"),
-  sku: z.string().trim().min(1).max(100, "The SKU can be at most 100 characters").optional(),
+  /** Target on-hand quantity at the store's default location; stored in inventory, not on the product. Left out: unchanged (0 for a new product). */
+  stock: count.optional(),
+  sku,
+  /** Left out: unchanged (active for a new product). Only an active product is shown to shoppers and the register. */
+  status: z.enum(PRODUCT_STATUSES).optional(),
+  /**
+   * What the shopper chooses between, such as Size and Colour, and each combination sold, with its own
+   * price, SKU and stock. The product's own price, SKU and stock are then not used. Left out: unchanged,
+   * so a caller that knows nothing of options cannot remove them; two empty lists remove them.
+   */
+  options: z.array(z.object({ name: optionText, values: z.array(optionText).min(1).max(MAX_VARIANTS) })).max(MAX_OPTIONS, `A product can have at most ${MAX_OPTIONS} options`).optional(),
+  variants: z
+    .array(
+      z.object({
+        /** An existing variant, which keeps its stock and history. */
+        id: z.string().regex(/^[a-f0-9]{24}$/).optional(),
+        values: z.array(optionText).min(1).max(MAX_OPTIONS),
+        actualPrice: z.number().positive("The price must be more than zero").max(10_000_000),
+        sku,
+        costPrice: z.number().min(0).nullish(),
+        image: z.string().max(2000).optional(),
+        stock: count.optional(),
+      })
+    )
+    .max(MAX_VARIANTS, `A product can have at most ${MAX_VARIANTS} variants`)
+    .optional(),
   taxable: z.boolean().optional().default(true),
-  costPrice: z.number().min(0).optional(),
+  /** Null removes it, as with the SKU; left out, both stay as they are. */
+  costPrice: z.number().min(0).nullish(),
   /** The store's category (the product form always sends this). */
   categoryId: z.string().trim().min(1, "Choose a category").optional(),
   /**
@@ -38,10 +68,10 @@ export const productInputSchema = z.object({
   tags: z.array(z.string().trim().min(1, "A tag cannot be empty").max(30, "Each tag can be at most 30 characters")).max(10, "Use at most 10 tags").optional().default([]),
   seoTitle: z.string().trim().max(70, "The meta title can be at most 70 characters").optional(),
   seoDescription: z.string().trim().max(160, "The meta description can be at most 160 characters").optional(),
-}).refine((v) => v.actualPrice !== undefined || v.price !== undefined, {
+}).refine((v) => mrpOf(v) !== undefined, {
   message: "The price is required",
   path: ["actualPrice"],
-}).refine((v) => v.discountPrice === undefined || v.discountPrice === null || v.discountPrice <= (v.actualPrice ?? v.price ?? 0), {
+}).refine((v) => v.discountPrice === undefined || v.discountPrice === null || v.discountPrice <= (mrpOf(v) ?? 0), {
   message: "The discounted price cannot be more than the actual price",
   path: ["discountPrice"],
 }).refine((v) => (v.discountType ?? null) === null || (v.discountValue ?? null) !== null, {
@@ -54,13 +84,20 @@ export const productInputSchema = z.object({
   message: "Send the discount either as a type and value or as a discounted price, not both",
   path: ["discountPrice"],
 }).superRefine((v, ctx) => {
-  const problem = priceProblem(v.actualPrice ?? v.price ?? 0, discountFromInput(v));
+  const mismatch = variantProblem(v.options ?? [], v.variants ?? []);
+  if (mismatch) ctx.addIssue({ code: "custom", message: mismatch, path: ["variants"] });
+  const problem = priceProblem(mrpOf(v) ?? 0, discountFromInput(v));
   if (problem) ctx.addIssue({ code: "custom", message: problem, path: [problem.includes("MRP) must") ? "actualPrice" : "discountValue"] });
 }).refine((v) => v.categoryId !== undefined || v.category !== undefined, {
   message: "Choose a category",
   path: ["categoryId"],
 });
 export type ProductInput = z.infer<typeof productInputSchema>;
+
+/** The price (MRP) the discount is held against: the cheapest variant's, or the product's own. */
+export function mrpOf(v: { variants?: { actualPrice: number }[]; actualPrice?: number; price?: number }): number | undefined {
+  return v.variants?.length ? Math.min(...v.variants.map((x) => x.actualPrice)) : (v.actualPrice ?? v.price);
+}
 
 /**
  * One plain sentence for the shop owner from a refused product: the field rules above carry their own
@@ -75,9 +112,9 @@ export function productProblem(error: z.ZodError): string {
  * The discount a request asks for: its type and value, or an older caller's discounted price read as
  * an amount off the MRP. Null for none (absent, or zero).
  */
-export function discountFromInput(v: Pick<ProductInput, "actualPrice" | "price" | "discountType" | "discountValue" | "discountPrice">): Discount | null {
+export function discountFromInput(v: Pick<ProductInput, "variants" | "actualPrice" | "price" | "discountType" | "discountValue" | "discountPrice">): Discount | null {
   if (v.discountType && v.discountValue !== undefined && v.discountValue !== null) return v.discountValue > 0 ? { type: v.discountType, value: v.discountValue } : null;
-  const mrp = v.actualPrice ?? v.price;
+  const mrp = mrpOf(v);
   if (v.discountPrice !== undefined && v.discountPrice !== null && mrp !== undefined) {
     const off = Math.round((mrp - v.discountPrice) * 100) / 100;
     return off > 0 ? { type: "amount", value: off } : null;
@@ -90,7 +127,9 @@ const blankToUndefined = (v: unknown) => (typeof v === "string" && v.trim() === 
 
 /** The quick stock control on the products list: only the on-hand count. */
 export const stockUpdateSchema = z.object({
-  stock: z.number().int("Stock is a whole number").min(0, "Stock cannot be below zero").max(1_000_000),
+  stock: count,
+  /** Which option, for a product that has them. */
+  variantId: z.string().min(1).max(64).optional(),
 });
 export type StockUpdateInput = z.infer<typeof stockUpdateSchema>;
 
@@ -100,6 +139,8 @@ export const listProductsQuerySchema = z
   .object({
     q: z.preprocess(blankToUndefined, z.string().trim().max(100).optional()),
     category: z.preprocess(blankToUndefined, z.string().trim().max(100).optional()),
+    /** A collection's id: only what is in it. */
+    collection: z.preprocess(blankToUndefined, z.string().trim().max(64).optional()),
     minPrice: z.preprocess(blankToUndefined, z.coerce.number().min(0).max(10_000_000).optional()),
     maxPrice: z.preprocess(blankToUndefined, z.coerce.number().min(0).max(10_000_000).optional()),
     /** Only products with stock on hand. */

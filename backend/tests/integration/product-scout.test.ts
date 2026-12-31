@@ -97,6 +97,7 @@ async function order(s: { storeId: string; nextOrder: number }, items: { product
       items: {
         create: items.map((i) => ({
           productId: i.productId,
+          variantId: i.productId,
           productTitleSnapshot: i.title,
           unitPrice: "500.00",
           unitMrpSnapshot: "500.00",

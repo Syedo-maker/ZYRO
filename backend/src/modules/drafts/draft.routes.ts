@@ -19,7 +19,7 @@ const draftSchema = z.object({
     .object({ line1: text(200), line2: text(200), city: text(100), state: text(100), postalCode: text(32), country: z.string().trim().length(2).toUpperCase().nullable().optional() })
     .nullable()
     .optional(),
-  items: z.array(z.object({ productId: z.string().min(1).max(60), quantity: z.number().int().min(1).max(100_000) })).max(200),
+  items: z.array(z.object({ productId: z.string().min(1).max(60), variantId: z.string().min(1).max(60).nullish(), quantity: z.number().int().min(1).max(100_000) })).max(200),
   shippingAmount: amount.default(0),
   discountAmount: amount.default(0),
   discountReason: text(200),

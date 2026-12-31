@@ -1,5 +1,5 @@
 import { Types } from "mongoose";
-import { Product } from "../../models/Product.model";
+import { FOR_SALE, Product } from "../../models/Product.model";
 import { Errors } from "../../errors/AppError";
 import { env } from "../../config/env";
 import { getRecommendationClient, type ScoredProduct } from "../../lib/recommendationClient";
@@ -50,7 +50,7 @@ export const recommendationService = {
     if (!Types.ObjectId.isValid(productId)) throw Errors.notFound("Product");
     // Checked here rather than left to the service, so an unknown product is a 404 even when the
     // service is down, and one store can never probe another's ids through this endpoint.
-    if (!(await Product.exists({ _id: productId, storeId }))) throw Errors.notFound("Product");
+    if (!(await Product.exists({ _id: productId, storeId, ...FOR_SALE }))) throw Errors.notFound("Product");
 
     const wanted = Math.min(Math.max(limit, 1), MAX_LIMIT);
     const candidates = wanted * OVERFETCH;

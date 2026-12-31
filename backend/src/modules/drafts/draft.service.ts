@@ -1,11 +1,10 @@
 import { Prisma, type DraftOrder } from "@prisma/client";
-import { Types } from "mongoose";
 import { prisma } from "../../lib/prisma";
 import { toCents } from "../../lib/money";
 import { hasStorePermission } from "../../lib/permissions";
 import { Errors } from "../../errors/AppError";
-import { Product, priceOf } from "../../models/Product.model";
-import { createOrder, priceFromCatalog, type CreateOrderInput, type ShippingAddress } from "../commerce/order.service";
+import { lineKey, sellablesFor } from "../cart/cart.lines";
+import { createOrder, priceFromCatalog, type CreateOrderInput, type OrderItemInput, type ShippingAddress } from "../commerce/order.service";
 import { calculateTotals } from "../commerce/pricing.service";
 import { customerService } from "../customers/customer.service";
 import { inventoryService } from "../inventory/inventory.service";
@@ -13,13 +12,13 @@ import { recordEvent } from "../orders/order.events";
 import { uniqueTags } from "../orders/order.tags";
 import type { DraftInput, PlaceDraftInput } from "./draft.routes";
 
-type Items = { productId: string; quantity: number }[];
+type Items = OrderItemInput[];
 
-/** One line per product, however often it was added. */
+/** One line per product and option, however often it was added. */
 const merged = (items: Items): Items => {
-  const by = new Map<string, number>();
-  for (const i of items) by.set(i.productId, (by.get(i.productId) ?? 0) + i.quantity);
-  return [...by].map(([productId, quantity]) => ({ productId, quantity }));
+  const by = new Map<string, OrderItemInput>();
+  for (const i of items) by.set(lineKey(i), { ...i, quantity: (by.get(lineKey(i))?.quantity ?? 0) + i.quantity });
+  return [...by.values()];
 };
 
 const toRow = (input: DraftInput) => ({
@@ -39,16 +38,15 @@ const toRow = (input: DraftInput) => ({
 /** The draft as it would be sold now: prices and stock are read live, because a draft reserves neither. */
 async function present(tenantId: string, d: DraftOrder) {
   const items = d.items as unknown as Items;
-  const ids = items.map((i) => i.productId).filter((id) => Types.ObjectId.isValid(id));
-  const [products, tenant, locationId] = await Promise.all([
-    Product.find({ storeId: tenantId, _id: { $in: ids } }),
+  const [sold, tenant, locationId] = await Promise.all([
+    sellablesFor(tenantId, items.map(lineKey)),
     prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { currency: true, taxRate: true } }),
     inventoryService.getDefaultLocationId(prisma, tenantId),
   ]);
-  const stock = await inventoryService.getTotals(prisma, tenantId, ids, locationId);
+  const stock = await inventoryService.getVariantTotals(prisma, tenantId, [...sold.values()].map((s) => s.variantId), locationId);
   const lines = items.map((i) => {
-    const p = products.find((x) => x._id.toString() === i.productId);
-    return { ...i, title: p?.title ?? null, image: p?.images?.[0] ?? null, unitPrice: p ? priceOf(p).sale : 0, taxable: p?.taxable !== false, stock: stock.get(i.productId) ?? 0, available: !!p };
+    const s = sold.get(lineKey(i));
+    return { productId: i.productId, variantId: i.variantId ?? i.productId, quantity: i.quantity, title: s?.title ?? null, image: s?.image ?? null, unitPrice: s?.unitPrice ?? 0, taxable: s?.taxable !== false, stock: s ? (stock.get(s.variantId) ?? 0) : 0, available: !!s };
   });
   const totals = calculateTotals({
     lines,

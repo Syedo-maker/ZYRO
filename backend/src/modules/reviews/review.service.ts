@@ -1,5 +1,5 @@
 import { Types, type HydratedDocument } from "mongoose";
-import { Product } from "../../models/Product.model";
+import { FOR_SALE, Product } from "../../models/Product.model";
 import { ProductReview, type ProductReviewDocument } from "../../models/ProductReview.model";
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
@@ -104,7 +104,7 @@ async function hasPurchased(userId: string, tenantId: string, productId: string)
 
 async function requireProduct(storeId: string, productId: string): Promise<Types.ObjectId> {
   const id = objectId(productId, "Product");
-  if (!(await Product.exists({ _id: id, storeId }))) throw Errors.notFound("Product");
+  if (!(await Product.exists({ _id: id, storeId, ...FOR_SALE }))) throw Errors.notFound("Product");
   return id;
 }
 

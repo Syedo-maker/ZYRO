@@ -2,7 +2,7 @@ import { prisma } from "../../lib/prisma";
 import { env } from "../../config/env";
 import { generate as aiGenerate } from "../ai/ai.orchestrator";
 import { analyticsService } from "../analytics/analytics.service";
-import { Product } from "../../models/Product.model";
+import { Product, sellablesOf, statusOf } from "../../models/Product.model";
 
 /**
  * AI business insights (Implementation_Plan.md Phase 5, the last item this phase asks for):
@@ -16,6 +16,8 @@ import { Product } from "../../models/Product.model";
 
 interface LowStockItem {
   productId: string;
+  /** The option that is low; the product's own id when it has none. */
+  variantId: string;
   title: string;
   quantity: number;
   threshold: number;
@@ -32,17 +34,17 @@ interface Facts {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Every product's on-hand quantity (summed across locations) and its low-stock threshold (the
+/** Every variant's on-hand quantity (summed across locations) and its low-stock threshold (the
  *  smallest one set across its locations, so a store with several is never less cautious than
  *  its strictest one; the env fallback when nothing was ever configured). */
 async function stockLevels(tenantId: string): Promise<Map<string, { quantity: number; threshold: number }>> {
-  const rows = await prisma.inventoryLevel.findMany({ where: { tenantId }, select: { productId: true, quantity: true, lowStockThreshold: true } });
+  const rows = await prisma.inventoryLevel.findMany({ where: { tenantId }, select: { variantId: true, quantity: true, lowStockThreshold: true } });
   const out = new Map<string, { quantity: number; threshold: number }>();
   for (const r of rows) {
-    const existing = out.get(r.productId);
+    const existing = out.get(r.variantId);
     const threshold = r.lowStockThreshold ?? env.insights.lowStockFallbackThreshold;
     if (!existing) {
-      out.set(r.productId, { quantity: r.quantity, threshold });
+      out.set(r.variantId, { quantity: r.quantity, threshold });
     } else {
       existing.quantity += r.quantity;
       existing.threshold = Math.min(existing.threshold, threshold);
@@ -51,40 +53,41 @@ async function stockLevels(tenantId: string): Promise<Map<string, { quantity: nu
   return out;
 }
 
-/** Units sold per product over the trailing velocity window, from the StockMovement ledger
+/** Units sold per variant over the trailing velocity window, from the StockMovement ledger
  *  (SALE rows carry a negative quantityChange; see inventory.service.ts). */
 async function salesVelocity(tenantId: string): Promise<Map<string, number>> {
   const since = new Date(Date.now() - env.insights.velocityWindowDays * DAY_MS);
   const rows = await prisma.stockMovement.groupBy({
-    by: ["productId"],
+    by: ["variantId"],
     where: { tenantId, type: "SALE", createdAt: { gte: since } },
     _sum: { quantityChange: true },
   });
   const out = new Map<string, number>();
-  for (const r of rows) out.set(r.productId, -(r._sum.quantityChange ?? 0) / env.insights.velocityWindowDays);
+  for (const r of rows) out.set(r.variantId, -(r._sum.quantityChange ?? 0) / env.insights.velocityWindowDays);
   return out;
 }
 
-/** Every product at or under its low-stock level, or forecast to run out soon; the most urgent first. */
+/** Every variant at or under its low-stock level, or forecast to run out soon; the most urgent first. */
 export async function lowStockItems(tenantId: string): Promise<LowStockItem[]> {
   const [levels, velocity, products] = await Promise.all([
     stockLevels(tenantId),
     salesVelocity(tenantId),
-    Product.find({ storeId: tenantId }).select("title"),
+    Product.find({ storeId: tenantId }).select("title status variants._id variants.values"),
   ]);
-  const titles = new Map(products.map((p): [string, string] => [p._id.toString(), p.title]));
+  // A product taken off sale is not one to reorder.
+  const sold = new Map(products.filter((p) => statusOf(p) !== "archived").flatMap((p) => sellablesOf(p)).map((s) => [s.variantId, s]));
 
   const items: LowStockItem[] = [];
-  for (const [productId, { quantity, threshold }] of levels) {
-    // A deleted product can leave its stock row behind; there is nothing to reorder.
-    const title = titles.get(productId);
-    if (title === undefined) continue;
-    const dailyVelocity = velocity.get(productId) ?? null;
+  for (const [variantId, { quantity, threshold }] of levels) {
+    // A deleted product or option can leave its stock row behind; there is nothing to reorder.
+    const item = sold.get(variantId);
+    if (!item) continue;
+    const dailyVelocity = velocity.get(variantId) ?? null;
     const daysOfSupply = dailyVelocity && dailyVelocity > 0 ? Math.round((quantity / dailyVelocity) * 10) / 10 : null;
     const belowThreshold = quantity <= threshold;
     const runningOutSoon = daysOfSupply !== null && daysOfSupply <= env.insights.forecastDaysThreshold;
     if (belowThreshold || runningOutSoon) {
-      items.push({ productId, title, quantity, threshold, dailyVelocity, daysOfSupply });
+      items.push({ productId: item.productId, variantId, title: item.title, quantity, threshold, dailyVelocity, daysOfSupply });
     }
   }
   // Soonest to run out (or already lowest stock, for anything with no sales velocity to forecast from) first.

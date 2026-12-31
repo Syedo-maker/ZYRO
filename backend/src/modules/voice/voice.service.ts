@@ -101,7 +101,9 @@ export const voiceService = {
       const existing = await Product.findOne({ _id: draft.productId, storeId });
       if (!existing) throw Errors.notFound("Product");
       // The whole product is sent back through update, so its own validation runs on every field.
-      const current = await productService.get(storeId, draft.productId!);
+      const current = await productService.getForOwner(storeId, draft.productId!, false);
+      // One spoken price or count cannot say which size or colour it is for.
+      if (current.variants.length) throw Errors.validation(`"${current.title}" has options. Change them on its page.`);
       const input = {
         title: current.title,
         description: current.description ?? undefined,
@@ -135,7 +137,7 @@ export const voiceService = {
  * "chai cup" matches "Clay Chai Cup" and a mispronunciation is forgiven the same way a typo is.
  */
 async function matchProduct(storeId: string, spoken: string): Promise<CandidateProduct | null> {
-  const outcome = await runLadder(storeId, spoken, { storeId });
+  const outcome = await runLadder(storeId, spoken, { storeId, status: { $ne: "archived" } });
   if (!outcome.filter) return null;
   const doc = await Product.findOne(outcome.filter, outcome.ranked ? { score: { $meta: "textScore" } } : undefined)
     .sort(outcome.ranked ? { score: { $meta: "textScore" } } : { title: 1 })
