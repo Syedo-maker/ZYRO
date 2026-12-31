@@ -1,123 +1,31 @@
-import { ShoppingBag } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, Suspense } from 'react'
-import { Link, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { CartProvider, useCart } from '../../context/CartContext'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, Suspense } from 'react'
+import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { CartProvider } from '../../context/CartContext'
 import { useAuth } from '../../context/AuthContext'
-import { StoreContext, useStore } from '../../context/StoreContext'
+import { StoreContext } from '../../context/StoreContext'
 import { Spinner } from '../../components/ui/Spinner'
-import { SearchBox } from '../../components/storefront/SearchBox'
 import { AssistantWidget } from '../../components/storefront/AssistantWidget'
 import { useTheme } from '../../context/themeContext'
 import { catalogApi } from '../../lib/shopApi'
 import { brandStyle } from '../../lib/brandTheme'
-import { readCachedTokens, themeStyle, writeCachedTokens, type StoreTheme } from '../../lib/storeTheme'
+import { readCachedTokens, themeStyle, writeCachedTokens } from '../../lib/storeTheme'
 import { loadThemeFont } from '../../lib/themeFonts'
 import { isStudioPreview, PREVIEW_READY, readPreviewMessage } from '../../lib/themePreview'
 import type { PublishedTheme } from '../../lib/storeTheme'
 import { storefrontApi } from '../../lib/storefrontApi'
 import type { StoreProfile } from '../../types/commerce'
 import type { CategoryCount } from '../../types/shop'
-import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 import { LoadError } from '../../components/ui/RequestStates'
 import { ApiError } from '../../lib/apiClient'
 import { errorMessage } from '../../lib/ordersApi'
-import { isDemoSlug } from '../../lib/demoStores'
-import { AccountMenu } from '../../components/nav/AccountMenu'
-import { backLabel, browsingMessage, ownStore, shopHome } from '../../lib/navigation'
+import { ownStore } from '../../lib/navigation'
 import { ClosedShop } from './ClosedShop'
-import { HomeBar } from '../../components/nav/HomeBar'
-
-function CartLink() {
-  const { slug } = useStore()
-  const { itemCount } = useCart()
-  return (
-    <Link
-      to={`/store/${slug}/cart`}
-      aria-label={`Cart, ${itemCount} ${itemCount === 1 ? 'item' : 'items'}`}
-      className="relative inline-flex min-h-11 items-center gap-2 rounded-control px-3 text-sm font-semibold text-text hover:bg-bg"
-    >
-      <ShoppingBag aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-      Cart
-      {itemCount > 0 && (
-        <span className="min-w-5 rounded-full bg-brand px-1.5 py-0.5 text-center text-xs font-bold text-on-brand">{itemCount}</span>
-      )}
-    </Link>
-  )
-}
-
-function AccountLink() {
-  const { id: storeId, slug } = useStore()
-  const { isAuthenticated, isLoading, user, stores } = useAuth()
-  if (isLoading) return null
-  // The owner or staff of this store is not one of its shoppers: their name opens the account menu
-  // (dashboard, settings, sign out) instead of the shopper account page, which would ask them to sign in.
-  // A platform admin gets the same menu (Platform, Feedback inbox, Security); "My account" stays in the footer.
-  if (ownStore(stores, storeId) || user?.platformAdmin) return <AccountMenu />
-  return isAuthenticated ? (
-    <Link to={`/store/${slug}/account`} className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
-      {user?.name?.split(' ')[0] ?? 'Account'}
-    </Link>
-  ) : (
-    <Link to={`/store/${slug}/account/login`} className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
-      Sign in
-    </Link>
-  )
-}
-
-/**
- * "Back to dashboard", only for the owner or staff of this exact store (Prompt 9, Issue 3), on every
- * page of it (home, products, cart, checkout). The check is against the signed-in user's own store
- * list from the server, so a visitor, a shopper, or the owner of another store never sees it, and the
- * dashboard checks every request again anyway. Hidden inside the Theme Studio preview. On another
- * store, a platform admin, owner or staff member gets "Back to Platform" or "Back to dashboard" instead.
- */
-function BackToDashboard({ storeId, closed }: { storeId: string; closed: boolean }) {
-  const { stores, activeStore, isLoading, user } = useAuth()
-  if (isLoading || isStudioPreview()) return null
-  const home = shopHome(user, stores, activeStore, storeId)
-  if (ownStore(stores, storeId) && home) {
-    const to = home
-    return <HomeBar name="Your store" message={closed ? 'Your shop is closed. Only your team can see it.' : 'You are viewing your store as shoppers see it.'} links={[{ to, label: to.startsWith('/pos/') ? 'Back to the register' : 'Back to dashboard' }]} />
-  }
-  // Someone else's shop: a platform admin, or the owner or staff of another store, gets the way back
-  // to the shop list (where they most likely came from) and to their own home. A visitor or a
-  // shopper (whose home is the shop list) gets nothing: they have "All shops" in the header.
-  return home ? <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} links={[{ to: '/shop', label: backLabel('/shop') }, { to: home, label: backLabel(home) }]} /> : null
-}
-
-/** Category links: the one being browsed (from the address) is marked as the current page. */
-function CategoryNav({ categories }: { categories: CategoryCount[] }) {
-  const { slug } = useStore()
-  const { pathname, search } = useLocation()
-  const onCatalog = pathname === `/store/${slug}/products`
-  const current = onCatalog ? new URLSearchParams(search).get('category') : null
-  const isAll = onCatalog && !current && !new URLSearchParams(search).get('q')
-  const link = (active: boolean) =>
-    // 44px tall so each is easy to tap on a phone (it was about 29px).
-    `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium ${active ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`
-  return (
-    <nav aria-label="Categories" className="border-t border-border">
-      <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1 sm:px-10">
-        <li>
-          <Link to={`/store/${slug}/products`} aria-current={isAll ? 'page' : undefined} className={link(isAll)}>
-            All products
-          </Link>
-        </li>
-        {categories.slice(0, 8).map((c) => (
-          <li key={c.name}>
-            <Link
-              to={`/store/${slug}/products?category=${encodeURIComponent(c.name)}`}
-              aria-current={current === c.name ? 'page' : undefined}
-              className={link(current === c.name)}
-            >
-              {c.name}
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  )
-}
+import { FRAME } from '../../components/frame/frame'
+import { CategoryRow, ShopHeader } from '../../components/frame/ShopHeader'
+import { ShopFooter } from '../../components/frame/ShopFooter'
+import { SkipLink } from '../../components/frame/SiteFrame'
+import { ZyroBar } from '../../components/frame/ZyroBar'
+import { ShopWayBack, type TrailStep } from '../../components/nav/ShopWayBack'
 
 /** Takes every design token off <html>: only a shop's theme puts them there (here, or public/theme-init.js). */
 function clearDocumentTheme(root: HTMLElement) {
@@ -151,61 +59,11 @@ function useDocumentTheme(style: CSSProperties | undefined) {
   }, [style])
 }
 
-/** The footer the owner chose: simple (the default), detailed (with links and their about text) or minimal. */
-function StoreFooter({ store, footer }: { store: { id: string; name: string; slug: string; description?: string | null; cardPayments?: boolean }; footer: StoreTheme['footerStyle'] }) {
-  const legal = (
-    <span className="flex flex-wrap gap-x-4">
-      {/* Only when card payment is really offered: a cash-on-delivery-only shop must not claim it. */}
-      {store.cardPayments && <span>Secure checkout by Stripe</span>}
-      <Link to={`/store/${store.slug}/policies`} className="underline underline-offset-2 hover:text-text">Shop policies</Link>
-      <Link to="/privacy" className="underline underline-offset-2 hover:text-text">Privacy</Link>
-      <Link to="/terms" className="underline underline-offset-2 hover:text-text">Terms</Link>
-      {/* Demo stores only: early testers tell Zyro what they think. A real merchant's shop stays the merchant's. */}
-      {isDemoSlug(store.slug) && <FeedbackButton tone="footer" />}
-    </span>
-  )
-  if (footer === 'minimal') {
-    return (
-      <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-text-muted sm:px-10">
-          <span>{store.name}, powered by ZYRO</span>
-          {legal}
-        </div>
-      </footer>
-    )
-  }
-  if (footer === 'detailed') {
-    return (
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-3 sm:px-10">
-          <div className="flex flex-col gap-2">
-            <span className="font-display text-base font-bold text-text">{store.name}</span>
-            {store.description && <p className="text-text-secondary">{store.description}</p>}
-          </div>
-          <nav aria-label="Shop" className="flex flex-col gap-2 text-text-secondary">
-            <Link to={`/store/${store.slug}/products`} className="hover:text-text">All products</Link>
-            <Link to={`/store/${store.slug}/cart`} className="hover:text-text">Cart</Link>
-            <Link to={`/store/${store.slug}/account`} className="hover:text-text">My account</Link>
-            <Link to="/shop" className="hover:text-text">All shops</Link>
-          </nav>
-          <div className="flex flex-col gap-2 text-xs text-text-secondary">
-            <span>Powered by ZYRO</span>
-            {legal}
-          </div>
-        </div>
-      </footer>
-    )
-  }
-  return (
-    <footer className="border-t border-border bg-surface">
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-text-secondary sm:px-10">
-        <span className="flex items-center gap-3">
-          {store.name}, powered by ZYRO
-        </span>
-        {legal}
-      </div>
-    </footer>
-  )
+/** What the frame gives its pages. */
+export interface ShopOutlet {
+  categories: CategoryCount[]
+  /** Where this page belongs: shown beside the way back. */
+  setTrail: (steps: TrailStep[]) => void
 }
 
 /**
@@ -226,6 +84,8 @@ export function StorefrontLayout() {
   // A store that failed to load is not a store that does not exist: only the API's 404 says that.
   const [loadError, setLoadError] = useState<string | null>(null)
   const [attempt, setAttempt] = useState(0)
+  // Where the page on screen belongs in the shop, told by the page itself (only a product knows its category).
+  const [trail, setTrailAt] = useState<{ path: string; steps: TrailStep[] }>({ path: '', steps: [] })
   // The colours this browser last saw this shop in, so the loading screen does not flash Zyro's.
   const [cachedStyle] = useState(() => {
     const tokens = readCachedTokens(storeId)
@@ -279,6 +139,8 @@ export function StorefrontLayout() {
     }
   }, [storeId, inPreview, attempt])
 
+  const setTrail = useCallback((steps: TrailStep[]) => setTrailAt({ path: window.location.pathname, steps }), [])
+
   const shopId = store?.id
   useEffect(() => {
     if (!shopId) return
@@ -303,7 +165,7 @@ export function StorefrontLayout() {
   if (notFound) {
     return (
       <main className="mx-auto max-w-md px-4 py-24 text-center">
-        <h1 className="title">Store not found</h1>
+        <h1 className="title">Shop not found</h1>
         <p className="mt-2 text-sm text-text-secondary">Check the link you were given and try again.</p>
       </main>
     )
@@ -312,7 +174,7 @@ export function StorefrontLayout() {
   if (loadError) {
     return (
       <main className="mx-auto max-w-md px-4 py-24">
-        <h1 className="title mb-4">This store did not load</h1>
+        <h1 className="title mb-4">This shop did not load</h1>
         <LoadError message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
       </main>
     )
@@ -325,10 +187,13 @@ export function StorefrontLayout() {
   if (!store || byId || (shut && checkingSession)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg text-text" style={rootStyle}>
-        <Spinner label="Loading store" />
+        <Spinner label="Loading shop" />
       </div>
     )
   }
+
+  // Checkout has one job, so its frame offers nothing else.
+  const quiet = /\/checkout\/?$/.test(location.pathname)
 
   if (shut) return <ClosedShop store={store} style={rootStyle} />
 
@@ -339,38 +204,19 @@ export function StorefrontLayout() {
         {/* A published store theme (lib/storeTheme.ts) when there is one: the shop's own colours, fonts
             and shapes, through the same tokens. */}
         <div className="flex min-h-screen flex-col bg-bg text-text" style={rootStyle}>
-          <BackToDashboard storeId={store.id} closed={closed} />
-          <header className="border-b border-border bg-surface">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-10">
-              <Link to={`/store/${store.slug}`} className="flex min-h-11 items-center gap-3 font-display text-2xl font-extrabold tracking-tight text-text">
-                {(published?.theme.logoUrl ?? store.logoUrl) && (
-                  <img src={published?.theme.logoUrl ?? store.logoUrl ?? undefined} alt="" className="h-9 w-9 rounded-md object-cover" />
-                )}
-                {store.name}
-              </Link>
-              <div className="order-last w-full sm:order-none sm:max-w-md sm:flex-1">
-                <SearchBox />
-              </div>
-              <div className="ml-auto flex items-center gap-1">
-                {/* Issue 2: the way back out of this shop. Each shop is its own tenant with its own
-                    basket, so this leaves the shop rather than carrying anything across. */}
-                <Link to="/shop" className="inline-flex min-h-11 items-center rounded-control px-3 text-sm font-semibold text-text hover:bg-bg">
-                  All shops
-                </Link>
-                <AccountLink />
-                <CartLink />
-              </div>
-            </div>
-            {categories.length > 0 && <CategoryNav categories={categories} />}
-          </header>
-          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-10">
-            {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
+          <SkipLink />
+          {(!quiet || ownStore(stores, store.id)) && <ZyroBar storeId={store.id} closed={closed} />}
+          <ShopHeader logoUrl={published?.theme.logoUrl ?? store.logoUrl ?? null} categories={categories} quiet={quiet} />
+          {!quiet && <CategoryRow categories={categories} />}
+          <main id="main" className={`${FRAME} flex-1 py-6 lg:py-8`}>
+            <ShopWayBack trail={trail.path === location.pathname ? trail.steps : []} />
+            {/* Only the page area waits while a page's code loads, so the header, menu and footer stay put. */}
             <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>
-              <Outlet context={{ categories }} />
+              <Outlet context={{ categories, setTrail } satisfies ShopOutlet} />
             </Suspense>
           </main>
-          <StoreFooter store={store} footer={published?.theme.footerStyle ?? 'simple'} />
-          <AssistantWidget />
+          <ShopFooter store={store} categories={categories} look={quiet ? 'minimal' : (published?.theme.footerStyle ?? 'simple')} />
+          {!quiet && <AssistantWidget />}
         </div>
       </CartProvider>
     </StoreContext.Provider>

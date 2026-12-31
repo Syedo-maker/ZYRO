@@ -50,6 +50,8 @@ const ProductFormPage = lazy(() => import('./pages/admin/ProductFormPage').then(
 const TeamPage = lazy(() => import('./pages/admin/TeamPage').then((m) => ({ default: m.TeamPage })))
 const BillingPage = lazy(() => import('./pages/admin/BillingPage').then((m) => ({ default: m.BillingPage })))
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage').then((m) => ({ default: m.SettingsPage })))
+const WaysToPayPage = lazy(() => import('./pages/admin/WaysToPayPage').then((m) => ({ default: m.WaysToPayPage })))
+const ShopPoliciesPage = lazy(() => import('./pages/admin/PoliciesPage').then((m) => ({ default: m.PoliciesPage })))
 const PaymentsPage = lazy(() => import('./pages/admin/PaymentsPage').then((m) => ({ default: m.PaymentsPage })))
 const VoiceNotesPage = lazy(() => import('./pages/admin/VoiceNotesPage').then((m) => ({ default: m.VoiceNotesPage })))
 const PlatformPage = lazy(() => import('./pages/admin/PlatformPage').then((m) => ({ default: m.PlatformPage })))
@@ -154,6 +156,8 @@ export default function App() {
               <Route path="voice-notes" element={<VoiceNotesPage />} />
               <Route path="account" element={<DashboardAccountPage />} />
               <Route path="settings" element={<SettingsPage />} />
+              <Route path="settings/ways-to-pay" element={<WaysToPayPage />} />
+              <Route path="settings/policies" element={<ShopPoliciesPage />} />
               <Route path="theme" element={<ThemeStudioPage />} />
               <Route path="upgrade" element={<UpgradeProPage />} />
               <Route path="platform" element={<PlatformPage />} />

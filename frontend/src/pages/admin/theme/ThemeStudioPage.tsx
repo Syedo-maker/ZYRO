@@ -29,7 +29,7 @@ type Tab = 'assistant' | 'customize'
 export function ThemeStudioPage() {
   const { activeStore } = useAuth()
   if (!activeStore) return null
-  if (activeStore.role !== 'owner') return <Alert tone="info">Only the store owner can change the store's theme.</Alert>
+  if (activeStore.role !== 'owner') return <Alert tone="info">Only the shop owner can change the shop's theme.</Alert>
   return <Studio storeId={activeStore.id} />
 }
 

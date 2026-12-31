@@ -56,16 +56,16 @@ export function CookieNotice() {
     <aside
       ref={ref}
       aria-label="Cookies"
-      className="fixed bottom-4 left-4 right-20 z-40 flex items-center gap-3 rounded-2xl border border-border bg-surface px-4 py-3 text-xs text-text-secondary shadow-[var(--shadow-depth-md)] sm:right-auto sm:max-w-sm"
+      className="fixed bottom-[calc(1rem+var(--dock,0px))] left-4 right-20 z-[var(--z-dropdown)] flex items-center gap-3 rounded-full border border-border bg-surface py-1.5 pl-5 pr-2 text-xs text-text-secondary shadow-[var(--shadow-depth-md)] sm:right-auto"
     >
       <p>
-        We use only the cookies and storage ZYRO needs to work, such as keeping you signed in and your cart. No advertising or tracking.{' '}
+        Only the cookies ZYRO needs to work. No ads, no tracking.{' '}
         <Link to="/privacy#storage" className="text-text underline underline-offset-2">Details</Link>
       </p>
       <button
         type="button"
         onClick={dismiss}
-        className="shrink-0 min-h-9 rounded-control border border-border-input px-3 font-semibold text-text hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="shrink-0 min-h-9 rounded-full border border-border-input px-3 font-semibold text-text hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         OK
       </button>

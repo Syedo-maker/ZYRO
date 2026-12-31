@@ -23,6 +23,6 @@ export function ShortStoreLinkPage() {
     }
   }, [slug])
 
-  if (!result || result.slug !== slug) return <Spinner label="Opening the store" />
+  if (!result || result.slug !== slug) return <Spinner label="Opening the shop" />
   return result.id ? <Navigate to={`/store/${result.slug}`} replace /> : <NotFoundPage />
 }

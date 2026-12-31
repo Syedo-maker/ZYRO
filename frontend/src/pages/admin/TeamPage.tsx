@@ -34,7 +34,7 @@ const ROLES: Record<Role, { label: string; description: string }> = {
   manager: {
     label: 'Manager',
     description:
-      'Everything a cashier does, plus returns and refunds, any discount, the daily summary and orders, and the catalogue: products, stock, categories and the AI writing tools (which use your store\'s AI allowance).',
+      'Everything a cashier does, plus returns and refunds, any discount, the daily summary and orders, and the catalogue: products, stock, categories and the AI writing tools (which use your shop\'s AI allowance).',
   },
 }
 
@@ -68,8 +68,8 @@ export function TeamPage() {
     void load()
   }, [load])
 
-  if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
-  if (!isOwner) return <Alert tone="info">Only the store owner can manage the team.</Alert>
+  if (!activeStore) return <p className="text-sm text-text-secondary">Create a shop first.</p>
+  if (!isOwner) return <Alert tone="info">Only the shop owner can manage the team.</Alert>
 
   async function add(e: FormEvent) {
     e.preventDefault()
@@ -226,7 +226,7 @@ export function TeamPage() {
             {busy ? 'Adding...' : 'Add to team'}
           </Button>
           <p className="text-sm text-text-secondary">
-            They sign in at{' '}
+            They log in at{' '}
             <Link to="/pos" className="font-medium text-text underline underline-offset-4">
               /pos
             </Link>{' '}

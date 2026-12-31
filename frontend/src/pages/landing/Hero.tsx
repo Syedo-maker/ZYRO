@@ -1,6 +1,8 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { buttonStyles } from '../../components/ui/Button'
+import { useAuth } from '../../context/AuthContext'
+import { canStartStore, homeLabel, homePath } from '../../lib/navigation'
 import { TrendingDemo } from './TrendingDemo'
 
 /**
@@ -12,6 +14,10 @@ import { TrendingDemo } from './TrendingDemo'
  * lighting it from behind, Acid Lime for the action and the promise.
  */
 export function Hero() {
+  const { isLoading, isAuthenticated, user, stores, activeStore } = useAuth()
+  // Someone who already has a shop is taken to it instead of being asked to open one. Until we know, the button keeps its place unseen.
+  const home = homePath(user, stores, activeStore)
+  const start = canStartStore(isAuthenticated ? user : null, stores)
   return (
     <section className="relative bg-bg [overflow:clip]">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -30,15 +36,15 @@ export function Hero() {
               Name a product, and ZYRO writes the listing using the words shoppers in Pakistan search for.
             </p>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Link to="/register" className={buttonStyles({ variant: 'accent', className: 'h-14 px-8 text-base font-bold' })}>
-                Start your store free
+              <Link to={start ? '/register' : home} className={buttonStyles({ variant: 'accent', className: `h-14 px-8 text-base font-bold ${isLoading ? 'invisible' : ''}` })}>
+                {start ? 'Start free' : homeLabel(home)}
                 <ArrowRight aria-hidden="true" className="h-5 w-5" strokeWidth={2.25} />
               </Link>
               <Link to="/shop" className={buttonStyles({ variant: 'secondary', className: 'h-14 px-8 text-base' })}>
-                Shop now
+                Browse shops
               </Link>
             </div>
-            <p className="text-sm text-text-secondary">No card needed.</p>
+            {start && <p className="text-sm text-text-secondary">No card needed.</p>}
           </div>
           {/* On a wide screen the demo climbs into the empty half of the headline's second line. */}
           <div className="motion-safe:animate-fade-up [animation-delay:240ms] lg:-mt-36">

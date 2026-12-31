@@ -52,7 +52,7 @@ function ReportsContent() {
     }
   }, [storeId, days, attempt, pick])
 
-  if (!activeStore) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore) return <p className="text-text-secondary">No shop found for this account yet.</p>
   const currency = data?.now.currency ?? 'USD'
   const money = (n: number) => formatMoney(n, currency)
   const t = data?.now.totals

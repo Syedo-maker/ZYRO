@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
-import { ShopWayBack } from '../../components/nav/ShopWayBack'
-import { useShopBack } from '../../components/nav/useShopBack'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
 import { StarRating } from '../../components/StarRating'
+import { BuyBar } from '../../components/storefront/BuyBar'
 import { ProductPhoto } from '../../components/storefront/ProductPhoto'
 import { PriceTag } from '../../components/PriceTag'
 import { RecommendationsSection } from '../../components/storefront/RecommendationsSection'
@@ -22,6 +21,7 @@ import { useAddToCart } from '../../lib/useAddToCart'
 import { chosenVariant, valueState } from '../../lib/variants'
 import { clampDescription, usePageMeta } from '../../lib/pageMeta'
 import type { Product, ProductVariant } from '../../types/api'
+import type { ShopOutlet } from './StorefrontLayout'
 
 function stockNote(stock: number): { text: string; tone: string } {
   if (stock < 1) return { text: 'Sold out', tone: 'text-danger' }
@@ -35,10 +35,10 @@ const firstVariant = (p: Product, asked: string | null): ProductVariant | null =
 
 export function ProductPage() {
   const store = useStore()
-  // The breadcrumb's "Shop home" is this page's parent in the route map.
-  const crumbHome = useShopBack()?.to ?? '/shop'
+  const { state } = useLocation()
+  const { setTrail } = useOutletContext<ShopOutlet>()
   const { productId = '' } = useParams()
-  const { addingId, message, addToCart, clearMessage } = useAddToCart()
+  const { addingId, addToCart } = useAddToCart()
   const areas = useDeliveryAreas(store.id)
   const [params, setParams] = useSearchParams()
   const [product, setProduct] = useState<Product | null>(null)
@@ -46,6 +46,7 @@ export function ProductPage() {
   const [error, setError] = useState<string | null>(null)
   const [image, setImage] = useState(0)
   const [quantity, setQuantity] = useState(1)
+  const buyButton = useRef<HTMLButtonElement>(null)
 
   // The merchant's meta title and description (product form, or the AI's SEO suggestion) for the tab
   // and search results; without them, the product's own name and description.
@@ -78,6 +79,11 @@ export function ProductPage() {
     setQuantity(1)
     void load()
   }, [load])
+
+  const category = product?.category
+  useEffect(() => {
+    if (category) setTrail([{ label: 'All products', to: `/store/${store.slug}/products` }, { label: category, to: `/store/${store.slug}/products?category=${encodeURIComponent(category)}` }])
+  }, [category, setTrail, store.slug])
 
   // The picture of the option the page opens on.
   const loadedId = product?.id
@@ -121,29 +127,14 @@ export function ProductPage() {
     const next = chosenVariant(product.variants, wanted) ?? withValue.find((v) => v.stock > 0) ?? withValue[0]
     const p = new URLSearchParams(params)
     p.set('variant', next.id)
-    setParams(p, { replace: true, preventScrollReset: true })
+    setParams(p, { replace: true, preventScrollReset: true, state })
     setQuantity((q) => Math.min(q, Math.max(1, next.stock)))
-    clearMessage()
     const at = next.image ? product.images.indexOf(next.image) : -1
     if (at >= 0) setImage(at)
   }
 
   return (
     <div className="flex flex-col gap-10">
-      <ShopWayBack className="-mb-8" />
-      {/* The way back: each step is a real link, tall enough for a thumb. */}
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-secondary">
-        <Link to={crumbHome} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
-          Shop home
-        </Link>
-        <span aria-hidden="true"> / </span>
-        <Link to={`/store/${store.slug}/products?category=${encodeURIComponent(product.category)}`} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
-          {product.category}
-        </Link>
-        <span aria-hidden="true"> / </span>
-        <span aria-current="page">{product.title}</span>
-      </nav>
-
       <div className="grid gap-8 md:grid-cols-2 md:gap-12">
         <div className="flex flex-col gap-3">
           <div className="@container aspect-square overflow-hidden rounded-3xl bg-surface">
@@ -169,13 +160,12 @@ export function ProductPage() {
 
         <div className="flex flex-col gap-4">
           <h1 className="title title-plain">{product.title}</h1>
-          <a href="#reviews" className="flex w-fit items-center gap-2 text-sm text-text-secondary hover:text-text">
-            <StarRating value={product.averageRating} />
-            <span>
-              {product.averageRating != null ? `${product.averageRating.toFixed(1)}, ` : ''}
-              {product.reviewCount ?? 0} {product.reviewCount === 1 ? 'review' : 'reviews'}
-            </span>
-          </a>
+          {!!product.reviewCount && (
+            <a href="#reviews" className="flex w-fit items-center gap-2 text-sm text-text-secondary hover:text-text">
+              <StarRating value={product.averageRating} />
+              {product.reviewCount} {product.reviewCount === 1 ? 'review' : 'reviews'}
+            </a>
+          )}
           <PriceTag product={priced} currency={store.currency} size="lg" />
           <p className={`text-sm font-semibold ${note.tone}`}>{note.text}</p>
           {product.description && <p className="whitespace-pre-line text-sm leading-relaxed text-text-secondary">{product.description}</p>}
@@ -203,7 +193,6 @@ export function ProductPage() {
             </fieldset>
           ))}
 
-          {message && <Alert tone={message.tone}>{message.text}</Alert>}
 
           <div className="flex flex-wrap items-center gap-3">
             <div role="group" aria-label="Quantity" className="flex items-center">
@@ -227,7 +216,7 @@ export function ProductPage() {
                 +
               </button>
             </div>
-            <Button className="h-12 flex-1 sm:flex-none sm:px-12" disabled={stock < 1 || addingId === product.id} onClick={() => void addToCart(product, quantity, variant ?? undefined)}>
+            <Button ref={buyButton} className="h-12 flex-1 sm:flex-none sm:px-12" disabled={stock < 1 || addingId === product.id} onClick={() => void addToCart(product, quantity, variant ?? undefined)}>
               {stock < 1 ? 'Sold out' : addingId === product.id ? 'Adding...' : 'Add to cart'}
             </Button>
           </div>
@@ -235,6 +224,12 @@ export function ProductPage() {
           <p className="min-h-5 text-sm text-text-secondary">{areas && deliverySummary(areas, (n) => formatMoney(n, store.currency))}</p>
         </div>
       </div>
+
+      <BuyBar watch={buyButton} title={product.title} price={<PriceTag product={priced} currency={store.currency} />}>
+        <Button disabled={stock < 1 || addingId === product.id} onClick={() => void addToCart(product, quantity, variant ?? undefined)}>
+          {stock < 1 ? 'Sold out' : 'Add to cart'}
+        </Button>
+      </BuyBar>
 
       <RecommendationsSection productId={product.id} heading="You might also like" headingId="similar-heading" />
 

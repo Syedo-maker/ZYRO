@@ -12,6 +12,8 @@ export interface DirectoryStore {
   /** The category most of this shop's products are in; null when it sells a bit of everything. */
   category: string | null
   productCount: number
+  /** Pictures of its newest products: up to three. */
+  photos: string[]
   /** The one showcase demo store: shown with a "Demo store" badge, after every real shop. */
   demo: boolean
   /** A real shop with fewer than 3 products: shown with a "New store" badge. */

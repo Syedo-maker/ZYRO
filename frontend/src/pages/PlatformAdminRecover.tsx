@@ -75,9 +75,9 @@ export function PlatformAdminRecoverPage() {
 
       <section aria-labelledby="phone" className="flex flex-col gap-2 text-sm text-text-secondary">
         <h2 id="phone" className="font-display text-base font-bold text-text">I lost my phone</h2>
-        <p>Sign in with your password, then choose "Use a recovery code" and type one of the codes you saved. Each works once.</p>
+        <p>Log in with your password, then choose "Use a recovery code" and type one of the codes you saved. Each works once.</p>
         <p>
-          No recovery codes left? Turn two-step login off from your own terminal (<code className="font-mono text-xs">npm run admin -- disable-2fa</code>), sign in, and set it up
+          No recovery codes left? Turn two-step login off from your own terminal (<code className="font-mono text-xs">npm run admin -- disable-2fa</code>), log in, and set it up
           again on the new phone.
         </p>
       </section>
@@ -89,7 +89,7 @@ export function PlatformAdminRecoverPage() {
 
       <p className="text-center text-sm text-text-secondary">
         <Link to="/login" className={AUTH_LINK}>
-          Back to log in
+          Log in
         </Link>
       </p>
     </AuthShell>

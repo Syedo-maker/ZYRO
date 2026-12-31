@@ -11,6 +11,8 @@ export interface Toast {
   id: number
   tone: ToastTone
   message: string
+  /** Where to go next ("View cart"), when there is an obvious next step. */
+  link?: { to: string; label: string }
 }
 
 /** How many toasts show at once; a new one beyond this pushes out the oldest. */

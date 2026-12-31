@@ -1,6 +1,4 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
-import { ShopBackLink } from '../../components/nav/ShopBackLink'
-import { useShopBack } from '../../components/nav/useShopBack'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
@@ -14,7 +12,8 @@ import { useAddToCart } from '../../lib/useAddToCart'
 import type { Product, ShopCollection } from '../../types/api'
 import type { SearchInterpretation } from '../../types/shop'
 import { SearchNote } from './SearchNote'
-import type { CategoryCount, ProductSort } from '../../types/shop'
+import type { ShopOutlet } from './StorefrontLayout'
+import type { ProductSort } from '../../types/shop'
 import { usePageMeta } from '../../lib/pageMeta'
 
 const PAGE_SIZE = 12
@@ -56,11 +55,9 @@ function FilterList({ title, items, chosen, onChoose }: { title: string; items: 
  */
 export function CatalogPage() {
   const store = useStore()
-  // The breadcrumb's "Shop home" is this page's parent in the route map.
-  const crumbHome = useShopBack()?.to ?? '/shop'
-  const { categories } = useOutletContext<{ categories: CategoryCount[] }>()
+  const { categories } = useOutletContext<ShopOutlet>()
   const [params, setParams] = useSearchParams()
-  const { addingId, message, addToCart } = useAddToCart()
+  const { addingId, addToCart } = useAddToCart()
   const [result, setResult] = useState<{ products: Product[]; total: number; interpretation?: SearchInterpretation } | null>(null)
   const [error, setError] = useState<string | null>(null)
   // True while a new page of results is loading; the previous results stay on screen (dimmed) instead of blanking.
@@ -156,16 +153,6 @@ export function CatalogPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ShopBackLink className="-mb-4" />
-      {/* The way back: each step is a real link, tall enough for a thumb. */}
-      <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-x-1.5 text-sm text-text-secondary">
-        <Link to={crumbHome} className="inline-flex min-h-11 items-center font-semibold hover:text-text">
-          Shop home
-        </Link>
-        <span aria-hidden="true"> / </span>
-        <span>{q ? 'Search' : heading}</span>
-      </nav>
-
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="title">{heading}</h1>
@@ -237,7 +224,6 @@ export function CatalogPage() {
         </details>
 
         <div className={`flex min-w-0 flex-1 flex-col gap-6 transition-opacity ${loading && result ? 'opacity-60' : ''}`} aria-busy={loading}>
-          {message && <Alert tone={message.tone}>{message.text}</Alert>}
           {error && <Alert>{error}</Alert>}
           {result && <SearchNote interpretation={result.interpretation} query={q} />}
           {result === null && !error && <ProductGridSkeleton count={PAGE_SIZE} />}

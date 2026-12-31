@@ -220,7 +220,7 @@ export function FeedbackInboxPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
                   <span className="min-w-0 break-all">
                     {f.pagePath}
-                    {f.accountEmail ? ', signed in' : ''}
+                    {f.accountEmail ? ', logged in' : ''}
                     {f.contactEmail ? ', wants a reply' : ''}
                   </span>
                   <Link to={`/admin/platform/feedback/${f.id}`} className="text-sm font-semibold text-text underline underline-offset-4">
@@ -318,7 +318,7 @@ export function FeedbackDetailPage() {
               <dt className="text-text-muted">Reply to</dt>
               <dd className="break-all">{item.contactEmail ?? 'No email given'}</dd>
               <dt className="text-text-muted">Account</dt>
-              <dd className="break-all">{item.accountEmail ?? 'Not signed in'}</dd>
+              <dd className="break-all">{item.accountEmail ?? 'Not logged in'}</dd>
             </dl>
           </div>
 

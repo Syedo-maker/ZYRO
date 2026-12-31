@@ -53,16 +53,10 @@ function parentOf(entry: RouteEntry): string | null {
       return null
     case 'fixed':
       return fill(back.to, matchPattern(entry.path, sample) ?? {})
-    case 'landing':
-      return '/'
-    case 'own-home':
-      return '/shop'
-    case 'store-home':
-      return entry.path === '/admin/dashboard' ? null : '/admin/dashboard'
+    case 'list':
+      return '/store/s1/products'
     case 'dashboard-fallback':
       return '/admin/dashboard'
-    case 'shop':
-      return '/store/s1'
     case 'tabs':
       return '/pos/s1'
     case 'error-home':
@@ -102,24 +96,21 @@ test('an address finds the closest row', () => {
   assert.equal(at('/products/'), '*')
 })
 
-test('the dashboard way back comes from the table, in the same words as backLabel', () => {
-  // Home and every other sidebar page are one click away already; the register is not a dashboard page.
-  for (const home of ['/admin/dashboard', '/admin/products']) assert.equal(dashboardBack('/admin/orders', home), null)
-  assert.deepEqual(dashboardBack('/admin/orders', '/pos/s1'), { to: '/pos/s1', label: backLabel('/pos/s1') })
-  assert.equal(dashboardBack('/admin/dashboard', '/admin/dashboard'), null)
-  assert.equal(dashboardBack('/admin/orders', null), null)
+test('the dashboard: a back button on inner pages only, never on a page in the sidebar', () => {
+  for (const p of ['/admin/dashboard', '/admin/orders', '/admin/products', '/admin/settings', '/admin/platform']) assert.equal(dashboardBack(p, '/admin/dashboard'), null, p)
+  assert.deepEqual(dashboardBack('/admin/orders/o1', '/admin/dashboard'), { to: '/admin/orders', label: 'Back to orders' })
   assert.deepEqual(dashboardBack('/admin/platform/nothing', '/admin/dashboard'), { to: '/admin/platform', label: 'Back to Platform' })
   assert.deepEqual(dashboardBack('/admin/nothing', '/admin/dashboard'), { to: '/admin/dashboard', label: 'Back to dashboard' })
+  assert.deepEqual(dashboardBack('/admin/nothing', '/pos/s1'), { to: '/pos/s1', label: backLabel('/pos/s1') }, 'a Cashier goes to the register')
+  assert.equal(dashboardBack('/admin/nothing', null), null)
   assert.equal(dashboardBack('/store/s1/cart', '/admin/dashboard'), null, 'only dashboard pages')
 })
 
-test('the shop rows: inner pages go back to the shop, checkout to the cart, an order to the orders', () => {
-  const back = (p: string) => findRoute(p)?.entry.back
-  for (const p of ['/store/s1/products', '/store/s1/products/p1', '/store/s1/cart', '/store/s1/policies', '/store/s1/account', '/store/s1/account/login', '/store/s1/account/register']) {
-    assert.deepEqual(back(p), { kind: 'shop' }, p)
+test('no back button where the header already leads: the site, log-in, legal and most shop pages', () => {
+  const back = (p: string) => findRoute(p)?.entry.back.kind
+  for (const p of ['/', '/shop', '/login', '/register', '/terms', '/contact', '/store/s1', '/store/s1/products', '/store/s1/cart', '/store/s1/policies', '/store/s1/account', '/store/s1/account/login']) {
+    assert.equal(back(p), 'none', p)
   }
-  assert.deepEqual(back('/store/s1/checkout'), { kind: 'fixed', to: '/store/:storeId/cart', label: 'Back to cart' })
-  assert.deepEqual(back('/store/s1/account/orders/o1'), { kind: 'fixed', to: '/store/:storeId/account', label: 'Back to your orders' })
 })
 
 test('the product form has its own addresses, and both lead back to Products', () => {

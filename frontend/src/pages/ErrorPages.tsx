@@ -1,5 +1,6 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Link, matchPath, useLocation } from 'react-router-dom'
+import { SiteFrame } from '../components/frame/SiteFrame'
 import { buttonStyles } from '../components/ui/Button'
 import { Wordmark } from '../components/ui/Wordmark'
 import { useAuth } from '../context/AuthContext'
@@ -28,10 +29,15 @@ function useHome(): { to: string; label: string } {
 
 function ErrorLayout({ code, title, body }: { code: string; title: ReactNode; body: string }) {
   const home = useHome()
-  return (
-    <main className="relative flex min-h-[70vh] items-center justify-center overflow-hidden px-4 py-16">
-      <div className="relative flex max-w-lg flex-col items-center gap-5 text-center">
-        <Wordmark className="text-xl text-text" />
+  const { pathname } = useLocation()
+  // Inside a shop, the dashboard or the register the page already has a header. A crash may have come from the
+  // header itself, so that page stands on its own.
+  const alone = code !== '404'
+  const framed = !alone && !/^\/(store|admin|pos)\//.test(pathname)
+  const page = (
+    <div className="flex min-h-[70vh] items-center justify-center px-4 py-16">
+      <div className="flex max-w-lg flex-col items-center gap-5 text-center">
+        {alone && <Wordmark className="text-xl text-text" />}
         <p aria-hidden="true" className="text-sm font-medium text-text-secondary">{code}</p>
         <h1 className="title">{title}</h1>
         <p className="text-text-secondary">{body}</p>
@@ -39,8 +45,9 @@ function ErrorLayout({ code, title, body }: { code: string; title: ReactNode; bo
           {home.label}
         </Link>
       </div>
-    </main>
+    </div>
   )
+  return framed ? <SiteFrame>{page}</SiteFrame> : alone ? <main>{page}</main> : page
 }
 
 /** Any address the app does not know. Valid routes and their redirects are matched before it. */

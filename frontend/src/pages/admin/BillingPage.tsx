@@ -166,8 +166,8 @@ export function BillingPage() {
     }
   }
 
-  if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
-  if (!isOwner) return <Alert tone="info">Only the store owner can change the plan or buy AI packs. Ask the owner if this store needs more.</Alert>
+  if (!activeStore) return <p className="text-sm text-text-secondary">Create a shop first.</p>
+  if (!isOwner) return <Alert tone="info">Only the shop owner can change the plan or buy AI packs. Ask the owner if this shop needs more.</Alert>
   if (!data) return error ? <Alert>{error}</Alert> : <Spinner label="Loading your plan" />
 
   const { plan, usage, plans, topUpPacks, topUp, currency, billingConfigured } = data
@@ -217,7 +217,7 @@ export function BillingPage() {
         {plan.lapsedFrom && (
           <div className="mb-4">
             <Alert tone="info">
-              Your {plan.lapsedFrom} plan has ended, so this store is back on Free. Nothing was deleted; you just cannot add more than the Free plan allows until you choose a plan again.
+              Your {plan.lapsedFrom} plan has ended, so this shop is back on Free. Nothing was deleted; you just cannot add more than the Free plan allows until you choose a plan again.
             </Alert>
           </div>
         )}

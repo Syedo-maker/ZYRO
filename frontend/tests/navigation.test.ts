@@ -5,14 +5,14 @@
 
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { adminParent, backLabel, browsingHome, browsingMessage, dashboardPathFor, homeLabel, homePath, isCashierOnly, menuLabel, ownStore, pickActiveStore, homeAfterLogin, PLATFORM_LINKS, type NavStore } from '../src/lib/navigation.ts'
+import { adminParent, backLabel, browsingHome, dashboardPathFor, homeLabel, homePath, isCashierOnly, menuLabel, ownStore, pickActiveStore, homeAfterLogin, PLATFORM_LINKS, type NavStore } from '../src/lib/navigation.ts'
 import { endSentence } from '../src/lib/text.ts'
 
 const OWNED: NavStore = { id: 'store-a', name: 'Chai & Clay Co.', role: 'owner', permissions: ['products_write', 'orders_write', 'analytics_read', 'pos_sell'] }
 const MANAGED: NavStore = { id: 'store-b', name: 'Lahore Lamps', role: 'staff', permissions: ['pos_sell', 'refunds', 'discounts_write', 'analytics_read', 'orders_write', 'products_write'] }
 const CASHIER: NavStore = { id: 'store-c', name: 'Corner Shop', role: 'staff', permissions: ['pos_sell'] }
 
-test('signed out, the logo goes to the landing page', () => {
+test('logged out, the logo goes to the landing page', () => {
   assert.equal(homePath(null, []), '/')
 })
 
@@ -25,12 +25,12 @@ test('the owner and a Manager go to the dashboard, a Cashier to their register',
   assert.equal(isCashierOnly(OWNED), false)
 })
 
-test('a platform admin with no store goes to Platform; with a store, to that store', () => {
+test('a platform admin with no shop goes to Platform; with a shop, to that shop', () => {
   assert.equal(homePath({ platformAdmin: true }, []), '/admin/platform')
   assert.equal(homePath({ platformAdmin: true }, [OWNED]), '/admin/dashboard')
 })
 
-test('a shopper with no store goes to the shop directory', () => {
+test('a shopper with no shop goes to the shop directory', () => {
   assert.equal(homePath({}, []), '/shop')
 })
 
@@ -48,7 +48,7 @@ test('labels say where each link goes', () => {
   assert.equal(menuLabel('/pos/store-c'), 'Register')
 })
 
-test('tenant isolation: "Back to dashboard" only appears on the user\'s own store', () => {
+test('tenant isolation: "Back to dashboard" only appears on the user\'s own shop', () => {
   // The owner of store A looking at store B (someone else's shop) gets nothing.
   assert.equal(ownStore([OWNED], 'store-b'), null)
   assert.equal(ownStore([OWNED], 'store-a'), OWNED)
@@ -61,7 +61,7 @@ test('tenant isolation: "Back to dashboard" only appears on the user\'s own stor
   assert.equal(ownStore([CASHIER], 'store-a'), null)
 })
 
-test('tenant isolation: the store switcher can only pick one of the user\'s own stores', () => {
+test('tenant isolation: the shop switcher can only pick one of the user\'s own shops', () => {
   // A remembered id from another account on this browser, or someone else's store, falls back to the first own store.
   assert.equal(pickActiveStore([OWNED, MANAGED], 'store-c'), OWNED)
   assert.equal(pickActiveStore([OWNED, MANAGED], 'store-b'), MANAGED)
@@ -107,8 +107,6 @@ test('the browsing bar: Platform for a platform admin, the dashboard or register
   assert.equal(browsingHome({}, [OWNED]), '/admin/dashboard')
   assert.equal(browsingHome({}, [MANAGED]), '/admin/dashboard')
   assert.equal(browsingHome({}, [CASHIER]), '/pos/store-c')
-  assert.match(browsingMessage(true), /platform admin/)
-  assert.doesNotMatch(browsingMessage(false), /admin/)
 })
 
 test('the platform admin menu: Platform, Feedback inbox and Security, all inside /admin/platform', () => {
@@ -117,7 +115,7 @@ test('the platform admin menu: Platform, Feedback inbox and Security, all inside
   assert.ok(PLATFORM_LINKS.every((l) => !/[\u2013\u2014]/.test(l.label)))
 })
 
-test('sidebar pages need no way back; inner pages have a fixed parent; a Cashier always gets the register', () => {
+test('sidebar pages need no way back; inner pages have a fixed parent; a Cashier has the register in the sidebar', () => {
   const dash = '/admin/dashboard'
   assert.equal(adminParent('/admin/dashboard', dash), null)
   assert.equal(adminParent('/admin/products', dash), null)
@@ -127,14 +125,14 @@ test('sidebar pages need no way back; inner pages have a fixed parent; a Cashier
   // A staff member whose home is the products page, and a Cashier whose home is the register.
   assert.equal(adminParent('/admin/products', '/admin/products'), null)
   assert.equal(adminParent('/admin/orders', '/admin/products'), null)
-  assert.deepEqual(adminParent('/admin/orders', '/pos/store-c'), { to: '/pos/store-c', label: 'Back to the register' })
+  assert.equal(adminParent('/admin/orders', '/pos/store-c'), null)
 })
 
-test('platform pages lead back up the platform pages, never into a store', () => {
+test('platform pages lead back up the platform pages, never into a shop', () => {
   assert.equal(adminParent('/admin/platform', null), null)
   assert.equal(adminParent('/admin/platform', '/admin/dashboard'), null)
   for (const p of ['/admin/platform/feedback', '/admin/platform/security', '/admin/platform/plan-requests']) {
-    assert.deepEqual(adminParent(p, '/admin/dashboard'), { to: '/admin/platform', label: 'Back to Platform' })
+    assert.equal(adminParent(p, '/admin/dashboard'), null, 'it is in the sidebar')
   }
   assert.deepEqual(adminParent('/admin/platform/feedback/abc', null), { to: '/admin/platform/feedback', label: 'Back to Feedback inbox' })
   assert.deepEqual(adminParent('/admin/platform/plan-requests/abc', null), { to: '/admin/platform/plan-requests', label: 'Back to plan payments' })
@@ -142,7 +140,7 @@ test('platform pages lead back up the platform pages, never into a store', () =>
 })
 
 // ---- Who sees "Start your store" (Prompt 15, item 6): only someone the sign-up page lets in.
-test('canStartStore: a visitor and a shopper with no store can open sign-up', async () => {
+test('canStartStore: a visitor and a shopper with no shop can open sign-up', async () => {
   const { canStartStore } = await import('../src/lib/navigation.ts')
   assert.equal(canStartStore(null, []), true)
   assert.equal(canStartStore({}, []), true)

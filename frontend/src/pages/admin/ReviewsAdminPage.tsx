@@ -76,7 +76,7 @@ function ReviewsAdminContent() {
     setData((cur) => (cur ? { ...cur, reviews: cur.reviews.map((r) => (r.id === updated.id ? updated : r)) } : cur))
   }
 
-  if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
+  if (!activeStore) return <p className="text-sm text-text-secondary">Create a shop first.</p>
   const select = 'h-10 rounded-control border border-border-input bg-surface px-3 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30'
 
   return (

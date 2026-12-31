@@ -15,8 +15,9 @@ import { storefrontApi } from '../../lib/storefrontApi'
 import { visibleSections, type SectionId } from '../../lib/storeTheme'
 import { useAddToCart } from '../../lib/useAddToCart'
 import type { Product, ShopCollection } from '../../types/api'
-import type { CategoryCount, Review } from '../../types/shop'
+import type { Review } from '../../types/shop'
 import { clampDescription, usePageMeta } from '../../lib/pageMeta'
+import type { ShopOutlet } from './StorefrontLayout'
 
 // A shop without a published theme keeps exactly the front page it always had.
 const DEFAULT_SECTIONS: SectionId[] = ['hero', 'featured', 'categories']
@@ -30,8 +31,8 @@ export function StorefrontHome() {
   const store = useStore()
   usePageMeta({ title: store.name, description: clampDescription(store.description || `Shop ${store.name} online on ZYRO.`), image: store.logoUrl ?? undefined })
   const theme = store.theme?.theme ?? null
-  const { categories } = useOutletContext<{ categories: CategoryCount[] }>()
-  const { addingId, message, addToCart } = useAddToCart()
+  const { categories } = useOutletContext<ShopOutlet>()
+  const { addingId, addToCart } = useAddToCart()
   const [products, setProducts] = useState<Product[] | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [reviews, setReviews] = useState<(Review & { productTitle: string })[]>([])
@@ -75,10 +76,13 @@ export function StorefrontHome() {
     }
   }, [store.id, wantsCollections])
 
+  // A banner is the owner's choice; without one, the newest product with a picture shows what the shop sells.
+  const shown = theme?.bannerUrl ? null : products?.find((p) => p.images[0])
+  const pictured = Boolean(theme?.bannerUrl) || products === null || Boolean(shown)
   const hero = (
-    <section key="hero" aria-labelledby="home-heading" className={`brand-block grid items-center gap-8 overflow-hidden rounded-3xl p-6 sm:p-10 lg:min-h-[28rem] lg:p-14 ${theme?.bannerUrl ? 'md:grid-cols-2' : ''}`}>
-      <div className="flex h-full flex-col items-start justify-between gap-8">
-        <h1 id="home-heading" className="font-serif text-display font-normal tracking-[-0.03em] [overflow-wrap:anywhere]">
+    <section key="hero" aria-labelledby="home-heading" className={`brand-block grid items-stretch overflow-hidden rounded-3xl lg:min-h-96 ${pictured ? 'md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}`}>
+      <div className="flex flex-col items-start justify-between gap-8 p-6 sm:p-10 lg:p-12">
+        <h1 id="home-heading" className="font-serif text-[clamp(3.25rem,1.9rem+5vw,6.5rem)] font-normal leading-[0.92] tracking-[-0.03em] [overflow-wrap:break-word]">
           {theme?.heroHeadline || store.name}
         </h1>
         {(theme?.heroText || store.description) && <p className="max-w-xl text-lg">{theme?.heroText || store.description}</p>}
@@ -86,7 +90,15 @@ export function StorefrontHome() {
           Shop all products
         </Link>
       </div>
-      {theme?.bannerUrl && <img src={theme.bannerUrl} alt="" className="aspect-[4/3] w-full rounded-2xl object-cover" />}
+      {theme?.bannerUrl ? (
+        <img src={theme.bannerUrl} alt="" className="aspect-[4/3] h-full w-full object-cover md:aspect-auto" />
+      ) : (
+        shown && (
+          <Link to={`/store/${store.slug}/products/${shown.id}`} aria-label={shown.title} className="relative block aspect-[4/3] -outline-offset-4 md:aspect-auto">
+            <img src={shown.images[0]} alt="" fetchPriority="high" className="absolute inset-0 h-full w-full object-cover" />
+          </Link>
+        )
+      )}
     </section>
   )
 
@@ -96,13 +108,13 @@ export function StorefrontHome() {
         <h2 id="new-heading" className="font-serif text-4xl leading-none tracking-tight">
           New arrivals
         </h2>
-        <Link to={`/store/${store.slug}/products`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
+        <Link to={`/store/${store.slug}/products`} className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
           See all
         </Link>
       </div>
       {products === null && !loadError && <ProductGridSkeleton count={4} />}
       {products?.length === 0 && (
-        <p className="rounded-2xl border border-border bg-surface px-6 py-12 text-center text-sm text-text-secondary">This store has no products yet. Please check back soon.</p>
+        <p className="rounded-2xl border border-border bg-surface px-6 py-12 text-center text-sm text-text-secondary">This shop has no products yet. Please check back soon.</p>
       )}
       <ul className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
         {products?.map((p) => (
@@ -134,20 +146,23 @@ export function StorefrontHome() {
     ) : null
 
   const categoryList =
-    categories.length > 0 ? (
+    categories.length > 1 ? (
       <section key="categories" aria-labelledby="cat-heading" className="flex flex-col gap-4">
         <h2 id="cat-heading" className="font-serif text-4xl leading-none tracking-tight">
           Shop by category
         </h2>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
           {categories.map((c) => (
             <li key={c.name}>
               <Link
                 to={`/store/${store.slug}/products?category=${encodeURIComponent(c.name)}`}
-                className="flex h-full min-h-28 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-5 hover:bg-subtle"
+                className="group flex h-full flex-col gap-1 rounded-2xl"
               >
-                <span className="font-serif text-3xl leading-none tracking-tight">{c.name}</span>
-                <span className="text-xs text-text-secondary">
+                <span className="@container mb-2 block aspect-[4/3] overflow-hidden rounded-2xl bg-surface">
+                  <ProductPhoto small src={c.image} title={c.name} />
+                </span>
+                <span className="break-words font-serif text-3xl leading-none tracking-tight group-hover:text-brand-ink">{c.name}</span>
+                <span className="text-sm text-text-secondary">
                   {c.count} {c.count === 1 ? 'product' : 'products'}
                 </span>
               </Link>
@@ -184,7 +199,8 @@ export function StorefrontHome() {
       </section>
     ) : null
 
-  const aboutText = theme?.aboutText || store.description
+  // The owner's own words about the shop; its one-line description is already in the banner.
+  const aboutText = theme?.aboutText
   const about = aboutText ? (
     <section key="about" aria-labelledby="about-heading" className="flex flex-col gap-3 rounded-3xl border border-border bg-surface px-6 py-10 sm:px-10">
       <h2 id="about-heading" className="font-serif text-4xl leading-none tracking-tight">
@@ -197,8 +213,7 @@ export function StorefrontHome() {
   const blocks: Record<SectionId, React.ReactNode> = { hero, featured, categories: <>{collectionList}{categoryList}</>, reviews: reviewList, about }
 
   return (
-    <div className="flex flex-col gap-16">
-      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+    <div className="flex flex-col gap-12 lg:gap-16">
       {loadError && <Alert>{loadError}</Alert>}
       {sections.map((id) => (
         <div key={id} className="contents">

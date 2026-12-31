@@ -19,7 +19,7 @@ const CARD = { card: true, transfer: false }
 const TRANSFER = { card: false, transfer: true }
 const BOTH = { card: true, transfer: true }
 
-test('the plan the store is on is always "Your plan"', () => {
+test('the plan the shop is on is always "Your plan"', () => {
   for (const p of [NONE, CARD, TRANSFER, BOTH]) {
     assert.deepEqual(planButton('FREE', 'FREE', p), { kind: 'current' })
     assert.deepEqual(planButton('PRO', 'PRO', p), { kind: 'current' })
@@ -47,7 +47,7 @@ test('moving between paid plans goes through the card subscription, or says why 
   assert.equal(planButton('BUSINESS', 'PRO', TRANSFER).kind, 'unavailable')
 })
 
-test('Free has no button when the store is on a paid plan', () => {
+test('Free has no button when the shop is on a paid plan', () => {
   assert.deepEqual(planButton('FREE', 'PRO', CARD), { kind: 'none' })
   assert.deepEqual(planButton('FREE', 'BUSINESS', NONE), { kind: 'none' })
 })
@@ -67,8 +67,9 @@ test('the landing page only names Stripe when card payments really exist', () =>
 })
 
 test('a signed-in owner goes to their own plans, everyone else to sign-up', () => {
-  assert.equal(landingPlanLink(true), '/admin/billing')
-  assert.equal(landingPlanLink(false), '/register')
+  assert.equal(landingPlanLink(true, false), '/admin/billing')
+  assert.equal(landingPlanLink(false, true), '/register')
+  assert.equal(landingPlanLink(false, false), null)
 })
 
 test('no reason text uses an em dash', () => {

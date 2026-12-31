@@ -35,7 +35,7 @@ export function CustomerDialog({ storeId, customer, onClose, onSaved }: { storeI
         <Input id="customer-name" label="Name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />
         <Input id="customer-phone" label="Phone" type="tel" maxLength={40} value={phone} onChange={(e) => setPhone(e.target.value)} />
         <Input id="customer-email" label="Email" type="email" maxLength={254} readOnly={customer?.hasAccount} value={email} onChange={(e) => setEmail(e.target.value)} />
-        {customer?.hasAccount && <p className="-mt-2 text-sm text-text-secondary">They sign in with this email, so only they can change it.</p>}
+        {customer?.hasAccount && <p className="-mt-2 text-sm text-text-secondary">They log in with this email, so only they can change it.</p>}
         {error && <Alert>{error}</Alert>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Close</Button>

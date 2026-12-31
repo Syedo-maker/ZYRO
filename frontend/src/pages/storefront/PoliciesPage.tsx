@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
 import { Spinner } from '../../components/ui/Spinner'
@@ -28,8 +27,7 @@ export function PoliciesPage() {
   }, [store.id])
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-10 sm:px-10">
-      <ShopBackLink className="mb-3" />
+    <div className="max-w-3xl">
       <h1 className="title">Shop policies</h1>
       <p className="mt-2 text-sm text-text-secondary">How {store.name} handles orders, delivery, returns and your details.</p>
 

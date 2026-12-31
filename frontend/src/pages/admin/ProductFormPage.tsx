@@ -50,7 +50,7 @@ function ProductFormContent() {
     }
   }, [productId, storeId])
 
-  if (!activeStore || !storeId) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore || !storeId) return <p className="text-text-secondary">No shop found for this account yet.</p>
 
   /**
    * Back to the list: one step back in the history when the list opened the form, so the back button
@@ -86,7 +86,7 @@ function ProductFormContent() {
     return (
       <div className="flex flex-col gap-2">
         <PageHeader title="Product not found" />
-        <p className="text-text-secondary">This store has no product at this address. It may have been deleted.</p>
+        <p className="text-text-secondary">This shop has no product at this address. It may have been deleted.</p>
       </div>
     )
   }

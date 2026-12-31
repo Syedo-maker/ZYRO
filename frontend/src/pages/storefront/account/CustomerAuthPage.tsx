@@ -1,7 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { endSentence } from '../../../lib/text'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { ShopBackLink } from '../../../components/nav/ShopBackLink'
 import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
 import { Button } from '../../../components/ui/Button'
@@ -18,7 +16,7 @@ function safeNext(next: string | null, slug: string): string | null {
 /** Sign in or create an account at a store. The same page serves both, chosen by `mode`. */
 export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
   const store = useStore()
-  usePageMeta({ title: `${mode === 'login' ? 'Sign in' : 'Create an account'} | ${store.name}`, description: `Your account at ${store.name}.`, robots: 'noindex' })
+  usePageMeta({ title: `${mode === 'login' ? 'Log in' : 'Create an account'} | ${store.name}`, description: `Your account at ${store.name}.`, robots: 'noindex' })
   const { login, registerCustomer, isAuthenticated, isLoading } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -55,14 +53,11 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <div className="mx-auto w-full max-w-md rounded-3xl border border-border bg-surface p-8 shadow-lg sm:p-10">
-      <ShopBackLink className="mb-3" />
-      <h1 className="font-serif text-h2 font-normal italic leading-tight">{register ? 'Create your account' : 'Sign in'}</h1>
-      <p className="mt-1 text-sm text-text-secondary">
-        {register
-          ? `Track your orders and review what you buy at ${store.name}. You can also check out as a guest without an account.`
-          : `Welcome back to ${endSentence(store.name)}`}
-      </p>
+    <div className="w-full max-w-md">
+      <h1 className="title">{register ? 'Create your account' : 'Log in'}</h1>
+      {register && (
+        <p className="mt-3 text-sm text-text-secondary">Track your orders and review what you buy. You can also check out without an account.</p>
+      )}
       <form onSubmit={submit} className="mt-6 flex flex-col gap-4">
         {register && <Input id="name" label="Name (optional)" autoComplete="name" maxLength={120} value={name} onChange={(e) => setName(e.target.value)} />}
         <Input id="email" type="email" label="Email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
@@ -90,13 +85,13 @@ export function CustomerAuthPage({ mode }: { mode: 'login' | 'register' }) {
           </p>
         )}
         <Button type="submit" disabled={busy} className="h-12">
-          {busy ? (register ? 'Creating account...' : 'Signing in...') : register ? 'Create account' : 'Sign in'}
+          {busy ? (register ? 'Creating account...' : 'Logging in...') : register ? 'Create account' : 'Log in'}
         </Button>
       </form>
       <p className="mt-5 text-center text-sm text-text-secondary">
         {register ? 'Already have an account? ' : 'New here? '}
         <Link to={`/store/${store.slug}/account/${register ? 'login' : 'register'}${suffix}`} className="font-semibold text-brand-ink">
-          {register ? 'Sign in' : 'Create an account'}
+          {register ? 'Log in' : 'Create an account'}
         </Link>
       </p>
     </div>

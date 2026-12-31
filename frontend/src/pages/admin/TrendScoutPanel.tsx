@@ -79,7 +79,7 @@ export function TrendScoutPanel() {
         <div>
           <h2 className="font-display text-base font-bold">Trend Scout</h2>
           <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-            Weekly market reports per currency and category, shared by the stores in them. Store figures are published only when at least 5 stores sold
+            Weekly market reports per currency and category, shared by the shops in them. Shop figures are published only when at least 5 shops sold
             in a category and none of them made up most of it. Runs every Monday; the AI cost is the platform's.
           </p>
         </div>
@@ -136,7 +136,7 @@ export function TrendScoutPanel() {
                   <th scope="col" className="py-2 pr-4 font-semibold">Market</th>
                   <th scope="col" className="py-2 pr-4 font-semibold">Category</th>
                   <th scope="col" className="py-2 pr-4 font-semibold">Status</th>
-                  <th scope="col" className="py-2 pr-4 text-right font-semibold">Stores</th>
+                  <th scope="col" className="py-2 pr-4 text-right font-semibold">Shops</th>
                   <th scope="col" className="py-2 font-semibold">Written by</th>
                 </tr>
               </thead>

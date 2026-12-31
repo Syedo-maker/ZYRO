@@ -37,9 +37,9 @@ export const adminSecurityApi = {
 export const ACTION_LABELS: Record<string, string> = {
   'admin.created': 'Admin account made (terminal)',
   'admin.removed': 'Admin role taken away (terminal)',
-  'admin.sign_in': 'Signed in',
+  'admin.sign_in': 'Logged in',
   'admin.sign_in_failed': 'Failed sign-in',
-  'admin.sign_out': 'Signed out',
+  'admin.sign_out': 'Logged out',
   'admin.password_reset_requested': 'Password reset link asked for',
   'admin.password_reset': 'Password changed with a reset link',
   'admin.password_reset_terminal': 'Password changed (terminal)',

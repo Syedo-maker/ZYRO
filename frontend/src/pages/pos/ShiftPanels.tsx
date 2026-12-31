@@ -5,7 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Input } from '../../components/ui/Input'
 import { errorMessage } from '../../lib/ordersApi'
-import { formatMoney } from '../../lib/format'
+import { formatDateTime, formatMoney } from '../../lib/format'
 import { posApi } from '../../lib/posApi'
 import type { PosShift } from '../../types/pos'
 
@@ -61,7 +61,7 @@ export function OpenShiftCard() {
  * reveals the expected cash and the difference.
  */
 export function CloseShiftDialog({ onClose }: { onClose: () => void }) {
-  const { storeId, session, setShift } = usePos()
+  const { storeId, session, shift, setShift } = usePos()
   const [counted, setCounted] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
@@ -111,7 +111,9 @@ export function CloseShiftDialog({ onClose }: { onClose: () => void }) {
         </div>
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4">
-          <p className="text-sm text-text-secondary">Count all the cash in the drawer and enter the total. The expected amount is shown after you close.</p>
+          <p className="text-sm text-text-secondary">
+            {shift && `Open since ${formatDateTime(shift.openedAt)}. `}Count all the cash in the drawer. The expected amount is shown after you close.
+          </p>
           <Input
             id="counted"
             label={`Cash counted (${session.store.currency})`}

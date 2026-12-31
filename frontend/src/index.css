@@ -229,6 +229,13 @@
 
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
 
+  --animate-drawer-in: drawer-in var(--motion-slow) var(--ease-standard) both;
+  @keyframes drawer-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+
   --animate-fade-up: fade-up var(--motion-slow) var(--ease-standard) both;
 
   @keyframes fade-up {
@@ -393,6 +400,19 @@
     content: ".";
     content: "." / "";
     color: var(--color-accent-ink);
+  }
+
+  /* ZYRO's own bar above a shop: black and lime, in ZYRO's typeface, whatever the shop wears. */
+  .zyro-bar {
+    --color-text: var(--zyro-white);
+    --color-text-secondary: var(--zyro-grey-300);
+    --color-accent-ink: var(--zyro-lime-400);
+    --color-ring: var(--zyro-lime-400);
+    --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    background: var(--zyro-black);
+    color: var(--color-text);
+    font-family: var(--font-display);
+    border-bottom: 1px solid var(--zyro-night-500);
   }
 
   /* The landing page's crossing bands slide as they pass through the screen, never by themselves.

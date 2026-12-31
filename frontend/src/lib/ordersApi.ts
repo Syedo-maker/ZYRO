@@ -87,7 +87,7 @@ export const shippingZonesApi = {
 }
 
 /** Titles that only name the kind of failure; their detail is the sentence for the person. */
-const KIND_ONLY = ['Request validation failed', 'Conflict with the current state', 'Service unavailable']
+const KIND_ONLY = ['Insufficient stock', 'Request validation failed', 'Conflict with the current state', 'Service unavailable']
 
 /** A readable message for an API failure, falling back to a generic one. */
 export function errorMessage(err: unknown, fallback = 'Something went wrong. Please try again.'): string {

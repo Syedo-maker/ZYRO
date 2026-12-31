@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
-import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { PayToDetails } from '../../components/storefront/PayToDetails'
 import { ReceiptForm } from '../../components/storefront/ReceiptForm'
 import { Alert } from '../../components/ui/Alert'
@@ -59,7 +58,6 @@ export function OrderPlacedPage() {
   if (!orderId) {
     return (
       <div className="flex flex-col gap-4">
-        <ShopBackLink className="-mb-2" />
         <h1 className="title">Order placed</h1>
         {keepShopping}
       </div>
@@ -70,7 +68,6 @@ export function OrderPlacedPage() {
 
   return (
     <div className="flex max-w-2xl flex-col gap-5">
-      <ShopBackLink className="-mb-3" />
       <div className="brand-block flex min-h-52 flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8">
         <h1 className="title">Thank you, your order is placed</h1>
         {order && <p>Order #{order.orderNumber}{days && `. Delivery: ${days}.`}</p>}

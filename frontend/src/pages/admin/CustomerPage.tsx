@@ -160,12 +160,12 @@ function CustomerContent() {
     }
   }, [storeId, customerId, attempt])
 
-  if (!activeStore || !storeId) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore || !storeId) return <p className="text-text-secondary">No shop found for this account yet.</p>
   if (failure?.missing) {
     return (
       <div className="flex flex-col gap-2">
         <PageHeader title="Customer not found" />
-        <p className="text-text-secondary">This store has no customer at this address.</p>
+        <p className="text-text-secondary">This shop has no customer at this address.</p>
       </div>
     )
   }

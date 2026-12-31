@@ -109,14 +109,14 @@ export function CategoriesPage() {
   }
 
   if (!activeStore || !storeId) {
-    return <p className="text-text-secondary">No store found for this account yet.</p>
+    return <p className="text-text-secondary">No shop found for this account yet.</p>
   }
   if (!canManage) {
     return (
       <div className="flex max-w-3xl flex-col gap-5">
         <PageHeader title="Categories" />
         <Alert tone="info">
-          Categories need the Products permission, which your account does not have in this store. Ask the store owner if you need it.
+          Categories need the Products permission, which your account does not have in this shop. Ask the shop owner if you need it.
         </Alert>
       </div>
     )

@@ -10,30 +10,31 @@ import * as navigation from '../src/lib/navigation.ts'
 import type { NavStore } from '../src/lib/navigation.ts'
 
 const { findRoute } = routeMap
-const shopBack = (routeMap as Record<string, unknown>).shopBack as ((pathname: string, shopName: string) => { to: string; label: string } | null) | undefined
+const shopBack = (routeMap as Record<string, unknown>).shopBack as ((pathname: string, list?: string) => { to: string; label: string } | null) | undefined
 const shopHome = (navigation as Record<string, unknown>).shopHome as ((user: { platformAdmin?: boolean } | null, stores: readonly NavStore[], active: NavStore | null, storeId: string) => string | null) | undefined
 
 const OWNED: NavStore = { id: 's1', name: 'Chai & Clay Co.', role: 'owner', permissions: [] }
 const CASHIER: NavStore = { id: 's1', name: 'Chai & Clay Co.', role: 'staff', permissions: ['pos_sell'] }
 const OTHER: NavStore = { id: 's9', name: 'Lahore Lamps', role: 'owner', permissions: [] }
 
-test('shopBack: the way back on a shop page comes from its row', () => {
+test('shopBack: only checkout, one order and a product opened from a list have a back button', () => {
   assert.equal(typeof shopBack, 'function', 'routeMap.ts exports shopBack')
-  const home = { to: '/store/s1', label: 'Back to Chai & Clay Co.' }
-  for (const p of ['/store/s1/products', '/store/s1/products/p1', '/store/s1/cart', '/store/s1/policies', '/store/s1/account', '/store/s1/account/login', '/store/s1/account/register', '/store/s1/checkout/success', '/store/s1/checkout/placed']) {
-    assert.deepEqual(shopBack!(p, 'Chai & Clay Co.'), home, p)
+  for (const p of ['/store/s1', '/store/s1/products', '/store/s1/cart', '/store/s1/policies', '/store/s1/account', '/store/s1/account/login', '/store/s1/checkout/placed', '/store/s1/checkout/success', '/admin/orders']) {
+    assert.equal(shopBack!(p), null, p)
   }
-  assert.deepEqual(shopBack!('/store/s1/checkout', 'Chai & Clay Co.'), { to: '/store/s1/cart', label: 'Back to cart' })
-  assert.deepEqual(shopBack!('/store/s1/account/orders/o1', 'Chai & Clay Co.'), { to: '/store/s1/account', label: 'Back to your orders' })
-  assert.equal(shopBack!('/store/s1', 'Chai & Clay Co.'), null, 'the shop home needs none')
-  assert.equal(shopBack!('/admin/orders', 'Chai & Clay Co.'), null, 'only shop pages')
+  assert.deepEqual(shopBack!('/store/s1/checkout'), { to: '/store/s1/cart', label: 'Back to cart' })
+  assert.deepEqual(shopBack!('/store/s1/account/orders/o1'), { to: '/store/s1/account', label: 'Back to your orders' })
 })
 
-test('the end of checkout leads back to the shop, and the way on is still written down', () => {
+test('a product goes back to the list as the shopper left it, and has no back button when opened from a link', () => {
+  assert.equal(shopBack!('/store/s1/products/p1'), null)
+  assert.deepEqual(shopBack!('/store/s1/products/p1', '?q=mug&page=2'), { to: '/store/s1/products?q=mug&page=2', label: 'Back to results' })
+  assert.equal(shopBack!('/store/s1/products/p1', ''), null, 'the trail above the product already says All products')
+})
+
+test('the end of checkout has a way on', () => {
   for (const p of ['/store/s1/checkout/success', '/store/s1/checkout/placed']) {
-    const entry = findRoute(p)!.entry as routeMap.RouteEntry & { next?: string }
-    assert.deepEqual(entry.back, { kind: 'shop' }, p)
-    assert.ok(entry.next && /shopping$/.test(entry.next), `${p} keeps its "... shopping" link as the way on`)
+    assert.match(findRoute(p)!.entry.next ?? '', /shopping$/, p)
   }
 })
 
@@ -78,22 +79,19 @@ test('no shop page or nav component builds a "Back to ..." address by hand', () 
   assert.deepEqual(bad, [])
 })
 
-test('the "Shop home" breadcrumbs take their address from the route map', () => {
-  const bad: string[] = []
-  for (const f of shopFiles) {
-    const lines = readFileSync(f, 'utf8').split('\n')
-    lines.forEach((line, i) => {
-      if (line.trim() === 'Shop home' && /to=\{`\/store\//.test(lines[i - 1] ?? '')) bad.push(`${rel(f)}:${i}`)
-    })
-  }
-  assert.deepEqual(bad, [])
-})
-
 test('the storefront top bar and the product page work out the person\'s home in one place (shopHome)', () => {
   // The account menu's "switch store" is a way on to another store's dashboard, not a way back.
   const bad: string[] = []
   for (const f of shopFiles.filter((f) => !/AccountMenu\.tsx$/.test(f))) {
     if (/\b(dashboardPathFor|browsingHome)\(/.test(readFileSync(f, 'utf8'))) bad.push(rel(f))
   }
+  assert.deepEqual(bad, [])
+})
+
+test('one header and one footer: only components/frame draws them, besides the dashboard and the register', () => {
+  const allowed = /src\/(components\/(frame|ui)\/|pages\/(admin|pos)\/)/
+  const bad = tsx(SRC).map((f) => [rel(f), readFileSync(f, 'utf8')] as const)
+    .filter(([f, text]) => !allowed.test(f) && /<footer\b|<header\b[^>]*\b(sticky|fixed)\b/.test(text))
+    .map(([f]) => f)
   assert.deepEqual(bad, [])
 })

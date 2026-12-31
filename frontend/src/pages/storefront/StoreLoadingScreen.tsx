@@ -13,7 +13,7 @@ export function StoreLoadingScreen() {
   const tokens = readCachedTokens(storeId)
   return (
     <div className="flex min-h-screen items-center justify-center bg-bg text-text" style={tokens ? themeStyle(tokens) : undefined}>
-      <Spinner label="Loading store" />
+      <Spinner label="Loading shop" />
     </div>
   )
 }

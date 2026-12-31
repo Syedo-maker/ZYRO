@@ -15,7 +15,7 @@ function ShippingContent() {
     storefrontApi.getStore(storeId).then((s) => setCurrency(s.currency)).catch(() => setCurrency('USD'))
   }, [storeId])
 
-  if (!storeId) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!storeId) return <p className="text-text-secondary">No shop found for this account yet.</p>
   return (
     <div className="flex max-w-3xl flex-col gap-5">
       <PageHeader title="Shipping" />

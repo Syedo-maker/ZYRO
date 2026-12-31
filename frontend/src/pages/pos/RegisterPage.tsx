@@ -397,7 +397,7 @@ function ProductPane({
                   {p.image ? (
                     <img src={smallPhoto(p.image)} alt="" className="h-28 w-full object-cover rounded-xl mb-1" />
                   ) : (
-                    <span aria-hidden="true" className="h-28 w-full rounded-xl bg-bg mb-1" />
+                    <span aria-hidden="true" className="mb-1 grid h-28 w-full place-items-center rounded-xl bg-subtle font-serif text-5xl text-text-secondary">{p.title.slice(0, 1).toUpperCase()}</span>
                   )}
                   <span className="text-sm font-semibold leading-tight">{p.title}</span>
                   <span className="text-sm tabular-nums">{p.variants.some((v) => v.price !== p.price) && 'From '}{money(p.price)}</span>

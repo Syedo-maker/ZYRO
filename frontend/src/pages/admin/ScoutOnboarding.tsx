@@ -184,9 +184,9 @@ export function ScoutOnboarding({
                     type="button"
                     onClick={() => onAdd(prefillFrom(p))}
                     className="shrink-0 rounded-md border border-brand-ink px-2.5 py-1 text-xs font-semibold text-brand-ink hover:bg-brand-soft"
-                    aria-label={`Add ${p.name} to my store`}
+                    aria-label={`Add ${p.name} to my shop`}
                   >
-                    Add to my store
+                    Add to my shop
                   </button>
                 </li>
               ))}

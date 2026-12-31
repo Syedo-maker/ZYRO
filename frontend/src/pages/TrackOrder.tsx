@@ -1,5 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { BAR, FRAME } from '../components/frame/frame'
+import { ShopFooter } from '../components/frame/ShopFooter'
+import { ZyroBar } from '../components/frame/ZyroBar'
 import { WhatsAppButton } from '../components/WhatsAppButton'
 import { PayToDetails } from '../components/storefront/PayToDetails'
 import { ReceiptForm } from '../components/storefront/ReceiptForm'
@@ -208,13 +211,15 @@ export function TrackOrderPage() {
   }, [token, attempt])
 
   return (
-    <div className="min-h-screen bg-bg text-text">
-      <header className="border-b border-border">
-        <div className="mx-auto flex min-h-16 max-w-2xl items-center px-4">
-          {order && <Link to={`/store/${order.storeId}`} className="min-w-0 truncate text-xl font-extrabold tracking-tight hover:underline">{order.shop.name}</Link>}
+    <div className="flex min-h-screen flex-col bg-bg text-text">
+      <ZyroBar storeId={order?.storeId} />
+      <header className="border-b border-border bg-surface print:hidden">
+        <div className={BAR}>
+          {order && <Link to={`/store/${order.storeId}`} className="inline-flex min-h-11 min-w-0 items-center font-display text-xl font-extrabold tracking-tight sm:text-2xl"><span className="truncate">{order.shop.name}</span></Link>}
         </div>
       </header>
-      <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-8">
+      <main className={`${FRAME} flex-1 py-6 lg:py-8`}>
+        <div className="flex max-w-3xl flex-col gap-5">
         {failure?.missing ? (
           <>
             <h1 className="title">Order not found</h1>
@@ -227,7 +232,9 @@ export function TrackOrderPage() {
         ) : (
           <Tracked order={order} token={token} onChanged={setOrder} reload={async () => setOrder(await trackingApi.get(token))} />
         )}
+        </div>
       </main>
+      {order && <ShopFooter store={{ name: order.shop.name, slug: order.storeId }} look="minimal" />}
     </div>
   )
 }

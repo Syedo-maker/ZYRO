@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
-import { ShopBackLink } from '../../../components/nav/ShopBackLink'
 import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
 import { OrderStatusBadge } from '../../../components/OrderStatusBadge'
@@ -48,13 +47,11 @@ export function AccountOrderPage() {
   if (isLoading || sessionError) return <SessionPending inline label="Loading your order" />
   if (!isAuthenticated) return <Navigate to={`/store/${store.slug}/account/login?next=${encodeURIComponent(`/store/${store.slug}/account/orders/${orderId}`)}`} replace />
 
-  const back = <ShopBackLink />
   if (missing) {
     return (
       <div className="flex flex-col items-start gap-3">
         <h1 className="title">Order not found</h1>
         <p className="text-sm text-text-secondary">This order does not exist, or it belongs to another account.</p>
-        {back}
       </div>
     )
   }
@@ -66,8 +63,7 @@ export function AccountOrderPage() {
   const shipments = order.shipments.filter((s) => s.status !== 'cancelled')
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-      {back}
+    <div className="flex w-full max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="title">Order #{order.orderNumber}</h1>

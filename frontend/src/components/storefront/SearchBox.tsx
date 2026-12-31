@@ -1,6 +1,7 @@
 import { useStore } from '../../context/StoreContext'
 import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { Search } from 'lucide-react'
 import { catalogApi } from '../../lib/shopApi'
 import type { Suggestion } from '../../types/shop'
 
@@ -9,7 +10,7 @@ import type { Suggestion } from '../../types/shop'
  * have a word starting with what was typed), and Enter searches the whole catalog. It is a
  * standard combobox: arrow keys move through suggestions, Enter opens one, Escape closes.
  */
-export function SearchBox() {
+export function SearchBox({ id }: { id: string }) {
   const { id: storeId, slug } = useStore()
   const navigate = useNavigate()
   const location = useLocation()
@@ -84,11 +85,11 @@ export function SearchBox() {
   return (
     <div ref={box} className="relative w-full">
       <form role="search" onSubmit={search} className="flex">
-        <label htmlFor="store-search" className="sr-only">
+        <label htmlFor={id} className="sr-only">
           Search products
         </label>
         <input
-          id="store-search"
+          id={id}
           type="search"
           role="combobox"
           aria-expanded={showList}
@@ -104,14 +105,14 @@ export function SearchBox() {
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className="h-11 w-full rounded-l-full border border-r-0 border-border-input bg-surface px-5 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30"
+          className="h-11 w-full min-w-0 rounded-l-full border border-r-0 border-border-input bg-surface px-5 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30"
         />
-        <button type="submit" className="h-11 rounded-r-full bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-brand-hover">
-          Search
+        <button type="submit" aria-label="Search" className="grid h-11 w-14 shrink-0 place-items-center rounded-r-full bg-brand text-on-brand hover:bg-brand-hover">
+          <Search aria-hidden="true" className="h-5 w-5" strokeWidth={2.25} />
         </button>
       </form>
       {showList && (
-        <ul id={listId} role="listbox" aria-label="Suggestions" className="absolute inset-x-0 top-12 z-20 overflow-hidden rounded-control border border-border bg-surface">
+        <ul id={listId} role="listbox" aria-label="Suggestions" className="absolute inset-x-0 top-12 z-[var(--z-dropdown)] overflow-hidden rounded-2xl border border-border bg-surface shadow-lg">
           {suggestions.map((s, i) => (
             <li
               key={s.id}

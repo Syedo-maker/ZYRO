@@ -1,8 +1,8 @@
 import { createContext, useContext } from 'react'
-import type { ToastTone } from '../../lib/toasts'
+import type { Toast, ToastTone } from '../../lib/toasts'
 
 /** What a page calls to show a toast (components/ui/Toast.tsx draws them). */
-export type ToastApi = Record<ToastTone, (message: string) => void>
+export type ToastApi = Record<ToastTone, (message: string, link?: Toast['link']) => void>
 
 export const ToastContext = createContext<ToastApi | null>(null)
 

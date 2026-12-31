@@ -96,9 +96,9 @@ export function homeAfterLogin(stores: readonly NavStore[], pickedId: string | n
 export { backLabel }
 
 /**
- * Where the bar on the shop directory and on other people's storefronts leads: the signed-in
- * person's own home, when that home is somewhere else (Platform, a dashboard, a register). Null for
- * a visitor or a shopper, whose home is the shop directory itself, so they never see the bar.
+ * Where ZYRO's bar above other people's shops leads: the signed-in person's own home, when that home is
+ * somewhere else (Platform, a dashboard, a register). Null for a visitor or a shopper, whose home is
+ * the list of shops, which the bar links to anyway.
  */
 export function browsingHome(user: NavUser | null, stores: readonly NavStore[], active: NavStore | null = null): string | null {
   if (!user) return null
@@ -109,7 +109,7 @@ export function browsingHome(user: NavUser | null, stores: readonly NavStore[], 
 /**
  * The person's own home, seen from a shop: on their own shop, that shop's home for them (its
  * dashboard, or the register for a Cashier); on anyone else's, their usual home. Null for a visitor
- * or a shopper. One rule for the storefront's top bar and the product page's "Way back" row.
+ * or a shopper. The rule for ZYRO's bar above every shop.
  */
 export function shopHome(user: NavUser | null, stores: readonly NavStore[], active: NavStore | null, storeId: string): string | null {
   if (!user) return null
@@ -123,11 +123,6 @@ export const PLATFORM_LINKS: readonly { to: string; label: string }[] = [
   { to: '/admin/platform/feedback', label: 'Feedback inbox' },
   { to: '/admin/platform/security', label: 'Security' },
 ]
-
-/** The message on that bar, by role. */
-export function browsingMessage(platformAdmin: boolean | undefined): string {
-  return platformAdmin ? 'You are browsing the shops as a platform admin.' : 'You are browsing the shops.'
-}
 
 /**
  * The fixed parent of a dashboard page, for its "Back to ..." link. Platform pages lead back up the

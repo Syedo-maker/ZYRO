@@ -63,12 +63,9 @@ export function TrendingDemo() {
 
   return (
     <section aria-labelledby="demo-heading" className="w-full rounded-3xl border border-border bg-surface p-5 shadow-lg sm:p-7">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="demo-heading" className="font-serif text-3xl leading-none tracking-tight">
-          Try it now
-        </h2>
-        <span className="text-sm text-text-secondary">Trending in Pakistan</span>
-      </div>
+      <h2 id="demo-heading" className="font-serif text-3xl leading-none tracking-tight">
+        Try it now
+      </h2>
       <p className="mt-1 text-sm text-text-secondary">Type something you sell.</p>
 
       <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
@@ -121,7 +118,7 @@ export function TrendingDemo() {
 
       {result && !error && (
         <div className="mt-4 flex flex-col gap-3">
-          {result.keywords.length > 0 ? (
+          {result.keywords.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-semibold text-text-muted">Popular searches:</span>
               {result.keywords.slice(0, 6).map((word) => (
@@ -130,10 +127,6 @@ export function TrendingDemo() {
                 </span>
               ))}
             </div>
-          ) : (
-            <p className="text-xs text-text-muted">
-              We do not have trend data for this category yet, so these are written from the product name alone.
-            </p>
           )}
 
           <ul role="list" className="divide-y divide-border border-t border-border">
@@ -157,10 +150,12 @@ export function TrendingDemo() {
             {result.note
               ? result.note
               : result.origin === 'live'
-                ? 'Written just now, from what people are really searching for.'
+                ? result.keywords.length > 0
+                  ? 'Written just now from popular searches.'
+                  : 'Written just now.'
                 : result.origin === 'cached'
                   ? 'Written earlier for the same product.'
-                  : 'A prepared example, written by the same AI. Type your own product above to see it work live.'}
+                  : 'A prepared example. Type your own product to see it live.'}
           </p>
         </div>
       )}

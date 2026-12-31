@@ -72,8 +72,8 @@ export function ResetPasswordPage() {
         <h1 className={AUTH_TITLE}>Choose a new password</h1>
         <p className="mt-2 text-sm text-text-secondary">
           {admin
-            ? 'Platform admin account: at least 14 characters, not a well-known password or the password of the sample shops, nothing from your email. Every device signed in will be signed out.'
-            : 'At least 8 characters. Every device signed in to your account will be signed out.'}
+            ? 'Platform admin account: at least 14 characters, not a well-known password or the password of the sample shops, nothing from your email. Every device logged in will be logged out.'
+            : 'At least 8 characters. Every device logged in to your account will be logged out.'}
         </p>
       </div>
 

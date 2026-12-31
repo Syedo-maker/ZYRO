@@ -10,7 +10,7 @@ import { setupApi, type StoreSetup } from '../../lib/setupApi'
 
 const STEPS: Record<StoreSetup['steps'][number]['id'], { text: string; note?: string; to: string }> = {
   product: { text: 'Add a product', to: '/admin/products/new' },
-  payment: { text: 'Choose how customers pay', to: '/admin/settings#ways-to-pay' },
+  payment: { text: 'Choose how customers pay', to: '/admin/settings/ways-to-pay' },
   delivery: { text: 'Set a delivery price', note: 'Delivery is free until you do.', to: '/admin/shipping' },
   email: { text: 'Confirm your email', note: 'Open the link we sent you.', to: '/admin/account' },
 }

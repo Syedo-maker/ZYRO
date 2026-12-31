@@ -31,12 +31,12 @@ describe('the session restore on page load', () => {
     assert.equal(shouldTryRestore(readSessionHint()), true)
   })
 
-  it('is skipped once we know the visitor is signed out, so no 401 is logged', () => {
+  it('is skipped once we know the visitor is logged out, so no 401 is logged', () => {
     writeSessionHint(false)
     assert.equal(shouldTryRestore(readSessionHint()), false)
   })
 
-  it('is tried again after signing in', () => {
+  it('is tried again after logging in', () => {
     writeSessionHint(false)
     writeSessionHint(true)
     assert.equal(shouldTryRestore(readSessionHint()), true)

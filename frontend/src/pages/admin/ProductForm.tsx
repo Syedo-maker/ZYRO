@@ -350,7 +350,7 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
                     {!!initial?.stockElsewhere && <p className="mt-1.5 text-xs text-text-secondary">And {initial.stockElsewhere} at other locations.</p>}
                   </div>
                   <Input id="cost" type="number" step="0.01" min="0" inputMode="decimal" label="Cost (optional)" title="What you pay for one. Reports use it to work out your profit; customers never see it." value={own.cost} onChange={(e) => setOwn({ cost: e.target.value })} />
-                  <Input id="sku" label="SKU (optional)" title="Unique in your store. The register finds the product by it." maxLength={100} value={own.sku} onChange={(e) => setOwn({ sku: e.target.value })} />
+                  <Input id="sku" label="SKU (optional)" title="Unique in your shop. The register finds the product by it." maxLength={100} value={own.sku} onChange={(e) => setOwn({ sku: e.target.value })} />
                 </>
               )}
               <label className="flex min-h-11 items-center gap-2.5 self-end text-sm sm:col-span-2">

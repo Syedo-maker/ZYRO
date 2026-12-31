@@ -42,18 +42,14 @@ function Item({ p, periodDays, onAdd }: { p: ScoutProduct; periodDays: number; o
         {p.units} sold in {periodDays} days, {p.orders} orders, {p.stores} shops
         {p.previousUnits !== null && <> ({p.previousUnits} before)</>}
       </p>
-      <p className="text-sm">
-        <span className="sr-only">Why it is trending: </span>
-        {p.why}
-      </p>
       <div>
         <button
           type="button"
           onClick={() => onAdd(prefillFrom(p))}
           className="min-h-9 rounded-control border border-border-input px-3 text-sm font-medium hover:bg-subtle"
-          aria-label={`Add ${p.name} to my store`}
+          aria-label={`Add ${p.name} to my shop`}
         >
-          Add to my store
+          Add to my shop
         </button>
       </div>
     </li>
@@ -92,6 +88,7 @@ export function ProductScoutPanel({ onAdd }: { onAdd: (prefill: ScoutPrefill) =>
   const allowed = can(activeStore, 'products_write')
   const bodyId = useId()
   const [period, setPeriod] = useState<7 | 30>(7)
+  const [order, setOrder] = useState<'top' | 'growing'>('top')
   const [category, setCategory] = useState('')
   const [data, setData] = useState<ProductScout | null>(null)
   const [categoryOptions, setCategoryOptions] = useState<string[]>([])
@@ -163,6 +160,19 @@ export function ProductScoutPanel({ onAdd }: { onAdd: (prefill: ScoutPrefill) =>
                     </button>
                   ))}
                 </div>
+                <div role="group" aria-label="Order" className="flex rounded-control border border-border-input p-0.5">
+                  {([['top', 'Top sellers'], ['growing', 'Fastest growing']] as const).map(([key, label]) => (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={order === key}
+                      onClick={() => setOrder(key)}
+                      className={`rounded-md px-2.5 py-1 text-xs font-semibold ${order === key ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
                 <label className="sr-only" htmlFor={`${bodyId}-category`}>
                   Category
                 </label>
@@ -200,11 +210,13 @@ export function ProductScoutPanel({ onAdd }: { onAdd: (prefill: ScoutPrefill) =>
                     </p>
                   ) : (
                     <>
-                      <Section title="Top sellers" products={data.topSellers} periodDays={data.periodDays} onAdd={onAdd} empty="Nothing in this category passes the privacy rules yet." />
-                      <Section title="Fastest growing" products={data.fastestGrowing} periodDays={data.periodDays} onAdd={onAdd} />
-                      {data.rising.map((r) => (
-                        <Section key={r.category} title={`Rising in ${r.name}`} products={r.products} periodDays={data.periodDays} onAdd={onAdd} />
-                      ))}
+                      <Section
+                        title={order === 'top' ? 'Top sellers' : 'Fastest growing'}
+                        products={order === 'top' ? data.topSellers : data.fastestGrowing}
+                        periodDays={data.periodDays}
+                        onAdd={onAdd}
+                        empty={order === 'top' ? 'Nothing in this category passes the privacy rules yet.' : 'Nothing is growing in this period.'}
+                      />
                     </>
                   )}
 

@@ -213,7 +213,7 @@ export function FeedbackDialog({ open, onClose }: { open: boolean; onClose: () =
 
           <p className="rounded-control bg-subtle px-3.5 py-3 text-xs leading-relaxed text-text-secondary">
             <strong className="font-semibold text-text">What we keep:</strong> your rating, the type, your message, the email if you give one, the page you were on and the
-            app version. If you are signed in, your account is linked. Your IP address is not stored. Only the Zyro team reads feedback, never the shop owners.
+            app version. If you are logged in, your account is linked. Your IP address is not stored. Only the Zyro team reads feedback, never the shop owners.
           </p>
 
           {failed && <Alert>{failed}</Alert>}

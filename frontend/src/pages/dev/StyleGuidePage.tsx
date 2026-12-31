@@ -172,7 +172,7 @@ export function StyleGuidePage() {
         <div className="flex flex-wrap items-center gap-3">
           <code className="w-24 text-xs text-text-muted">call to action</code>
           <a href="#buttons" className={buttonStyles({ variant: 'accent', size: 'lg', className: 'group' })}>
-            Start your store free
+            Start your shop free
             <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.25} />
           </a>
           <button type="button" aria-label="Ask the AI" className="grid h-11 w-11 place-items-center rounded-full border border-border text-accent-ink hover:border-accent-ink/50">
@@ -182,8 +182,8 @@ export function StyleGuidePage() {
 
       <Section title="Form controls">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Input id="sg-name" label="Store name" placeholder="Noor Handicrafts" />
-          <Input id="sg-error" label="Store URL" defaultValue="Noor!" error="Use lowercase letters, digits or hyphens." />
+          <Input id="sg-name" label="Shop name" placeholder="Noor Handicrafts" />
+          <Input id="sg-error" label="Shop link" defaultValue="Noor!" error="Use lowercase letters, digits or hyphens." />
           <Input id="sg-read" label="Selling price (worked out)" readOnly value="Rs 7,500" />
           <Input id="sg-off" label="Disabled" disabled value="Not editable" />
           <div className="flex flex-col gap-1.5">

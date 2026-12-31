@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { buttonStyles } from '../../components/ui/Button'
 import { plansApi } from '../../lib/billingApi'
+import { canStartStore } from '../../lib/navigation'
 import { landingPaymentsNote, landingPlanLink, type PaymentsAvailable } from '../../lib/planButtons'
 import { useAuth } from '../../context/AuthContext'
 import type { PlanInfo } from '../../types/billing'
@@ -42,7 +43,7 @@ function planPoints(plan: PlanInfo): string[] {
   ]
 }
 
-function PricingCard({ plan, featured, href }: { plan: PlanInfo; featured: boolean; href: string }) {
+function PricingCard({ plan, featured, href }: { plan: PlanInfo; featured: boolean; href: string | null }) {
   const free = plan.priceCents === 0
   return (
     <div
@@ -82,22 +83,23 @@ function PricingCard({ plan, featured, href }: { plan: PlanInfo; featured: boole
         ))}
       </ul>
 
-      <Link
-        to={href}
-        className={buttonStyles({ variant: featured ? 'accent' : 'secondary', size: 'lg', className: 'w-full' })}
-      >
-        {free ? (href === '/register' ? 'Start free' : 'Open your plans') : `Choose ${plan.name}`}
-      </Link>
+      {href && (
+        <Link to={href} className={buttonStyles({ variant: featured ? 'accent' : 'secondary', size: 'lg', className: 'w-full' })}>
+          {free ? (href === '/register' ? 'Start free' : 'Open your plans') : `Choose ${plan.name}`}
+        </Link>
+      )}
     </div>
   )
 }
 
 export function PricingSection() {
   const [plans, setPlans] = useState<PlanInfo[] | null>(null)
+  const [failed, setFailed] = useState(false)
   const [payments, setPayments] = useState<PaymentsAvailable | null>(null)
-  const { stores } = useAuth()
+  const { isLoading, isAuthenticated, user, stores } = useAuth()
   // A signed-in owner already has a store: their plan buttons go to their own plans, not to sign-up.
   const signedInOwner = stores.some((s) => s.role === 'owner')
+  const href = landingPlanLink(signedInOwner, !isLoading && canStartStore(isAuthenticated ? user : null, stores))
 
   useEffect(() => {
     plansApi
@@ -106,7 +108,7 @@ export function PricingSection() {
         setPlans(c.plans)
         setPayments({ card: c.billingConfigured, transfer: c.transferConfigured })
       })
-      .catch(() => setPlans(null))
+      .catch(() => setFailed(true))
   }, [])
 
   return (
@@ -121,18 +123,12 @@ export function PricingSection() {
           </p>
 
         {plans === null ? (
-          <p className="mt-10 text-sm text-text-muted">
-            Plan prices are loading. If they do not appear,{' '}
-            <Link to={landingPlanLink(signedInOwner)} className="font-semibold underline">
-              {signedInOwner ? 'open your plans' : 'start free'}
-            </Link>{' '}
-            and see them in your dashboard.
-          </p>
+          <p className="mt-10 text-sm text-text-muted">{failed ? 'The prices could not load. Reload the page to try again.' : 'Loading the prices'}</p>
         ) : (
           <ul role="list" className="mt-10 grid gap-5 lg:grid-cols-3">
             {plans.map((plan) => (
               <li key={plan.tier} className="rise">
-                  <PricingCard plan={plan} featured={plan.priceCents === 0} href={landingPlanLink(signedInOwner)} />
+                  <PricingCard plan={plan} featured={plan.priceCents === 0} href={href} />
               </li>
             ))}
           </ul>

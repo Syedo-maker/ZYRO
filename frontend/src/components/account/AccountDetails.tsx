@@ -66,7 +66,7 @@ function PasswordForm(props: { onDone: (m: string) => void; onCancel: () => void
   const [newPassword, setNew] = useState('')
   return (
     <EditForm {...props} action="Change password" save={async () => (await accountDetailsApi.changePassword({ currentPassword, newPassword }), 'Password changed')}>
-      <p className="text-sm text-text-secondary">Your other devices will be signed out.</p>
+      <p className="text-sm text-text-secondary">Your other devices will be logged out.</p>
       <Input id="account-current" label="Current password" type="password" required autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrent(e.target.value)} />
       <Input id="account-new" label="New password (at least 8 characters)" type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={newPassword} onChange={(e) => setNew(e.target.value)} />
     </EditForm>

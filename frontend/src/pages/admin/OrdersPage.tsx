@@ -163,7 +163,7 @@ function OrdersContent() {
     }
   }, [storeId, channel, tag, q, attempt])
 
-  if (!activeStore || !storeId) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore || !storeId) return <p className="text-text-secondary">No shop found for this account yet.</p>
   const filtered = Boolean(tab.key !== 'all' || channel || tag || q)
   const picked = list?.orders.filter((o) => chosen.includes(o.id)) ?? []
   const allPicked = Boolean(list?.orders.length) && picked.length === list?.orders.length

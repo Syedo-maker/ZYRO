@@ -104,7 +104,7 @@ export function PlanReviewLinkPage() {
     planRequestsApi.reviewLink(token).then(setLink, (err) => setError(errorMessage(err)))
   }, [token, user?.platformAdmin])
 
-  if (!user?.platformAdmin) return <Alert tone="info">Sign in with your own platform admin account to review this payment.</Alert>
+  if (!user?.platformAdmin) return <Alert tone="info">Log in with your own platform admin account to review this payment.</Alert>
   if (error) return <Alert>{error}</Alert>
   if (!token) return <Alert tone="info">This review link is incomplete. Open the request from the approval queue.</Alert>
   if (!link) return <Spinner label="Checking the link" />

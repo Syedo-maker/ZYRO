@@ -69,7 +69,7 @@ describe('restoring the session on page load', () => {
     assert.equal(restoreOutcome(200), 'signed-in')
   })
 
-  it('keeps the visitor signed in when the server is asleep, busy or rate-limiting', () => {
+  it('keeps the visitor logged in when the server is asleep, busy or rate-limiting', () => {
     for (const status of [429, 500, 502, 503, 504]) assert.equal(restoreOutcome(status), 'unreachable')
   })
 })

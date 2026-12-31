@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { useStore } from '../../context/StoreContext'
-import { Alert } from '../ui/Alert'
 import { ProductCard } from './ProductCard'
 import { catalogApi } from '../../lib/shopApi'
 import { useAddToCart } from '../../lib/useAddToCart'
@@ -13,7 +12,7 @@ import type { Product } from '../../types/api'
  */
 export function RecommendationsSection({ productId, heading, headingId }: { productId: string; heading: string; headingId: string }) {
   const store = useStore()
-  const { addingId, message, addToCart } = useAddToCart()
+  const { addingId, addToCart } = useAddToCart()
   const [products, setProducts] = useState<Product[]>([])
 
   useEffect(() => {
@@ -34,7 +33,6 @@ export function RecommendationsSection({ productId, heading, headingId }: { prod
       <h2 id={headingId} className="font-serif text-4xl leading-none tracking-tight">
         {heading}
       </h2>
-      {message && <Alert tone={message.tone}>{message.text}</Alert>}
       <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {products.map((p) => (
           <ProductCard key={p.id} product={p} currency={store.currency} adding={addingId === p.id} onAdd={(x) => void addToCart(x)} />

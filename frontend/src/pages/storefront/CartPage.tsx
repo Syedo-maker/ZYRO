@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { buttonStyles } from '../../components/ui/Button'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
@@ -37,9 +36,7 @@ export function CartPage() {
 
   if (!cart || cart.items.length === 0) {
     return (
-      <div className="flex flex-col gap-4">
-      <ShopBackLink />
-      <div className="rounded-2xl border border-border bg-surface px-6 py-16 text-center">
+      <div className="rounded-3xl border border-border bg-surface px-6 py-16 text-center">
         <h1 className="title">Your cart is empty</h1>
         <p className="mt-2 text-sm text-text-secondary">Add something you like and it will show up here.</p>
         <Link
@@ -49,7 +46,6 @@ export function CartPage() {
           Continue shopping
         </Link>
       </div>
-      </div>
     )
   }
 
@@ -57,7 +53,6 @@ export function CartPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <ShopBackLink className="-mb-3" />
       <h1 className="title">Your cart</h1>
       {error && <Alert>{error}</Alert>}
 
@@ -75,7 +70,7 @@ export function CartPage() {
           ))}
         </ul>
 
-        <aside className="flex w-full flex-col gap-4 brand-block rounded-3xl p-6 sm:p-8 lg:sticky lg:top-6 lg:w-96" aria-label="Order summary">
+        <aside className="flex w-full flex-col gap-4 brand-block rounded-3xl p-6 sm:p-8 lg:sticky lg:top-24 lg:w-96" aria-label="Order summary">
           <h2 className="text-base font-bold">Order summary</h2>
 
           <div className="h-px bg-border" />
@@ -95,9 +90,6 @@ export function CartPage() {
               Check out
             </Link>
           )}
-          <Link to={`/store/${store.slug}`} className="text-center text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
-            Continue shopping
-          </Link>
         </aside>
       </div>
     </div>

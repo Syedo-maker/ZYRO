@@ -40,7 +40,7 @@ export function PosLoginPage() {
   return (
     <AuthShell>
         <div>
-          <h1 className={AUTH_TITLE}>Sign in to the register</h1>
+          <h1 className={AUTH_TITLE}>Log in to the register</h1>
           <p className="text-sm text-text-secondary mt-2">Use the account your manager gave you.</p>
         </div>
 
@@ -66,7 +66,7 @@ export function PosLoginPage() {
             </p>
           )}
           <Button type="submit" disabled={submitting} className="h-12">
-            {submitting ? 'Signing in...' : 'Sign in'}
+            {submitting ? 'Logging in...' : 'Log in'}
           </Button>
         </form>
     </AuthShell>

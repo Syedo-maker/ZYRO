@@ -15,7 +15,7 @@ export function FinalCta() {
           Your shop could be online <em className="italic">tonight.</em>
         </h2>
         <Link to="/register" className={buttonStyles({ className: 'h-16 px-10 text-lg font-bold' })}>
-          Open your shop
+          Start free
           <ArrowRight aria-hidden="true" className="h-5 w-5" strokeWidth={2.25} />
         </Link>
       </div>

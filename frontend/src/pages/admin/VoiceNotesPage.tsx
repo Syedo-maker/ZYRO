@@ -98,7 +98,7 @@ function VoiceNotesContent() {
     }
   }
 
-  if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
+  if (!activeStore) return <p className="text-sm text-text-secondary">Create a shop first.</p>
   if (!notes) return notice?.tone === 'error' ? <Alert>{notice.text}</Alert> : <Spinner label="Loading voice notes" />
 
   const pending = notes.filter((n) => n.status === 'pending')

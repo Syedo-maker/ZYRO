@@ -116,7 +116,7 @@ export function LoginPage() {
           )}
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
           <Button type="submit" loading={submitting}>
-            {submitting ? 'Checking…' : 'Sign in'}
+            {submitting ? 'Checking…' : 'Log in'}
           </Button>
         </form>
         <div className="flex flex-col items-center gap-2 text-sm text-text-secondary">
@@ -141,6 +141,10 @@ export function LoginPage() {
           >
             Start again
           </button>
+          {/* Two-step login is for platform admins today, so this is the one place their recovery page is needed. */}
+          <Link to="/platform-admin/recover" className="underline-offset-4 hover:text-text hover:underline">
+            Lost your phone and your codes?
+          </Link>
         </div>
       </AuthShell>
     )
@@ -185,18 +189,9 @@ export function LoginPage() {
         </form>
 
         <p className="text-sm text-text-secondary text-center">
-          Don&apos;t have a store yet?{' '}
+          Don&apos;t have a shop yet?{' '}
           <Link to="/register" className={AUTH_LINK}>
             Create one
-          </Link>{' '}
-          or{' '}
-          <Link to="/shop" className={AUTH_LINK}>
-            browse shops
-          </Link>
-        </p>
-        <p className="text-center text-xs text-text-muted">
-          <Link to="/platform-admin/recover" className="underline-offset-4 hover:text-text hover:underline">
-            Platform admin? Get back into your account
           </Link>
         </p>
     </AuthShell>

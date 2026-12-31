@@ -7,7 +7,7 @@ import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { cleanSlugInput, isValidSlug, slugify, storeLink } from '../src/lib/storeSlug.ts'
 
-describe('filling the address from the store name', () => {
+describe('filling the address from the shop name', () => {
   const cases: [string, string][] = [
     ['My Shop', 'my-shop'],
     ['  Chai & Clay Co.  ', 'chai-clay-co'],

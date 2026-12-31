@@ -128,10 +128,10 @@ export function StoreSearch({ storeId }: { storeId: string }) {
         className="flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-control text-sm text-on-inverse-secondary hover:bg-subtle hover:text-on-inverse sm:w-72 sm:justify-start sm:border sm:border-border-input sm:px-3"
       >
         <Search aria-hidden="true" className="h-4 w-4 shrink-0" />
-        <span className="max-sm:sr-only">Search your store</span>
+        <span className="max-sm:sr-only">Search your shop</span>
       </button>
       {open && (
-        <Dialog open onClose={() => setOpen(false)} title="Search your store" size="lg">
+        <Dialog open onClose={() => setOpen(false)} title="Search your shop" size="lg">
           <SearchPanel storeId={storeId} onGo={(to) => { setOpen(false); navigate(to) }} />
         </Dialog>
       )}

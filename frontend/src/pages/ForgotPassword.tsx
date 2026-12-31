@@ -38,7 +38,7 @@ export function ForgotPasswordPage() {
     <AuthShell>
       <div>
         <h1 className={`${AUTH_TITLE} title-plain`}>Forgot your password?</h1>
-        <p className="mt-2 text-sm text-text-secondary">Enter the email you sign in with and we will send you a link to choose a new password.</p>
+        <p className="mt-2 text-sm text-text-secondary">Enter the email you log in with and we will send you a link to choose a new password.</p>
       </div>
 
       {sent ? (
@@ -58,9 +58,9 @@ export function ForgotPasswordPage() {
       )}
 
       <p className="text-center text-sm text-text-secondary">
-        Remembered it?{' '}
+        {!sent && 'Remembered it? '}
         <Link to={backTo} className={AUTH_LINK}>
-          Back to log in
+          Log in
         </Link>
       </p>
     </AuthShell>

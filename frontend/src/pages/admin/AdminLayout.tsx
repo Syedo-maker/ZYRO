@@ -1,29 +1,18 @@
 import { useEffect, useState, Suspense } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import {
-  Boxes,
   ChartColumn,
-  CreditCard,
   House,
-  LayoutGrid,
   Megaphone,
   Menu,
-  Mic,
   Monitor,
   Package,
   Paintbrush,
   Settings,
   ShieldCheck,
   ShoppingBag,
-  Star,
   Store,
-  Tags,
-  TrendingUp,
-  Truck,
-  Undo2,
   UserRound,
-  Users,
-  Wallet,
   X,
   type LucideIcon,
 } from 'lucide-react'
@@ -44,42 +33,62 @@ import { Spinner } from '../../components/ui/Spinner'
 interface NavItem {
   label: string
   to: string
-  icon: LucideIcon
   /** Shown only to someone with this permission in the store (the page would only refuse them). */
   needs?: StorePermission | readonly StorePermission[]
   /** Spending money and changing the store itself are the owner's alone. */
   owner?: boolean
 }
 
-/** The sidebar, in groups: running the shop, growing it, and setting it up. */
-const NAV_GROUPS: NavItem[][] = [
-  [
-    { label: 'Home', to: '/admin/dashboard', icon: House, needs: 'analytics_read' },
-    { label: 'Orders', to: '/admin/orders', icon: ShoppingBag, needs: 'orders_write' },
-    { label: 'Returns', to: '/admin/returns', icon: Undo2, needs: 'orders_write' },
-    { label: 'Customers', to: '/admin/customers', icon: UserRound, needs: 'orders_write' },
-    { label: 'Products', to: '/admin/products', icon: Package },
-    { label: 'Collections', to: '/admin/collections', icon: LayoutGrid, needs: 'products_write' },
-    { label: 'Categories', to: '/admin/categories', icon: Tags, needs: 'products_write' },
-    { label: 'Stock', to: '/admin/stock', icon: Boxes, needs: MAY_STOCK },
-    { label: 'Payments', to: '/admin/payments', icon: Wallet, needs: 'orders_write' },
-    { label: 'Shipping', to: '/admin/shipping', icon: Truck, needs: 'orders_write' },
-  ],
-  [
-    { label: 'Reports', to: '/admin/reports', icon: ChartColumn, needs: 'analytics_read' },
-    { label: 'Marketing', to: '/admin/marketing', icon: Megaphone, needs: 'discounts_write' },
-    { label: 'Reviews', to: '/admin/reviews', icon: Star, needs: 'products_write' },
-    { label: 'Trends', to: '/admin/trends', icon: TrendingUp, needs: 'products_write' },
-    { label: 'Voice notes', to: '/admin/voice-notes', icon: Mic, needs: 'products_write' },
-  ],
-  [
-    { label: 'Theme', to: '/admin/theme', icon: Paintbrush, owner: true },
-    { label: 'Team & register', to: '/admin/team', icon: Users, owner: true },
-    { label: 'Plan & billing', to: '/admin/billing', icon: CreditCard, owner: true },
-    { label: 'Settings', to: '/admin/settings', icon: Settings, owner: true },
-  ],
+interface NavSection extends NavItem {
+  icon: LucideIcon
+  /** The section's other pages, shown in the sidebar only while the person is in the section. */
+  pages?: NavItem[]
+}
+
+/** The sidebar: the few places a shop is run from. A section opens to its own pages once you are in it. */
+const SECTIONS: NavSection[] = [
+  { label: 'Home', to: '/admin/dashboard', icon: House, needs: 'analytics_read' },
+  {
+    label: 'Orders', to: '/admin/orders', icon: ShoppingBag, needs: 'orders_write',
+    pages: [
+      { label: 'Returns', to: '/admin/returns', needs: 'orders_write' },
+      { label: 'Payments', to: '/admin/payments', needs: 'orders_write' },
+      { label: 'Shipping', to: '/admin/shipping', needs: 'orders_write' },
+    ],
+  },
+  {
+    label: 'Products', to: '/admin/products', icon: Package,
+    pages: [
+      { label: 'Stock', to: '/admin/stock', needs: MAY_STOCK },
+      { label: 'Collections', to: '/admin/collections', needs: 'products_write' },
+      { label: 'Categories', to: '/admin/categories', needs: 'products_write' },
+      { label: 'Reviews', to: '/admin/reviews', needs: 'products_write' },
+      { label: 'Trends', to: '/admin/trends', needs: 'products_write' },
+      { label: 'Voice notes', to: '/admin/voice-notes', needs: 'products_write' },
+    ],
+  },
+  { label: 'Customers', to: '/admin/customers', icon: UserRound, needs: 'orders_write' },
+  { label: 'Marketing', to: '/admin/marketing', icon: Megaphone, needs: 'discounts_write' },
+  { label: 'Reports', to: '/admin/reports', icon: ChartColumn, needs: 'analytics_read' },
+  { label: 'Theme', to: '/admin/theme', icon: Paintbrush, owner: true },
+  {
+    label: 'Settings', to: '/admin/settings', icon: Settings, owner: true,
+    pages: [
+      { label: 'Ways to pay', to: '/admin/settings/ways-to-pay', owner: true },
+      { label: 'Policies', to: '/admin/settings/policies', owner: true },
+      { label: 'Team and register', to: '/admin/team', owner: true },
+      { label: 'Plan and billing', to: '/admin/billing', owner: true },
+    ],
+  },
 ]
-const PLATFORM_ITEM: NavItem = { label: 'Platform', to: '/admin/platform', icon: ShieldCheck }
+const PLATFORM: NavSection = {
+  label: 'Platform', to: '/admin/platform', icon: ShieldCheck,
+  pages: [
+    { label: 'Plan payments', to: '/admin/platform/plan-requests' },
+    { label: 'Feedback inbox', to: '/admin/platform/feedback' },
+    { label: 'Security', to: '/admin/platform/security' },
+  ],
+}
 /** On a phone these three are always one tap away, beside Menu. */
 const PHONE_BAR = ['/admin/dashboard', '/admin/orders', '/admin/products']
 
@@ -120,13 +129,17 @@ export function AdminLayout() {
   const parent = adminParent(location.pathname, activeStore ? dashboardPathFor(activeStore) : null)
   const listQuery = (location.state as { list?: string } | null)?.list
 
-  // The store's pages only for someone with a store: a platform admin without one would be sent to
+  // The shop's pages only for someone with a shop: a platform admin without one would be sent to
   // the shop list by each of them.
-  const groups = [
-    ...(activeStore ? NAV_GROUPS.map((g) => g.filter((i) => (!i.needs || can(activeStore, i.needs)) && (!i.owner || activeStore.role === 'owner'))) : []),
-    ...(user?.platformAdmin ? [[PLATFORM_ITEM]] : []),
-  ].filter((g) => g.length > 0)
-  const phoneBar = groups.flat().filter((i) => PHONE_BAR.includes(i.to))
+  const allowed = (i: NavItem) => !!activeStore && (!i.needs || can(activeStore, i.needs)) && (!i.owner || activeStore.role === 'owner')
+  const sections: NavSection[] = [
+    ...SECTIONS.filter(allowed).map((s) => ({ ...s, pages: s.pages?.filter(allowed) })),
+    ...(user?.platformAdmin ? [PLATFORM] : []),
+  ]
+  const phoneBar = sections.filter((s) => PHONE_BAR.includes(s.to))
+  // The page in the menu the person is on, or on an inner page of. The longest address that fits wins.
+  const here = location.pathname === '/admin/upgrade' ? '/admin/billing' : location.pathname
+  const current = sections.flatMap((s) => [s, ...(s.pages ?? [])]).map((i) => i.to).filter((to) => here === to || here.startsWith(`${to}/`)).sort((a, b) => b.length - a.length)[0]
 
   return (
     <div className="min-h-screen bg-bg lg:flex">
@@ -148,19 +161,35 @@ export function AdminLayout() {
             <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
-        <nav aria-label="Dashboard" className="flex flex-col gap-4">
-          {groups.map((group) => (
-            <ul key={group[0].to} role="list" className="flex flex-col">
-              {group.map((item) => (
-                <li key={item.to}>
-                  <NavLink to={item.to} className={({ isActive }) => `${ROW} ${isActive ? 'bg-brand font-bold text-on-brand' : QUIET}`}>
-                    <Icon of={item.icon} />
-                    {item.label}
-                  </NavLink>
+        <nav aria-label="Dashboard">
+          <ul role="list" className="flex flex-col gap-0.5">
+            {sections.map((section) => {
+              const open = section.to === current || section.pages?.some((p) => p.to === current)
+              return (
+                <li key={section.to}>
+                  <Link
+                    to={section.to}
+                    aria-current={section.to === current ? 'page' : undefined}
+                    className={`${ROW} ${section.to === current ? 'bg-brand font-bold text-on-brand' : open ? 'font-bold text-on-inverse hover:bg-subtle' : QUIET}`}
+                  >
+                    <Icon of={section.icon} />
+                    {section.label}
+                  </Link>
+                  {open && !!section.pages?.length && (
+                    <ul role="list" className="my-0.5 flex flex-col">
+                      {section.pages.map((page) => (
+                        <li key={page.to}>
+                          <Link to={page.to} aria-current={page.to === current ? 'page' : undefined} className={`${ROW} pl-[43px] ${page.to === current ? 'bg-brand font-bold text-on-brand' : QUIET}`}>
+                            {page.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </li>
-              ))}
-            </ul>
-          ))}
+              )
+            })}
+          </ul>
         </nav>
         <div className="mt-4 flex flex-col border-t border-border pt-3 lg:mt-auto">
           {/* The same tab for both: the register and the storefront each have their own way back here. */}
@@ -173,7 +202,7 @@ export function AdminLayout() {
           {activeStore && (
             <Link to={`/store/${activeStore.slug}`} className={`${ROW} ${QUIET}`}>
               <Icon of={Store} />
-              View storefront
+              View your shop
             </Link>
           )}
           <FeedbackButton tone="menu" />
@@ -181,8 +210,8 @@ export function AdminLayout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-[var(--z-sticky)] flex min-h-14 items-center justify-between gap-3 border-b border-border bg-inverse px-4 print:hidden lg:px-8">
-          <div className="min-w-0 flex-1 truncate font-semibold">{activeStore?.name ?? 'No store yet'}</div>
+        <header className="sticky top-0 z-[var(--z-sticky)] flex h-16 items-center justify-between gap-3 border-b border-border bg-inverse px-4 print:hidden lg:px-8">
+          <div className="min-w-0 flex-1 truncate font-semibold">{activeStore?.name ?? 'No shop yet'}</div>
           {activeStore && <StoreSearch storeId={activeStore.id} />}
           <AccountMenu inDashboard>
             <Link to="/shop" className="flex min-h-10 items-center rounded-control px-3 text-sm font-medium hover:bg-subtle">
@@ -197,7 +226,7 @@ export function AdminLayout() {
         <main className="min-w-0 flex-1 p-4 pb-24 print:p-0 lg:p-8">
           {/* On a wide screen the page stays centred; the Theme page's preview uses the full width. */}
           <div className={location.pathname === '/admin/theme' ? '' : 'mx-auto w-full max-w-6xl'}>
-            {parent && <BackLink to={listQuery ? `${parent.to}?${listQuery}` : parent.to} label={parent.label} className="-mt-2 mb-1 print:hidden lg:-mt-4" />}
+            {parent && <BackLink to={listQuery ? `${parent.to}?${listQuery}` : parent.to} label={parent.label} className="mb-5" />}
             {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
             <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>
               <Outlet />

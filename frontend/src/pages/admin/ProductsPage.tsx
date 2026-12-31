@@ -81,7 +81,7 @@ export function ProductsPage() {
     storefrontApi.getStore(storeId).then((s) => setCurrency(s.currency)).catch(() => undefined)
   }, [storeId])
 
-  if (!activeStore) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore) return <p className="text-text-secondary">No shop found for this account yet.</p>
   // Staff without the Products permission see the list only: anything else would be refused by the server.
   const canEdit = can(activeStore, 'products_write')
   const picked = list?.products.filter((p) => chosen.includes(p.id)) ?? []
@@ -112,7 +112,7 @@ export function ProductsPage() {
         )}
       </PageHeader>
 
-      {!canEdit && <Alert tone="info">You can see products but not change them. Changing them needs the Products permission; ask the store owner.</Alert>}
+      {!canEdit && <Alert tone="info">You can see products but not change them. Changing them needs the Products permission; ask the shop owner.</Alert>}
 
       <div className="overflow-hidden rounded-2xl border border-border bg-surface">
         <FilterTabs label="Product status" current={status ?? 'all'} tabs={TABS.map((t) => ({ key: t.key, label: t.label, count: counts[t.key], to: hrefFor({ status: t.key === 'all' ? '' : t.key }) }))} />

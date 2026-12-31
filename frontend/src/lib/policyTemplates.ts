@@ -62,7 +62,7 @@ What we collect
 To deliver your order: your name, phone number, delivery address, email (if given) and what you ordered. If you pay by bank or wallet transfer, the receipt you upload. If you make an account: your email and a password, which is stored scrambled and never visible to us.
 
 What we use it for
-To process, deliver and support your order; to call you about delivery; to send a reminder about items left in your cart if you are signed in (each email has a link to stop them); and to keep the records the law requires.
+To process, deliver and support your order; to call you about delivery; to send a reminder about items left in your cart if you are logged in (each email has a link to stop them); and to keep the records the law requires.
 
 Who else sees it
 The courier (name, phone, address); our payment providers when you pay online; ZYRO, which hosts the shop. We do not sell your details or use them for advertising.

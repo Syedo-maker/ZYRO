@@ -33,6 +33,8 @@ export function RegisterPage() {
   const [storeName, setStoreName] = useState('')
   const [storeSlug, setStoreSlug] = useState('')
   const [slugTouched, setSlugTouched] = useState(false)
+  // The link and the currency are filled in already; the fields open on request, or when the link needs one.
+  const [details, setDetails] = useState(false)
   const [slugCheck, setSlugCheck] = useState<{ slug: string; state: SlugCheck }>({ slug: '', state: 'idle' })
   const [currency, setCurrency] = useState<string>(DEFAULT_STORE_CURRENCY)
   const [error, setError] = useState<string | null>(null)
@@ -50,7 +52,11 @@ export function RegisterPage() {
     let cancelled = false
     const timer = window.setTimeout(() => {
       directoryApi.slugAvailability(storeSlug).then(
-        (r) => !cancelled && setSlugCheck({ slug: storeSlug, state: r.available ? 'available' : r.reason === 'taken' ? 'taken' : 'invalid' }),
+        (r) => {
+          if (cancelled) return
+          setSlugCheck({ slug: storeSlug, state: r.available ? 'available' : r.reason === 'taken' ? 'taken' : 'invalid' })
+          if (!r.available) setDetails(true)
+        },
         () => !cancelled && setSlugCheck({ slug: storeSlug, state: 'idle' }),
       )
     }, 400)
@@ -64,6 +70,8 @@ export function RegisterPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
+    // A name with no letters for a link (Urdu script, say): the owner picks the link.
+    if (!isValidSlug(storeSlug)) return setDetails(true)
     setSubmitting(true)
     setRegistering(true)
     try {
@@ -88,10 +96,7 @@ export function RegisterPage() {
   return (
     <AuthShell>
         <div>
-          <h1 className={AUTH_TITLE}>Create your store</h1>
-          <p className="text-sm text-text-secondary mt-2">
-            Free to start; your store and account are created together.
-          </p>
+          <h1 className={AUTH_TITLE}>Create your shop</h1>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
@@ -117,64 +122,75 @@ export function RegisterPage() {
           />
           <Input
             id="storeName"
-            label="Store name"
+            label="Shop name"
             required
             value={storeName}
             onChange={(e) => handleStoreNameChange(e.target.value)}
+            onBlur={() => storeName.trim() !== '' && !isValidSlug(storeSlug) && setDetails(true)}
             autoComplete="organization"
           />
-          <div className="flex flex-col gap-1.5">
-            <Input
-              id="storeSlug"
-              label="Store URL"
-              required
-              pattern="[a-z0-9\-]{3,50}"
-              title="3-50 lowercase letters, digits, or hyphens"
-              autoCapitalize="none"
-              spellCheck={false}
-              aria-describedby="storeSlug-help storeSlug-link storeSlug-status"
-              value={storeSlug}
-              onChange={(e) => {
-                setSlugTouched(true)
-                setStoreSlug(cleanSlugInput(e.target.value))
-              }}
-            />
-            <span id="storeSlug-help" className="text-xs text-text-secondary">
-              This becomes your store's web address. Letters, numbers and dashes only.
-            </span>
-            <span id="storeSlug-link" className="break-all text-xs text-text-secondary" aria-label="Your store link">
-              {storeLink(window.location.origin, storeSlug || 'your-store')}
-            </span>
-            <span id="storeSlug-status" role="status" aria-live="polite" className={`text-xs font-semibold ${slugState === 'idle' ? '' : SLUG_MESSAGES[slugState].className}`}>
-              {slugState === 'idle' ? '' : SLUG_MESSAGES[slugState].text}
-            </span>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="currency" className="text-sm font-medium text-text">
-              Currency your prices are in
-            </label>
-            <select
-              id="currency"
-              value={currency}
-              onChange={(e) => setCurrency(e.target.value)}
-              className={`h-11 border-border-input ${FIELD}`}
-            >
-              {STORE_CURRENCIES.map((c) => (
-                <option key={c.code} value={c.code}>
-                  {c.name} ({c.code})
-                </option>
-              ))}
-            </select>
-            <span className="text-xs text-text-secondary">You can change it in Settings until your first sale.</span>
-          </div>
+          {details ? (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <Input
+                  id="storeSlug"
+                  label="Shop link"
+                  required
+                  pattern="[a-z0-9\-]{3,50}"
+                  title="3-50 lowercase letters, digits, or hyphens"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  aria-describedby="storeSlug-link storeSlug-status"
+                  value={storeSlug}
+                  onChange={(e) => {
+                    setSlugTouched(true)
+                    setStoreSlug(cleanSlugInput(e.target.value))
+                  }}
+                />
+                <span id="storeSlug-link" className="break-all text-xs text-text-secondary" aria-label="Web address">
+                  {storeLink(window.location.origin, storeSlug || 'your-shop')}
+                </span>
+                <span id="storeSlug-status" role="status" aria-live="polite" className={`text-xs font-semibold ${slugState === 'idle' ? '' : SLUG_MESSAGES[slugState].className}`}>
+                  {slugState === 'idle' ? '' : SLUG_MESSAGES[slugState].text}
+                </span>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="currency" className="text-sm font-medium text-text">
+                  Currency
+                </label>
+                <select
+                  id="currency"
+                  value={currency}
+                  onChange={(e) => setCurrency(e.target.value)}
+                  className={`h-11 border-border-input ${FIELD}`}
+                >
+                  {STORE_CURRENCIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name} ({c.code})
+                    </option>
+                  ))}
+                </select>
+                <span className="text-xs text-text-secondary">You can change it in Settings until your first sale.</span>
+              </div>
+            </>
+          ) : (
+            storeSlug && (
+              <p className="-mt-2 text-sm text-text-secondary">
+                <span className="break-all text-text">{storeLink(window.location.host, storeSlug)}</span>, prices in {currency}.{' '}
+                <button type="button" onClick={() => setDetails(true)} className="font-semibold text-text underline underline-offset-2">
+                  Change
+                </button>
+              </p>
+            )
+          )}
 
           {error && <p role="alert" className="text-sm text-danger">{error}</p>}
 
           <Button type="submit" disabled={submitting || slugState === 'taken'}>
-            {submitting ? 'Creating your store…' : 'Create store'}
+            {submitting ? 'Creating your shop…' : 'Create shop'}
           </Button>
           <p className="text-xs text-text-secondary">
-            By creating a store you agree to the{' '}
+            By creating a shop you agree to the{' '}
             <Link to="/terms" className="font-semibold text-text underline underline-offset-2">Terms of Service</Link> and the{' '}
             <Link to="/privacy" className="font-semibold text-text underline underline-offset-2">Privacy Policy</Link>.
           </p>

@@ -53,7 +53,7 @@ function HomeContent() {
     if (!storeId) return
     let current = true
     const [from, to] = salesWindows(DAYS).current
-    const failed = (e: unknown) => current && setError(errorMessage(e, 'Could not load your store.'))
+    const failed = (e: unknown) => current && setError(errorMessage(e, 'Could not load your shop.'))
     todoApi.get(storeId).then((t) => current && setTodo(t)).catch(failed)
     analyticsApi.summary(storeId, from, to, -new Date().getTimezoneOffset()).then((s) => current && setSales(s)).catch(failed)
     return () => {
@@ -61,7 +61,7 @@ function HomeContent() {
     }
   }, [storeId, attempt])
 
-  if (!activeStore) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore) return <p className="text-text-secondary">No shop found for this account yet.</p>
   if (error) {
     return (
       <div className="flex flex-col gap-5">
@@ -79,7 +79,7 @@ function HomeContent() {
 
   const mayEdit = can(activeStore, 'products_write')
   // The page is drawn once, when it is known whether the shop is open.
-  if (isOwner && !setup && !setupError) return <Spinner label="Loading your store" />
+  if (isOwner && !setup && !setupError) return <Spinner label="Loading your shop" />
   const closed = setup && !setup.open
   // While the shop is being set up, the guide has the steps; a list of nothing beside it would only distract.
   const quiet = closed && !sales?.totals.orders

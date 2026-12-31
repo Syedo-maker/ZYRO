@@ -10,7 +10,7 @@ import { ProductScoutPanel } from './ProductScoutPanel'
 function TrendsContent() {
   const navigate = useNavigate()
   const { activeStore } = useAuth()
-  if (!activeStore) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore) return <p className="text-text-secondary">No shop found for this account yet.</p>
   return (
     <div className="flex max-w-6xl flex-col gap-5">
       <PageHeader title="Trends" />

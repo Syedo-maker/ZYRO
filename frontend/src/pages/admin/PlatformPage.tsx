@@ -54,7 +54,7 @@ export function PlatformPage() {
 
   useEffect(() => {
     if (!admin) return
-    loadRows().catch((e) => setError(errorMessage(e, 'Could not load the stores.')))
+    loadRows().catch((e) => setError(errorMessage(e, 'Could not load the shops.')))
   }, [admin, loadRows])
 
   if (!admin) return <Alert tone="info">This page is for the platform operators.</Alert>
@@ -69,7 +69,7 @@ export function PlatformPage() {
     <div className="flex max-w-6xl flex-col gap-5">
       <div>
         <h1 className="title">Platform</h1>
-        <p className="mt-1 text-sm text-text-secondary">Per-store totals only. No customer data is shown here.</p>
+        <p className="mt-1 text-sm text-text-secondary">Per-shop totals only. No customer data is shown here.</p>
         <Link to="/admin/platform/plan-requests" className="mt-2 inline-block text-sm font-semibold underline underline-offset-4">
           Plan payments waiting for approval
         </Link>
@@ -86,9 +86,9 @@ export function PlatformPage() {
       {summary && (
         <>
           <section aria-label="Platform totals" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <Tile label="Stores" value={String(summary.stores)} note={Object.entries(summary.storesByPlan).map(([tier, n]) => `${n} ${tier.toLowerCase()}`).join(', ')} />
+            <Tile label="Shops" value={String(summary.stores)} note={Object.entries(summary.storesByPlan).map(([tier, n]) => `${n} ${tier.toLowerCase()}`).join(', ')} />
             <Tile label="Monthly recurring revenue" value={formatMoney(summary.monthlyRecurringRevenue, 'USD')} note="From plans currently paid for" />
-            <Tile label="Orders taken" value={summary.orders.toLocaleString()} note={`${summary.ordersThisMonth.toLocaleString()} this month, online and register, all stores`} />
+            <Tile label="Orders taken" value={summary.orders.toLocaleString()} note={`${summary.ordersThisMonth.toLocaleString()} this month, online and register, all shops`} />
             <Tile label="AI used this month" value={`${summary.aiUsageThisMonth.generations + summary.aiUsageThisMonth.chatMessages}`} note={`${summary.aiUsageThisMonth.generations} generations, ${summary.aiUsageThisMonth.chatMessages} replies, ${(summary.aiUsageThisMonth.inputTokens + summary.aiUsageThisMonth.outputTokens).toLocaleString()} tokens, ${summary.aiUsageThisMonth.cachedAnswers} answered from cache`} />
           </section>
 
@@ -125,13 +125,13 @@ export function PlatformPage() {
         </>
       )}
 
-      <section aria-label="Stores" className="rounded-2xl border border-border bg-surface p-5">
+      <section aria-label="Shops" className="rounded-2xl border border-border bg-surface p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-base font-bold">Stores</h2>
+          <h2 className="font-display text-base font-bold">Shops</h2>
           <form onSubmit={search} className="flex gap-2">
             <input
-              aria-label="Search stores"
-              placeholder="Store name or address"
+              aria-label="Search shops"
+              placeholder="Shop name or address"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="h-10 rounded-control border border-border-input bg-surface px-3 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30"
@@ -142,15 +142,15 @@ export function PlatformPage() {
           </form>
         </div>
         {!rows ? (
-          <Spinner label="Loading stores" />
+          <Spinner label="Loading shops" />
         ) : rows.length === 0 ? (
-          <p className="text-sm text-text-secondary">No stores match.</p>
+          <p className="text-sm text-text-secondary">No shops match.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-text-secondary">
-                  <th scope="col" className="py-2 pr-4 font-semibold">Store</th>
+                  <th scope="col" className="py-2 pr-4 font-semibold">Shop</th>
                   <th scope="col" className="py-2 pr-4 font-semibold">Plan</th>
                   <th scope="col" className="py-2 pr-4 font-semibold">Since</th>
                   <th scope="col" className="py-2 pr-4 text-right font-semibold">Products</th>

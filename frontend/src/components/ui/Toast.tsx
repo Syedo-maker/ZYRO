@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import { CircleAlert, CircleCheck, Info, TriangleAlert, X } from 'lucide-react'
 import { addToast, removeToast, TOAST_DURATION_MS, type Toast, type ToastTone } from '../../lib/toasts'
 import { ToastContext, type ToastApi } from './useToast'
@@ -30,20 +31,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [announcement, setAnnouncement] = useState<{ polite: string; assertive: string }>({ polite: '', assertive: '' })
   const nextId = useRef(0)
 
-  const show = useCallback((tone: ToastTone, message: string) => {
+  const show = useCallback((tone: ToastTone, message: string, link?: Toast['link']) => {
     nextId.current += 1
-    const toast = { id: nextId.current, tone, message }
-    setToasts((list) => addToast(list, toast))
+    const toast = { id: nextId.current, tone, message, link }
+    // Two messages leading to the same place say the same thing: the newer one takes the older one's place.
+    setToasts((list) => addToast(link ? list.filter((t) => t.link?.to !== link.to) : list, toast))
     setAnnouncement(tone === 'error' || tone === 'warning' ? { polite: '', assertive: message } : { polite: message, assertive: '' })
   }, [])
   const dismiss = useCallback((id: number) => setToasts((list) => removeToast(list, id)), [])
 
   const api = useMemo<ToastApi>(
     () => ({
-      success: (m) => show('success', m),
-      error: (m) => show('error', m),
-      warning: (m) => show('warning', m),
-      info: (m) => show('info', m),
+      success: (m, link) => show('success', m, link),
+      error: (m, link) => show('error', m, link),
+      warning: (m, link) => show('warning', m, link),
+      info: (m, link) => show('info', m, link),
     }),
     [show],
   )
@@ -58,7 +60,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {announcement.assertive}
       </div>
       {toasts.length > 0 && (
-        <section aria-label="Notifications" className="pointer-events-none fixed inset-x-4 bottom-20 z-[var(--z-toast)] sm:left-auto sm:w-96 lg:bottom-4">
+        <section aria-label="Notifications" className="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+var(--dock,0px))] z-[var(--z-toast)] sm:left-auto sm:w-96 lg:bottom-4">
           <ol className="flex flex-col gap-2">
             {toasts.map((t) => (
               <ToastItem key={t.id} toast={t} onDismiss={dismiss} />
@@ -103,6 +105,11 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: (id: number)
         <span className="sr-only">{LABEL[toast.tone]}: </span>
         {toast.message}
       </p>
+      {toast.link && (
+        <Link to={toast.link.to} onClick={() => onDismiss(toast.id)} className="-my-1 inline-flex min-h-8 items-center whitespace-nowrap font-bold text-text underline underline-offset-4">
+          {toast.link.label}
+        </Link>
+      )}
       <button
         type="button"
         onClick={() => onDismiss(toast.id)}

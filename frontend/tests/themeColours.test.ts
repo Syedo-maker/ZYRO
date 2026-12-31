@@ -22,7 +22,7 @@ const files = [
 ]
 const COLOUR = /#[0-9a-fA-F]{3,8}\b|\b(rgba?|hsla?|oklch)\(/
 
-describe('no hard-coded colours in the Store Themes code', () => {
+describe('no hard-coded colours in the Shop Themes code', () => {
   for (const file of files) {
     it(file, () => {
       const code = readFileSync(new URL(file, src), 'utf8')

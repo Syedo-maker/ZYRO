@@ -237,12 +237,12 @@ function OrderContent() {
     }
   }, [storeId, orderId, attempt])
 
-  if (!activeStore || !storeId) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore || !storeId) return <p className="text-text-secondary">No shop found for this account yet.</p>
   if (failure?.missing) {
     return (
       <div className="flex flex-col gap-2">
         <PageHeader title="Order not found" />
-        <p className="text-text-secondary">This store has no order at this address.</p>
+        <p className="text-text-secondary">This shop has no order at this address.</p>
       </div>
     )
   }

@@ -23,7 +23,7 @@ const GREETING: ChatMessage = { role: 'assistant', content: 'Hi! Ask me anything
 
 function friendlyError(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 402) return "Sorry, I'm not available right now. Please browse the catalog, or contact the store directly."
+    if (err.status === 402) return "Sorry, I'm not available right now. Please browse the catalog, or contact the shop directly."
     if (err.status === 429) return "You're sending messages a little fast - please wait a moment and try again."
     // The AI provider is down or its key is bad (A1): one plain sentence, never the provider's error.
     if (err.status === 503) return 'The AI assistant is temporarily unavailable. Please try again later, or browse the shop in the meantime.'
@@ -81,7 +81,7 @@ export function AssistantWidget() {
   const showSuggestions = !messages.some((m) => m.role === 'user')
 
   return (
-    <div className="fixed bottom-4 right-4 z-50 flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
+    <div className="fixed bottom-[calc(1rem+var(--dock,0px))] right-4 z-[var(--z-dropdown)] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
       {open && (
         <div role="dialog" aria-label="Shopping assistant" className="flex h-[520px] max-h-[calc(100vh-7rem)] w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-lg motion-safe:animate-fade-up">
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">

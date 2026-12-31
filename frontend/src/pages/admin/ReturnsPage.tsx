@@ -50,7 +50,7 @@ function Returns() {
     }
   }, [storeId, status, page, attempt])
 
-  if (!activeStore || !storeId) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore || !storeId) return <p className="text-text-secondary">No shop found for this account yet.</p>
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Returns" />

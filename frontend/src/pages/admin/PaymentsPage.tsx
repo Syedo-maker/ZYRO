@@ -227,7 +227,7 @@ function PaymentsContent() {
     }
   }
 
-  if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
+  if (!activeStore) return <p className="text-sm text-text-secondary">Create a shop first.</p>
   if (!cod || !proofs) return notice?.tone === 'error' ? <Alert>{notice.text}</Alert> : <Spinner label="Loading payments" />
 
   return (

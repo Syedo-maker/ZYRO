@@ -164,7 +164,7 @@ function MarketingContent() {
     }
   }
 
-  if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
+  if (!activeStore) return <p className="text-sm text-text-secondary">Create a shop first.</p>
 
   return (
     <div className="flex max-w-6xl flex-col gap-5">

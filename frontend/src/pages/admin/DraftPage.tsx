@@ -319,7 +319,7 @@ function DraftContent() {
     }
   }, [storeId, draftId, customerId, attempt, navigate])
 
-  if (!storeId) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!storeId) return <p className="text-text-secondary">No shop found for this account yet.</p>
   if (error) return <LoadError message={error} onRetry={() => setAttempt((n) => n + 1)} />
   if (!ready) return <div className="flex justify-center py-16"><Spinner label="Loading" /></div>
   return <DraftForm key={draftId ?? 'new'} storeId={storeId} {...ready} />

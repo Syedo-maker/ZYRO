@@ -19,7 +19,7 @@ export function UpgradeNotice({ error, isOwner = true }: { error: unknown; isOwn
     <div role="status" className="rounded-control border border-brand-ink/30 bg-brand-soft px-4 py-3 text-sm text-text">
       <p className="font-semibold">{error.detail ?? error.message}</p>
       <p className="mt-1.5 text-text-secondary">
-        {!isOwner && 'Ask the store owner to upgrade the plan.'}
+        {!isOwner && 'Ask the shop owner to upgrade the plan.'}
         {isOwner && hint.requiredPlan && (
           <>
             <Link to="/admin/billing" className={linkClass}>

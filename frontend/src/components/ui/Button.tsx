@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 /**
  * Zyro's buttons: one set of variants for every surface, from the landing page to the register.
@@ -86,6 +86,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   size?: ButtonSize
   /** Shows a spinner and keeps the button from being pressed again while its action runs. */
   loading?: boolean
+  ref?: Ref<HTMLButtonElement>
 }
 
 export function Button({ variant = 'primary', size = 'md', className = '', loading = false, disabled, children, ...props }: ButtonProps) {

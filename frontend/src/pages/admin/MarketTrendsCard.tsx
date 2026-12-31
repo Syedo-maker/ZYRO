@@ -6,7 +6,7 @@ const shortDate = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateStri
 /** One category's report: each line with the numbers of the sources it rests on, and the sources listed below. */
 function Report({ report }: { report: TrendReport }) {
   if (report.status === 'suppressed') {
-    return <p className="text-sm text-text-secondary">Not enough stores sell in this category yet for a report that keeps every store anonymous.</p>
+    return <p className="text-sm text-text-secondary">Not enough shops sell in this category yet for a report that keeps every shop anonymous.</p>
   }
   if (report.status === 'no_data') return <p className="text-sm text-text-secondary">No data this week.</p>
 
@@ -64,7 +64,7 @@ export function MarketTrendsCard({ storeId }: { storeId: string }) {
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-base font-bold">Market trends</h2>
         <p className="text-xs text-text-secondary">
-          {week ? `Week of ${shortDate(week.from)} to ${shortDate(week.to)}, ` : ''}anonymised totals across {data.market} stores, and public search trends
+          {week ? `Week of ${shortDate(week.from)} to ${shortDate(week.to)}, ` : ''}anonymised totals across {data.market} shops, and public search trends
         </p>
       </div>
       <div className={`grid gap-5 ${data.categories.length > 1 ? 'lg:grid-cols-2' : ''}`}>

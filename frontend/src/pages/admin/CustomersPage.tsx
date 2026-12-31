@@ -63,7 +63,7 @@ function Customers() {
     if (storeId) customersApi.tags(storeId).then((r) => setTags(r.tags)).catch(() => undefined) // the tag filter is simply not shown
   }, [storeId])
 
-  if (!activeStore || !storeId) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore || !storeId) return <p className="text-text-secondary">No shop found for this account yet.</p>
 
   async function exportCsv() {
     setExporting(true)

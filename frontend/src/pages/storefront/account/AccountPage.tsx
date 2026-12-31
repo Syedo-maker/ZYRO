@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ShopBackLink } from '../../../components/nav/ShopBackLink'
 import { AccountDetails } from '../../../components/account/AccountDetails'
 import { useAuth } from '../../../context/AuthContext'
 import { useStore } from '../../../context/StoreContext'
@@ -59,7 +58,7 @@ function Addresses() {
 /** The signed-in shopper's page: who they are, and every order they have placed at this store. */
 export function AccountPage() {
   const store = useStore()
-  usePageMeta({ title: `Your account | ${store.name}`, description: `Your account at ${store.name}.`, robots: 'noindex' })
+  usePageMeta({ title: `Your orders | ${store.name}`, description: `Your account at ${store.name}.`, robots: 'noindex' })
   const { user, isAuthenticated, isLoading, sessionError, logout } = useAuth()
   const navigate = useNavigate()
   const [orders, setOrders] = useState<Order[] | null>(null)
@@ -96,11 +95,10 @@ export function AccountPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
-      <ShopBackLink className="-mb-6" />
+    <div className="flex w-full max-w-3xl flex-col gap-8">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="title">{user?.name ? `Hello, ${user.name}` : 'Your account'}</h1>
+          <h1 id="orders-heading" className="title">Your orders</h1>
           <p className="mt-1 text-sm text-text-secondary">{user?.email}</p>
         </div>
         <Button
@@ -110,14 +108,11 @@ export function AccountPage() {
             navigate(`/store/${store.slug}`)
           }}
         >
-          Sign out
+          Log out
         </Button>
       </div>
 
       <section aria-labelledby="orders-heading" className="flex flex-col gap-4">
-        <h2 id="orders-heading" className="font-serif text-4xl leading-none tracking-tight">
-          Your orders
-        </h2>
         {error && <Alert>{error}</Alert>}
         {orders === null && !error && <Spinner label="Loading your orders" />}
         {orders?.length === 0 && (

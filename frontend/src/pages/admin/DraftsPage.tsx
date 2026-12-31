@@ -40,7 +40,7 @@ function Drafts() {
     }
   }, [storeId, page, attempt])
 
-  if (!activeStore) return <p className="text-text-secondary">No store found for this account yet.</p>
+  if (!activeStore) return <p className="text-text-secondary">No shop found for this account yet.</p>
   return (
     <div className="flex flex-col gap-5">
       <PageHeader title="Drafts">

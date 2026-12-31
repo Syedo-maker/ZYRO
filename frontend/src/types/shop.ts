@@ -43,6 +43,8 @@ export interface ProductPage {
 export interface CategoryCount {
   name: string
   count: number
+  /** One of its products' pictures. */
+  image: string | null
 }
 
 export interface Suggestion {

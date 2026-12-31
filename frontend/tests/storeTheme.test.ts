@@ -52,7 +52,7 @@ describe('the token allowlist', () => {
 })
 
 describe('the no-flash cache', () => {
-  it('remembers each store separately, and forgets a store whose theme was removed', () => {
+  it('remembers each shop separately, and forgets a shop whose theme was removed', () => {
     const s = memory()
     writeCachedTokens('store-a', { '--color-bg': '#ffffff' }, s)
     writeCachedTokens('store-b', { '--color-bg': '#000000' }, s)

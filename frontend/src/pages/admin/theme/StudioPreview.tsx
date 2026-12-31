@@ -100,7 +100,7 @@ export function StudioPreview({ storeId, productId, theme, tokens }: { storeId: 
           <iframe
             ref={frame}
             key={path}
-            title={`Preview of your store, ${PAGES.find((p) => p.id === page)?.label} page, ${DEVICES[device].label}`}
+            title={`Preview of your shop, ${PAGES.find((p) => p.id === page)?.label} page, ${DEVICES[device].label}`}
             src={path}
             onLoad={send}
             className="origin-top-left border-0 bg-bg"

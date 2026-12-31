@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
-import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { OrderStatusBadge } from '../../components/OrderStatusBadge'
 import { buttonStyles } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
@@ -21,14 +20,11 @@ type View =
   | { kind: 'timeout' }
   | { kind: 'unknown' }
 
-/** Every state of this page sits in one card, under the way back to the shop's home. */
+/** Every state of this page sits in one card. */
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-4">
-      <ShopBackLink />
-      <div className="mx-auto flex w-full max-w-[560px] flex-col items-center gap-4 rounded-2xl border border-border bg-surface p-8 text-center sm:p-10">
-        {children}
-      </div>
+    <div className="mx-auto flex w-full max-w-[560px] flex-col items-center gap-4 rounded-3xl border border-border bg-surface p-8 text-center sm:p-10">
+      {children}
     </div>
   )
 }
@@ -108,7 +104,7 @@ export function OrderConfirmationPage() {
     return (
       <Card>
         <h1 className="title">We could not find that checkout</h1>
-        <p className="text-sm text-text-secondary">The link may be incomplete. If you were charged, contact the store.</p>
+        <p className="text-sm text-text-secondary">The link may be incomplete. If you were charged, contact the shop.</p>
         {shopLink}
       </Card>
     )
@@ -176,7 +172,7 @@ export function OrderConfirmationPage() {
       <p className="text-sm text-text-secondary">
         {state === 'expired'
           ? 'You have not been charged, and your cart is still saved.'
-          : 'Your cart is still saved. If you see a charge on your statement, contact the store and mention this page.'}
+          : 'Your cart is still saved. If you see a charge on your statement, contact the shop and mention this page.'}
       </p>
       <Link to={`/store/${store.slug}/cart`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
         Back to cart

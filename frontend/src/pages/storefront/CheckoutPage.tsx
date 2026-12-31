@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
@@ -245,7 +244,6 @@ export function CheckoutPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <ShopBackLink className="-mb-5" />
       <h1 className="title">Checkout</h1>
 
       <div className="flex flex-col items-start gap-10 lg:flex-row lg:gap-12">
@@ -255,7 +253,7 @@ export function CheckoutPage() {
               <h2 id="delivery-heading" className={heading}>Delivery address</h2>
               {!isAuthenticated && (
                 <p className="text-sm text-text-secondary">
-                  Have an account? <Link to={`/store/${store.slug}/account/login?next=${encodeURIComponent(`/store/${store.slug}/checkout`)}`} className="font-semibold text-text underline underline-offset-4">Sign in</Link>
+                  Have an account? <Link to={`/store/${store.slug}/account/login?next=${encodeURIComponent(`/store/${store.slug}/checkout`)}`} className="font-semibold text-text underline underline-offset-4">Log in</Link>
                 </p>
               )}
             </div>

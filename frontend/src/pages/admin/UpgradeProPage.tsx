@@ -77,8 +77,8 @@ export function UpgradeProPage() {
     })
   }
 
-  if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
-  if (activeStore.role !== 'owner') return <Alert tone="info">Only the store owner can change the plan.</Alert>
+  if (!activeStore) return <p className="text-sm text-text-secondary">Create a shop first.</p>
+  if (activeStore.role !== 'owner') return <Alert tone="info">Only the shop owner can change the plan.</Alert>
   if (!data) return error ? <Alert>{error}</Alert> : <Spinner label="Loading the upgrade page" />
 
   const open = data.openRequest

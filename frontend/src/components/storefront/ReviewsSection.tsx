@@ -145,14 +145,14 @@ export function ReviewsSection({ productId, onChanged }: { productId: string; on
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm">Bought this? Share what you think.</p>
                 <Link to={`/store/${store.slug}/account/login?next=${encodeURIComponent(next)}`} className={buttonStyles({ className: 'h-10 px-4' })}>
-                  Sign in to write a review
+                  Log in to write a review
                 </Link>
               </div>
             ) : mine && !editing ? (
               <div className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-sm font-bold">Your review</h3>
-                  {mine.status === 'hidden' && <Badge tone="warning">Hidden by the store</Badge>}
+                  {mine.status === 'hidden' && <Badge tone="warning">Hidden by the shop</Badge>}
                 </div>
                 {mine.status === 'hidden' && <p className="text-xs text-text-secondary">Only you can see this review right now.</p>}
                 <ReviewCard review={mine} storeName={store.name} />

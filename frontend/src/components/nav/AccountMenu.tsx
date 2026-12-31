@@ -82,7 +82,7 @@ export function AccountMenu({ tone = 'default', inDashboard = false, children }:
         >
           <p className="truncate px-3 pb-2 pt-1 text-xs text-text-muted">{user.email}</p>
           <ul role="list" className="flex flex-col">
-            {!inDashboard && (
+            {!inDashboard && home !== pathname && (
               <li>
                 <Link to={home} onClick={close} className={item}>
                   {menuLabel(home)}
@@ -121,7 +121,7 @@ export function AccountMenu({ tone = 'default', inDashboard = false, children }:
               ))}
             {others.length > 0 && (
               <li className="mt-1 border-t border-border pt-1">
-                <p className="px-3 pb-1 pt-1.5 text-xs font-semibold text-text-muted">Switch store</p>
+                <p className="px-3 pb-1 pt-1.5 text-xs font-semibold text-text-muted">Switch shop</p>
                 <ul role="list">
                   {others.map((s) => (
                     <li key={s.id}>
@@ -148,16 +148,17 @@ export function AccountMenu({ tone = 'default', inDashboard = false, children }:
                 className={`${item} w-full text-left`}
                 onClick={() => {
                   close()
-                  // From the dashboard, back to the login page; on a public page (a storefront, /shop), stay put.
+                  // From the dashboard or the register, back to its login page; on a public page (a storefront, /shop), stay put.
                   void logout().then(
                     () => {
                       if (pathname.startsWith('/admin')) navigate('/login', { replace: true })
+                      else if (pathname.startsWith('/pos')) navigate('/pos/login', { replace: true })
                     },
                     () => undefined,
                   )
                 }}
               >
-                Sign out
+                Log out
               </button>
             </li>
           </ul>
