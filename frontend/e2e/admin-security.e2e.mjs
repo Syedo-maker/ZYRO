@@ -100,7 +100,7 @@ async function password(p, email, pw) {
 async function signOut(p) {
   // Sign out lives in the account menu (Prompt 9).
   await p.getByRole('button', { name: /^Account menu for / }).click()
-  await p.getByRole('button', { name: 'Sign out' }).click()
+  await p.getByRole('button', { name: 'Log out' }).click()
   await p.waitForURL(/\/(login|$)|\/shop/)
 }
 
@@ -110,7 +110,7 @@ let recoveryCodes = []
   const p = await page()
   await password(p, adminEmail, PASSWORD)
   await p.waitForURL(/\/admin\/platform/)
-  check('a platform admin with no store lands on the Platform page', p.url().endsWith('/admin/platform'))
+  check('a platform admin with no shop lands on the Platform page', p.url().endsWith('/admin/platform'))
 
   await p.getByRole('link', { name: 'Security', exact: true }).click()
   await p.getByRole('heading', { name: 'Security', exact: true }).waitFor()
@@ -137,25 +137,26 @@ let recoveryCodes = []
   await password(p, adminEmail, PASSWORD)
   check('after the password, a code is asked for', await visible(p.getByRole('heading', { name: 'Two-step login' })))
   await p.getByLabel('Code from your app').fill('123456')
-  await p.getByRole('button', { name: 'Sign in' }).click()
+  await p.getByRole('button', { name: 'Log in' }).click()
   check('a wrong code is refused', await visible(p.getByRole('alert').filter({ hasText: /did not work/ })))
   await p.getByLabel('Code from your app').fill(await nextCode(secret))
-  await p.getByRole('button', { name: 'Sign in' }).click()
+  await p.getByRole('button', { name: 'Log in' }).click()
   await p.waitForURL(/\/admin\/platform/)
   check('the right code signs in', true)
   await signOut(p)
 
   await password(p, adminEmail, PASSWORD)
+  check('the code page leads to the recovery page', (await p.getByRole('link', { name: 'Lost your phone and your codes?' }).getAttribute('href')) === '/platform-admin/recover')
   await p.getByRole('button', { name: /Use a recovery code/ }).click()
   await p.getByLabel('Recovery code').fill(recoveryCodes[0].toLowerCase())
-  await p.getByRole('button', { name: 'Sign in' }).click()
+  await p.getByRole('button', { name: 'Log in' }).click()
   await p.waitForURL(/\/admin\/platform/)
   check('a recovery code signs in', true)
   await signOut(p)
   await password(p, adminEmail, PASSWORD)
   await p.getByRole('button', { name: /Use a recovery code/ }).click()
   await p.getByLabel('Recovery code').fill(recoveryCodes[0])
-  await p.getByRole('button', { name: 'Sign in' }).click()
+  await p.getByRole('button', { name: 'Log in' }).click()
   check('the same recovery code works only once', await visible(p.getByRole('alert').filter({ hasText: /did not work/ })))
   await p.context().close()
 }
@@ -163,8 +164,7 @@ let recoveryCodes = []
 // Forgot password, by email, with a code.
 {
   const p = await page()
-  await p.goto(`${WEB}/login`)
-  await p.getByRole('link', { name: /Platform admin\? Get back into your account/ }).click()
+  await p.goto(`${WEB}/platform-admin/recover`)
   await p.getByRole('heading', { name: 'Platform admin recovery' }).waitFor()
   await p.getByLabel('Platform admin email').fill(adminEmail)
   await p.getByRole('button', { name: 'Send me a reset link' }).click()
@@ -188,15 +188,15 @@ let recoveryCodes = []
 
   await password(p, adminEmail, NEW_PASSWORD)
   await p.getByLabel('Code from your app').fill(await nextCode(secret))
-  await p.getByRole('button', { name: 'Sign in' }).click()
+  await p.getByRole('button', { name: 'Log in' }).click()
   await p.waitForURL(/\/admin\/platform/)
-  check('the new password and a code sign in', true)
+  check('the new password and a code log in', true)
 
   await p.goto(`${WEB}/admin/platform/security`)
   const log = p.getByRole('list', { name: 'Security log' })
   await log.waitFor()
   const text = await log.innerText()
-  check('the security log lists sign-ins, a failure, the recovery code and the reset', /Signed in/.test(text) && /Failed sign-in/.test(text) && /Recovery code used/.test(text) && /Password changed with a reset link/.test(text))
+  check('the security log lists sign-ins, a failure, the recovery code and the reset', /Logged in/.test(text) && /Failed sign-in/.test(text) && /Recovery code used/.test(text) && /Password changed with a reset link/.test(text))
   check('and no password, code or key', !text.includes(PASSWORD) && !text.includes(NEW_PASSWORD) && !text.includes(secret))
   await p.context().close()
 }
@@ -207,7 +207,7 @@ let recoveryCodes = []
   await password(p, ownerEmail, 'password123')
   await p.waitForURL(/\/admin/)
   await p.goto(`${WEB}/admin/platform/security`)
-  check('a store owner cannot open the security page', await visible(p.getByText('Platform administrators only.')))
+  check('a shop owner cannot open the security page', await visible(p.getByText('Platform administrators only.')))
   check('and the API refuses them', (await api('GET', '/platform/security/events', { token: owner.json.accessToken })).status === 403)
   await p.context().close()
 
@@ -217,7 +217,7 @@ let recoveryCodes = []
   const fits = () => phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
   check('the code step fits a 390px phone', await fits())
   await phone.getByLabel('Code from your app').fill(await nextCode(secret))
-  await phone.getByRole('button', { name: 'Sign in' }).click()
+  await phone.getByRole('button', { name: 'Log in' }).click()
   await phone.waitForURL(/\/admin\/platform/)
   await phone.goto(`${WEB}/admin/platform/security`)
   await phone.getByRole('heading', { name: 'Security log' }).waitFor()

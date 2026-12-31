@@ -49,7 +49,7 @@ const correct = await tryLogin('correct-horse-1')
 check('login: the correct password is also refused while locked (guessing cannot succeed)', /Too many attempts/.test(correct) && page.url().endsWith('/login'))
 
 await page.goto(`${WEB}/register`)
-await page.getByRole('heading', { name: 'Create your store' }).waitFor()
+await page.getByRole('heading', { name: 'Create your shop' }).waitFor()
 const pw = page.getByLabel('Password')
 check('register: the password field stops at 72 characters (the limit bcrypt can honour)', (await pw.getAttribute('maxlength')) === '72')
 

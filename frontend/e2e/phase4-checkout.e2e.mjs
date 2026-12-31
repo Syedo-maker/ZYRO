@@ -32,7 +32,7 @@ const seen = (locator) => locator.waitFor().then(() => true, () => false)
 const flat = (s) => s.replace(/\s+/g, ' ')
 
 const reg = await api('POST', '/auth/register', { body: { email, password, storeName: `E2E Checkout ${suffix}`, storeSlug: slug, currency: 'PKR' } })
-check('setup: a new store', reg.status === 201, String(reg.status))
+check('setup: a new shop', reg.status === 201, String(reg.status))
 const token = reg.json.accessToken
 const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
 const S = `/stores/${storeId}`
@@ -93,14 +93,14 @@ try {
   await owner.goto(`${WEB}/admin/settings`)
   await owner.getByLabel('Tax rate (%)').fill('10')
   await owner.getByLabel('Your prices').selectOption('included')
-  await owner.getByRole('button', { name: 'Save tax' }).click()
-  check('the tax is saved', await seen(owner.getByText('Tax saved.')))
+  await owner.getByRole('button', { name: 'Save', exact: true }).click()
+  check('the tax is saved', await seen(owner.getByText('Settings saved').first()))
 
   // ---- Before buying
   const guest = await open()
   await guest.goto(`${WEB}/store/${storeId}/products/${potId}`)
   await guest.waitForURL(`**/store/${slug}/products/${potId}`)
-  check('an old address with the store id turns into the shop name', true)
+  check('an old address with the shop id turns into the shop name', true)
   check('the product page says what delivery costs and how long it takes', await seen(guest.getByText(/Delivery from Rs\s150, same day to 2 days\./)))
   await toCheckout(guest)
 
@@ -119,10 +119,10 @@ try {
   await summary(guest).getByText(/Rs\s1,400/).waitFor()
   const text = flat(await summary(guest).innerText())
   check('the total follows the choice, and the tax is shown as included, not added', /Delivery, same day Rs 400/.test(text) && /Tax included Rs 9\d/.test(text), text)
-  await guest.getByRole('link', { name: 'Sign in', exact: true }).last().click()
-  await guest.getByRole('heading', { name: /sign in/i }).waitFor()
+  await guest.getByRole('link', { name: 'Log in', exact: true }).last().click()
+  await guest.getByRole('heading', { name: /log in/i }).waitFor()
   await guest.goBack()
-  check('going to sign in and back keeps what was typed', (await guest.getByLabel('Full name').inputValue()) === 'Ayesha Khan' && (await guest.getByLabel('Address', { exact: true }).inputValue()) === '12 Mall Road')
+  check('going to log in and back keeps what was typed', (await guest.getByLabel('Full name').inputValue()) === 'Ayesha Khan' && (await guest.getByLabel('Address', { exact: true }).inputValue()) === '12 Mall Road')
   await guest.getByRole('radio', { name: /Cash on delivery/ }).click()
   await guest.getByRole('radio', { name: /Same day/ }).click()
   await summary(guest).getByText(/Rs\s1,400/).waitFor()
@@ -146,7 +146,7 @@ try {
   await phone.goto(`${WEB}/store/${slug}/account/login`)
   await phone.getByLabel('Email').fill(shopper)
   await phone.getByLabel('Password').fill(password)
-  await phone.getByRole('button', { name: /^sign in/i }).click()
+  await phone.getByRole('button', { name: /^log in/i }).click()
   await phone.waitForURL('**/account')
   await toCheckout(phone)
   check('a signed-in shopper finds their email filled in', (await phone.getByLabel('Email (optional)').inputValue()) === shopper)

@@ -75,14 +75,14 @@ const badText = await bad.text()
 check('an error says nothing about the code behind it', bad.status === 400 && !/node_modules|\.ts:|\.js:|stack/i.test(badText), badText.slice(0, 80))
 
 const demoLogin = await api('POST', '/auth/login', { body: { email: demo('owner'), password: DEMO_PASSWORD } })
-check('the demo owner can sign in', demoLogin.status === 200, String(demoLogin.status))
+check('the demo owner can log in', demoLogin.status === 200, String(demoLogin.status))
 const demoToken = demoLogin.json?.accessToken
 if (DEMO_PASSWORD !== PUBLIC_PASSWORD) check('the public demo password does not work here', (await api('POST', '/auth/login', { body: { email: demo('owner'), password: PUBLIC_PASSWORD } })).status === 401)
 check('the site reports how uploads are kept', (await api('GET', '/site')).json?.uploadsDemoOnly === UPLOADS_DEMO_ONLY)
 const demoStore = (await api('GET', '/users/me/stores', { token: demoToken })).json?.find((s) => s.slug === 'demo-scout-video-showcase')
 const demoProducts = (await api('GET', `/stores/${demoStore?.id}/products?limit=5`)).json
 const demoProduct = (demoProducts?.data ?? demoProducts?.items ?? demoProducts ?? [])[0]
-check('the demo store has products', Boolean(demoProduct?.title))
+check('the demo shop has products', Boolean(demoProduct?.title))
 const preview = await (await fetch(`${WEB}/store/${demoStore?.id}/products/${demoProduct?.id}`, { headers: { 'User-Agent': 'WhatsApp/2.24.8.78 A' } })).text()
 check('a link shared on WhatsApp gets a preview', preview.includes('og:title') && preview.includes('og:image'))
 
@@ -102,7 +102,7 @@ async function signIn(page, email, pass) {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(pass)
-  await page.getByRole('button', { name: /sign in|log in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL(/\/(admin|pos)/)
 }
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
@@ -134,7 +134,7 @@ async function run(name, viewport) {
 
   await step('landing page', op, async () => {
     await op.goto(WEB)
-    await op.getByRole('link', { name: 'Start your store free' }).first().waitFor()
+    await op.getByRole('link', { name: 'Start free' }).first().waitFor()
     check(label('the landing page opens and fits'), await fits(op))
     await op.getByRole('complementary', { name: 'Cookies' }).getByRole('button', { name: 'OK' }).click()
   })
@@ -143,19 +143,20 @@ async function run(name, viewport) {
     await op.goto(`${WEB}/register`)
     await op.getByLabel('Email').fill(owner.email)
     await op.getByLabel('Password', { exact: true }).fill(password)
-    await op.getByLabel('Store name').fill(owner.store)
-    await op.getByLabel('Store URL').fill(owner.slug)
-    await op.getByLabel('Currency your prices are in').selectOption('PKR')
+    await op.getByLabel('Shop name').fill(owner.store)
+    await op.getByRole('button', { name: 'Change', exact: true }).click()
+    await op.getByLabel('Shop link').fill(owner.slug)
+    await op.getByLabel('Currency').selectOption('PKR')
     await op.getByRole('button', { name: /Create/ }).click()
     await op.waitForURL('**/admin/**')
     check(label('a new owner signs up and reaches the dashboard'), true)
     token = (await api('POST', '/auth/login', { body: { email: owner.email, password } })).json?.accessToken
     storeId = (await api('GET', '/users/me/stores', { token })).json?.[0]?.id
-    check(label('the new store exists'), Boolean(storeId))
+    check(label('the new shop exists'), Boolean(storeId))
     await api('PATCH', `/stores/${storeId}/payments/settings`, { token, body: { codEnabled: true, bankTransferEnabled: true, bankAccountName: 'Smoke Shop', bankAccountNumber: 'PK00SMOKE0001', bankName: 'Test Bank' } })
   })
 
-  await step('sign in and stay signed in', op, async () => {
+  await step('log in and stay logged in', op, async () => {
     const page = await newPage(viewport)
     current = page
     await signIn(page, owner.email, password)
@@ -163,7 +164,7 @@ async function run(name, viewport) {
     check(label('sign-in sets a protected cookie'), Boolean(cookie?.secure) && cookie?.sameSite === SAME_SITE, `${cookie?.sameSite}, secure ${cookie?.secure}`)
     await page.goto(`${WEB}/admin/dashboard`)
     await page.getByRole('region', { name: /^(To do|Set up your shop|Your shop is closed)$/ }).waitFor()
-    check(label('still signed in after a reload'), true)
+    check(label('still logged in after a reload'), true)
     await page.context().close()
   })
 
@@ -233,8 +234,8 @@ async function run(name, viewport) {
   await step('Theme Studio', op, async () => {
     await op.goto(`${WEB}/admin/theme`)
     await op.getByRole('heading', { name: 'Theme', level: 1 }).waitFor()
-    await op.frameLocator('iframe[title^="Preview of your store"]').getByText(title).first().waitFor()
-    check(label('Theme Studio previews the real store'), true)
+    await op.frameLocator('iframe[title^="Preview of your shop"]').getByText(title).first().waitFor()
+    check(label('Theme Studio previews the real shop'), true)
   })
 
   const shopper = await newPage(viewport)
@@ -321,7 +322,7 @@ async function run(name, viewport) {
     await image.waitFor()
     // Seeded with DEMO_IMAGE_BASE_URL the pictures come from the web app; otherwise from file storage (Azure Blob).
     const src = (await image.getAttribute('src')) ?? ''
-    check(label('the demo store shows its pictures'), (await imageShown(image)) && /\/demo-assets\/|\.blob\.core\.windows\.net\//.test(src), new URL(src, WEB).host)
+    check(label('the demo shop shows its pictures'), (await imageShown(image)) && /\/demo-assets\/|\.blob\.core\.windows\.net\//.test(src), new URL(src, WEB).host)
     await page.context().close()
   })
 
@@ -333,7 +334,7 @@ async function run(name, viewport) {
     await page.getByText(demoProduct.title).first().waitFor()
     check(label('the Manager sees the products'), true)
     await page.goto(`${WEB}/admin/theme`)
-    await page.getByText(/Only the store owner can change/).waitFor()
+    await page.getByText(/Only the shop owner can change/).waitFor()
     check(label('the Manager cannot open Theme Studio'), true)
     await page.context().close()
   })

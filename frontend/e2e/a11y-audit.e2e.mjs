@@ -384,14 +384,14 @@ for (const [width, height] of [[375, 812], [1440, 900]]) {
   for (const [label, url] of [
     ['landing page', WEB],
     ['shop directory', `${WEB}/shop`],
-    ['merchant sign in', `${WEB}/login`],
+    ['merchant log in', `${WEB}/login`],
     ['merchant sign up', `${WEB}/register`],
     ['terms of service', `${WEB}/terms`],
     ['privacy policy', `${WEB}/privacy`],
     ['storefront home', `${WEB}/store/${storeId}`],
     ['storefront catalog', `${WEB}/store/${storeId}/products`],
     ['storefront cart', `${WEB}/store/${storeId}/cart`],
-    ['customer sign in', `${WEB}/store/${storeId}/account/login`],
+    ['customer log in', `${WEB}/store/${storeId}/account/login`],
   ]) {
     await page.goto(url).catch(() => undefined)
     await audit(page, label, width, minTarget)

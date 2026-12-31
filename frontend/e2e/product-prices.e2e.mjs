@@ -35,7 +35,7 @@ const api = async (method, path, { token, body } = {}) => {
 const reg = await api('POST', '/auth/register', {
   body: { email, password, storeName: `E2E Prices ${suffix}`, storeSlug: `e2e-prices-${suffix}`, currency: 'PKR' },
 })
-check('setup: a new store', reg.status === 201, String(reg.status))
+check('setup: a new shop', reg.status === 201, String(reg.status))
 const token = reg.json.accessToken
 const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
 await api('POST', `/stores/${storeId}/categories`, { token, body: { name: 'Kitchen' } })
@@ -49,7 +49,7 @@ try {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL('**/admin/**')
 
   // ---- The form: MRP, a discount in Rs or %, and what customers pay

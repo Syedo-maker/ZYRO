@@ -75,7 +75,7 @@ try {
     check(`${tag} proxy error on restore: still on the dashboard address, not sent to log in`, new URL(page.url()).pathname === '/admin/dashboard')
     gatewayDown = false
     await page.getByRole('button', { name: 'Try again' }).click({ timeout: 5000 }).catch(() => {})
-    check(`${tag} proxy error on restore: Try again opens the dashboard, still signed in`, (await appears(page.getByRole('link', { name: 'Products' }).first())) && new URL(page.url()).pathname === '/admin/dashboard')
+    check(`${tag} proxy error on restore: Try again opens the dashboard, still logged in`, (await appears(page.getByRole('link', { name: 'Products' }).first())) && new URL(page.url()).pathname === '/admin/dashboard')
     await page.unrouteAll({ behavior: 'wait' })
 
     // 3. No connection at all while restoring.
@@ -93,17 +93,17 @@ try {
       storeDown && route.request().method() === 'GET' ? route.fulfill({ status: 502, contentType: 'text/html', body: 'Bad gateway' }) : route.continue(),
     )
     await page.goto(`${WEB}/store/${storeId}`)
-    await appears(page.getByRole('button', { name: 'Try again' }).or(page.getByText('Store not found')))
+    await appears(page.getByRole('button', { name: 'Try again' }).or(page.getByText('Shop not found')))
     const store = await bodyText(page)
-    check(`${tag} failing store request: "This store did not load", not "Store not found"`, /This store did not load/.test(store) && !/Store not found/.test(store), store.slice(0, 100))
+    check(`${tag} failing store request: "This shop did not load", not "Shop not found"`, /This shop did not load/.test(store) && !/Shop not found/.test(store), store.slice(0, 100))
     storeDown = false
     await page.getByRole('button', { name: 'Try again' }).click({ timeout: 5000 }).catch(() => {})
-    check(`${tag} failing store request: Try again shows the store`, await appears(page.getByRole('link', { name: `E2E Slow ${suffix}` }).first()))
+    check(`${tag} failing store request: Try again shows the shop`, await appears(page.getByRole('link', { name: `E2E Slow ${suffix}` }).first()))
     await page.unrouteAll({ behavior: 'wait' })
 
     // 5. A store that really does not exist still says so.
     await page.goto(`${WEB}/store/e2e-no-such-store-${suffix}`)
-    check(`${tag} a store that does not exist still says "Store not found"`, await appears(page.getByText('Store not found')))
+    check(`${tag} a shop that does not exist still says "Shop not found"`, await appears(page.getByText('Shop not found')))
 
     // 6. A read that fails on the way (a dropped connection) is retried by itself. Every read in the
     //    first second is dropped (the development build asks twice), so only the retry, two seconds

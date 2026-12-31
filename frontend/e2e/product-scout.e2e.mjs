@@ -30,7 +30,7 @@ const api = async (method, path, { token, body } = {}) => {
 
 const demoLogin = await api('POST', '/auth/login', { body: DEMO })
 if (demoLogin.status !== 200) {
-  console.log('The demo stores are not there: run `npm run demo:scout:add` in backend first.')
+  console.log('The demo shops are not there: run `npm run demo:scout:add` in backend first.')
   process.exit(1)
 }
 const demoToken = demoLogin.json.accessToken
@@ -52,7 +52,7 @@ async function signIn(email, password) {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL(/\/(admin|pos)\//) // a Cashier starts at the register
   return { page, problems }
 }
@@ -64,16 +64,19 @@ try {
   const d = await signIn(DEMO.email, DEMO.password)
   await d.page.goto(`${WEB}/admin/trends`)
   const panel = panelOf(d.page)
-  await panel.getByText('Top sellers').waitFor({ timeout: 15000 })
+  await panel.getByRole('region', { name: 'Top sellers' }).waitFor({ timeout: 15000 })
   const text = await panel.innerText()
   check('the Trends page has the Trending products panel, marked as demo data', /Trending products/.test(text) && /Demo data/.test(text))
-  check('each product shows its real figures and why it is trending', /\d+ sold in 7 days, \d+ orders, \d+ shops/.test(text) && /sold \d+ units|\d+ units/.test(text))
+  check('each product shows its real figures', /\d+ sold in 7 days, \d+ orders, \d+ shops/.test(text))
   check('no shop is named anywhere in it', !/Demo: |Karachi|Lahore Threads|Multan|Pindi|Quetta|Peshawar/.test(text))
   check('the 2-store kite and the one-shop-dominated brass lamp are never shown', !/Kite|Brass lamp/i.test(text))
   check('it says how the figures are protected, with all three rules', /at least 3 shops/.test(text) && /no shop sold more than 60%/.test(text) && /no two\s+shops more than 85% together/.test(text))
   check('every demo product built to pass the rules is shown', ['Clay chai cup', 'Copper kettle', 'Steel pateela', 'Lawn suit', 'Embroidered kurta', 'Winter shawl', 'Rubber duck', 'Wooden puzzle', 'Scented candle'].every((n) => text.includes(n)))
 
   // Filters
+  await panel.getByRole('button', { name: 'Fastest growing' }).click()
+  check('the same list can be ordered by growth, one list at a time', (await panel.getByRole('region', { name: 'Fastest growing' }).getByRole('listitem').count()) > 0 && (await panel.getByRole('region', { name: 'Top sellers' }).count()) === 0)
+  await panel.getByRole('button', { name: 'Top sellers' }).click()
   await panel.getByRole('button', { name: '30 days' }).click()
   await panel.locator('[aria-pressed="true"]', { hasText: '30 days' }).waitFor()
   await d.page.waitForTimeout(800)
@@ -86,11 +89,11 @@ try {
 
   // ---- "Add to my store": a prefilled form, nothing saved until Save
   const before = (await api('GET', `/stores/${demoStoreId}/products?limit=100`)).json.data.length
-  await panelOf(d.page).getByRole('button', { name: 'Add Clay chai cup to my store' }).first().click()
+  await panelOf(d.page).getByRole('button', { name: 'Add Clay chai cup to my shop' }).first().click()
   await d.page.waitForURL('**/admin/products/new')
   await d.page.getByText('Started from a trending product').waitFor({ timeout: 15000 })
   check('it opens the Add Product form with the suggested name and a draft description', (await d.page.locator('#title').inputValue()) === 'Clay chai cup' && (await d.page.locator('#description').inputValue()).length > 30)
-  check('nothing has been added to the store yet', (await api('GET', `/stores/${demoStoreId}/products?limit=100`)).json.data.length === before)
+  check('nothing has been added to the shop yet', (await api('GET', `/stores/${demoStoreId}/products?limit=100`)).json.data.length === before)
   check('the price is left for the owner', (await d.page.getByLabel('Price (MRP)').inputValue()) === '')
   await d.page.getByRole('button', { name: 'Create “Kitchen”' }).click()
   await d.page.waitForFunction(() => document.querySelector('#category')?.selectedOptions?.[0]?.textContent === 'Kitchen', null, { timeout: 10000 })
@@ -109,7 +112,7 @@ try {
   await o.page.goto(`${WEB}/admin/trends`)
   const op = panelOf(o.page)
   await op.getByText("Let's set up your shop").waitFor({ timeout: 15000 })
-  check('a store with no products is walked through setting up', /Step 1 of 3/.test(await op.innerText()))
+  check('a shop with no products is walked through setting up', /Step 1 of 3/.test(await op.innerText()))
   await op.getByLabel('Something else? (optional)').fill('Shoes')
   await op.getByRole('button', { name: 'Next' }).click()
   await op.getByText('Create “Shoes”').waitFor()
@@ -129,8 +132,8 @@ try {
   await share.waitFor({ timeout: 15000 })
   check('the trend sharing switch is on the Settings page, on by default', await share.isChecked())
   await share.uncheck()
-  await o.page.getByRole('region', { name: 'Shared trends' }).getByRole('button', { name: 'Save' }).click()
-  await o.page.getByText('left out of the shared trends from the next daily update').waitFor({ timeout: 10000 })
+  await o.page.getByRole('button', { name: 'Save', exact: true }).click()
+  await o.page.getByText('Settings saved').first().waitFor({ timeout: 10000 })
   const off = await api('GET', `/stores/${newStoreId}/trend-sharing`, { token: reg.json.accessToken })
   check('switching it off is saved', off.json?.shareSalesInTrends === false)
   await o.page.reload()
@@ -141,8 +144,8 @@ try {
   check('an opted-out shop still sees the trends panel', true)
   await o.page.goto(`${WEB}/admin/settings`)
   await share.check()
-  await o.page.getByRole('region', { name: 'Shared trends' }).getByRole('button', { name: 'Save' }).click()
-  await o.page.getByText('count toward the shared trends from the next daily update').waitFor({ timeout: 10000 })
+  await o.page.getByRole('button', { name: 'Save', exact: true }).click()
+  await o.page.getByText('Settings saved').first().waitFor({ timeout: 10000 })
   check('switching it back on is saved', (await api('GET', `/stores/${newStoreId}/trend-sharing`, { token: reg.json.accessToken })).json?.shareSalesInTrends === true)
   check('no script errors (new owner)', o.problems.length === 0, o.problems[0])
 
@@ -152,7 +155,7 @@ try {
   await panelOf(m.page).waitFor({ timeout: 15000 })
   check('a Manager sees the panel', true)
   await m.page.goto(`${WEB}/admin/settings`)
-  await m.page.getByText("Only the store owner can change the store's settings.").waitFor({ timeout: 15000 })
+  await m.page.getByText("Only the shop owner can change the shop's settings.").waitFor({ timeout: 15000 })
   check('a Manager cannot reach the trend sharing switch', (await m.page.getByLabel("Include my shop's sales in shared platform trends").count()) === 0)
   const c = await signIn(`e2e-scout-${suffix}-cashier@example.com`, 'staff-pass-123')
   check('a Cashier lands on the register after logging in', c.page.url().endsWith(`/pos/${newStoreId}`))

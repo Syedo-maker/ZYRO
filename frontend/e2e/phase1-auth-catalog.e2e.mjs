@@ -68,21 +68,23 @@ await step('logged-out visitors are sent to login', async () => {
   check('design: the Plus Jakarta Sans and Instrument Serif web fonts actually load', fonts.display && fonts.body && fonts.serif && fonts.loaded.some((f) => /Plus Jakarta Sans/.test(f)) && fonts.loaded.some((f) => /Instrument Serif/.test(f)), JSON.stringify(fonts.loaded))
   await page.getByRole('link', { name: 'Create one' }).click()
   // The URL changes before React swaps the pages; typing now would fill the old login form.
-  await page.getByRole('heading', { name: 'Create your store' }).waitFor()
+  await page.getByRole('heading', { name: 'Create your shop' }).waitFor()
 })
 
 await step('register', async () => {
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByLabel('Store name').fill(storeName)
-  check('register: store URL is suggested from the store name', (await page.getByLabel('Store URL').inputValue()) === `aurora-${suffix}`)
+  await page.getByLabel('Shop name').fill(storeName)
+  check('register: three fields are enough; the link and the currency are filled in already', await page.getByText(`/s/aurora-${suffix}`).isVisible() && (await page.getByLabel('Shop link').count()) === 0)
+  await page.getByRole('button', { name: 'Change', exact: true }).click()
+  check('register: store URL is suggested from the shop name', (await page.getByLabel('Shop link').inputValue()) === `aurora-${suffix}`)
   // The address field tidies what is typed as it is typed (lower case, spaces as dashes, nothing else),
   // so the owner sees the address they will really get. It is not sent: the store is made further down.
-  const slugField = page.getByLabel('Store URL')
+  const slugField = page.getByLabel('Shop link')
   const slugStatus = page.locator('#storeSlug-status')
   await slugField.fill('Bad Slug!')
   check('register: a typed store URL is tidied into a valid address', (await slugField.inputValue()) === 'bad-slug')
-  check('register: the store link shows the tidied address', (await page.getByLabel('Your store link').innerText()).endsWith('/s/bad-slug'))
+  check('register: the shop link shows the tidied address', (await page.getByLabel('Web address').innerText()).endsWith('/s/bad-slug'))
 
   // Still invalid after tidying: too short. The browser blocks it before any request.
   const registerCalls = []
@@ -90,7 +92,7 @@ await step('register', async () => {
   page.on('request', countRegister)
   await slugField.fill('a!')
   check('register: an address still too short after tidying is explained', (await slugField.inputValue()) === 'a' && (await slugStatus.innerText()) === 'Use at least 3 letters, numbers or dashes.')
-  await page.getByRole('button', { name: 'Create store' }).click()
+  await page.getByRole('button', { name: 'Create shop' }).click()
   await page.waitForTimeout(400)
   check('register: an invalid store URL is blocked by the browser before any request', page.url().endsWith('/register') && registerCalls.length === 0, `${registerCalls.length} register requests`)
 
@@ -98,9 +100,9 @@ await step('register', async () => {
   await slugField.fill('Demo Scout Shop')
   await page.getByText('This address cannot be used. Try another.').waitFor()
   check('register: a reserved address is shown tidied and marked as unusable', (await slugField.inputValue()) === 'demo-scout-shop')
-  await page.getByRole('button', { name: 'Create store' }).click()
+  await page.getByRole('button', { name: 'Create shop' }).click()
   await page.getByRole('alert').waitFor()
-  check('register: the server refuses the reserved address and no store is made', page.url().endsWith('/register') && registerCalls.length === 1)
+  check('register: the server refuses the reserved address and no shop is made', page.url().endsWith('/register') && registerCalls.length === 1)
   page.off('request', countRegister)
 
   // An address another store already has: marked as taken, and the button waits for another one.
@@ -110,26 +112,26 @@ await step('register', async () => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email: `p1e2e-taken-${suffix}@example.com`, password, storeName: 'Taken address', storeSlug: takenSlug }),
   })
-  check('register: setup made a store with the address to collide with', taken.status === 201, String(taken.status))
+  check('register: setup made a shop with the address to collide with', taken.status === 201, String(taken.status))
   await slugField.fill(takenSlug)
   await page.getByText('already taken').waitFor()
-  check('register: an address already in use is marked as taken and cannot be submitted', await page.getByRole('button', { name: 'Create store' }).isDisabled())
+  check('register: an address already in use is marked as taken and cannot be submitted', await page.getByRole('button', { name: 'Create shop' }).isDisabled())
 
   await slugField.fill(`aurora-${suffix}`)
   await page.getByText('available', { exact: true }).waitFor()
   // Sign-up starts on the rupee; this store sells in dollars, so the price checks below read $.
-  check('register: the currency choice starts on the Pakistani rupee', (await page.getByLabel('Currency your prices are in').inputValue()) === 'PKR')
-  await page.getByLabel('Currency your prices are in').selectOption('USD')
-  await page.getByRole('button', { name: 'Create store' }).click()
+  check('register: the currency choice starts on the Pakistani rupee', (await page.getByLabel('Currency').inputValue()) === 'PKR')
+  await page.getByLabel('Currency').selectOption('USD')
+  await page.getByRole('button', { name: 'Create shop' }).click()
   await page.waitForURL('**/admin/dashboard')
   await page.getByRole('region', { name: 'Set up your shop' }).waitFor()
   check('register: lands on Home, with the steps for setting the shop up', true)
   await page.getByRole('button', { name: `Account menu for ${email}` }).waitFor()
   await page.getByText(storeName).first().waitFor()
-  check('register: header shows the store name and the account email', true)
+  check('register: header shows the shop name and the account email', true)
   await page.goto(`${WEB}/admin/products`)
   await page.getByText('No products yet').waitFor()
-  check('products: empty state for a new store', true)
+  check('products: empty state for a new shop', true)
 })
 
 await step('session persistence across reloads', async () => {
@@ -211,7 +213,7 @@ await step('edit and delete', async () => {
 await step('logout and login', async () => {
   // Sign out lives in the account menu (Prompt 9).
   await page.getByRole('button', { name: /^Account menu for / }).click()
-  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Log out' }).click()
   await page.getByRole('heading', { name: 'Log in' }).waitFor()
   check('logout: returns to the login page', true)
   await page.goto(`${WEB}/admin/products`)
@@ -237,7 +239,7 @@ await step('orders nav and empty state work for a fresh store', async () => {
   check('nav: Orders page opens from the sidebar', true)
   await page.getByRole('link', { name: 'Settings' }).click()
   await page.getByRole('heading', { name: 'Settings' }).waitFor()
-  check('nav: the owner opens Settings from the sidebar, and the store sells in the currency chosen at sign-up', (await page.getByRole('region', { name: 'Currency' }).getByLabel('Currency').inputValue()) === 'USD')
+  check('nav: the owner opens Settings from the sidebar, and the shop sells in the currency chosen at sign-up', (await page.getByRole('region', { name: 'Currency' }).getByLabel('Currency').inputValue()) === 'USD')
 })
 
 check('no console errors or uncaught exceptions', consoleErrors.length === 0, consoleErrors.slice(0, 3).join(' | '))

@@ -71,7 +71,7 @@ async function page(viewport = { width: 1280, height: 900 }) {
 async function signIn(p, email, landing = /\/admin/) {
   await p.getByLabel('Email').fill(email)
   await p.getByLabel('Password').fill(password)
-  await p.getByRole('button', { name: /log in|sign in/i }).click()
+  await p.getByRole('button', { name: /log in|log in/i }).click()
   await p.waitForURL(landing)
 }
 async function payInBrowser(o, transactionId, reply) {
@@ -112,9 +112,9 @@ try {
   const ap = await page()
   await ap.goto(link)
   await ap.waitForURL('**/login')
-  check('opening the link signed out asks the approver to sign in first', true)
+  check('opening the link logged out asks the approver to log in first', true)
   await signIn(ap, APPROVERS[0], /plan-requests\/review/)
-  check('after signing in, the approver lands back on the review page', await visible(ap.getByRole('heading', { name: 'E2E Plan pkr' })))
+  check('after logging in, the approver lands back on the review page', await visible(ap.getByRole('heading', { name: 'E2E Plan pkr' })))
   check('the automatic checks are shown, and all passed', await visible(ap.getByText('All checks passed')))
   check('the proof screenshot is shown', await visible(ap.getByRole('img', { name: `Payment proof for ${reference}` })))
   await ap.getByRole('button', { name: /^Approve:/ }).click()

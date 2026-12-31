@@ -100,7 +100,7 @@ await step('home', cp, async () => {
   await cp.goto(S)
   await cp.getByRole('heading', { level: 1, name: `Aurora ${suffix}` }).waitFor()
   await cp.getByRole('heading', { name: 'New arrivals' }).waitFor()
-  check('home: shows the store name, new arrivals and the category navigation', (await cp.getByRole('navigation', { name: 'Categories' }).getByRole('link').count()) >= 5)
+  check('home: shows the shop name, new arrivals and the category navigation', (await cp.getByRole('navigation', { name: 'Categories' }).getByRole('link').count()) >= 5)
   await cp.getByRole('listitem').filter({ hasText: 'Add to cart' }).nth(7).waitFor()
   check('home: the eight newest products are listed with a price and an Add to cart button', (await cp.getByRole('listitem').filter({ hasText: 'Add to cart' }).count()) === 8)
   check('home: categories are listed with how many products each holds', (await cp.getByRole('link', { name: /filler\s*12 products/ }).count()) === 1 && (await cp.getByRole('link', { name: /kitchen\s*2 products/ }).count()) === 1)
@@ -191,7 +191,7 @@ await step('product page as a visitor', cp, async () => {
   check('product: breadcrumb links to its category', (await cp.getByRole('navigation', { name: 'Breadcrumb' }).getByRole('link', { name: 'stationery' }).count()) === 1)
   await cp.getByRole('heading', { name: 'Customer reviews' }).waitFor()
   await cp.getByText('No reviews yet. Be the first to review this product.').waitFor()
-  check('product: an empty reviews section invites the first review, and asks a visitor to sign in', (await cp.getByRole('link', { name: 'Sign in to write a review' }).count()) === 1)
+  check('product: an empty reviews section invites the first review, and asks a visitor to log in', (await cp.getByRole('link', { name: 'Log in to write a review' }).count()) === 1)
   check('product: quantity cannot go below 1 or above the stock', await cp.getByLabel('Decrease quantity').isDisabled())
   await cp.getByLabel('Increase quantity').click()
   await cp.getByLabel('Increase quantity').click()
@@ -213,12 +213,12 @@ await step('sold out product', cp, async () => {
 
 await step('customer sign-up from the review prompt', cp, async () => {
   await cp.goto(`${S}/products/${notebook}`)
-  await cp.getByRole('link', { name: 'Sign in to write a review' }).click()
-  await cp.getByRole('heading', { level: 1, name: 'Sign in' }).waitFor()
-  check('account: signing in from a product remembers where to return to', cp.url().includes('next='))
+  await cp.getByRole('link', { name: 'Log in to write a review' }).click()
+  await cp.getByRole('heading', { level: 1, name: 'Log in' }).waitFor()
+  check('account: logging in from a product remembers where to return to', cp.url().includes('next='))
   await cp.getByLabel('Email').fill(custEmail)
   await cp.getByLabel('Password').fill('wrong-password')
-  await cp.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await cp.getByRole('button', { name: 'Log in', exact: true }).click()
   await cp.getByRole('alert').filter({ hasText: 'Invalid credentials' }).waitFor()
   check('account: a wrong password (or an account that does not exist yet) says "Invalid credentials"', true)
   await cp.getByRole('link', { name: 'Create an account' }).click()
@@ -234,7 +234,7 @@ await step('customer sign-up from the review prompt', cp, async () => {
   await cp.getByRole('button', { name: 'Create account' }).click()
   await cp.waitForURL(new RegExp(`/products/${notebook}`))
   await cp.getByRole('heading', { level: 1, name: 'Notebook' }).waitFor()
-  check('account: after creating the account the shopper lands back on the product, signed in (header shows their first name)', (await cp.getByRole('link', { name: 'Aisha' }).count()) === 1)
+  check('account: after creating the account the shopper lands back on the product, logged in (header shows their first name)', (await cp.getByRole('link', { name: 'Aisha' }).count()) === 1)
 })
 
 await step('write, edit and delete a review', cp, async () => {
@@ -265,8 +265,10 @@ await step('write, edit and delete a review', cp, async () => {
   await cp.getByText('Your review was updated.').waitFor()
   await cp.locator('#reviews').getByText('5.0', { exact: true }).first().waitFor({ timeout: 10000 }).catch(() => undefined) // the average reloads after the message
   check('review: editing to 5 stars updates the average to 5.0', (await cp.locator('#reviews').getByText('5.0', { exact: true }).count()) >= 1)
-  await cp.getByText('5.0, 1 review').waitFor() // the header re-fetches its own rating independently of the reviews section
-  check('review: the product header shows the new rating as well', (await cp.getByText('5.0, 1 review').count()) === 1)
+  // The product's header re-fetches its own rating independently of the reviews section.
+  const top = cp.locator('main a[href="#reviews"]')
+  await top.getByRole('img', { name: /5\.0 out of 5/ }).waitFor()
+  check('review: the product header shows the new rating as well', /1 review/.test(await top.innerText()))
 
   await cp.locator('#reviews').getByRole('button', { name: 'Delete' }).click()
   await cp.getByRole('dialog').getByText('Delete your review?').waitFor()
@@ -336,7 +338,7 @@ await step('the order in the account', cp, async () => {
   await cp.getByRole('heading', { name: 'Your orders' }).waitFor()
   await cp.getByRole('link', { name: /Order #1/ }).waitFor()
   check('account: the signed-in shopper sees the order they just placed, with its total and status', (await cp.getByRole('link', { name: /Order #1.*Processing/ }).count()) === 1 && (await cp.getByText(/Ceramic Mug/).count()) >= 1)
-  check('account: greets the shopper by name and shows their email', (await cp.getByRole('heading', { name: 'Hello, Aisha Khan' }).count()) === 1 && (await cp.getByText(custEmail).count()) === 1)
+  check('account: the page is the shopper\'s orders, and says whose account it is', (await cp.getByRole('heading', { level: 1, name: 'Your orders' }).count()) === 1 && (await cp.getByText(custEmail).count()) >= 1)
   await cp.getByRole('link', { name: /Order #1/ }).click()
   await cp.getByRole('heading', { level: 1, name: 'Order #1' }).waitFor()
   const text = await cp.locator('main').innerText()
@@ -359,17 +361,17 @@ await step('verified purchase review', cp, async () => {
   check('review: a shopper who bought the product gets the "Verified purchase" badge', (await cp.locator('#reviews').getByText('Verified purchase').count()) >= 1)
 })
 
-await step('sign out and back in', cp, async () => {
+await step('log out and back in', cp, async () => {
   await cp.goto(`${S}/account`)
-  await cp.getByRole('button', { name: 'Sign out' }).click()
+  await cp.getByRole('button', { name: 'Log out' }).click()
   await cp.waitForURL(new RegExp(`${S.replace(/\//g, '\\/')}$`))
-  check('account: signing out returns to the store and the header offers Sign in', (await cp.getByRole('link', { name: 'Sign in' }).count()) === 1)
+  check('account: logging out returns to the shop and the header offers Log in', (await cp.getByRole('link', { name: 'Log in' }).count()) === 1)
   await cp.goto(`${S}/account`)
   await cp.waitForURL(/account\/login/)
-  check('account: the account page asks a signed-out visitor to sign in first', true)
+  check('account: the account page asks a signed-out visitor to log in first', true)
   await cp.getByLabel('Email').fill(custEmail)
   await cp.getByLabel('Password').fill(password)
-  await cp.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await cp.getByRole('button', { name: 'Log in', exact: true }).click()
   await cp.getByRole('heading', { name: 'Your orders' }).waitFor()
   check('account: signing back in returns to the account page', true)
 })
@@ -460,10 +462,7 @@ await step('marketing', op, async () => {
   await op.getByText('Discount code updated.').waitFor()
   await op.getByRole('row').filter({ hasText: 'WELCOME5' }).getByText('0 of 5').waitFor({ timeout: 5000 }).catch(() => undefined)
   check('marketing: the limit can be changed afterwards', /0 of 5/.test(await op.getByRole('row').filter({ hasText: 'WELCOME5' }).innerText()))
-  // The two figures from the marketing wireframe: sales by category (this store has sold by now) and recovery emails (none sent yet).
-  const byCategory = op.getByRole('region', { name: 'Sales by category, last 30 days' })
-  await byCategory.getByRole('listitem').first().waitFor()
-  check('marketing: sales by category lists the categories sold, with revenue and share', (await byCategory.getByRole('listitem').count()) >= 1 && /\$[\d,.]+, \d+%/.test(await byCategory.innerText()))
+  // How the reminder emails are doing (none sent yet). Sales by category are in Reports, not repeated here.
   check('marketing: cart-recovery performance says plainly that no emails have gone out yet', await op.getByRole('region', { name: 'Abandoned-cart recovery' }).getByText('No recovery emails sent yet').isVisible())
   await shot(op, 'marketing')
   // the storefront now refuses the switched-off code
@@ -478,7 +477,8 @@ await step('marketing', op, async () => {
 })
 
 await step('reviews admin', op, async () => {
-  await op.getByRole('link', { name: 'Reviews' }).click()
+  await op.getByRole('link', { name: 'Products', exact: true }).click()
+  await op.getByRole('link', { name: 'Reviews', exact: true }).click()
   await op.getByRole('heading', { level: 1, name: 'Reviews' }).waitFor()
   await op.getByText('Keeps coffee hot for ages.').waitFor()
   check('reviews admin: shows every review with its product, stars and the verified badge', (await op.getByRole('listitem').filter({ hasText: 'Ceramic Mug' }).getByText('Verified purchase').count()) === 1 && (await op.getByRole('listitem').filter({ hasText: 'Notebook' }).count()) === 1)
@@ -497,12 +497,12 @@ await step('reviews admin', op, async () => {
   await op.getByLabel(/Your public reply/).fill('Thank you, Aisha!')
   await op.getByRole('button', { name: 'Post reply' }).click()
   await op.getByText('Thank you, Aisha!').first().waitFor()
-  check('reviews admin: the store can reply to a review', true)
+  check('reviews admin: the shop can reply to a review', true)
   await shot(op, 'reviews-admin')
   // what the shopper sees now: the hidden review is gone from the public list, but its author still sees it, marked hidden
   await cp.goto(`${S}/products/${mug}`)
   await cp.getByRole('heading', { name: 'Customer reviews' }).waitFor()
-  await cp.getByText('Hidden by the store').waitFor()
+  await cp.getByText('Hidden by the shop').waitFor()
   check('reviews admin: a hidden review leaves the public list and the average (no reviews are counted), and its author is told it is hidden', (await cp.getByText('No reviews yet. Be the first to review this product.').count()) === 1)
   await cp.goto(`${S}/products/${notebook}`)
   await cp.getByRole('heading', { name: 'Customer reviews' }).waitFor()

@@ -68,7 +68,7 @@ try {
   await page.getByRole('status').filter({ hasText: 'Your password has been changed' }).waitFor({ timeout: 15000 })
   check('the new password is saved and the page says so', true)
 
-  await page.getByRole('link', { name: 'Log in' }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Log in' }).click()
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill('old-password-1')
   await page.getByRole('button', { name: /^log in$/i }).click()

@@ -62,7 +62,7 @@ try {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL('**/admin/**')
 
   // 1. A new shop has no categories: saving says so, instead of the vague sentence.

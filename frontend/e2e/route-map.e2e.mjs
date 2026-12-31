@@ -1,6 +1,6 @@
 // The route map on screen (December 2026): opens the pages listed in the shared route map
 // (src/lib/routeMap.ts) as each role, and checks that the way back on screen is the one the table
-// gives: the right words, a real link to the right address, at least 44 px tall, and no sideways
+// gives, and that there is none where the table says the header already leads: the right words, a real link to the right address, at least 44 px tall, and no sideways
 // scroll. At 1280 px and 390 px. A row that needs data this spec does not make (one plan payment,
 // one order, a card payment result) is covered by its own spec and skipped here.
 //
@@ -12,7 +12,6 @@
 // Afterwards run backend/scripts/cleanup-test-data.ts (emails and slugs use the e2e- prefix).
 import { chromium } from 'playwright'
 import { ROUTE_MAP, fill } from '../src/lib/routeMap.ts'
-import { backLabel } from '../src/lib/navigation.ts'
 import { requiredAddress } from './addresses.mjs'
 
 const WEB = requiredAddress('WEB')
@@ -84,24 +83,25 @@ function expected(row, role) {
   if (row.path === '*') return { url: '/no-such-page', name: role === 'visitor' ? 'Go to the home page' : null, to: r.home, any: true }
   const b = row.back
   switch (b.kind) {
-    case 'landing':
-      return role === 'visitor' && row.path !== '/pos/login' ? { url, name: 'Back to the home page', to: '/' } : null
-    case 'own-home':
-      return { url, name: backLabel(r.home), to: r.home }
-    case 'store-home':
-      return role === 'owner' && url !== r.home ? { url, name: 'Home', to: r.home, short: true } : null
+    case 'none':
+      // The rule: no back button where the header already leads. Checked on every page the role can open.
+      if (row.area === 'dashboard' ? role !== 'owner' : row.area === 'platform' ? role !== 'admin' : row.area === 'register' ? role !== 'cashier' : false) return null
+      if (/at once|email|production/.test(b.why)) return null
+      if (row.area === 'sign-in' && role !== 'visitor') return null
+      if (row.path.endsWith('/account') && role === 'visitor') return null
+      if (row.path.includes('/account/') && role !== 'visitor') return null
+      if (row.path.includes('/checkout/')) return null
+      return { url, none: true }
+    case 'list':
+      return { url, none: true }
     case 'dashboard-fallback':
-      return role === 'owner' ? { url, name: 'Home', to: r.home, short: true } : null
+      return role === 'owner' ? { url, name: 'Back to dashboard', to: r.home } : null
     case 'fixed':
       if (/:(id|orderId)\b/.test(row.path) || row.path.endsWith('/review')) return null
       if (row.area === 'platform') return role === 'admin' ? { url, name: b.label, to: fill(b.to, params) } : null
       if (row.area === 'dashboard') return role === 'owner' ? { url, name: b.label, to: fill(b.to, params) } : null
       // A shop's own pages link to it by its name in the address, whatever the address opened had.
       return { url, name: b.label, to: fill(b.to, row.path.startsWith('/store/') ? { ...params, storeId: B.slug } : params) }
-    case 'shop':
-      if (row.path.endsWith('/account') && role === 'visitor') return null
-      if (row.path.includes('/account/') && role !== 'visitor') return null
-      return { url, name: `Back to ${B.name}`, to: `/store/${B.slug}` }
     case 'tabs':
       if (role !== 'cashier' || row.path.endsWith('/summary')) return null
       return { url, name: 'Register', to: `/pos/${A.id}` }
@@ -127,7 +127,7 @@ try {
       await page.goto(`${WEB}/login`)
       await page.getByLabel('Email').fill(r.email)
       await page.getByLabel('Password').fill(PASSWORD)
-      await page.getByRole('button', { name: /log in|sign in/i }).click()
+      await page.getByRole('button', { name: /log in|log in/i }).click()
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 })
     }
     // A filled cart in store B, so its checkout page opens.
@@ -143,6 +143,13 @@ try {
         const name = want.name ?? (role === 'visitor' ? 'Go to the home page' : null)
         const tag = `${vw} ${role}: ${row.path}`
         await page.goto(`${WEB}${want.url}`)
+        if (want.none) {
+          await appears(page.locator('main h1, main h2, main form'))
+          checked += 1
+          check(`${tag} has no back button (${row.back.why ?? 'opened from a link'})`, (await page.locator('main').getByRole('link', { name: /^Back to / }).count()) === 0)
+          check(`${tag} has no sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+          continue
+        }
         // The 404 page for a signed-in person words the link by its home ("Go to dashboard" and so on).
         const link = name ? page.getByRole('link', { name, exact: true }) : page.locator(`main a[href="${want.to}"]`)
         if (!(await appears(link))) {

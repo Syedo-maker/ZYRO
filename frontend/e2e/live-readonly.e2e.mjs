@@ -68,12 +68,12 @@ check('an error says nothing about the code behind it', bad.status === 400 && !/
 const demoStore = (await get(`/stores/by-slug/${DEMO_STORE_SLUG}`)).json
 const demoProducts = (await get(`/stores/${demoStore?.id}/products?limit=5`)).json
 const demoProduct = (demoProducts?.data ?? demoProducts?.items ?? demoProducts ?? [])[0]
-check('the demo store has products', Boolean(demoStore?.id && demoProduct?.title))
+check('the demo shop has products', Boolean(demoStore?.id && demoProduct?.title))
 // The shop directory rule (owner, 2026-12-15): listed from 1 product, "New store" under 3, demo last.
 const directory = (await get('/stores?limit=60')).json?.stores ?? []
 check('directory: every listed shop has at least 1 product', directory.length > 0 && directory.every((s) => s.productCount >= 1), directory.map((s) => `${s.slug}:${s.productCount}`).join(' '))
-check('directory: "New store" marks exactly the real shops with fewer than 3 products', directory.every((s) => s.newStore === (!s.demo && s.productCount < 3)))
-check('directory: the demo store comes after every real shop', directory.findIndex((s) => s.demo) === -1 || directory.slice(directory.findIndex((s) => s.demo)).every((s) => s.demo))
+check('directory: "New shop" marks exactly the real shops with fewer than 3 products', directory.every((s) => s.newStore === (!s.demo && s.productCount < 3)))
+check('directory: the demo shop comes after every real shop', directory.findIndex((s) => s.demo) === -1 || directory.slice(directory.findIndex((s) => s.demo)).every((s) => s.demo))
 const preview = await (await fetch(`${WEB}/store/${demoStore?.id}/products/${demoProduct?.id}`, { headers: { 'User-Agent': 'WhatsApp/2.24.8.78 A' } })).text()
 check('a link shared on WhatsApp gets a preview', preview.includes('og:title') && preview.includes('og:image'))
 
@@ -93,7 +93,7 @@ async function signIn(page, email, pass, landing) {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(pass)
-  await page.getByRole('button', { name: /sign in|log in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL(landing)
 }
 /** Ends the page's own session on the server (its refresh token), then closes it. */
@@ -126,20 +126,20 @@ async function run(name, viewport) {
 
   await step('landing page, light and dark', visitor, async () => {
     await visitor.goto(WEB)
-    await visitor.getByRole('link', { name: 'Start your store free' }).first().waitFor()
+    await visitor.getByRole('link', { name: 'Start free' }).first().waitFor()
     check(label('the landing page opens and fits'), await fits(visitor))
     await visitor.getByRole('complementary', { name: 'Cookies' }).getByRole('button', { name: 'OK' }).click()
   })
 
   await step('shop directory', visitor, async () => {
     await visitor.goto(`${WEB}/shop`)
-    const cards = visitor.getByRole('list').first().locator(':scope > li')
+    const cards = visitor.locator('main li').filter({ has: visitor.locator('h2') })
     await cards.first().waitFor()
     const texts = await cards.allInnerTexts()
     const shown = directory.slice(0, texts.length)
     check(label('/shop shows the listed shops'), texts.length === Math.min(directory.length, 24), `${texts.length} cards`)
-    check(label('each new store carries the "New store" badge, and no other shop does'), shown.every((s, i) => /New store/.test(texts[i] ?? '') === s.newStore))
-    check(label('the demo store carries the "Demo store" badge'), shown.every((s, i) => /Demo store/.test(texts[i] ?? '') === s.demo))
+    check(label('each new shop carries the "New shop" badge, and no other shop does'), shown.every((s, i) => /New shop/.test(texts[i] ?? '') === s.newStore))
+    check(label('the demo shop carries the "Demo shop" badge'), shown.every((s, i) => /Demo shop/.test(texts[i] ?? '') === s.demo))
     check(label('/shop fits'), await fits(visitor))
   })
 
@@ -148,18 +148,20 @@ async function run(name, viewport) {
     const watch = (r) => { if (r.method() === 'POST' && /\/auth\/register/.test(r.url())) submitted += 1 }
     visitor.on('request', watch)
     await visitor.goto(`${WEB}/register`)
-    for (const field of ['Email', 'Store name', 'Store URL', 'Currency your prices are in']) await visitor.getByLabel(field, { exact: field !== 'Email' }).first().waitFor()
+    for (const field of ['Email', 'Shop name']) await visitor.getByLabel(field, { exact: field !== 'Email' }).first().waitFor()
     await visitor.getByLabel('Password', { exact: true }).waitFor()
-    await visitor.getByLabel('Store name').fill('Live Check Form Only')
-    check(label('the Store URL is suggested from the store name'), (await visitor.getByLabel('Store URL').inputValue()) === 'live-check-form-only')
-    await visitor.getByLabel('Store URL').fill('Bad Slug!')
-    check(label('a typed Store URL is tidied as it is typed'), (await visitor.getByLabel('Store URL').inputValue()) === 'bad-slug')
-    check(label('the store link shows the tidied address'), (await visitor.getByLabel('Your store link').innerText()).endsWith('/s/bad-slug'))
-    await visitor.getByLabel('Store URL').fill('a')
-    check(label('a too-short Store URL is explained'), (await visitor.locator('#storeSlug-status').innerText()) === 'Use at least 3 letters, numbers or dashes.')
-    await visitor.getByLabel('Store URL').fill('Demo Scout Shop')
+    await visitor.getByLabel('Shop name').fill('Live Check Form Only')
+    await visitor.getByRole('button', { name: 'Change', exact: true }).click()
+    await visitor.getByLabel('Currency').waitFor()
+    check(label('the Shop URL is suggested from the shop name'), (await visitor.getByLabel('Shop link').inputValue()) === 'live-check-form-only')
+    await visitor.getByLabel('Shop link').fill('Bad Slug!')
+    check(label('a typed Shop link is tidied as it is typed'), (await visitor.getByLabel('Shop link').inputValue()) === 'bad-slug')
+    check(label('the shop link shows the tidied address'), (await visitor.getByLabel('Web address').innerText()).endsWith('/s/bad-slug'))
+    await visitor.getByLabel('Shop link').fill('a')
+    check(label('a too-short Shop link is explained'), (await visitor.locator('#storeSlug-status').innerText()) === 'Use at least 3 letters, numbers or dashes.')
+    await visitor.getByLabel('Shop link').fill('Demo Scout Shop')
     await visitor.getByText('This address cannot be used. Try another.').waitFor()
-    check(label('a reserved Store URL is marked as unusable'), true)
+    check(label('a reserved Shop link is marked as unusable'), true)
     check(label('the sign-up form fits'), await fits(visitor))
     visitor.off('request', watch)
     check(label('the sign-up form was never sent'), submitted === 0, `${submitted} sign-up requests`)
@@ -171,7 +173,7 @@ async function run(name, viewport) {
     check(label('the forgot-password page loads'), await visitor.getByRole('button', { name: 'Send reset link' }).isVisible())
   })
 
-  await step('live test account: sign in, cookie, stay signed in, sign out', visitor, async () => {
+  await step('live test account: log in, cookie, stay logged in, log out', visitor, async () => {
     const page = await newPage(viewport)
     current = page
     await signIn(page, LIVE_CHECK_EMAIL, LIVE_CHECK_PASSWORD, /\/shop/)
@@ -184,18 +186,18 @@ async function run(name, viewport) {
     await page.goto(`${WEB}/admin/dashboard`)
     await restored
     await page.waitForURL(/\/(shop|login)/)
-    check(label('still signed in after a reload'), /\/shop/.test(page.url()), page.url().replace(WEB, ''))
+    check(label('still logged in after a reload'), /\/shop/.test(page.url()), page.url().replace(WEB, ''))
     await signOutAndClose(page)
   })
 
   const shopper = await newPage(viewport)
-  await step('demo store, product, cart and checkout pages', shopper, async () => {
+  await step('demo shop, product, cart and checkout pages', shopper, async () => {
     await shopper.goto(`${WEB}/store/${demoStore.id}`)
     const image = shopper.locator('main img').first()
     await image.waitFor()
     const src = (await image.getAttribute('src')) ?? ''
-    check(label('the demo store shows its pictures'), (await imageShown(image)) && /\/demo-assets\/|\.blob\.core\.windows\.net\//.test(src), new URL(src, WEB).host)
-    check(label('the demo store fits'), await fits(shopper))
+    check(label('the demo shop shows its pictures'), (await imageShown(image)) && /\/demo-assets\/|\.blob\.core\.windows\.net\//.test(src), new URL(src, WEB).host)
+    check(label('the demo shop fits'), await fits(shopper))
     await shopper.goto(`${WEB}/store/${demoStore.id}/products/${demoProduct.id}`)
     await shopper.getByRole('heading', { name: demoProduct.title }).first().waitFor()
     check(label('a product page loads'), true)
@@ -238,7 +240,7 @@ async function run(name, viewport) {
     current = manager
     await signIn(manager, demo('manager'), DEMO_PASSWORD, /\/admin/)
     await manager.goto(`${WEB}/admin/theme`)
-    await manager.getByText(/Only the store owner can change/).waitFor()
+    await manager.getByText(/Only the shop owner can change/).waitFor()
     check(label('the Manager cannot open Theme Studio'), true)
     await signOutAndClose(manager)
     const cashier = await newPage(viewport)

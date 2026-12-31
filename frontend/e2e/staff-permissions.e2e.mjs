@@ -52,7 +52,7 @@ async function signIn(email, password) {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL(/\/(admin|pos)\//) // a Cashier starts at the register
   return { page, refused, problems }
 }
@@ -65,7 +65,7 @@ try {
   await m.page.getByRole('row').filter({ hasText: 'Brass Lamp' }).waitFor({ timeout: 15000 })
   check('cashier: the products list is shown', true)
   const notice = m.page.getByRole('status').filter({ hasText: 'Products permission' })
-  check('cashier: it says why products cannot be changed here, and who to ask', (await notice.count()) === 1 && /ask the store owner/.test(await notice.innerText()))
+  check('cashier: it says why products cannot be changed here, and who to ask', (await notice.count()) === 1 && /ask the shop owner/.test(await notice.innerText()))
   check('cashier: no "Add product", no Edit or Delete', (await m.page.getByRole('link', { name: 'Add product' }).count()) === 0 && (await m.page.getByRole('link', { name: 'Edit Brass Lamp' }).count()) === 0)
   check('cashier: stock is shown as a number, without the stock buttons', (await m.page.getByLabel('Stock for Brass Lamp', { exact: true }).count()) === 0 && /\b4\b/.test(await m.page.getByRole('row').filter({ hasText: 'Brass Lamp' }).innerText()))
   check('cashier: Categories is not in the sidebar', (await m.page.locator('aside a', { hasText: 'Categories' }).count()) === 0)
@@ -102,11 +102,11 @@ try {
     m.page.off('request', onRequest)
     const main = m.page.locator('main')
     let controls = 0
-    // The one link allowed is the way back to the Cashier's home, the register (December 2026).
+    // The one link allowed is the way to the Cashier's home, the register (December 2026).
     for (const role of ['button', 'tab', 'table', 'textbox', 'combobox']) controls += await main.getByRole(role).count()
-    controls += await main.getByRole('link').filter({ hasNotText: /^Back to the register$/ }).count()
+    controls += await main.getByRole('link').filter({ hasNotText: /^Go to the register$/ }).count()
     check(`cashier: ${path} shows only its title and why`, controls === 0, `${controls} controls`)
-    check(`cashier: ${path} offers a way back to the register`, (await main.getByRole('link', { name: 'Back to the register', exact: true }).getAttribute('href')) === `/pos/${storeId}`)
+    check(`cashier: ${path} offers the way to the register`, (await main.getByRole('link', { name: 'Go to the register', exact: true }).getAttribute('href')) === `/pos/${storeId}`)
     check(`cashier: ${path} asks the server for none of its data`, asked.length === 0, asked.join(', '))
   }
   check('cashier: Shipping shows no delivery areas', (await m.page.goto(`${WEB}/admin/shipping`), await m.page.waitForTimeout(1000), await m.page.getByText('Lahore').count()) === 0)

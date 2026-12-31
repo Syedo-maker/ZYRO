@@ -101,21 +101,15 @@ function wayBack(pathname, role) {
   const b = entry.back
   switch (b.kind) {
     case 'none':
+    case 'list':
+      return { absent: true }
     case 'error-home':
       return null
-    case 'landing':
-      return role === 'visitor' ? { label: 'Back to the home page', to: '/' } : null
-    case 'own-home':
-      return { label: backLabel(home), to: home }
-    case 'store-home':
     case 'dashboard-fallback':
       if (pathname.startsWith('/admin/platform')) return { label: 'Back to Platform', to: '/admin/platform' }
-      // Owners and Managers have Home in the sidebar; a Cashier's home is the register.
-      return pathname === home ? null : { label: home === '/admin/dashboard' ? 'Home' : backLabel(home), to: home }
+      return { label: backLabel(home), to: home }
     case 'fixed':
       return { label: b.label, to: fill(b.to, params) }
-    case 'shop':
-      return { label: `Back to ${SHOPS[params.storeId] ?? ''}`, to: `/store/${params.storeId}` }
     case 'tabs':
       return { label: 'Register', to: `/pos/${params.storeId}` }
     default:
@@ -126,7 +120,7 @@ function wayBack(pathname, role) {
 /** The parent page in the table, in words, for the report. */
 function parentOf(pathname, role) {
   const w = wayBack(pathname, role)
-  if (!w) return '-'
+  if (!w || w.absent) return '-'
   if (w.missingRow) return 'NO ROW'
   return w.to ? (findRoute(w.to)?.entry.path ?? w.to) : w.label
 }
@@ -145,7 +139,7 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAeklEQVR
   await p.goto(`${WEB}/login`)
   await p.getByLabel('Email').fill(A.email)
   await p.getByLabel('Password').fill(PASSWORD)
-  await p.getByRole('button', { name: /log in|sign in/i }).click()
+  await p.getByRole('button', { name: /log in|log in/i }).click()
   await p.waitForURL(/\/admin/)
   await p.goto(`${WEB}/admin/upgrade`)
   await p.getByRole('button', { name: 'Get my reference code' }).click()
@@ -192,7 +186,7 @@ try {
       await page.goto(`${WEB}/login`)
       await page.getByLabel('Email').fill(r.email)
       await page.getByLabel('Password').fill(PASSWORD)
-      await page.getByRole('button', { name: /log in|sign in/i }).click()
+      await page.getByRole('button', { name: /log in|log in/i }).click()
       await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 })
     }
     // A filled cart in store B, so the cart leads on to checkout.
@@ -215,7 +209,11 @@ try {
       let status = 'fine'
       let detail = ''
       if (want?.missingRow) status = 'missing'
-      else if (want) {
+      else if (want?.absent) {
+        // No back button where the header already leads (the rule in documentation/Front_End_Plan.md).
+        const extra = await page.locator('main').getByRole('link', { name: /^Back to / }).count()
+        if (extra > 0) status = 'not needed, but there'
+      } else if (want) {
         const link = want.label.endsWith('to ') ? null : page.getByRole('link', { name: want.label, exact: true })
         const n = link ? await link.count() : 0
         const hrefs = []
@@ -228,7 +226,7 @@ try {
       pages.push({ path, landed, row, parent: parentOf(landed, role), status, detail, via: via.get(path) ?? null, want })
       // A page that only says this account lacks its permission is a page the role cannot open.
       if (path !== r.home && !redirected) {
-        const blocked = await page.getByText('Ask the store owner if you need it.', { exact: false }).count()
+        const blocked = await page.getByText('Ask the shop owner if you need it.', { exact: false }).count()
         check(`${role}: the link to ${path} opens a page this role can use (not a "needs permission" page)`, blocked === 0)
       }
       // A link that lands somewhere else is a link to a page this role cannot open, unless its row
@@ -255,7 +253,7 @@ try {
     let tried = 0
     for (const p of pages) {
       const w = p.want
-      if (!w || w.missingRow || !w.to || p.status !== 'fine' || p.landed !== p.path || !p.via) continue
+      if (!w || w.missingRow || w.absent || !w.to || p.status !== 'fine' || p.landed !== p.path || !p.via) continue
       // The register's tab bar is its way back: tabs are checked by route-map.e2e.mjs.
       if (findRoute(p.path)?.entry.back.kind === 'tabs') continue
       tried += 1

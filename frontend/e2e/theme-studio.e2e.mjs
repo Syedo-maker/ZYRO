@@ -67,15 +67,15 @@ async function signIn(email, password, viewport = { width: 1440, height: 900 }) 
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL('**/admin/**')
   return { context, page, errors }
 }
 
-const frameOf = (page) => page.frameLocator('iframe[title^="Preview of your store"]')
+const frameOf = (page) => page.frameLocator('iframe[title^="Preview of your shop"]')
 /** The preview's page colour, read inside the frame. */
 const previewBg = (page) =>
-  page.locator('iframe[title^="Preview of your store"]').evaluate((f) => getComputedStyle(f.contentDocument.body).backgroundColor)
+  page.locator('iframe[title^="Preview of your shop"]').evaluate((f) => getComputedStyle(f.contentDocument.body).backgroundColor)
 const waitPreviewBg = async (page, rgb) => {
   for (let i = 0; i < 40; i++) {
     if ((await previewBg(page).catch(() => '')) === rgb) return true
@@ -99,7 +99,7 @@ try {
   const m = await signIn(managerEmail, 'manager-pass-1')
   check('a Manager has no Theme entry in the sidebar', (await m.page.getByRole('link', { name: 'Theme', exact: true }).count()) === 0)
   await m.page.goto(`${WEB}/admin/theme`)
-  check('a Manager opening the Studio address is told it is the owner\'s', await m.page.getByText("Only the store owner can change the store's theme.").waitFor({ timeout: 8000 }).then(() => true, () => false))
+  check('a Manager opening the Studio address is told it is the owner\'s', await m.page.getByText("Only the shop owner can change the shop's theme.").waitFor({ timeout: 8000 }).then(() => true, () => false))
   await m.context.close()
 
   // 2. The owner opens the Studio from the sidebar.
@@ -111,7 +111,7 @@ try {
   check('the Studio shows the real storefront in the preview', true)
   check('the storefront starts in its default look', await waitPreviewBg(page, 'rgb(3, 4, 7)'), await previewBg(page))
   // A marker inside the frame: if the frame reloads, it disappears.
-  await page.locator('iframe[title^="Preview of your store"]').evaluate((f) => (f.contentWindow.__studioMarker = 'still-here'))
+  await page.locator('iframe[title^="Preview of your shop"]').evaluate((f) => (f.contentWindow.__studioMarker = 'still-here'))
 
   // 3. Roman Urdu request: best guess applied, three cards, no reload.
   const before = await generations()
@@ -122,7 +122,7 @@ try {
   const cards = page.getByRole('list', { name: 'Recommended looks' }).last().getByRole('listitem')
   check('two or three recommendation cards are offered', (await cards.count()) >= 2 && (await cards.count()) <= 3, String(await cards.count()))
   check('the best guess is applied to the preview at once', await waitPreviewBg(page, 'rgb(246, 239, 230)'), await previewBg(page))
-  check('the preview changed without reloading', (await page.locator('iframe[title^="Preview of your store"]').evaluate((f) => f.contentWindow.__studioMarker)) === 'still-here')
+  check('the preview changed without reloading', (await page.locator('iframe[title^="Preview of your shop"]').evaluate((f) => f.contentWindow.__studioMarker)) === 'still-here')
   check('the request used exactly one AI generation', (await generations()) === before + 1)
   check('the status says the draft is not published', await page.getByText('Draft: not published yet').isVisible())
   await page.screenshot({ path: shot('assistant-recommendations') })
@@ -156,7 +156,7 @@ try {
     await page.getByRole('group', { name: 'Device' }).getByRole('button', { name: device }).click()
     await page.waitForTimeout(200)
   }
-  const frameWidth = await page.locator('iframe[title^="Preview of your store"]').evaluate((f) => f.contentWindow.innerWidth)
+  const frameWidth = await page.locator('iframe[title^="Preview of your shop"]').evaluate((f) => f.contentWindow.innerWidth)
   check('the desktop preview is a true desktop width', frameWidth === 1280, String(frameWidth))
   await page.getByRole('group', { name: 'Page' }).getByRole('button', { name: 'Product' }).click()
   await frameOf(page).getByRole('heading', { level: 1 }).waitFor()

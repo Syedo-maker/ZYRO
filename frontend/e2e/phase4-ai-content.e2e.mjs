@@ -75,7 +75,7 @@ async function step(name, page, fn) {
 const owner = await session('owner')
 const op = owner.page
 
-await step('sign in and open the product', op, async () => {
+await step('log in and open the product', op, async () => {
   await op.goto(`${WEB}/login`)
   await op.getByLabel('Email').fill(ownerEmail)
   await op.getByLabel('Password').fill(password)
@@ -88,7 +88,7 @@ await step('sign in and open the product', op, async () => {
   const genBar = meter.getByRole('progressbar', { name: 'AI generations this month' })
   const chatBar = meter.getByRole('progressbar', { name: 'Assistant replies this month' })
   check('AI usage: shows both allowances, generations and assistant replies', (await genBar.count()) === 1 && (await chatBar.count()) === 1)
-  check('AI usage: a new store has used none of either', (await genBar.getAttribute('aria-valuenow')) === '0' && (await chatBar.getAttribute('aria-valuenow')) === '0')
+  check('AI usage: a new shop has used none of either', (await genBar.getAttribute('aria-valuenow')) === '0' && (await chatBar.getAttribute('aria-valuenow')) === '0')
   await shot(op, 'ai-usage')
   await op.goto(`${WEB}/admin/products`)
   await op.getByRole('link', { name: 'Edit Ceramic Mug' }).click()
@@ -130,7 +130,7 @@ await step('auto-tag and SEO metadata are suggestions, not silent writes', op, a
   check('auto-tag: shows the suggested category and tags', await op.getByText(/Kitchenware.*mug, ceramic, handmade/).isVisible())
   check('auto-tag: the form fields are unchanged until Apply is pressed', (await chosenCategory(op)) === 'kitchen')
   await op.getByRole('button', { name: 'Apply' }).first().click()
-  check('auto-tag: applying chooses the store\'s matching category and fills Tags (not yet saved to the server)', (await chosenCategory(op)) === 'Kitchenware' && (await op.locator('#tags').inputValue()) === 'mug, ceramic, handmade')
+  check('auto-tag: applying chooses the shop\'s matching category and fills Tags (not yet saved to the server)', (await chosenCategory(op)) === 'Kitchenware' && (await op.locator('#tags').inputValue()) === 'mug, ceramic, handmade')
 
   await op.getByRole('button', { name: 'Generate SEO title & description' }).click()
   await op.getByText('Ceramic Mug | Handmade & Dishwasher Safe').waitFor()

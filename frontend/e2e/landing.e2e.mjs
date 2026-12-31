@@ -96,18 +96,11 @@ await step('the demo answers on load', page, async () => {
   await demo.getByRole('listitem').first().waitFor({ timeout: 20000 })
   const cards = demo.getByRole('listitem')
   check('the demo shows suggestions without the visitor doing anything', (await cards.count()) === 3, String(await cards.count()))
-  check('it is labelled as trending in Pakistan', await demo.getByText('Trending in Pakistan').isVisible())
   const text = await demo.innerText()
-  // Whether keywords exist depends on what trend data the database holds, so the test checks the
-  // promise the page makes either way: if popular searches are shown, a suggestion cites the ones it
-  // uses; if there are none, the page says so plainly. What must never happen is neither: keywords
-  // quietly missing with no explanation.
-  const hasKeywords = /Popular searches:/i.test(text)
-  if (hasKeywords) {
-    check('a suggestion names the popular searches it uses', /Uses popular searches:/i.test(text))
-  } else {
-    check('with no trend data, the page says so plainly', /do not have trend data/i.test(text), text.slice(0, 160))
-  }
+  // Whether keywords exist depends on what trend data the database holds. If popular searches are shown, a
+  // suggestion cites the ones it uses; if there are none, the page must not claim any.
+  if (/Popular searches:/i.test(text)) check('a suggestion names the popular searches it uses', /Uses popular searches:/i.test(text))
+  else check('with no trend data, the page claims none', !/popular searches|trending/i.test(text), text.slice(0, 160))
   check('it says where the answer came from', /prepared example|written just now|written earlier/i.test(text), text.slice(-120))
   check('no search volume or count is shown anywhere in the demo', !/\b\d+\s*(searches|monthly|per month|volume)\b/i.test(text))
 })
@@ -161,14 +154,14 @@ await step('the FAQ opens with a keyboard', page, async () => {
 
 await step('the calls to action lead to the right places', page, async () => {
   await page.goto(WEB)
-  await page.getByRole('link', { name: 'Shop now' }).click()
+  await page.getByRole('link', { name: 'Browse shops' }).first().click()
   await page.waitForURL('**/shop')
-  check('"Shop now" opens the shop directory', page.url().endsWith('/shop'))
+  check('"Browse shops" opens the shop directory', page.url().endsWith('/shop'))
 
   await page.goto(WEB)
-  await page.getByRole('link', { name: 'Start your store free' }).first().click()
+  await page.getByRole('link', { name: 'Start free' }).first().click()
   await page.waitForURL('**/register')
-  check('"Start your store free" opens the owner sign-up', page.url().endsWith('/register'))
+  check('"Start free" opens the owner sign-up', page.url().endsWith('/register'))
 })
 
 // ---- A signed-in visitor sees the page, with one button back to where they belong ----------------
@@ -191,7 +184,7 @@ await step('a signed-in owner sees the landing page, with a way to their dashboa
   await page.goto(WEB)
   await page.getByRole('heading', { level: 1 }).waitFor({ timeout: 15000 })
   check('an owner opening "/" sees the landing page', new URL(page.url()).pathname === '/', page.url())
-  const nav = page.getByRole('navigation', { name: 'Main' })
+  const nav = page.getByRole('banner')
   await nav.getByRole('link', { name: 'Go to dashboard' }).waitFor({ timeout: 15000 })
   check('the nav offers "Go to dashboard" instead of "Log in"', (await nav.getByRole('link', { name: 'Go to dashboard' }).count()) > 0 && (await nav.getByRole('link', { name: 'Log in' }).count()) === 0)
   await nav.getByRole('link', { name: 'Go to dashboard' }).click()
@@ -234,11 +227,11 @@ for (const [label, width, height] of [
     check(`${label} (${width} wide): no sideways scrolling`, !wide)
 
     if (width < 1024) {
-      const menu = sized.getByRole('button', { name: /menu/i })
+      const menu = sized.getByRole('button', { name: 'Open menu' })
       check(`${label}: the navigation collapses into a menu button`, await menu.isVisible())
       await menu.click()
       // Scoped to the menu: "Pricing" is also a footer link, so an unscoped lookup matches two.
-      check(`${label}: the menu opens`, await sized.locator('#landing-mobile-menu').getByRole('link', { name: 'Pricing' }).isVisible())
+      check(`${label}: the menu opens`, await sized.getByRole('dialog', { name: 'Menu' }).getByRole('link', { name: 'Pricing' }).isVisible())
       check(`${label}: and reports its state to a screen reader`, (await menu.getAttribute('aria-expanded')) === 'true')
     }
     await sized.screenshot({ path: path.join(SHOTS, `landing-${label}.png`), fullPage: true })

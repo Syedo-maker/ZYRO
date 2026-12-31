@@ -40,7 +40,7 @@ async function signIn(email, password) {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL(/\/(admin|pos)\//) // a Cashier starts at the register
   return { page, problems }
 }
@@ -66,7 +66,7 @@ try {
   check('cashier: no "Add product", and a note saying why', (await s.page.getByRole('link', { name: 'Add product' }).count()) === 0 && (await s.page.getByRole('status').filter({ hasText: 'Products permission' }).count()) === 1)
   await s.page.goto(`${WEB}/admin/team`)
   // The page's code loads on demand, so wait for it before reading (the old check read too early).
-  const ownerOnly = await s.page.getByText('Only the store owner can manage the team.').waitFor({ timeout: 15000 }).then(() => true, () => false)
+  const ownerOnly = await s.page.getByText('Only the shop owner can manage the team.').waitFor({ timeout: 15000 }).then(() => true, () => false)
   check('cashier: the Team page is the owner\'s', ownerOnly)
 
   // ---- The owner makes them a manager

@@ -55,13 +55,13 @@ These were added in later phases; the screen itself was designed in code.
 | Customers, and one customer | Launch phase 2 | customers_list, customers_create, customers_get, customers_update, customers_export, customers_tags_list, orders_list |
 | Search in the merchant's top bar | Launch phase 2 | store_search |
 | Order tracking without an account (/track/:token) | Launch phase 2 | track_get, track_return_request, payments_proof_image, payments_submit_proof |
-| Customer contact details, inside Settings | Launch phase 2 | store_contact_get, store_contact_update |
+| Settings: customer contact | Launch phase 2 | store_contact_get, store_contact_update |
 | Team and register settings | Phase 2.5 | store_staff_list, store_staff_create, store_staff_update_role, store_staff_delete, pos_session, pos_settings_update |
 | Reviews moderation | Phase 3 | reviews_moderation_list, reviews_moderate |
 | Store branding | Phase 1 | store_branding_update, stores_get |
 | Plan and billing | Part A | billing_overview, billing_subscribe, billing_top_up, billing_portal, plans_list, store_domain_update |
 | Platform, with the Trend Scout panel (Part D) | Part A | platform_summary, platform_tenants, platform_trends_list, platform_trends_imports_list, platform_trends_import, platform_trends_run, platform_product_scout_refresh |
-| Settings (store currency, and ways to pay) | After Part C | store_currency_get, store_currency_update, payments_settings_get, payments_settings_update |
+| Settings: currency, and the Ways to pay page | After Part C | store_currency_get, store_currency_update, payments_settings_get, payments_settings_update |
 | Shipping: delivery areas by city | Launch phase 4 | shipping_zones_manage_list, shipping_zones_create, shipping_zones_update, shipping_zones_delete |
 | Settings: tax | Launch phase 4 | store_tax_get, store_tax_update |
 | Checkout and My account: kept addresses | Launch phase 4 | users_me_addresses_list, users_me_addresses_delete |
@@ -70,12 +70,12 @@ These were added in later phases; the screen itself was designed in code.
 | Payments (cash-on-delivery queue, screenshots, courier cash) | Part E | payments_cod_pending, payments_cod_outcome, payments_proofs_list, payments_proof_review, payments_remittances_list, payments_remittance_import, payments_remittance_get |
 | Landing screen ("Shop" or "Start a store") | Issue 2 | users_me_preference_update, users_me_get |
 | Public shop directory (/shop) | Issue 2 | stores_directory_list, stores_directory_categories, stores_get |
-| Public directory settings, inside Settings | Issue 2 | store_directory_listing_get, store_trend_sharing_get, store_trend_sharing_update, store_branding_update |
+| Settings: shop list and shared trends | Issue 2 | store_directory_listing_get, store_trend_sharing_get, store_trend_sharing_update, store_branding_update |
 | Write with AI, on the Add product form | Issue 1 | product_ideas_suggest, product_ideas_keywords, products_create |
 | Categories page, and the category dropdown on the product form | Product listing change (2026-10-22) | categories_list, categories_create, categories_update, categories_delete |
 | Landing page (marketing homepage at /) | Landing page | demo_product_ideas, demo_product_ideas_examples, plans_list, stores_directory_list |
 | Theme Studio (store theme: draft, publish, versions, undo), and the storefront wearing it | Store Themes | store_theme_get, store_theme_options, store_theme_draft_save, store_theme_undo, store_theme_redo, store_theme_publish, store_theme_versions, store_theme_restore, store_theme_assistant, store_theme_polish, ai_usage_get, stores_get, uploads_image_create, reviews_featured |
-| Shop policies: written in Settings, read on the storefront | Production readiness | store_policies_list, store_policy_set |
+| Shop policies: written on Settings, Policies; read on the storefront | Production readiness | store_policies_list, store_policy_set |
 | Unsubscribe from a shop's cart reminders (the link in the email, and the email app's one-click button) | Production readiness | unsubscribe_status, unsubscribe_confirm, unsubscribe_undo |
 | Demo-only notice beside upload controls, on a host with a temporary disk | Deployment | site_info |
 | Upgrade to Pro by transfer: price, payment details, reference code, proof upload | Pro plan payments | plan_payments_overview, plan_payments_currency, plan_payments_request_start, plan_payments_proof_image, plan_payments_submit |

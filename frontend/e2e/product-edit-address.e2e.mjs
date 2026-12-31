@@ -66,7 +66,7 @@ async function signedIn(email, viewport = { width: 1280, height: 900 }) {
     await page.goto(`${WEB}/login`)
     await page.getByLabel('Email').fill(email)
     await page.getByLabel('Password').fill(PASSWORD)
-    await page.getByRole('button', { name: /log in|sign in/i }).click()
+    await page.getByRole('button', { name: /log in|log in/i }).click()
     await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 })
   }
   return { context, page }
@@ -132,9 +132,9 @@ try {
 
     // Tenant isolation: store B's product id in store A's dashboard.
     await page.goto(`${WEB}/admin/products/${B.productId}/edit`)
-    check("owner: another store's product id says not found", await visible(page.getByRole('heading', { name: 'Product not found' })))
+    check("owner: another shop's product id says not found", await visible(page.getByRole('heading', { name: 'Product not found' })))
     await page.waitForTimeout(500)
-    check("owner: and never shows that store's product", !(await page.content()).includes(B.product))
+    check("owner: and never shows that shop's product", !(await page.content()).includes(B.product))
 
     // The form works as before. A required title: an empty one is not saved.
     await page.goto(`${WEB}${EDIT_A}`)
@@ -185,7 +185,7 @@ try {
     const { context, page } = await signedIn(cashierEmail)
     for (const p of [EDIT_A, '/admin/products/new']) {
       await page.goto(`${WEB}${p}`)
-      check(`cashier: ${p.replace(A.productId, '<id>')} says which permission is missing`, await visible(page.getByText('which your account does not have in this store', { exact: false })))
+      check(`cashier: ${p.replace(A.productId, '<id>')} says which permission is missing`, await visible(page.getByText('which your account does not have in this shop', { exact: false })))
       check(`cashier: ${p.replace(A.productId, '<id>')} shows no form`, (await page.getByLabel('Title', { exact: true }).count()) === 0 && (await formHeading(page, `Edit ${A.product} Large`).count()) === 0)
     }
     await context.close()

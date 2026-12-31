@@ -154,7 +154,7 @@ check('stock: 2 mugs deducted (6 to 4)', (await stockOf()) === 4)
 // what Stripe itself recorded
 const sess = await stripe.checkout.sessions.retrieve(first.sessionId)
 check('stripe: the session is paid and complete on Stripe\'s side', sess.payment_status === 'paid' && sess.status === 'complete')
-check('stripe: charged in the store currency (USD), not a converted currency', sess.currency === 'usd' && sess.amount_total === 3300, `${sess.currency} ${sess.amount_total}`)
+check('stripe: charged in the shop currency (USD), not a converted currency', sess.currency === 'usd' && sess.amount_total === 3300, `${sess.currency} ${sess.amount_total}`)
 const pi = await stripe.paymentIntents.retrieve(sess.payment_intent)
 check('stripe: the payment intent succeeded for exactly 3300 cents', pi.status === 'succeeded' && pi.amount_received === 3300)
 check('order: our payment record points at that same payment intent', order && (await api('GET', `/stores/${storeId}/orders/${order.id}`, { token: tok })).json.payments[0].status === 'succeeded')

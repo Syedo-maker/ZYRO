@@ -24,7 +24,7 @@ const reg = await fetch(`${API}/auth/register`, {
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({ email, password, storeName: `E2E Categories ${suffix}`, storeSlug: `e2e-categories-${suffix}`, currency: 'PKR' }),
 })
-check('setup: a new store', reg.status === 201, String(reg.status))
+check('setup: a new shop', reg.status === 201, String(reg.status))
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
@@ -34,14 +34,15 @@ try {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL('**/admin/**')
 
   // ---- The sidebar
+  await page.locator('aside').getByRole('link', { name: 'Products', exact: true }).click()
   await page.locator('aside a', { hasText: 'Categories' }).waitFor({ timeout: 15000 })
   const labels = await page.locator('aside a').allInnerTexts()
   const at = (l) => labels.findIndex((x) => x.trim() === l)
-  check('the sidebar has Categories, with Products and Collections', at('Products') >= 0 && at('Collections') === at('Products') + 1 && at('Categories') === at('Products') + 2, labels.join(' | '))
+  check('the sidebar opens Products to Stock, Collections and Categories', at('Products') >= 0 && ['Stock', 'Collections', 'Categories'].every((l, i) => at(l) === at('Products') + 1 + i), labels.join(' | '))
 
   // ---- A store with no categories: the form says what to do
   await page.goto(`${WEB}/admin/products`)

@@ -91,13 +91,13 @@ await step('landing screen', visitor, async () => {
   // The chooser screen this first checked was replaced by the landing page; its hero offers the same
   // two choices as links.
   const hero = visitor.getByRole('main')
-  check('both choices are offered', await hero.getByRole('link', { name: 'Shop now' }).first().isVisible())
-  check('and so is opening a store', await hero.getByRole('link', { name: 'Start your store free' }).first().isVisible())
+  check('both choices are offered', await hero.getByRole('link', { name: 'Browse shops' }).first().isVisible())
+  check('and so is opening a shop', await hero.getByRole('link', { name: 'Start free' }).first().isVisible())
   await visitor.screenshot({ path: path.join(SHOTS, 'roles-landing.png') })
 })
 
 await step('choosing to shop', visitor, async () => {
-  await visitor.getByRole('main').getByRole('link', { name: 'Shop now' }).first().click()
+  await visitor.getByRole('main').getByRole('link', { name: 'Browse shops' }).first().click()
   await visitor.waitForURL('**/shop')
   check('choosing to shop opens the shop directory', visitor.url().endsWith('/shop'))
   // The address changes before React swaps the pages, and the landing page has its own "Shops
@@ -122,10 +122,10 @@ await step('the directory remembers the choice', visitor, async () => {
 
 await step('opening a shop from the directory', visitor, async () => {
   await visitor.goto(`${WEB}/shop`)
-  await visitor.getByRole('listitem').filter({ hasText: `E2E Roles ${suffix}` }).getByRole('link', { name: 'Visit shop' }).click()
+  await visitor.getByRole('listitem').filter({ hasText: `E2E Roles ${suffix}` }).getByRole('link').click()
   await visitor.waitForURL(`**/store/e2e-roles-${suffix}`)
   check("opening a shop lands on that shop's own storefront", visitor.url().includes(`/store/e2e-roles-${suffix}`))
-  const back = visitor.getByRole('link', { name: 'All shops' })
+  const back = visitor.getByRole('navigation', { name: 'ZYRO', exact: true }).getByRole('link', { name: 'Browse shops' })
   await back.waitFor({ timeout: 15000 })
   check('and there is a way back to all the shops', await back.isVisible())
 })
@@ -171,12 +171,12 @@ await step('the owner logs in', op, async () => {
 
 await step('the owner opts out of the directory', op, async () => {
   await op.goto(`${WEB}/admin/settings`)
-  const box = op.getByLabel('List my store in the public directory')
+  const box = op.getByLabel("Show my shop on ZYRO's shop list")
   check('the directory setting is on by default', await box.isChecked())
-  check('the owner is told their shop is listed', /listed now/i.test(await op.getByRole('region', { name: 'Public directory' }).innerText()))
+  check('nothing to save until something changes', (await op.getByRole('region', { name: 'Unsaved changes' }).count()) === 0)
   await box.uncheck()
-  await op.getByRole('region', { name: 'Public directory' }).getByRole('button', { name: 'Save' }).click()
-  await op.getByText('Your directory settings are saved.').waitFor()
+  await op.getByRole('button', { name: 'Save', exact: true }).click()
+  await op.getByText('Settings saved').first().waitFor()
   await op.screenshot({ path: path.join(SHOTS, 'roles-directory-setting.png') })
 
   await visitor.goto(`${WEB}/shop`)
@@ -184,9 +184,9 @@ await step('the owner opts out of the directory', op, async () => {
   check('an opted-out shop is gone from the directory', !(await visitor.getByRole('listitem').filter({ hasText: `E2E Roles ${suffix}` }).isVisible()))
   check('while its own storefront still works for anyone with the link', (await api('GET', `/stores/${storeId}`)).status === 200)
 
-  await op.getByLabel('List my store in the public directory').check()
-  await op.getByRole('region', { name: 'Public directory' }).getByRole('button', { name: 'Save' }).click()
-  await op.getByText('Your directory settings are saved.').waitFor()
+  await op.getByLabel("Show my shop on ZYRO's shop list").check()
+  await op.getByRole('button', { name: 'Save', exact: true }).click()
+  await op.getByText('Settings saved').first().waitFor()
 })
 
 // ---- Issue 1: Write with AI ----------------------------------------------------------------------

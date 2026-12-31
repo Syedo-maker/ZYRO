@@ -1,15 +1,14 @@
-// The way back (December 2026): every role has a plain, visible way home from the shared pages, and
-// nobody sees a link that is not for them. At 1280 px and 390 px.
+// The way back: one rule, "if the header already takes you there, there is no back button"
+// (documentation/Front_End_Plan.md). Each role, at 1280 px and 390 px:
 //
-//  - The ZYRO logo goes to each person's home: a platform admin to Platform, owner and Manager to the
-//    dashboard, a Cashier to the register, a shopper to the shop directory, a visitor to the landing page.
-//  - A platform admin sees the account menu with Platform, Feedback inbox and Security (and Sign out)
-//    on /shop, on a storefront, and on Terms, Privacy and Contact.
-//  - On /shop and on someone else's storefront, a platform admin, owner, Manager or Cashier gets a bar
-//    with "Back to Platform", "Back to dashboard" or "Back to the register". Clicking it goes there.
-//  - The sign-in pages' logo goes to the landing page.
-//  - A visitor and a shopper never see a link into /admin or /pos, and never see the bar.
-//  - Every way back is a real link (an href, not a script), at least 44 px tall on a phone.
+//  - ZYRO's own pages: the logo goes to the person's home, and there is no back button.
+//  - A shop: the thin ZYRO bar offers "Browse shops" to everyone, and to someone who works on ZYRO the way
+//    to their own home ("Back to dashboard", "Back to the register" or "Back to Platform"), on their own
+//    shop and on anybody else's. A visitor and a shopper never see a link into /admin or /pos.
+//  - In a shop the shop's name leads home, so the list, the cart, the policies and the log-in page have no
+//    back button. Checkout goes back to the cart, and a product goes back to the search it was opened
+//    from, with the search kept; a product opened from a link has none.
+//  - Every way back is a real link, at least 44 px tall. A very long shop name never pushes a page sideways.
 //
 // Setup: the usual e2e server and Vite, then:
 //   WEB=http://localhost:5173 API_ROOT=http://localhost:5000 node e2e/way-back.e2e.mjs
@@ -47,8 +46,8 @@ const ownerEmail = `e2e-wb-owner-${suffix}@example.com`
 const reg = await api('POST', '/auth/register', { body: { email: ownerEmail, password: PASSWORD, storeName: 'E2E Way Back Co', storeSlug: `e2e-wb-${suffix}`, currency: 'PKR' } })
 if (reg.status !== 201) throw new Error(`owner: ${reg.status}`)
 const ownerToken = reg.json.accessToken
-const storeId = (await api('GET', '/users/me/stores', { token: ownerToken })).json[0].id
-await api('POST', `/stores/${storeId}/products`, { token: ownerToken, body: { title: 'Clay Chai Cup', price: 450, stock: 10, category: 'kitchen' } })
+const { id: storeId, slug } = (await api('GET', '/users/me/stores', { token: ownerToken })).json[0]
+const productId = (await api('POST', `/stores/${storeId}/products`, { token: ownerToken, body: { title: 'Clay Chai Cup', price: 450, stock: 10, category: 'kitchen' } })).json.id
 await api('PATCH', `/stores/${storeId}/payments/settings`, { token: ownerToken, body: { codEnabled: true } })
 const staff = {}
 for (const role of ['manager', 'cashier']) {
@@ -62,6 +61,12 @@ const adminEmail = `e2e-wb-admin-${suffix}@example.com`
 if ((await api('POST', '/auth/register-customer', { body: { email: adminEmail, password: PASSWORD } })).status !== 201) throw new Error('admin')
 await e2e('/__e2e/make-admin', { email: adminEmail })
 
+// Somebody else's shop, with the longest kind of name.
+const LONG = 'E2E The Very Long Winded Handmade Pottery And Kitchenware Company Of Old Lahore'
+const other = await api('POST', '/auth/register', { body: { email: `e2e-wb-other-${suffix}@example.com`, password: PASSWORD, storeName: LONG, storeSlug: `e2e-wb-other-${suffix}`, currency: 'PKR' } })
+if (other.status !== 201) throw new Error(`other: ${other.status}`)
+await api('POST', `/stores/${(await api('GET', '/users/me/stores', { token: other.json.accessToken })).json[0].id}/products`, { token: other.json.accessToken, body: { title: 'Blue Vase', price: 900, stock: 5, category: 'decor' } })
+
 const ROLES = {
   admin: { email: adminEmail, home: '/admin/platform', back: 'Back to Platform' },
   owner: { email: ownerEmail, home: '/admin/dashboard', back: 'Back to dashboard' },
@@ -73,155 +78,121 @@ const ROLES = {
 
 const browser = await chromium.launch()
 const problems = []
-async function open(role, viewport) {
-  const context = await browser.newContext({ viewport })
-  const page = await context.newPage()
-  page.on('pageerror', (e) => problems.push(e.message))
-  const email = ROLES[role].email
-  if (email) {
-    await page.goto(`${WEB}/login`)
-    await page.getByLabel('Email').fill(email)
-    await page.getByLabel('Password').fill(PASSWORD)
-    await page.getByRole('button', { name: /log in|sign in/i }).click()
-    await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 })
-  }
-  return { page, context }
-}
 const path = (page) => new URL(page.url()).pathname
-const menuButton = (page) => page.getByRole('button', { name: /^Account menu for / })
-const homeBar = (page) => page.getByRole('region', { name: 'Your home' })
-/** The link's height on screen, and that it is a real link to a fixed address. */
-async function realLink(link) {
-  const box = await link.boundingBox()
-  const href = await link.getAttribute('href')
-  return { tall: !!box && box.height >= 44, height: box ? Math.round(box.height) : 0, href }
-}
-/** Waits for the page's own content, then counts links into the dashboard or the register. */
+const zyroBar = (page) => page.getByRole('navigation', { name: 'ZYRO', exact: true })
+const backButtons = (page) => page.locator('main').getByRole('link', { name: /^Back to / })
 const privateLinks = (page) => page.locator('a[href^="/admin"], a[href^="/pos"]').count()
+const noSideways = (page) => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)
+const ready = (page) => page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 20000 })
+/** A real link to `to`, 44 px or taller. */
+async function realLink(label, link, to) {
+  if (!(await appears(link))) return check(label, false, 'did not appear')
+  const box = await link.first().boundingBox()
+  const href = await link.first().getAttribute('href')
+  check(label, href === to && !!box && box.height >= 44, `${href}, ${box ? Math.round(box.height) : 0} px`)
+}
+
+async function signIn(page, email) {
+  await page.goto(`${WEB}/login`)
+  await page.getByLabel('Email').fill(email)
+  await page.getByLabel('Password').fill(PASSWORD)
+  await page.locator('form button[type=submit]').click()
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 20000 })
+}
+
+async function run(role) {
+  const r = ROLES[role]
+  const shop = `/store/${slug}`
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = await context.newPage()
+  page.on('pageerror', (e) => problems.push(`${role}: ${e.message}`))
+  if (r.email) await signIn(page, r.email)
+  for (const [vw, viewport] of [['1280', { width: 1280, height: 900 }], ['390', { width: 390, height: 844 }]]) {
+    await page.setViewportSize(viewport)
+    const tag = `${vw} ${role}`
+
+    // ---- ZYRO's own pages: the logo is the way home, and there is no back button
+    for (const p of ['/shop', '/terms', '/contact', ...(role === 'visitor' ? ['/login', '/register', '/forgot-password'] : [])]) {
+      await page.goto(`${WEB}${p}`)
+      await ready(page)
+      await realLink(`${tag}: on ${p} the ZYRO logo goes to ${r.home}`, page.getByRole('banner').getByRole('link', { name: role === 'visitor' ? 'ZYRO home' : 'ZYRO, go to your home page' }), r.home)
+      check(`${tag}: ${p} has no back button`, (await backButtons(page).count()) === 0)
+      if (!r.back) check(`${tag}: ${p} has no link into a dashboard or register`, (await privateLinks(page)) === 0)
+      check(`${tag}: ${p} has no sideways scroll`, await noSideways(page))
+    }
+
+    // ---- The account menu: the platform admin's own pages, and nothing private for a shopper
+    if (role !== 'visitor') {
+      const button = page.getByRole('button', { name: /^Account menu for / })
+      await appears(button)
+      await button.click()
+      const panel = page.locator(`[id="${await button.getAttribute('aria-controls')}"]`)
+      const names = await panel.getByRole('link').allInnerTexts()
+      const platform = ['Platform', 'Feedback inbox', 'Security']
+      check(`${tag}: the menu ${role === 'admin' ? 'offers' : 'has no'} platform pages`, role === 'admin' ? platform.every((n) => names.includes(n)) : !names.some((n) => platform.includes(n)), names.join(', '))
+      if (role === 'shopper') check(`${tag}: the menu has no dashboard, register or settings`, !names.some((n) => /Dashboard|Register|Settings/.test(n)), names.join(', '))
+      await page.keyboard.press('Escape')
+    }
+
+    // ---- A shop, the person's own (or where they work) and somebody else's: the ZYRO bar
+    for (const [which, address] of [['this shop', shop], ['another shop', `/store/e2e-wb-other-${suffix}`]]) {
+      await page.goto(`${WEB}${address}`)
+      await ready(page)
+      await realLink(`${tag}: ${which} offers "Browse shops"`, zyroBar(page).getByRole('link', { name: 'Browse shops' }), '/shop')
+      if (r.back) await realLink(`${tag}: ${which} offers "${r.back}"`, zyroBar(page).getByRole('link', { name: r.back }), r.home)
+      else {
+        await page.waitForTimeout(400)
+        check(`${tag}: ${which} has no way into a dashboard or register`, (await privateLinks(page)) === 0 && (await zyroBar(page).getByRole('link', { name: /^Back to / }).count()) === 0)
+      }
+      check(`${tag}: ${which} has no sideways scroll`, await noSideways(page))
+    }
+    if (r.back) {
+      await zyroBar(page).getByRole('link', { name: r.back }).click()
+      await page.waitForURL((u) => u.pathname === r.home, { timeout: 15000 }).catch(() => undefined)
+      check(`${tag}: "${r.back}" leads to ${r.home}`, path(page) === r.home, path(page))
+    }
+
+    // ---- Inside a shop: a back button only where the header does not lead there
+    for (const p of ['/products', '/cart', '/policies', role === 'visitor' ? '/account/login' : null, `/products/${productId}`]) {
+      if (!p) continue
+      await page.goto(`${WEB}${shop}${p}`)
+      await ready(page)
+      check(`${tag}: ${p.replace(productId, '(a product opened from a link)')} has no back button`, (await backButtons(page).count()) === 0)
+      await realLink(`${tag}: ${p.replace(productId, '(product)')}: the shop's name leads to its home`, page.getByRole('banner').getByRole('link', { name: 'E2E Way Back Co' }), shop)
+    }
+    await page.goto(`${WEB}${shop}/products?q=chai`)
+    await page.locator('main li h3').first().click()
+    await page.waitForURL((u) => u.pathname.endsWith(`/products/${productId}`), { timeout: 15000 }).catch(() => undefined)
+    await realLink(`${tag}: a product opened from a search goes back to that search`, backButtons(page), `${shop}/products?q=chai`)
+    await backButtons(page).first().click()
+    await page.waitForURL((u) => u.search === '?q=chai', { timeout: 15000 }).catch(() => undefined)
+    check(`${tag}: and the search is as it was`, path(page) === `${shop}/products` && (await appears(page.locator('main li h3'))))
+
+    await page.goto(`${WEB}${shop}/products/${productId}`)
+    await page.getByRole('button', { name: /add to cart/i }).first().click()
+    await appears(page.getByRole('link', { name: /^Cart, [1-9]/ }))
+    await page.goto(`${WEB}${shop}/checkout`)
+    await realLink(`${tag}: checkout goes back to the cart`, page.getByRole('link', { name: 'Back to cart' }), `${shop}/cart`)
+    check(`${tag}: checkout has no sideways scroll`, await noSideways(page))
+  }
+
+  // ---- The register: the logo goes to the person's home
+  if (role === 'cashier' || role === 'manager') {
+    await page.goto(`${WEB}/pos/${storeId}`)
+    await realLink(`${role}: in the register the logo goes to ${r.home}`, page.getByRole('link', { name: 'ZYRO, go to your home page' }), r.home)
+  }
+  await context.close()
+}
 
 try {
-  for (const [vw, viewport] of [['1280', { width: 1280, height: 900 }], ['390', { width: 390, height: 844 }]]) {
-    for (const role of Object.keys(ROLES)) {
-      const r = ROLES[role]
-      const tag = `${vw} ${role}`
-      const { page, context } = await open(role, viewport)
-
-      // ---- /shop: the logo, the bar, the menu
-      await page.goto(`${WEB}/shop`)
-      await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 15000 })
-      const logo = page.getByRole('link', { name: role === 'visitor' ? 'ZYRO home' : 'ZYRO, go to your home page' })
-      await appears(logo)
-      check(`${tag}: on /shop the ZYRO logo goes to ${r.home}`, (await logo.first().getAttribute('href')) === r.home, await logo.first().getAttribute('href'))
-      if (r.back) {
-        const link = homeBar(page).getByRole('link', { name: r.back })
-        const shown = await appears(link)
-        check(`${tag}: /shop shows "${r.back}"`, shown)
-        if (shown) {
-          const l = await realLink(link)
-          check(`${tag}: "${r.back}" is a real link, 44 px or taller`, l.href === r.home && l.tall, `${l.href}, ${l.height} px`)
-          await link.click()
-          await page.waitForURL((u) => u.pathname === r.home, { timeout: 15000 }).catch(() => undefined)
-          check(`${tag}: "${r.back}" leads to ${r.home}`, path(page) === r.home, path(page))
-          await page.goBack()
-          await page.waitForURL('**/shop', { timeout: 15000 }).catch(() => undefined)
-          check(`${tag}: the browser back button still returns to /shop`, path(page) === '/shop', path(page))
-        }
-      } else {
-        await page.waitForTimeout(500)
-        check(`${tag}: /shop shows no "Back to" bar`, (await homeBar(page).count()) === 0)
-      }
-      if (role === 'visitor' || role === 'shopper') {
-        check(`${tag}: /shop has no link into a dashboard or register`, (await privateLinks(page)) === 0)
-      }
-      check(`${tag}: /shop has no sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
-
-      // ---- The account menu: the platform admin's own pages, and nothing private for a shopper
-      if (role !== 'visitor') {
-        const button = menuButton(page)
-        await appears(button)
-        await button.click()
-        const panel = page.locator(`[id="${await button.getAttribute('aria-controls')}"]`)
-        const names = await panel.getByRole('link').allInnerTexts()
-        if (role === 'admin') {
-          for (const n of ['Platform', 'Feedback inbox', 'Security']) check(`${tag}: the menu on /shop offers ${n}`, names.includes(n), names.join(', '))
-          check(`${tag}: and Sign out`, (await panel.getByRole('button', { name: 'Sign out' }).count()) === 1)
-        } else {
-          check(`${tag}: the menu has no platform pages`, !names.some((n) => ['Platform', 'Feedback inbox', 'Security'].includes(n)), names.join(', '))
-        }
-        if (role === 'shopper') check(`${tag}: the menu has no dashboard, register or settings`, !names.some((n) => /Dashboard|Register|Settings/.test(n)), names.join(', '))
-        await page.keyboard.press('Escape')
-      }
-
-      // ---- The storefront: the owner keeps "Your store"; everyone else who has a home elsewhere gets the bar
-      await page.goto(`${WEB}/store/${storeId}`)
-      await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 20000 })
-      if (role === 'admin') {
-        const link = homeBar(page).getByRole('link', { name: 'Back to Platform' })
-        check(`${tag}: a storefront shows "Back to Platform"`, await appears(link))
-        check(`${tag}: a storefront shows the account menu`, await appears(menuButton(page)))
-        await menuButton(page).click()
-        const panel = page.locator(`[id="${await menuButton(page).getAttribute('aria-controls')}"]`)
-        const names = await panel.getByRole('link').allInnerTexts()
-        for (const n of ['Platform', 'Feedback inbox', 'Security']) check(`${tag}: the menu on a storefront offers ${n}`, names.includes(n), names.join(', '))
-        await page.keyboard.press('Escape')
-      } else if (role === 'owner' || role === 'manager' || role === 'cashier') {
-        check(`${tag}: their own store keeps the "Your store" bar`, await appears(page.getByRole('region', { name: 'Your store' }).getByRole('link', { name: /Back to (dashboard|the register)/ })))
-      } else {
-        await page.waitForTimeout(500)
-        check(`${tag}: a storefront shows no bar`, (await homeBar(page).count()) === 0 && (await page.getByRole('region', { name: 'Your store' }).count()) === 0)
-        check(`${tag}: a storefront has no link into a dashboard or register`, (await privateLinks(page)) === 0)
-      }
-      const allShops = page.getByRole('link', { name: 'All shops', exact: true }).first()
-      const shops = await realLink(allShops)
-      check(`${tag}: the storefront's "All shops" is a real link, 44 px or taller`, shops.href === '/shop' && shops.tall, `${shops.href}, ${shops.height} px`)
-
-      // ---- Terms, Privacy and Contact: the logo goes home, and the menu is there for anyone signed in
-      for (const legal of ['/terms', '/privacy', '/contact']) {
-        await page.goto(`${WEB}${legal}`)
-        await page.getByRole('heading', { level: 1 }).first().waitFor({ timeout: 15000 })
-        const legalLogo = page.getByRole('link', { name: role === 'visitor' ? 'ZYRO home' : 'ZYRO, go to your home page' })
-        await appears(legalLogo, 8000)
-        check(`${tag}: on ${legal} the logo goes to ${r.home}`, (await legalLogo.first().getAttribute('href').catch(() => null)) === r.home)
-        if (role === 'visitor') {
-          check(`${tag}: ${legal} has no account menu`, (await menuButton(page).count()) === 0)
-        } else {
-          check(`${tag}: ${legal} has the account menu`, await appears(menuButton(page), 8000))
-        }
-        if (role === 'admin') {
-          await menuButton(page).click()
-          const panel = page.locator(`[id="${await menuButton(page).getAttribute('aria-controls')}"]`)
-          const names = await panel.getByRole('link').allInnerTexts()
-          check(`${tag}: the menu on ${legal} offers Platform, Feedback inbox and Security`, ['Platform', 'Feedback inbox', 'Security'].every((n) => names.includes(n)), names.join(', '))
-          await page.keyboard.press('Escape')
-        }
-        if (role === 'visitor' || role === 'shopper') check(`${tag}: ${legal} has no link into a dashboard or register`, (await privateLinks(page)) === 0)
-        check(`${tag}: ${legal} has no sideways scroll`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
-      }
-
-      // ---- The register: the logo goes to the person's home
-      if (role === 'cashier' || role === 'manager') {
-        await page.goto(`${WEB}/pos/${storeId}`)
-        const posLogo = page.getByRole('link', { name: 'ZYRO, go to your home page' })
-        if (await appears(posLogo, 20000)) {
-          const want = role === 'cashier' ? `/pos/${storeId}` : '/admin/dashboard'
-          check(`${tag}: in the register the logo goes to ${want}`, (await posLogo.getAttribute('href')) === want, await posLogo.getAttribute('href'))
-        } else {
-          check(`${tag}: the register shows the ZYRO logo as a link`, false, 'did not appear')
-        }
-      }
-
-      // ---- The sign-in pages: the logo goes to the landing page
-      if (role === 'visitor') {
-        for (const p of ['/login', '/register', '/forgot-password']) {
-          await page.goto(`${WEB}${p}`)
-          const authLogo = page.getByRole('link', { name: 'ZYRO home' })
-          check(`${tag}: on ${p} the logo goes to the landing page`, (await appears(authLogo)) && (await authLogo.getAttribute('href')) === '/')
-        }
-      }
-      await context.close()
-    }
-  }
+  // Every role in its own window, three at a time.
+  const queue = Object.keys(ROLES)
+  await Promise.all([1, 2, 3].map(async () => {
+    for (let role = queue.shift(); role; role = queue.shift()) await run(role)
+  }))
   check('no page errors in the browser', problems.length === 0, problems.slice(0, 3).join(' | '))
+} catch (err) {
+  check('the journey ran to its end', false, err.message)
 } finally {
   await browser.close()
 }

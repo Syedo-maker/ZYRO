@@ -77,14 +77,15 @@ let storeId
 
 await step('sign up', op, async () => {
   await op.goto(WEB)
-  await op.getByRole('link', { name: 'Start your store free' }).first().click()
+  await op.getByRole('link', { name: 'Start free' }).first().click()
   await op.waitForURL('**/register')
 
   await op.getByLabel('Email').fill(owner.email)
   await op.getByLabel('Password', { exact: true }).fill(password)
-  await op.getByLabel('Store name').fill(owner.store)
-  await op.getByLabel('Store URL').fill(owner.slug)
-  await op.getByLabel('Currency your prices are in').selectOption('PKR')
+  await op.getByLabel('Shop name').fill(owner.store)
+  await op.getByRole('button', { name: 'Change', exact: true }).click()
+  await op.getByLabel('Shop link').fill(owner.slug)
+  await op.getByLabel('Currency').selectOption('PKR')
   await op.getByRole('button', { name: /Create/ }).click()
   await op.waitForURL('**/admin/**')
   check('a new merchant lands in their dashboard straight from the landing page', op.url().includes('/admin'), op.url())
@@ -92,7 +93,7 @@ await step('sign up', op, async () => {
   // The access token lives in memory, not in a cookie, so a fetch from the page context would be
   // unauthenticated. The shop id is read from the UI instead, which is where a person would see it:
   // the admin header links to the storefront.
-  const storefrontHref = await op.getByRole('link', { name: 'View storefront' }).getAttribute('href')
+  const storefrontHref = await op.getByRole('link', { name: 'View your shop' }).getAttribute('href')
   const slug = storefrontHref?.split('/store/')[1]
   storeId = slug ? (await (await fetch(`${API}/stores/${slug}`)).json()).id : null
   check('the shop exists and the dashboard links to its storefront', Boolean(storeId), String(storefrontHref))

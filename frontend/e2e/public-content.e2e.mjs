@@ -30,11 +30,11 @@ async function api(method, p, { token, body } = {}) {
 async function testStore() {
   if (process.env.PUBLIC_STORE_SLUG) {
     const found = await api('GET', `/stores/by-slug/${encodeURIComponent(process.env.PUBLIC_STORE_SLUG)}`)
-    if (found.status !== 200) throw new Error(`no store at ${process.env.PUBLIC_STORE_SLUG}`)
+    if (found.status !== 200) throw new Error(`no shop at ${process.env.PUBLIC_STORE_SLUG}`)
     return found.json.id
   }
   if (!/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(WEB)) {
-    console.error(`public-content would create a test shop on ${WEB}. Set PUBLIC_STORE_SLUG to an existing store (the demo store) instead.`)
+    console.error(`public-content would create a test shop on ${WEB}. Set PUBLIC_STORE_SLUG to an existing store (the demo shop) instead.`)
     process.exit(2)
   }
   const reg = await api('POST', '/auth/register', { body: { email: `e2e-pub-${suffix}@example.com`, password: 'password-for-e2e-1', storeName: `Clean Shop ${suffix}`, storeSlug: `e2e-pub-${suffix}`, currency: 'PKR' } })

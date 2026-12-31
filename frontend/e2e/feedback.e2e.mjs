@@ -75,7 +75,7 @@ async function signIn(p, email) {
   await p.goto(`${WEB}/login`)
   await p.getByLabel('Email').fill(email)
   await p.getByLabel('Password').fill(password)
-  await p.getByRole('button', { name: /log in|sign in/i }).click()
+  await p.getByRole('button', { name: /log in|log in/i }).click()
   await p.waitForURL(/\/admin/)
 }
 /** Fills and sends the open form; returns the dialog. */
@@ -181,7 +181,7 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
 
   // 6. The same owner cannot open the inbox.
   await p.goto(`${WEB}/admin/platform/feedback`)
-  check('a store owner sees no inbox', await visible(p.getByText('Platform administrators only.')))
+  check('a shop owner sees no inbox', await visible(p.getByText('Platform administrators only.')))
   check('and the API refuses them', (await api('GET', '/platform/feedback', { token: shop.token })).status === 403)
   await p.context().close()
 }
@@ -191,12 +191,12 @@ for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 
   const p = await page()
   await p.goto(`${WEB}/store/${demo.storeId}`)
   const open = p.getByRole('contentinfo').getByRole('button', { name: 'Send feedback' })
-  check('a demo store has Send feedback in its footer', await visible(open))
+  check('a demo shop has Send feedback in its footer', await visible(open))
   await open.click()
-  await fillAndSend(p, { stars: 5, type: 'Praise', message: `${marker} demo store: checkout was easy` })
-  check('the demo store sends feedback', await visible(p.getByRole('dialog', { name: 'Thank you' })))
-  const row = (await mine()).items.find((i) => i.message.includes('demo store'))
-  check('it records the store page', row?.pagePath === new URL(p.url()).pathname, row?.pagePath)
+  await fillAndSend(p, { stars: 5, type: 'Praise', message: `${marker} demo shop: checkout was easy` })
+  check('the demo shop sends feedback', await visible(p.getByRole('dialog', { name: 'Thank you' })))
+  const row = (await mine()).items.find((i) => i.message.includes('demo shop'))
+  check('it records the shop page', row?.pagePath === new URL(p.url()).pathname, row?.pagePath)
 
   await p.goto(`${WEB}/store/${shop.storeId}`)
   await visible(p.getByRole('contentinfo'))

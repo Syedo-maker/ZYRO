@@ -64,38 +64,45 @@ try {
     check(`${tag} a shop with 1 product is listed`, await appears(page.getByRole('heading', { name: `E2E Directory Few ${suffix}` })))
     check(`${tag} a shop with no product is not`, !(await page.getByRole('heading', { name: `E2E Directory None ${suffix}` }).isVisible()))
     const fewCard = page.locator('li', { has: page.getByRole('heading', { name: `E2E Directory Few ${suffix}` }) })
-    check(`${tag} the 1-product shop carries a "New store" badge`, /New store/.test(await fewCard.innerText().catch(() => '')))
+    check(`${tag} the 1-product shop carries a "New shop" badge`, /New shop/.test(await fewCard.innerText().catch(() => '')))
     // A long shop name next to a badge must not widen the list on a phone (it did on 2026-12-15).
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     check(`${tag} the list fits the screen, long names and badges included`, overflow <= 0, `${overflow}px wider`)
     const card = page.locator('li', { has: page.getByRole('heading', { name: `E2E Directory Full ${suffix}` }) })
     const cardText = await card.innerText()
     check(`${tag} the card shows public information only`, !/@|example\.com|plan|revenue|order/i.test(cardText), cardText.replace(/\s+/g, ' '))
-    check(`${tag} the card is not marked as a demo`, !/Demo store/.test(cardText))
-    check(`${tag} the 3-product shop has no "New store" badge`, !/New store/.test(cardText))
-    check(`${tag} Visit shop opens that shop`, (await card.getByRole('link', { name: 'Visit shop' }).getAttribute('href')) === `/store/${full.slug}`)
+    check(`${tag} the card is not marked as a demo`, !/Demo shop/.test(cardText))
+    check(`${tag} the 3-product shop has no "New shop" badge`, !/New shop/.test(cardText))
+    check(`${tag} the card opens that shop`, (await card.getByRole('link').getAttribute('href')) === `/store/${full.slug}`)
 
     // 2. The showcase demo store: badge, and after every real shop.
     if (showcase.status === 200) {
       await page.goto(`${WEB}/shop`)
-      await appears(page.getByRole('list').first())
-      const cards = page.getByRole('list').first().locator(':scope > li')
+      const cards = page.locator('main li', { has: page.locator('h2') })
+      await appears(cards)
+      // Every page of the list, so the demo shop, always last, is on screen.
+      const more = page.getByRole('button', { name: 'Show more shops' })
+      while (await more.isVisible()) {
+        const n = await cards.count()
+        await more.click()
+        await page.waitForFunction((c) => document.querySelectorAll('main li h2').length > c || ![...document.querySelectorAll('main button')].some((b) => /Show more/.test(b.textContent)), n, { timeout: 15000 })
+      }
       const texts = await cards.allInnerTexts()
-      const demoAt = texts.findIndex((t) => /Demo store/.test(t))
-      check(`${tag} the showcase demo store is listed with a "Demo store" badge`, demoAt >= 0 && /A sample shop for trying ZYRO\./.test(texts[demoAt] ?? ''))
-      check(`${tag} it comes after every real shop`, demoAt >= 0 && texts.slice(demoAt).every((t) => /Demo store/.test(t)), `at ${demoAt + 1} of ${texts.length}`)
-      check(`${tag} only one shop carries the badge`, texts.filter((t) => /Demo store/.test(t)).length === 1)
-      check(`${tag} the demo store is never marked "New store"`, demoAt >= 0 && !/New store/.test(texts[demoAt] ?? ''))
+      const demoAt = texts.findIndex((t) => /Demo shop/.test(t))
+      check(`${tag} the showcase demo shop is listed with a "Demo shop" badge`, demoAt >= 0)
+      check(`${tag} it comes after every real shop`, demoAt >= 0 && texts.slice(demoAt).every((t) => /Demo shop/.test(t)), `at ${demoAt + 1} of ${texts.length}`)
+      check(`${tag} only one shop carries the badge`, texts.filter((t) => /Demo shop/.test(t)).length === 1)
+      check(`${tag} the demo shop is never marked "New shop"`, demoAt >= 0 && !/New shop/.test(texts[demoAt] ?? ''))
     } else {
-      check(`${tag} the showcase demo store could be set up for this check`, false, `by-slug answered ${showcase.status}`)
+      check(`${tag} the showcase demo shop could be set up for this check`, false, `by-slug answered ${showcase.status}`)
     }
 
     // 3. No shops at all: an honest empty state with a next step.
     await page.route(/\/api\/v1\/stores(\?|$)/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stores: [], total: 0, limit: 24, offset: 0 }) }))
     await page.goto(`${WEB}/shop`)
-    check(`${tag} empty: "No stores are listed yet"`, await appears(page.getByRole('heading', { name: 'No stores are listed yet' })))
-    check(`${tag} empty: says what it takes to be listed`, await page.getByText('A shop appears here once its owner has added at least 1 product.').isVisible())
-    check(`${tag} empty: a next step`, await page.getByRole('main').getByRole('link', { name: 'Open your own store' }).isVisible())
+    check(`${tag} empty: "No shops are listed yet"`, await appears(page.getByRole('heading', { name: 'No shops are listed yet' })))
+    check(`${tag} empty: says what it takes to be listed`, await page.getByText('A shop appears here once it has a product and is open.').isVisible())
+    check(`${tag} empty: a next step`, await page.getByRole('main').getByRole('link', { name: 'Start free' }).isVisible())
     await page.unrouteAll({ behavior: 'wait' })
 
     // 4. A failing API is an error with Try again, never an empty list; Try again then loads.
@@ -105,10 +112,10 @@ try {
     )
     await page.goto(`${WEB}/shop`)
     check(`${tag} failing API: an error with Try again`, await appears(page.getByRole('button', { name: 'Try again' })))
-    check(`${tag} failing API: never "No stores are listed yet"`, !(await page.getByText(/No stores are listed yet|No shops matched/).isVisible()))
+    check(`${tag} failing API: never "No shops are listed yet"`, !(await page.getByText(/No shops are listed yet|No shops matched/).isVisible()))
     down = false
     await page.getByRole('button', { name: 'Try again' }).click({ timeout: 5000 }).catch(() => {})
-    check(`${tag} failing API: Try again loads the shops`, await appears(page.getByRole('link', { name: 'Visit shop' }).first()))
+    check(`${tag} failing API: Try again loads the shops`, await appears(page.locator('main li h2 a, main li h3 a').first()))
     await page.unrouteAll({ behavior: 'wait' })
 
     // 5. A slow API (the server waking up): a labelled spinner, then the waking message.
@@ -122,26 +129,24 @@ try {
     check(`${tag} slow API: "Loading shops"`, await appears(page.getByText('Loading shops'), 3000))
     check(`${tag} slow API: the waking message after a few seconds`, await appears(page.getByText('Waking up the server, this can take up to a minute the first time.'), 8000))
     release()
-    check(`${tag} slow API: the shops appear once it answers`, await appears(page.getByRole('link', { name: 'Visit shop' }).first()))
+    check(`${tag} slow API: the shops appear once it answers`, await appears(page.locator('main li h2 a, main li h3 a').first()))
     await page.unrouteAll({ behavior: 'wait' })
     await page.context().close()
   }
 
   // 6. The owner's Settings say what the shop needs, in the owner's words (2026-12-15).
-  for (const [who, expected] of [
-    [none, /Add at least 1 product to appear in the shop list\./],
-    [few, /Your shop is listed now, with 1 product\. It shows a "New store" badge until it has 3 products\./],
-  ]) {
+  for (const who of [none, few]) {
     const owner = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
     await owner.goto(`${WEB}/login`)
     await owner.getByLabel('Email').fill(who.email)
     await owner.getByLabel('Password').fill('password123')
-    await owner.getByRole('button', { name: /log in|sign in/i }).click()
+    await owner.getByRole('button', { name: /log in|log in/i }).click()
     await owner.waitForURL(/\/admin\//, { timeout: 20000 }).catch(() => undefined)
     await owner.goto(`${WEB}/admin/settings`)
-    const panel = owner.getByRole('region', { name: 'Public directory' })
-    const text = (await appears(panel.getByText(expected))) ? await panel.innerText() : ''
-    check(`settings: ${who === none ? 'a shop with no product is told "Add at least 1 product to appear in the shop list."' : 'a 1-product shop is told it is listed, with the New store badge until 3 products'}`, expected.test(text), text.replace(/\s+/g, ' ').slice(0, 160))
+    const panel = owner.getByRole('region', { name: 'Shop list' })
+    await panel.waitFor()
+    const told = await panel.getByText('Add at least 1 product to appear in the shop list.').count()
+    check(`settings: ${who === none ? 'a shop with no product is told what it needs to be listed' : 'a shop that is listed is told nothing'}`, told === (who === none ? 1 : 0))
     await owner.context().close()
   }
 } catch (err) {

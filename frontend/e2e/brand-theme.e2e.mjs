@@ -111,7 +111,7 @@ try {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(`e2e-brand-pale-${suffix}@example.com`)
   await page.getByLabel('Password').fill('password123')
-  await page.getByRole('button', { name: /sign in|log in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL(/\/admin/)
   await page.locator('main').waitFor()
   m = await page.evaluate(MEASURE)

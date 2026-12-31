@@ -30,7 +30,7 @@ const api = async (method, path, { token, body } = {}) => {
 const reg = await api('POST', '/auth/register', {
   body: { email, password, storeName: `E2E Stock ${suffix}`, storeSlug: `e2e-stock-${suffix}`, currency: 'PKR' },
 })
-check('setup: a new store', reg.status === 201, String(reg.status))
+check('setup: a new shop', reg.status === 201, String(reg.status))
 const token = reg.json.accessToken
 const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
 const lamp = (await api('POST', `/stores/${storeId}/products`, { token, body: { title: 'Desk Lamp', actualPrice: 2500, stock: 11, category: 'Home' } })).json
@@ -44,7 +44,7 @@ try {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL('**/admin/**')
   await page.goto(`${WEB}/admin/products`)
 
@@ -59,7 +59,7 @@ try {
   await page.getByRole('button', { name: 'Save stock for Desk Lamp' }).click()
   await page.getByRole('row').filter({ hasText: 'Desk Lamp' }).getByRole('status').filter({ hasText: 'Saved' }).waitFor()
   check('saving says so, on the row', true)
-  check('the store now has 7', (await stockNow()) === 7, String(await stockNow()))
+  check('the shop now has 7', (await stockNow()) === 7, String(await stockNow()))
   await page.reload()
   await field.waitFor()
   check('after a reload the list shows 7', (await field.inputValue()) === '7')

@@ -106,7 +106,7 @@ await step('the product page shows similar, in-stock products', sp, async () => 
   await shot(sp, 'product-page')
 
   await section.getByRole('button', { name: 'Add to cart' }).first().click()
-  await sp.getByText('Espresso Cup added to your cart.').waitFor()
+  await sp.getByText('Espresso Cup added to your cart.').first().waitFor()
   check('product page: a recommended product can be added to the cart straight from the row', true)
 
   await Promise.all([sp.waitForURL(`**/products/${main.ids['Espresso Cup']}`), section.getByRole('link', { name: /Espresso Cup/ }).click()])
@@ -128,7 +128,7 @@ await step('the home page now recommends from the last product viewed', sp, asyn
   await shot(sp, 'home')
 })
 
-await step('a store with a single product shows no empty recommendations box', sp, async () => {
+await step('a shop with a single product shows no empty recommendations box', sp, async () => {
   await sp.goto(`${WEB}/store/${lonely.storeId}/products/${lonely.ids['Only Product']}`)
   await sp.getByRole('heading', { level: 1, name: 'Only Product' }).waitFor()
   await sp.getByRole('heading', { name: 'Reviews' }).first().waitFor()

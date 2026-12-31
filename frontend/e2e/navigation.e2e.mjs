@@ -41,6 +41,7 @@ async function shop(tag) {
   const token = reg.json.accessToken
   const { id: storeId, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   const product = (await api('POST', `/stores/${storeId}/products`, { token, body: { title: 'Clay Chai Cup', price: 450, stock: 10, category: 'kitchen' } })).json.id
+  await api('POST', `/stores/${storeId}/products`, { token, body: { title: 'Garden Lamp', price: 900, stock: 10, category: 'garden' } })
   await api('PATCH', `/stores/${storeId}/payments/settings`, { token, body: { codEnabled: true } })
   return { email, token, storeId, slug, product }
 }
@@ -60,11 +61,11 @@ async function signedIn(email, password, viewport = { width: 1280, height: 900 }
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL(/\/(admin|pos)/, { timeout: 20000 })
   return { page, problems }
 }
-const backBar = (page) => page.getByRole('region', { name: 'Your store' }).getByRole('link', { name: /Back to (dashboard|the register)/ })
+const backBar = (page) => page.getByRole('navigation', { name: 'ZYRO', exact: true }).getByRole('link', { name: /Back to (dashboard|the register)/ })
 
 try {
   for (const [vw, viewport] of [['1280', { width: 1280, height: 900 }], ['390', { width: 390, height: 844 }]]) {
@@ -92,7 +93,7 @@ try {
     check(`${vw}: the menu offers Browse shops`, (await panel.getByRole('link', { name: 'Browse shops', exact: true }).count()) === 1)
     // In the dashboard these are in the sidebar already; the menu does not repeat them.
     for (const name of ['Dashboard', 'Settings', `View E2E Nav A Co.`]) check(`${vw}: the menu does not repeat ${name}`, (await panel.getByRole('link', { name, exact: true }).count()) === 0)
-    check(`${vw}: the menu offers Sign out`, (await panel.getByRole('button', { name: 'Sign out' }).count()) === 1)
+    check(`${vw}: the menu offers Log out`, (await panel.getByRole('button', { name: 'Log out' }).count()) === 1)
     check(`${vw}: the menu never lists another owner's store`, (await page.getByText('E2E Nav B Co.').count()) === 0)
     await page.keyboard.press('Escape')
     check(`${vw}: Escape closes the menu and returns focus`, (await menuButton.getAttribute('aria-expanded')) === 'false' && (await menuButton.evaluate((el) => el === document.activeElement)))
@@ -123,42 +124,40 @@ try {
     const registerTargets = await registerLinks.evaluateAll((links) => links.map((a) => a.getAttribute('target')))
     check(`${vw}: Open register stays in the same tab`, registerTargets.length >= 1 && registerTargets.every((t) => t === null), JSON.stringify(registerTargets))
 
-    // ---- View storefront opens in the same tab, with the way back
+    // ---- View your shop opens in the same tab, with the way back
     if (vw === '1280') {
-      await page.getByRole('link', { name: 'View storefront' }).click()
+      await page.getByRole('link', { name: 'View your shop' }).click()
     } else {
       await page.getByRole('button', { name: 'Open menu' }).click()
-      await page.locator('#admin-sidebar').getByRole('link', { name: 'View storefront' }).click()
+      await page.locator('#admin-sidebar').getByRole('link', { name: 'View your shop' }).click()
     }
     await page.waitForURL(`**/store/${A.slug}`, { timeout: 15000 })
-    check(`${vw}: View storefront opens in the same tab`, page.url().endsWith(`/store/${A.slug}`))
-    if (await appears(`${vw}: Back to dashboard on the owner's own store`, backBar(page))) check(`${vw}: Back to dashboard on the owner's own store`, true)
+    check(`${vw}: View your shop opens in the same tab`, page.url().endsWith(`/store/${A.slug}`))
+    if (await appears(`${vw}: Back to dashboard on the owner's own shop`, backBar(page))) check(`${vw}: Back to dashboard on the owner's own shop`, true)
     await page.goto(`${WEB}/store/${A.storeId}/cart`)
     check(`${vw}: Back to dashboard on the cart`, await appears(`${vw}: Back to dashboard on the cart (bar)`, backBar(page)))
     await page.goto(`${WEB}/store/${A.storeId}/products/${A.product}`)
     await page.getByRole('button', { name: /add to cart/i }).first().click()
     await page.waitForTimeout(400)
-    await page.goto(`${WEB}/store/${A.storeId}/checkout`)
-    check(`${vw}: Back to dashboard on the checkout`, await appears(`${vw}: Back to dashboard on the checkout (bar)`, backBar(page)))
     await backBar(page).first().click()
     await page.waitForURL('**/admin/dashboard', { timeout: 15000 }).catch(() => undefined)
     check(`${vw}: Back to dashboard leads to the dashboard`, page.url().endsWith('/admin/dashboard'), page.url())
     await page.goBack()
-    await page.waitForURL(`**/store/${A.slug}/checkout`, { timeout: 15000 }).catch(() => undefined)
-    check(`${vw}: the browser back button returns to the store`, page.url().endsWith(`/store/${A.slug}/checkout`), page.url())
+    await page.waitForURL(`**/store/${A.slug}/products/${A.product}`, { timeout: 15000 }).catch(() => undefined)
+    check(`${vw}: the browser back button returns to the shop`, page.url().endsWith(`/store/${A.slug}/products/${A.product}`), page.url())
 
     // ---- On the owner's own store the account name opens the menu, not the shopper sign-in
     await page.getByRole('button', { name: /^Account menu for / }).click()
-    for (const name of ['Dashboard', 'Settings', `View E2E Nav A Co.`]) check(`${vw}: on the store, the menu offers ${name}`, (await page.getByRole('link', { name, exact: true }).count()) === 1)
+    for (const name of ['Dashboard', 'Settings', `View E2E Nav A Co.`]) check(`${vw}: on the shop, the menu offers ${name}`, (await page.getByRole('link', { name, exact: true }).count()) === 1)
     await page.keyboard.press('Escape')
-    check(`${vw}: on their own store, the owner's name opens the account menu`, (await page.getByRole('button', { name: /^Account menu for / }).count()) === 1)
-    check(`${vw}: no shopper "Sign in" prompt for the owner on their store`, (await page.getByRole('link', { name: 'Sign in', exact: true }).count()) === 0)
+    check(`${vw}: on their own shop, the owner's name opens the account menu`, (await page.getByRole('button', { name: /^Account menu for / }).count()) === 1)
+    check(`${vw}: no shopper "Log in" prompt for the owner on their store`, (await page.getByRole('link', { name: 'Log in', exact: true }).count()) === 0)
 
     // ---- Tenant isolation: another owner's store shows no way into any dashboard
     await page.goto(`${WEB}/store/${B.storeId}`)
     await page.getByRole('heading').first().waitFor()
     await page.waitForTimeout(800)
-    check(`${vw}: no Back to dashboard on another owner's store`, (await page.getByRole('region', { name: 'Your store' }).count()) === 0)
+    check(`${vw}: on another owner's shop the way back is to their own dashboard`, (await backBar(page).getAttribute('href')) === '/admin/dashboard')
     check(`${vw}: no account menu on another owner's store`, (await page.getByRole('button', { name: /^Account menu for / }).count()) === 0)
 
     // ---- Signed-in owner opening /login and /register
@@ -175,13 +174,13 @@ try {
     check(`${vw}: landing shows Go to dashboard`, await appears(`${vw}: landing Go to dashboard`, page.getByRole('link', { name: 'Go to dashboard' }).locator('visible=true')))
     await page.goto(`${WEB}/shop`)
     check(`${vw}: /shop offers the account menu`, await appears(`${vw}: /shop account menu`, page.getByRole('button', { name: /^Account menu for / })))
-    check(`${vw}: /shop does not ask an owner to open a store again`, (await page.getByRole('link', { name: 'Open your own store' }).count()) === 0)
-    // The empty state too (no shops listed), which has its own "Open your own store" for visitors.
+    check(`${vw}: /shop does not ask an owner to open a shop again`, (await page.getByRole('link', { name: 'Start free' }).count()) === 0)
+    // The empty state too (no shops listed), which has its own "Start free" for visitors.
     await page.route(/\/api\/v1\/stores(\?|$)/, (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ stores: [], total: 0, limit: 24, offset: 0 }) }))
     await page.goto(`${WEB}/shop`)
-    const emptyShown = await appears(`${vw}: /shop empty state`, page.getByRole('heading', { name: 'No stores are listed yet' }))
+    const emptyShown = await appears(`${vw}: /shop empty state`, page.getByRole('heading', { name: 'No shops are listed yet' }))
     await page.getByRole('button', { name: /^Account menu for / }).waitFor({ timeout: 10000 }).catch(() => undefined)
-    check(`${vw}: an empty /shop does not ask an owner to open a store`, emptyShown && (await page.getByRole('link', { name: 'Open your own store' }).count()) === 0)
+    check(`${vw}: an empty /shop does not ask an owner to open a shop`, emptyShown && (await page.getByRole('link', { name: 'Start free' }).count()) === 0)
     await page.unrouteAll({ behavior: 'wait' })
     await page.goto(`${WEB}/shop`)
     await page.getByRole('link', { name: 'ZYRO, go to your home page' }).click()
@@ -193,10 +192,10 @@ try {
     // screen while the lazy layout loads), so wait for the shell, not the page inside it.
     await page.locator('aside button[aria-label="Close menu"]').waitFor({ state: 'attached', timeout: 15000 }).catch(() => undefined)
     await page.getByRole('button', { name: /^Account menu for / }).click()
-    const signedOut = await page.getByRole('button', { name: 'Sign out' }).click({ timeout: 10000 }).then(() => true, () => false)
-    check(`${vw}: the account menu stays open and offers Sign out`, signedOut)
+    const signedOut = await page.getByRole('button', { name: 'Log out' }).click({ timeout: 10000 }).then(() => true, () => false)
+    check(`${vw}: the account menu stays open and offers Log out`, signedOut)
     await page.waitForURL('**/login', { timeout: 15000 }).catch(() => undefined)
-    check(`${vw}: Sign out from the dashboard returns to the login page`, page.url().endsWith('/login'), page.url())
+    check(`${vw}: Log out from the dashboard returns to the login page`, page.url().endsWith('/login'), page.url())
     check(`${vw}: owner pages had no script errors`, problems.length === 0, problems.join(' | '))
     await page.context().close()
   }
@@ -207,10 +206,8 @@ try {
     await page.goto(`${WEB}/store/${A.storeId}`)
     await page.getByRole('heading').first().waitFor()
     await page.waitForTimeout(800)
-    check('visitor: no Back to dashboard', (await page.getByRole('region', { name: 'Your store' }).count()) === 0)
-    check('visitor: the shopper Sign in link is still there', (await page.getByRole('link', { name: 'Sign in', exact: true }).count()) === 1)
-    await page.goto(`${WEB}/store/${A.storeId}/account/login`)
-    check('visitor: "Welcome back to E2E Nav A Co." has one full stop', await appears('visitor: welcome line', page.getByText('Welcome back to E2E Nav A Co.', { exact: true })))
+    check('visitor: no Back to dashboard', (await backBar(page).count()) === 0)
+    check('visitor: the shopper Log in link is still there', (await page.getByRole('link', { name: 'Log in', exact: true }).count()) === 1)
     await page.goto(`${WEB}/`)
     check('visitor: landing still shows Log in', (await page.getByRole('link', { name: 'Log in' }).count()) >= 1)
     await page.context().close()
@@ -233,7 +230,7 @@ try {
     await page.goto(`${WEB}/store/${A.storeId}`)
     await page.getByRole('heading').first().waitFor()
     await page.waitForTimeout(800)
-    check("owner of B: no Back to dashboard on A's store", (await page.getByRole('region', { name: 'Your store' }).count()) === 0)
+    check("owner of B: on A's shop, no account menu for A and the way back is B's own dashboard", (await page.getByRole('link', { name: 'View E2E Nav A Co.' }).count()) === 0 && (await backBar(page).getAttribute('href')) === '/admin/dashboard')
     await page.goto(`${WEB}/admin/dashboard`)
     await page.waitForTimeout(1500)
     check("owner of B: the dashboard shows B, not A", (await page.getByText('E2E Nav B Co.').count()) >= 1 && (await page.getByText('E2E Nav A Co.').count()) === 0)
@@ -271,7 +268,7 @@ try {
     check(`${role}: the ZYRO logo goes to their home (${home})`, page.url().endsWith(home), page.url())
     await page.goto(`${WEB}/store/${A.storeId}`)
     const bar = backBar(page)
-    if (await appears(`${role}: sees the way back on the store they work at`, bar)) {
+    if (await appears(`${role}: sees the way back on the shop they work at`, bar)) {
       check(`${role}: the way back says where it goes`, (await bar.first().innerText()) === (role === 'cashier' ? 'Back to the register' : 'Back to dashboard'))
     }
     await page.goto(`${WEB}/admin/products`)

@@ -101,9 +101,10 @@ await step('owner: team, limit and product setup', owner.page, async () => {
   await page.getByRole('button', { name: 'Log in' }).click()
   await page.waitForURL('**/admin/dashboard') // logging in starts at the dashboard
 
-  await page.getByRole('link', { name: 'Team & register' }).click()
+  await page.getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.getByRole('link', { name: 'Team and register' }).click()
   await page.getByRole('heading', { name: 'Team and register' }).waitFor()
-  check('team: the nav has a Team & register page and an Open register link', (await page.getByRole('link', { name: 'Open register' }).count()) === 1)
+  check('team: Settings has a Team and register page and an Open register link', (await page.getByRole('link', { name: 'Open register' }).count()) === 1)
 
   await page.getByLabel('Name', { exact: true }).fill('Riley Chen')
   await page.getByLabel('Email', { exact: true }).fill(cashierEmail)
@@ -138,11 +139,12 @@ await step('owner: team, limit and product setup', owner.page, async () => {
   await shot(page, 'team')
 
   // A product goes in one of the store's own categories, chosen from a dropdown, so make one first.
-  await page.getByRole('link', { name: 'Categories' }).click()
+  await page.getByRole('link', { name: 'Products', exact: true }).click()
+  await page.getByRole('link', { name: 'Categories', exact: true }).click()
   await page.getByLabel('New category').fill('kitchen')
   await page.getByRole('button', { name: 'Add category' }).click()
   await page.getByRole('row').filter({ hasText: 'kitchen' }).waitFor()
-  await page.getByRole('link', { name: 'Products' }).click()
+  await page.getByRole('link', { name: 'Products', exact: true }).click()
   await page.getByRole('link', { name: 'Add product' }).click()
   await page.getByLabel('Title', { exact: true }).fill('Scanner Mug')
   await page.getByLabel('Price (MRP)').fill('12')
@@ -167,7 +169,7 @@ await step('no access', nobody.page, async () => {
   check('guard: /pos redirects a signed-out visitor to the register sign-in', true)
   await page.getByLabel('Email').fill(noAccessEmail)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
   // This account owns its own store, so /pos sends it there; it has no role at the store under test.
   await page.waitForURL((u) => /^\/pos\/[^/]+$/.test(u.pathname) && u.pathname !== '/pos/login')
   await page.goto(`${WEB}/pos/${storeId}`)
@@ -181,19 +183,19 @@ await nobody.ctx.close()
 // ======================================================================================
 const cash = await newSession('cashier')
 const cp = cash.page
-await step('cashier: sign in', cp, async () => {
+await step('cashier: log in', cp, async () => {
   await cp.goto(`${WEB}/pos`)
   await cp.waitForURL('**/pos/login')
   await cp.getByLabel('Email').fill(cashierEmail)
   await cp.getByLabel('Password').fill('wrong-password')
-  await cp.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await cp.getByRole('button', { name: 'Log in', exact: true }).click()
   await cp.getByRole('alert').filter({ hasText: 'Invalid credentials' }).waitFor()
-  check('sign in: a wrong password shows a clear error', true)
+  check('log in: a wrong password shows a clear error', true)
   await cp.getByLabel('Password').fill(password)
-  await cp.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await cp.getByRole('button', { name: 'Log in', exact: true }).click()
   await cp.waitForURL(`**/pos/${storeId}`)
   await cp.getByRole('heading', { name: 'Open the register' }).waitFor()
-  check('sign in: the cashier lands on "Open the register" (no shift yet)', true)
+  check('log in: the cashier lands on "Open the register" (no shift yet)', true)
   check('nav: a cashier sees Register and Sales but not the Daily summary', (await cp.getByRole('link', { name: 'Sales' }).count()) === 1 && (await cp.getByRole('link', { name: 'Daily summary' }).count()) === 0)
 })
 
@@ -205,8 +207,8 @@ await step('cashier: open a shift', cp, async () => {
   await cp.getByLabel(/Starting cash/).fill('100')
   await cp.getByRole('button', { name: 'Open shift' }).click()
   await cp.getByLabel('Scan a SKU or search products').waitFor()
-  await cp.getByText(/Shift open since/).waitFor()
-  check('shift: opened with a 100.00 float; the register appears and the header shows the shift', true)
+  await cp.getByRole('button', { name: 'Close shift' }).waitFor()
+  check('shift: opened with a 100.00 float; the register appears and the header offers to close the shift', true)
 })
 
 await step('cashier: scan, search and build a cart', cp, async () => {
@@ -309,7 +311,7 @@ await step('cashier: split payment', cp, async () => {
 await step('cashier: receipt', cp, async () => {
   const receipt = cp.getByRole('article', { name: /Receipt for sale 1/ }).first()
   const text = await receipt.innerText()
-  check('receipt: shows the store, sale number, cashier and customer', text.includes(`POS Shop ${suffix}`) && text.includes('Sale #1') && text.includes('Riley Chen') && text.includes('Dana Lee'))
+  check('receipt: shows the shop, sale number, cashier and customer', text.includes(`POS Shop ${suffix}`) && text.includes('Sale #1') && text.includes('Riley Chen') && text.includes('Dana Lee'))
   check('receipt: lists each item with quantity and unit price', text.includes('Widget') && text.includes('2 x $20.00') && text.includes('Scanner Mug') && text.includes('Gadget'))
   check('receipt: subtotal, discount with its reason, tax and total', text.includes('$62.50') && /Discount \(Loyal customer\)/.test(text) && text.includes('-$6.25') && text.includes('$56.25'))
   check('receipt: cash received, card, and the change', text.includes('Cash') && text.includes('$20.00') && text.includes('Card') && text.includes('$46.25') && /Change\s*\$10\.00/.test(text))
@@ -357,6 +359,7 @@ await step('cashier: history and permissions', cp, async () => {
 await step('cashier: close the drawer (short by 10.00)', cp, async () => {
   await cp.getByRole('button', { name: 'Close shift' }).click()
   await cp.getByRole('heading', { name: 'Close shift' }).waitFor()
+  check('close: it says when the shift was opened', await cp.getByText(/Open since .*Count all the cash/).isVisible())
   await cp.getByLabel(/Cash counted/).fill('100')
   await cp.getByLabel('Note (optional)').fill('Miscounted change')
   await cp.getByRole('button', { name: 'Close shift' }).last().click()
@@ -376,15 +379,15 @@ await cash.ctx.close()
 // ======================================================================================
 const mgr = await newSession('manager')
 const mp = mgr.page
-await step('manager: sign in and open a shift', mp, async () => {
+await step('manager: log in and open a shift', mp, async () => {
   await mp.goto(`${WEB}/pos/login`)
   await mp.getByLabel('Email').fill(managerEmail)
   await mp.getByLabel('Password').fill(password)
-  await mp.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await mp.getByRole('button', { name: 'Log in', exact: true }).click()
   await mp.waitForURL(`**/pos/${storeId}`)
   await mp.getByLabel(/Starting cash/).fill('50')
   await mp.getByRole('button', { name: 'Open shift' }).click()
-  await mp.getByText(/Shift open since/).waitFor()
+  await mp.getByRole('button', { name: 'Close shift' }).waitFor()
   check('manager: signs in and opens a shift with a 50.00 float', (await mp.getByRole('link', { name: 'Daily summary' }).count()) === 1)
 })
 
@@ -466,7 +469,7 @@ await step('tablet and phone layouts', tablet.page, async () => {
   await page.goto(`${WEB}/pos/login`)
   await page.getByLabel('Email').fill(ownerEmail)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await page.getByRole('button', { name: 'Log in', exact: true }).click()
   await page.waitForURL(`**/pos/${storeId}`)
   await page.getByRole('heading', { name: 'Open the register' }).waitFor()
   await page.getByRole('button', { name: 'Open shift' }).click()

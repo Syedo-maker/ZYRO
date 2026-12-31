@@ -126,7 +126,7 @@ for (const [width, height] of [[375, 740], [768, 1024]]) {
   await visit(vp, 'landing page', width, WEB, h1(vp))
   // The landing page's navigation collapses, so the menu itself has to fit too.
   await vp.getByRole('button', { name: /menu/i }).click()
-  await visit(vp, 'landing page with the menu open', width, null, () => vp.locator('#landing-mobile-menu').waitFor())
+  await visit(vp, 'landing page with the menu open', width, null, () => vp.locator('#site-menu').waitFor())
   await visit(vp, 'shop directory', width, `${WEB}/shop`, h1(vp))
   await visitor.ctx.close()
 
@@ -137,10 +137,10 @@ for (const [width, height] of [[375, 740], [768, 1024]]) {
   await visit(sp, 'catalog', width, `${S}/products`, h1(sp))
   await visit(sp, 'product page', width, `${S}/products/${products[0]}`, heading(sp, 'Ceramic Coffee Mug'))
   await sp.getByRole('button', { name: 'Add to cart' }).first().click()
-  await sp.getByText(/added to your cart/).waitFor()
+  await sp.getByText(/added to your cart/).first().waitFor()
   await visit(sp, 'cart', width, `${S}/cart`, h1(sp))
   await visit(sp, 'checkout', width, `${S}/checkout`, h1(sp))
-  await visit(sp, 'customer sign in', width, `${S}/account/login`, h1(sp))
+  await visit(sp, 'customer log in', width, `${S}/account/login`, h1(sp))
   await visit(sp, 'customer sign up', width, `${S}/account/register`, h1(sp))
   await sp.goto(S)
   await sp.getByRole('button', { name: 'Open shopping assistant' }).click()
@@ -150,7 +150,7 @@ for (const [width, height] of [[375, 740], [768, 1024]]) {
   // ---- Merchant sign in and admin ----
   const adm = await session(`admin-${width}`, width, height)
   const ap = adm.page
-  await visit(ap, 'merchant sign in', width, `${WEB}/login`, h1(ap))
+  await visit(ap, 'merchant log in', width, `${WEB}/login`, h1(ap))
   await visit(ap, 'merchant sign up', width, `${WEB}/register`, h1(ap))
   await login(ap, ownerEmail)
   await visit(ap, 'admin products', width, `${WEB}/admin/products`, h1(ap))
@@ -162,10 +162,10 @@ for (const [width, height] of [[375, 740], [768, 1024]]) {
   await visit(ap, 'admin reviews', width, `${WEB}/admin/reviews`, h1(ap))
   await visit(ap, 'admin marketing', width, `${WEB}/admin/marketing`, h1(ap))
   await visit(ap, 'admin plan and billing', width, `${WEB}/admin/billing`, h1(ap))
-  await visit(ap, 'admin platform', width, `${WEB}/admin/platform`, () => ap.getByRole('region', { name: 'Stores' }).waitFor())
+  await visit(ap, 'admin platform', width, `${WEB}/admin/platform`, () => ap.getByRole('region', { name: 'Shops' }).waitFor())
   await visit(ap, 'admin payments', width, `${WEB}/admin/payments`, h1(ap))
   await visit(ap, 'admin voice notes', width, `${WEB}/admin/voice-notes`, h1(ap))
-  await visit(ap, 'admin settings, with the directory panel', width, `${WEB}/admin/settings`, () => ap.getByRole('region', { name: 'Public directory' }).waitFor())
+  await visit(ap, 'admin settings', width, `${WEB}/admin/settings`, () => ap.getByRole('region', { name: 'Shop list' }).waitFor())
 
   // The Add form, which carries the "Write with AI" panel. The Edit form checked above does not:
   // an existing product already has a listing, so the panel is only offered when adding one.
@@ -190,7 +190,7 @@ for (const [width, height] of [[375, 740], [768, 1024]]) {
 
   // The register's own sign-in page, seen signed out (a signed-in person is sent straight on).
   const pos = await session(`pos-${width}`, width, height)
-  await visit(pos.page, 'register: sign in', width, `${WEB}/pos/login`, h1(pos.page))
+  await visit(pos.page, 'register: log in', width, `${WEB}/pos/login`, h1(pos.page))
   await pos.ctx.close()
 }
 

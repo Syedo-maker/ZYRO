@@ -138,13 +138,13 @@ try {
   await page.goto(`${BASE}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /sign in|log in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL(/\/admin/, { timeout: 30000 })
   check('the merchant signs in through the browser', true)
 
   await page.reload()
   await page.waitForLoadState('networkidle')
-  check('the merchant is still signed in after a reload (the cookie works through the one origin)', /\/admin/.test(page.url()) && !(await page.getByLabel('Password').isVisible().catch(() => false)), page.url())
+  check('the merchant is still logged in after a reload (the cookie works through the one origin)', /\/admin/.test(page.url()) && !(await page.getByLabel('Password').isVisible().catch(() => false)), page.url())
 
   await page.goto(`${BASE}/admin/payments`)
   const shot = page.locator('img[alt^="Payment screenshot for order"]').first()

@@ -65,7 +65,7 @@ try {
   await p2.waitForTimeout(500)
   await p2.goto(`${WEB}/store/${closed.storeId}/checkout`)
   await p2.getByText(/is not taking orders online at the moment/).waitFor()
-  check('a store with no way to pay says so plainly', true)
+  check('a shop with no way to pay says so plainly', true)
   check('and its button cannot be pressed', (await p2.getByRole('button', { name: /^(pay|place order)/i }).isEnabled()) === false)
 } catch (err) {
   failures += 1

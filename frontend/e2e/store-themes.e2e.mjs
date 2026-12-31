@@ -47,7 +47,7 @@ const token = reg.json.accessToken
 const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
 const slug = `e2e-themes-${suffix}` // the shop's name in every page address
 for (const [title, price] of [['Ceramic Chai Cup', 450], ['Clay Teapot', 1800], ['Hand-painted Plate', 950]]) {
-  await api('POST', `/stores/${storeId}/products`, { token, body: { title, price, stock: 5, category: 'home and kitchen' } })
+  await api('POST', `/stores/${storeId}/products`, { token, body: { title, price, stock: 5, category: title.startsWith('Ceramic') ? 'kitchen' : 'home and kitchen' } })
 }
 const presets = (await api('GET', `/stores/${storeId}/theme/options`, { token })).json.presets
 const preset = (id) => structuredClone(presets.find((p) => p.id === id).theme)
@@ -197,7 +197,7 @@ try {
     await route.continue()
   })
   await page.goto(`${WEB}/store/${slug}`)
-  await page.getByText('Loading store').waitFor()
+  await page.getByText('Loading shop').waitFor()
   // On a failure, say which part broke: the cached colours, the colours on <html>, or the whole page
   // hidden behind the app's loading screen (a suspended React boundary).
   const loading = await page.evaluate((id) => ({
@@ -216,7 +216,7 @@ try {
 
   // Leaving the shop inside the app (no page load) takes its colours off the platform pages.
   await page.getByText('Ceramic Chai Cup').first().waitFor()
-  await page.getByRole('link', { name: 'All shops' }).first().click()
+  await page.getByRole('link', { name: 'Browse shops' }).first().click()
   await page.waitForURL('**/shop')
   // React keeps the shop on screen until the next page's code has loaded, then swaps; give it that moment.
   const cleared = await page.waitForFunction(() => document.documentElement.style.getPropertyValue('--color-bg') === '', null, { timeout: 8000 }).then(() => true, () => false)

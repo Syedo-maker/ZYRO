@@ -76,7 +76,7 @@ async function signedIn(email, password, viewport, payments) {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL(/\/(admin|pos)/, { timeout: 20000 })
   return { page, context, problems }
 }
@@ -144,8 +144,8 @@ try {
     for (const role of ['manager', 'cashier']) {
       const { page, context, problems } = await signedIn(`e2e-planbtn-${role}-${suffix}@example.com`, 'staff-pass-123', viewport, null)
       await page.goto(`${WEB}/admin/billing`)
-      const said = page.getByText('Only the store owner can change the plan', { exact: false })
-      if (await appears(`${vw} ${role}: the owner-only message`, said)) check(`${vw} ${role}: sees "Only the store owner can change the plan"`, true)
+      const said = page.getByText('Only the shop owner can change the plan', { exact: false })
+      if (await appears(`${vw} ${role}: the owner-only message`, said)) check(`${vw} ${role}: sees "Only the shop owner can change the plan"`, true)
       check(`${vw} ${role}: no plan button to press`, (await page.getByRole('button', { name: /^Choose / }).count()) === 0)
       await page.goto(`${WEB}/admin/upgrade`)
       await page.waitForTimeout(1500)
@@ -168,9 +168,9 @@ try {
     const { page, context } = await signedIn(ownerEmail, 'password123', { width: 390, height: 844 }, null)
     await page.goto(`${WEB}/#pricing`)
     // The session is restored in the background on public pages, so wait for the link to follow it.
-    if (await appears('landing signed in: Choose Pro goes to the owner\'s own plans', page.locator('#pricing a[href="/admin/billing"]', { hasText: 'Choose Pro' }))) {
-      check('landing signed in: Choose Pro goes to the owner\'s own plans', true)
-      check('landing signed in: Free says Open your plans, not Start free', (await page.locator('#pricing').getByRole('link', { name: 'Open your plans' }).count()) === 1)
+    if (await appears('landing logged in: Choose Pro goes to the owner\'s own plans', page.locator('#pricing a[href="/admin/billing"]', { hasText: 'Choose Pro' }))) {
+      check('landing logged in: Choose Pro goes to the owner\'s own plans', true)
+      check('landing logged in: Free says Open your plans, not Start free', (await page.locator('#pricing').getByRole('link', { name: 'Open your plans' }).count()) === 1)
     }
     await context.close()
   }

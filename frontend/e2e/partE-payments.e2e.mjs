@@ -103,7 +103,8 @@ await step('cash on delivery from the storefront', sp, async () => {
 const op = await session('owner')
 await step('the merchant sees the queue and why', op, async () => {
   await login(op, ownerEmail)
-  await op.getByRole('link', { name: 'Payments' }).click()
+  await op.getByRole('link', { name: 'Orders', exact: true }).click()
+  await op.getByRole('link', { name: 'Payments', exact: true }).click()
   const section = op.getByRole('region', { name: 'Cash on delivery' })
   await section.getByText(`#${codOrderNumber}`).waitFor()
   check('payments page: the order is listed with its total and a risk badge', /Rs\s?900/.test(await section.innerText()) && /Low risk/.test(await section.innerText()))
@@ -170,11 +171,11 @@ await step('reconciling a courier file', op, async () => {
 
 // ---- Settings, staff and phone ----
 await step('ways to pay in Settings', op, async () => {
-  await op.goto(`${WEB}/admin/settings`)
-  const panel = op.getByRole('region', { name: 'Payment methods' })
-  await panel.waitFor()
+  await op.goto(`${WEB}/admin/settings/ways-to-pay`)
+  const panel = op.locator('main')
+  await panel.getByLabel('Cash on delivery').waitFor()
   check('settings: cash on delivery and bank transfer are both shown as on', (await panel.getByLabel('Cash on delivery').isChecked()) && (await panel.getByLabel('Bank or wallet transfer').isChecked()))
-  check('settings: it says the score never uses the name or area', /never from the shopper's name or area/.test(await panel.innerText()))
+  check('settings: it says the score never uses the name or area', /never from the customer's name or area/.test(await panel.innerText()))
 })
 
 const stp = await session('staff')

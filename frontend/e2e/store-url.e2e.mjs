@@ -30,27 +30,32 @@ try {
   const p = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage()
   p.on('pageerror', (e) => problems.push(e.message))
   await p.goto(`${WEB}/register`)
-  const slug = p.getByLabel('Store URL')
+  const slug = p.getByLabel('Shop link')
   const status = p.locator('#storeSlug-status')
-  const link = p.getByLabel('Your store link')
+  const link = p.getByLabel('Web address')
 
-  await p.getByLabel('Store name').fill(`Café Lahore & Co ${suffix}`)
+  // A name with no letters for a link: the field opens by itself.
+  await p.getByLabel('Shop name').fill('دکان')
+  await p.getByLabel('Email').focus()
+  check('a name that gives no link opens the link field', await visible(slug))
+  await p.reload()
+  await p.getByLabel('Shop name').fill(`Café Lahore & Co ${suffix}`)
+  await p.getByRole('button', { name: 'Change', exact: true }).click()
   const filled = await slug.inputValue()
-  check('the address is filled from the store name: lower case, accents off, dashes', filled === `cafe-lahore-co-${suffix}`, filled)
-  check('the helper text is shown', await visible(p.getByText("This becomes your store's web address. Letters, numbers and dashes only.")))
+  check('the address is filled from the shop name: lower case, accents off, dashes', filled === `cafe-lahore-co-${suffix}`, filled)
   check('the link preview shows the full store link', (await link.innerText()) === `${WEB}/s/${filled}`, await link.innerText())
   check('a free address says "available"', await visible(status.getByText('available', { exact: true })))
 
   await slug.fill(takenSlug)
-  check('an address another store has says "already taken"', await visible(status.getByText('already taken')))
-  check('and the form cannot be sent with it', await p.getByRole('button', { name: 'Create store' }).isDisabled())
+  check('an address another shop has says "already taken"', await visible(status.getByText('already taken')))
+  check('and the form cannot be sent with it', await p.getByRole('button', { name: 'Create shop' }).isDisabled())
 
   await slug.fill('My Shop!')
   check('typing by hand is cleaned as it goes', (await slug.inputValue()) === 'my-shop', await slug.inputValue())
   await slug.fill('ab')
   check('a too-short address is explained', await visible(status.getByText('Use at least 3 letters')))
 
-  await p.getByLabel('Store name').fill('Something else')
+  await p.getByLabel('Shop name').fill('Something else')
   check('once edited by hand, the address no longer follows the name', (await slug.inputValue()) === 'ab')
 
   const mine = `e2e-url-${suffix}`
@@ -58,21 +63,21 @@ try {
   await visible(status.getByText('available', { exact: true }))
   await p.getByLabel('Email').fill(`e2e-url-${suffix}@example.com`)
   await p.getByLabel('Password', { exact: true }).fill('password123')
-  await p.getByRole('button', { name: 'Create store' }).click()
+  await p.getByRole('button', { name: 'Create shop' }).click()
   await p.waitForURL('**/admin/**')
-  check('the store is created as before', true)
+  check('the shop is created as before', true)
 
   const shopper = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
   shopper.on('pageerror', (e) => problems.push(e.message))
   await shopper.goto(`${WEB}/s/${mine}`)
   await shopper.waitForURL(`**/store/${mine}`)
-  check('the short link opens the store page', await visible(shopper.getByRole('heading', { name: 'Something else' })), shopper.url())
+  check('the short link opens the shop page', await visible(shopper.getByRole('heading', { name: 'Something else' })), shopper.url())
   await shopper.goto(`${WEB}/s/e2e-nobody-${suffix}`)
   check('an unknown short link is the 404 page', await visible(shopper.getByRole('heading', { name: /not found|can.t find|doesn.t exist/i })))
 
   const phone = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage()
   await phone.goto(`${WEB}/register`)
-  await phone.getByLabel('Store name').fill(`A very long store name for a small phone screen ${suffix}`)
+  await phone.getByLabel('Shop name').fill(`A very long shop name for a small phone screen ${suffix}`)
   check('on a phone the form, with its link preview, fits the screen', await phone.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
 } catch (err) {
   failures += 1

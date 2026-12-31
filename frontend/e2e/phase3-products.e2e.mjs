@@ -28,7 +28,7 @@ const api = async (method, path, { token, body } = {}) => {
 }
 
 const reg = await api('POST', '/auth/register', { body: { email, password, storeName: `E2E Products ${suffix}`, storeSlug: `e2e-products-${suffix}`, currency: 'PKR' } })
-check('setup: a new store', reg.status === 201, String(reg.status))
+check('setup: a new shop', reg.status === 201, String(reg.status))
 const token = reg.json.accessToken
 const storeId = (await api('GET', '/users/me/stores', { token })).json[0].id
 const S = `/stores/${storeId}`
@@ -50,7 +50,7 @@ try {
   await page.goto(`${WEB}/login`)
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(password)
-  await page.getByRole('button', { name: /log in|sign in/i }).click()
+  await page.getByRole('button', { name: /log in|log in/i }).click()
   await page.waitForURL('**/admin/**')
 
   // ---- A shirt in three sizes and two colours
@@ -111,10 +111,10 @@ try {
   await shopper.getByRole('radio', { name: 'Medium' }).waitFor()
   check('the option chosen is in the address', (await shopper.getByRole('radio', { name: 'Medium' }).isChecked()) && (await shopper.getByRole('radio', { name: 'White' }).isChecked()))
   await shopper.getByRole('button', { name: 'Add to cart' }).first().click()
-  await shopper.getByText('Linen shirt (Medium, White) added to your cart.').waitFor()
+  await shopper.getByText('Linen shirt (Medium, White) added to your cart.').first().waitFor()
   await pick('Blue')
   await shopper.getByRole('button', { name: 'Add to cart' }).first().click()
-  await shopper.getByText('Linen shirt (Medium, Blue) added to your cart.').waitFor()
+  await shopper.getByText('Linen shirt (Medium, Blue) added to your cart.').first().waitFor()
   await shopper.goto(`${WEB}/store/${storeId}/cart`)
   await shopper.getByRole('button', { name: 'Increase quantity of Linen shirt (Medium, Blue)' }).click()
   await shopper.getByRole('group', { name: 'Quantity of Linen shirt (Medium, Blue)' }).getByText('2', { exact: true }).waitFor()

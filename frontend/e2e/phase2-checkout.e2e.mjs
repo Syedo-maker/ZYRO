@@ -140,8 +140,9 @@ await step('browse and add to cart', async () => {
   await card('Art Poster').getByRole('button', { name: /Add to cart/ }).click()
   await shop.getByRole('link', { name: 'Cart, 3 items' }).waitFor()
   await card('Art Poster').getByRole('button', { name: /Add to cart/ }).click()
-  await shop.getByRole('alert').waitFor()
-  check('shop: adding more than the stock shows the server error, not a crash', /stock/i.test(await shop.getByRole('alert').textContent()))
+  await shop.locator('[data-toast=error]').waitFor()
+  check('shop: adding more than the stock says how many there are, not a crash', /Only \d+ in stock/.test(await shop.locator('[data-toast=error]').innerText()))
+  check('shop: one "added to your cart" message at a time', (await shop.locator('[data-toast=success]').count()) <= 1)
 })
 
 await step('cart page', async () => {
@@ -346,8 +347,8 @@ await step('keyboard: add to cart without a mouse', async () => {
   const focused = await kb.evaluate(() => document.activeElement?.textContent ?? '')
   check('keyboard: Tab reaches an Add to cart button', /Add to cart/.test(focused), focused)
   await kb.keyboard.press('Enter')
-  await kb.getByRole('status').filter({ hasText: 'added to your cart' }).waitFor()
-  check('keyboard: Enter adds the item and announces it (role=status)', true)
+  await kb.locator('[aria-live=polite]').filter({ hasText: 'added to your cart' }).waitFor({ state: 'attached' })
+  check('keyboard: Enter adds the item and announces it', true)
   await kb.close()
 })
 
