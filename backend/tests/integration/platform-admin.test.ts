@@ -92,6 +92,7 @@ const waitForMail = async (count: number) => {
 beforeAll(async () => {
   ({ app } = await import("../../src/app"));
   db = (await import("../../src/lib/prisma")).prismaUnscoped as unknown as PrismaClient;
+  await (await import("../../src/lib/mongo")).connectMongo();
   ({ adminAccounts } = await import("../../src/modules/adminSecurity/adminAccounts"));
   (await import("../../src/lib/email")).setEmailGateway({ send: async (m) => void sent.push(m) });
   // Only one platform admin may exist: set aside any left by other suites while this one runs.
@@ -120,7 +121,9 @@ afterAll(async () => {
   await db.user.deleteMany({ where: { id: { in: [...userIds, adminId].filter(Boolean) } } });
   await db.user.updateMany({ where: { id: { in: demotedAdmins } }, data: { platformRole: "SUPER_ADMIN" } });
   (await import("../../src/lib/email")).setEmailGateway(undefined);
+  for (const get of Object.values((await import("../../src/lib/queues")).QUEUES)) await get().close();
   await (await import("../../src/lib/redis")).closeRedis();
+  await (await import("mongoose")).default.disconnect();
   await db.$disconnect();
 });
 

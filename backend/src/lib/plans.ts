@@ -120,6 +120,9 @@ export function effectiveTier(tenant: { plan: PlanTier; planExpiresAt: Date | nu
  */
 export const AI_COST_CEILING_USD = { generation: 0.02, chat: 0.006 };
 
+/** The dearer model's price for one token, in US dollars: what a shop's AI use cost at the most, from its token counts. */
+export const AI_TOKEN_COST_USD = { input: 2 / 1_000_000, output: 10 / 1_000_000 };
+
 /** Hosting, database and email share per paying store per month (an estimate, in US dollars). */
 export const SERVER_COST_USD: Record<PlanTier, number> = { FREE: 0.1, PRO: 1.5, BUSINESS: 4 };
 

@@ -1,8 +1,12 @@
+import type { Prisma } from "@prisma/client";
+import { env } from "../../config/env";
 import { prismaUnscoped } from "../../lib/prisma";
-import { notDemoTenant } from "../../lib/demo";
+import { notDemoTenant, sqlNotDemo } from "../../lib/demo";
 import { Product } from "../../models/Product.model";
-import { PLANS, PLAN_ORDER, effectiveTier, planEconomics } from "../../lib/plans";
+import { AI_TOKEN_COST_USD, PLANS, PLAN_ORDER, effectiveTier } from "../../lib/plans";
 import { currentMonth } from "../ai/ai.quota.service";
+import { jobsService } from "./jobs.service";
+import { shopsToHelp } from "./shopHealth";
 
 /**
  * The platform operator's view (Part A): how many stores there are, what they pay and how much
@@ -24,52 +28,70 @@ interface CounterSum {
   refunded: string;
 }
 
+const MONTHS_SHOWN = 12;
+
+export const SHOP_FILTERS = ["paid", "help", "paused"] as const;
+type ShopFilter = (typeof SHOP_FILTERS)[number];
+
+const like = (q: string) => ({ contains: q, mode: "insensitive" as const });
+
 export const platformService = {
-  async summary() {
-    const month = currentMonth();
+  /** ZYRO at a glance: what waits for somebody, and how it grew month by month. */
+  async summary(now = new Date()) {
+    const months = Array.from({ length: MONTHS_SHOWN }, (_, i) => currentMonth(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (MONTHS_SHOWN - 1 - i), 1))));
+    const since = new Date(`${months[0]}-01T00:00:00.000Z`);
     // Real stores only: the demo stores (lib/demo.ts) never move a platform figure.
-    const tenants = await prismaUnscoped.tenant.findMany({ where: notDemoTenant, select: { plan: true, planExpiresAt: true, planProvisional: true } });
-    const byPlan = Object.fromEntries(PLAN_ORDER.map((t) => [t, 0])) as Record<string, number>;
+    const [tenants, usage, ai, planPayments, feedback, failedJobs, help] = await Promise.all([
+      prismaUnscoped.tenant.findMany({ where: notDemoTenant, select: { plan: true, planExpiresAt: true, planProvisional: true, createdAt: true } }),
+      prismaUnscoped.$queryRaw<{ month: string; sold: number; orders: number }[]>`
+        SELECT u."month", count(*)::int AS sold, sum(u."onlineOrders" + u."posOrders")::int AS orders
+        FROM "TenantMonthlyUsage" u JOIN "Tenant" t ON t."id" = u."tenantId"
+        WHERE u."month" >= ${months[0]} AND u."onlineOrders" + u."posOrders" > 0 AND ${sqlNotDemo("t")}
+        GROUP BY u."month"`,
+      prismaUnscoped.aiUsageQuota.groupBy({ by: ["month"], where: { month: { gte: months[0] }, tenant: notDemoTenant }, _sum: { inputTokens: true, outputTokens: true } }),
+      prismaUnscoped.planPaymentRequest.count({ where: { status: "pending" } }),
+      prismaUnscoped.feedback.count({ where: { status: "new" } }),
+      jobsService.failedCount(),
+      shopsToHelp(now),
+    ]);
+    const storesByPlan = Object.fromEntries(PLAN_ORDER.map((t) => [t, 0])) as Record<string, number>;
+    const newShops = new Map<string, number>();
     let monthlyRecurringCents = 0;
     for (const t of tenants) {
       const tier = effectiveTier(t);
-      byPlan[tier]++;
+      storesByPlan[tier]++;
       monthlyRecurringCents += PLANS[tier].priceCents;
+      if (t.createdAt >= since) newShops.set(currentMonth(t.createdAt), (newShops.get(currentMonth(t.createdAt)) ?? 0) + 1);
     }
-    const [all, thisMonth, quotas] = await Promise.all([
-      prismaUnscoped.tenantMonthlyUsage.aggregate({ where: { tenant: notDemoTenant }, _sum: { onlineOrders: true, posOrders: true } }),
-      prismaUnscoped.tenantMonthlyUsage.aggregate({ where: { month, tenant: notDemoTenant }, _sum: { onlineOrders: true, posOrders: true } }),
-      prismaUnscoped.aiUsageQuota.aggregate({
-        where: { month, tenant: notDemoTenant },
-        _sum: { generationsUsed: true, chatMessagesUsed: true, inputTokens: true, outputTokens: true, cachedAnswers: true },
-      }),
-    ]);
-    const orders = (s: { onlineOrders: number | null; posOrders: number | null }) => (s.onlineOrders ?? 0) + (s.posOrders ?? 0);
     return {
       stores: tenants.length,
-      storesByPlan: byPlan,
+      storesByPlan,
       monthlyRecurringRevenue: monthlyRecurringCents / 100,
+      waiting: { planPayments, feedback, failedJobs, shopsToHelp: help.size },
       // Orders only: stores sell in different currencies, so a platform-wide sales sum would mix them.
-      orders: orders(all._sum),
-      ordersThisMonth: orders(thisMonth._sum),
-      aiUsageThisMonth: {
-        generations: quotas._sum.generationsUsed ?? 0,
-        chatMessages: quotas._sum.chatMessagesUsed ?? 0,
-        inputTokens: quotas._sum.inputTokens ?? 0,
-        outputTokens: quotas._sum.outputTokens ?? 0,
-        cachedAnswers: quotas._sum.cachedAnswers ?? 0,
-      },
-      /** Each plan and top-up pack: price against worst-case cost, so a bad edit to lib/plans.ts is visible. */
-      economics: planEconomics(),
+      months: months.map((month) => {
+        const u = usage.find((r) => r.month === month);
+        const tokens = ai.find((r) => r.month === month)?._sum;
+        const aiCost = (tokens?.inputTokens ?? 0) * AI_TOKEN_COST_USD.input + (tokens?.outputTokens ?? 0) * AI_TOKEN_COST_USD.output;
+        return { month, newShops: newShops.get(month) ?? 0, shopsThatSold: u?.sold ?? 0, orders: u?.orders ?? 0, aiCostUsd: Math.round(aiCost * 100) / 100 };
+      }),
     };
   },
 
-  async tenants(opts: { limit: number; offset: number; q?: string }) {
+  async tenants(opts: { limit: number; offset: number; q?: string; show?: ShopFilter }) {
     const month = currentMonth();
+    const help = await shopsToHelp();
+    const views: Record<ShopFilter, Prisma.TenantWhereInput> = {
+      paid: { plan: { not: "FREE" }, planExpiresAt: { gt: new Date(Date.now() - env.billing.graceHours * 3_600_000) } },
+      help: { id: { in: [...help.keys()] } },
+      paused: { pausedAt: { not: null } },
+    };
     const where = {
       AND: [
         notDemoTenant,
-        opts.q ? { OR: [{ name: { contains: opts.q, mode: "insensitive" as const } }, { slug: { contains: opts.q, mode: "insensitive" as const } }] } : {},
+        opts.show ? views[opts.show] : {},
+        // An owner who writes for help is found by the email they wrote from.
+        opts.q ? { OR: [{ name: like(opts.q) }, { slug: like(opts.q) }, { customDomain: like(opts.q) }, { owner: { email: like(opts.q) } }] } : {},
       ],
     };
     const [rows, total] = await Promise.all([
@@ -78,7 +100,7 @@ export const platformService = {
         orderBy: { createdAt: "desc" },
         skip: opts.offset,
         take: opts.limit,
-        select: { id: true, name: true, slug: true, currency: true, plan: true, planExpiresAt: true, createdAt: true },
+        select: { id: true, name: true, slug: true, currency: true, plan: true, planExpiresAt: true, createdAt: true, isOpen: true, pausedAt: true },
       }),
       prismaUnscoped.tenant.count({ where }),
     ]);
@@ -119,6 +141,9 @@ export const platformService = {
           plan: PLANS[tier].name,
           paidUntil: t.planExpiresAt,
           createdAt: t.createdAt,
+          open: t.isOpen,
+          paused: t.pausedAt !== null,
+          help: help.get(t.id) ?? [],
           products: products.get(t.id) ?? 0,
           orders: a?.orders ?? 0,
           grossSales: Number(a?.gross ?? 0),

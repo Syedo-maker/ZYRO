@@ -6,7 +6,7 @@
  *   npm run queues -- retry <queue> <id|all>   puts failed jobs back in the queue
  *   npm run queues -- clean <queue> <hours>    deletes failed jobs older than that
  *
- * Queues: ai, advisor, cart-recovery, trends, product-scout. Failed jobs are kept (the AI queue keeps
+ * Queues: see src/lib/queues.ts. Failed jobs are kept (the AI queue keeps
  * its last 200), which is the dead-letter list: nothing is lost silently.
  *
  * What it prints is safe to share: job ids, names, store ids, counts and the first line of the
@@ -16,20 +16,8 @@
  * failed (and given its allowance back), so a retry would spend money on an answer nobody receives.
  */
 import type { Queue } from "bullmq";
-import { getAiQueue } from "../src/lib/aiQueue";
-import { getAdvisorQueue } from "../src/lib/advisorQueue";
-import { getCartRecoveryQueue } from "../src/lib/cartRecoveryQueue";
-import { getTrendsQueue } from "../src/lib/trendsQueue";
-import { getProductScoutQueue } from "../src/lib/productScoutQueue";
+import { mayRetry, QUEUES } from "../src/lib/queues";
 import { closeRedis } from "../src/lib/redis";
-
-const QUEUES: Record<string, () => Queue> = {
-  ai: getAiQueue as () => Queue,
-  advisor: getAdvisorQueue,
-  "cart-recovery": getCartRecoveryQueue,
-  trends: getTrendsQueue,
-  "product-scout": getProductScoutQueue,
-};
 
 const queueByName = (name: string | undefined) => {
   const get = name ? QUEUES[name] : undefined;
@@ -65,7 +53,7 @@ async function main() {
         }))
       );
     } else if (command === "retry") {
-      if (name === "ai") throw new Error("AI jobs are not retried: their requests have already been answered (see the note at the top of this script).");
+      if (name && !mayRetry(name)) throw new Error("AI jobs are not retried: their requests have already been answered (see the note at the top of this script).");
       const q = queueByName(name);
       opened.push(q);
       const jobs = arg === "all" ? await q.getFailed() : [await q.getJob(String(arg))].filter((j) => j !== undefined);

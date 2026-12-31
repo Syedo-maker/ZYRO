@@ -14,7 +14,7 @@ import { effectiveTier } from "../../lib/plans";
  * Lowering a plan never deletes anything: a store over its new limits keeps what it has.
  */
 
-export type ActorKind = "approver" | "owner" | "system" | "script" | "gateway";
+export type ActorKind = "approver" | "admin" | "owner" | "system" | "script" | "gateway";
 export interface PlanActor {
   kind: ActorKind;
   userId?: string | null;

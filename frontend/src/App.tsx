@@ -57,7 +57,11 @@ const ActivityPage = lazy(() => import('./pages/admin/ActivityPage').then((m) =>
 const ShopPoliciesPage = lazy(() => import('./pages/admin/PoliciesPage').then((m) => ({ default: m.PoliciesPage })))
 const PaymentsPage = lazy(() => import('./pages/admin/PaymentsPage').then((m) => ({ default: m.PaymentsPage })))
 const VoiceNotesPage = lazy(() => import('./pages/admin/VoiceNotesPage').then((m) => ({ default: m.VoiceNotesPage })))
-const PlatformPage = lazy(() => import('./pages/admin/PlatformPage').then((m) => ({ default: m.PlatformPage })))
+const PlatformPage = lazy(() => import('./pages/admin/platform/PlatformPage').then((m) => ({ default: m.PlatformPage })))
+const PlatformShopsPage = lazy(() => import('./pages/admin/platform/PlatformShopsPage').then((m) => ({ default: m.PlatformShopsPage })))
+const PlatformShopPage = lazy(() => import('./pages/admin/platform/PlatformShopPage').then((m) => ({ default: m.PlatformShopPage })))
+const PlatformJobsPage = lazy(() => import('./pages/admin/platform/PlatformJobsPage').then((m) => ({ default: m.PlatformJobsPage })))
+const PlatformTrendsPage = lazy(() => import('./pages/admin/platform/PlatformTrendsPage').then((m) => ({ default: m.PlatformTrendsPage })))
 const UpgradeProPage = lazy(() => import('./pages/admin/UpgradeProPage').then((m) => ({ default: m.UpgradeProPage })))
 const PlanRequestsPage = lazy(() => import('./pages/admin/PlanRequestsPage').then((m) => ({ default: m.PlanRequestsPage })))
 const PlanReviewLinkPage = lazy(() => import('./pages/admin/PlanRequestsPage').then((m) => ({ default: m.PlanReviewLinkPage })))
@@ -179,6 +183,10 @@ export default function App() {
               <Route path="theme" element={<ThemeStudioPage />} />
               <Route path="upgrade" element={<UpgradeProPage />} />
               <Route path="platform" element={<PlatformPage />} />
+              <Route path="platform/shops" element={<PlatformShopsPage />} />
+              <Route path="platform/shops/:id" element={<PlatformShopPage />} />
+              <Route path="platform/jobs" element={<PlatformJobsPage />} />
+              <Route path="platform/trends" element={<PlatformTrendsPage />} />
               <Route path="platform/plan-requests" element={<PlanRequestsPage />} />
               <Route path="platform/plan-requests/review" element={<PlanReviewLinkPage />} />
               <Route path="platform/plan-requests/:id" element={<PlanRequestDetailPage />} />

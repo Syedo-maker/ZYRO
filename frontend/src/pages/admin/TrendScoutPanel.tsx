@@ -17,7 +17,7 @@ const STATUS: Record<TrendReport['status'], { label: string; tone: 'success' | '
 const fieldClass = 'h-11 rounded-control border border-border-input bg-surface px-3.5 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30'
 
 /**
- * The Trend Scout on the platform page (Part D): import a Google Trends file, run the week's reports
+ * The Trend Scout under Platform, Market trends (Part D): import a Google Trends file, run the week's reports
  * now, and see every market's reports for the latest week. Google Trends has no self-serve API, so
  * files are downloaded from trends.google.com ("Interest over time", download as CSV) and imported here.
  */
@@ -79,8 +79,7 @@ export function TrendScoutPanel() {
         <div>
           <h2 className="font-display text-base font-bold">Trend Scout</h2>
           <p className="mt-1 max-w-2xl text-sm text-text-secondary">
-            Weekly market reports per currency and category, shared by the shops in them. Shop figures are published only when at least 5 shops sold
-            in a category and none of them made up most of it. Runs every Monday; the AI cost is the platform's.
+            Written every Monday, for each currency and category in which at least 5 shops sold.
           </p>
         </div>
         <Button variant="secondary" className="h-10" disabled={busy !== null} onClick={() => void runNow()}>
@@ -93,8 +92,7 @@ export function TrendScoutPanel() {
       <form onSubmit={importFile} aria-label="Import a Google Trends file" className="flex flex-col gap-3 rounded-xl bg-bg p-4">
         <h3 className="text-sm font-bold">Import a Google Trends file</h3>
         <p className="text-xs text-text-secondary">
-          On trends.google.com, compare up to 5 search terms for one country, then use the download button on "Interest over time". Pick the market and
-          the category the terms belong to.
+          On trends.google.com, compare up to 5 search terms for one country, then download "Interest over time".
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="flex flex-col gap-1.5">

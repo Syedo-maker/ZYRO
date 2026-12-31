@@ -15,6 +15,11 @@ export const activityService = {
     }
   },
 
+  /** What ZYRO's own people did in the shop. Their owner sees that it was ZYRO, not whose account it was. */
+  async addFromZyro(tenantId: string, what: string): Promise<void> {
+    await prismaUnscoped.shopActivity.create({ data: { tenantId, who: "ZYRO", what: what.slice(0, 300) } });
+  },
+
   async list(tenantId: string, { limit, before }: { limit: number; before?: string }) {
     const rows = await prismaUnscoped.shopActivity.findMany({
       where: { tenantId },

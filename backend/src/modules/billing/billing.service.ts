@@ -4,7 +4,7 @@ import { planPaymentsConfigured } from "../../config/planPayments";
 import { Errors } from "../../errors/AppError";
 import { domainHost } from "../../lib/domainHost";
 import { getStripeGateway } from "../../lib/stripe";
-import { BILLING_CURRENCY, PLANS, PLAN_ORDER, TOP_UP_PACKS, findTopUpPack, planEconomics } from "../../lib/plans";
+import { BILLING_CURRENCY, PLANS, PLAN_ORDER, TOP_UP_PACKS, findTopUpPack } from "../../lib/plans";
 import { getOrCreateQuota, getTopUpBalance } from "../ai/ai.quota.service";
 import { planService } from "./plan.service";
 
@@ -48,9 +48,6 @@ export const billingService = {
       transferConfigured: planPaymentsConfigured(env.planPayments),
     };
   },
-
-  /** Platform economics for the super-admin: each plan's price against its worst-case cost. */
-  economics: planEconomics,
 
   /** A store's plan, its limits, and how much of each it has used. Runs inside the store's tenant context. */
   async overview(storeId: string) {

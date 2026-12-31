@@ -86,6 +86,8 @@ const ROLES = {
 function followable(pathname) {
   const m = pathname.match(/^\/(store|pos)\/([^/]+)/)
   if (m && m[2] !== 'login' && !SHOPS[m[2]]) return false
+  const support = pathname.match(/^\/admin\/platform\/shops\/([^/]+)/)
+  if (support && !SHOPS[support[1]]) return false
   return !pathname.startsWith('/api') && !pathname.startsWith('/dev/')
 }
 

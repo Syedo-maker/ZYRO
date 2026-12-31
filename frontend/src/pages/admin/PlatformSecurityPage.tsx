@@ -14,6 +14,9 @@ import { twoFactorApi } from '../../lib/securityApi'
 function describe(e: SecurityEvent): string {
   const d = e.details ?? {}
   const extra: string[] = []
+  if (typeof d.shop === 'string') extra.push(d.shop)
+  if (typeof d.plan === 'string') extra.push(d.months ? `${d.plan} for ${d.months} ${d.months === 1 ? 'month' : 'months'}` : d.plan)
+  if (typeof d.shop === 'string' && d.reason) extra.push(String(d.reason))
   if (d.reason === 'password') extra.push('wrong password')
   if (d.reason === 'code') extra.push(d.during === 'password_reset' ? 'wrong code during a password reset' : 'wrong code')
   if (d.with === 'recovery_code') extra.push('with a recovery code')

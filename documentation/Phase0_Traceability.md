@@ -64,7 +64,8 @@ These were added in later phases; the screen itself was designed in code.
 | Store branding | Phase 1 | store_branding_update, stores_get |
 | Plan and billing | Part A | billing_overview, billing_subscribe, billing_top_up, billing_portal, plans_list |
 | The shop's address, also after it changes, and its own domain | Phase 8 (launch) | store_address_set, store_domain_get, store_domain_update, stores_by_domain |
-| Platform, with the Trend Scout panel (Part D) | Part A | platform_summary, platform_tenants, platform_trends_list, platform_trends_imports_list, platform_trends_import, platform_trends_run, platform_product_scout_refresh |
+| Platform, Shops, one shop's support page, and Background jobs | Launch phase 9 | platform_summary, platform_tenants, platform_tenant_get, platform_tenant_plan, platform_tenant_pause, platform_tenant_unpause, platform_tenant_two_factor_remove, platform_jobs_list, platform_jobs_retry, platform_jobs_clear |
+| Trend Scout under Platform (Part D) | Part A | platform_trends_list, platform_trends_imports_list, platform_trends_import, platform_trends_run, platform_product_scout_refresh |
 | Settings: currency, and the Ways to pay page | After Part C | store_currency_get, store_currency_update, payments_settings_get, payments_settings_update |
 | Shipping: delivery areas by city | Launch phase 4 | shipping_zones_manage_list, shipping_zones_create, shipping_zones_update, shipping_zones_delete |
 | Settings: tax | Launch phase 4 | store_tax_get, store_tax_update |

@@ -65,32 +65,3 @@ export interface UpgradeHint {
   requiredPlan: string | null
   limit?: number
 }
-
-export interface PlatformSummary {
-  stores: number
-  storesByPlan: Record<string, number>
-  monthlyRecurringRevenue: number
-  orders: number
-  ordersThisMonth: number
-  aiUsageThisMonth: { generations: number; chatMessages: number; inputTokens: number; outputTokens: number; cachedAnswers: number }
-  economics: { id: string; priceUsd: number; worstCaseCostUsd: number; profitable: boolean }[]
-}
-
-export interface PlatformTenantRow {
-  id: string
-  name: string
-  slug: string
-  currency: string
-  plan: string
-  paidUntil: string | null
-  createdAt: string
-  products: number
-  orders: number
-  grossSales: number
-  refunds: number
-  ordersThisMonth: number
-  salesThisMonth: number
-  aiGenerationsUsed: number
-  aiChatMessagesUsed: number
-  aiTokensUsed: number
-}

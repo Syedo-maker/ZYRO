@@ -9,9 +9,9 @@ no shop. This guide says how it is made, how it is protected, and how to get bac
   products, orders, customers, staff. Every request checks, on the server, that the shop in the address
   is theirs (or that they are staff with the right permission). One owner can never see another
   owner's shop.
-- **The platform admin** runs ZYRO. They see per-store totals (never customer details), the feedback
-  inbox, Trend Scout and Product Scout, and (later) approve Pro plan payments. They do **not** get
-  into anyone's shop: a store's own pages return 403 for them too.
+- **The platform admin** runs ZYRO. They see how each shop is set up and what it pays (never its
+  customers or orders), the feedback inbox, the background jobs and the market trends, and approve plan
+  payments. They do **not** get into anyone's shop: a store's own pages return 403 for them too.
 - **How the role is stored:** a field on the account, `platformRole` (`USER` or `SUPER_ADMIN`). It is
   read from the database on every admin request, so taking it away works at once.
 - **How the role is given:** no web page, sign-up form or API can set it. Only the admin command,
@@ -23,11 +23,36 @@ no shop. This guide says how it is made, how it is protected, and how to get bac
 
 ## Where things are on the site
 
-Sign in, then **Platform** in the left menu (only the admin sees it). At the top of that page:
+Sign in, then **Platform** in the left menu (only the admin sees it).
 
-- **Plan payments waiting for approval**
-- **Feedback inbox** (`/admin/platform/feedback`)
-- **Security** (`/admin/platform/security`): the security log
+| Page | What it is for |
+|---|---|
+| **Platform** | What waits for you, this month beside last month, and the shops that sold in each of the last 12 months |
+| **Shops** | Find a shop by its name, link, domain or its owner's email. "Need help" lists the ones to call |
+| **Plan payments** | Approve or reject transfers |
+| **Feedback inbox** | What people sent with "Send feedback" |
+| **Background jobs** | Emails, reminders and clean-up that failed, and why. "Try again" does them again |
+| **Market trends** | The weekly reports shops see, and Google Trends files for them |
+| **Security** | The security log |
+
+A shop needs help when: its own domain stopped working; it sold at least 10 orders in the last three
+months and none for 14 days; a plan paid by transfer ends within 7 days; or it is 3 to 60 days old, never
+sold and is not open (with or without products).
+
+## Helping an owner
+
+Open the shop under **Shops**. You see the owner, the plan and what is used of it, what keeps the shop from
+opening, its domain, its plan payments and what was changed lately. You never see its customers or orders.
+
+| Action | What happens |
+|---|---|
+| **Change plan** | Months are added to what is left of the same plan. Only the approvers of plan payments may do it. A shop with a Stripe subscription is refused |
+| **Pause shop** | Customers see it as closed and the owner cannot open it. The owner reads your reason in the dashboard and by email. Emails to its customers that still wait are dropped. Orders and the register go on |
+| **End the pause** | The shop opens again if it was open before |
+| **Two-step login: Turn off** | For an owner who lost their phone and their recovery codes. Every device is logged out and they are emailed. **First make sure it really is the owner**: write to the email on the page, never to an address they give you |
+
+Opening a shop's page (once a day) and every action are written in the shop's own **Activity**, where its
+owner reads "ZYRO ..." without your name, and in the security log with your account.
 
 ## Making the admin account
 

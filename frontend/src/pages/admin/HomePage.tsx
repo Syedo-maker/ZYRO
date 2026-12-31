@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Banknote, ChevronRight, MailCheck, PackagePlus, Receipt, Truck, Undo2, type LucideIcon } from 'lucide-react'
+import { Banknote, ChevronRight, MailCheck, PackagePlus, Receipt, Truck, Undo2 } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { PageHeader, Panel } from '../../components/page/PageHeader'
+import { TaskList, type Task } from '../../components/page/TaskList'
 import { SalesByDayChart } from '../../components/charts/SalesByDayChart'
 import { LoadError } from '../../components/ui/RequestStates'
 import { Spinner } from '../../components/ui/Spinner'
@@ -21,12 +22,6 @@ import { SetupGuide } from './SetupGuide'
 const DAYS = 30
 const LINK = 'text-sm font-medium underline underline-offset-4 hover:no-underline'
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
-
-interface Task {
-  text: string
-  to: string
-  icon: LucideIcon
-}
 
 /** The merchant's open tasks, each a link to the page where it is done. Only what this person may do. */
 function tasksOf(todo: StoreToDo, { orders, products, confirmEmail }: { orders: boolean; products: boolean; confirmEmail: boolean }): Task[] {
@@ -102,20 +97,8 @@ function HomeContent() {
       <Panel title="To do">
         {!tasks ? (
           <Spinner label="Loading your tasks" />
-        ) : tasks.length === 0 ? (
-          <p className="text-text-secondary">Nothing to do right now.</p>
         ) : (
-          <ul role="list" className="-mx-5 -mb-5 border-t border-border">
-            {tasks.map((t) => (
-              <li key={t.text} className="border-b border-border last:border-0">
-                <Link to={t.to} className="flex min-h-14 items-center gap-3 px-5 font-medium -outline-offset-2 hover:bg-subtle">
-                  <t.icon aria-hidden="true" className="h-5 w-5 shrink-0 text-text-secondary" strokeWidth={1.75} />
-                  <span className="flex-1">{t.text}</span>
-                  <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-text-muted" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <TaskList tasks={tasks} />
         )}
       </Panel>
 

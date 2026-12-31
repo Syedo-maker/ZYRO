@@ -144,7 +144,7 @@ await step('cashier', sp, async () => {
 const ap = await session('admin')
 await step('platform administrator', ap, async () => {
   await login(ap, adminEmail)
-  await ap.goto(`${WEB}/admin/platform`)
+  await ap.goto(`${WEB}/admin/platform/trends`)
   const panel = ap.getByRole('region', { name: 'Trend Scout' })
   await panel.waitFor()
   const row = panel.getByRole('row').filter({ hasText: 'XTS' }).filter({ hasText: 'Home and kitchen' })

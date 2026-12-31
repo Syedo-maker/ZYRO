@@ -122,6 +122,10 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
 
   // ---- Platform (platform admin)
   { path: '/admin/platform', area: 'platform', title: 'Platform', back: { kind: 'none', why: 'the home page for a platform admin' } },
+  { path: '/admin/platform/shops', area: 'platform', title: 'Shops', back: SIDEBAR },
+  { path: '/admin/platform/shops/:id', area: 'platform', title: 'One shop, for support', back: { kind: 'fixed', to: '/admin/platform/shops', label: 'Back to shops' } },
+  { path: '/admin/platform/jobs', area: 'platform', title: 'Background jobs', back: SIDEBAR },
+  { path: '/admin/platform/trends', area: 'platform', title: 'Market trends', back: SIDEBAR },
   { path: '/admin/platform/plan-requests', area: 'platform', title: 'Plan payments', back: SIDEBAR },
   { path: '/admin/platform/plan-requests/review', area: 'platform', title: 'Review a plan payment from a link', back: { kind: 'fixed', to: '/admin/platform/plan-requests', label: 'Back to plan payments' } },
   { path: '/admin/platform/plan-requests/:id', area: 'platform', title: 'One plan payment', back: { kind: 'fixed', to: '/admin/platform/plan-requests', label: 'Back to plan payments' } },

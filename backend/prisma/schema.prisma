@@ -328,6 +328,12 @@ model Tenant {
   /// When everything the shop has is deleted, once its owner asked for that (modules/stores/deletion.service.ts).
   deleteAt              DateTime?
 
+  /// Set while ZYRO keeps the shop closed (modules/platform/shopSupport.service.ts). Its owner reads the reason
+  /// and cannot open it. The register keeps working.
+  pausedAt              DateTime?
+  pausedReason          String?
+  openBeforePause       Boolean   @default(false)
+
   /// The links in the shop's menu, as the owner put them (modules/site/menu.service.ts); null shows the categories.
   menu                  Json?
 
@@ -1721,8 +1727,6 @@ model PlanAuditEvent {
   @@index([requestId])
 }
 
-/// Who changed what in a shop: money, access, products and what customers see (modules/activity). Shown to
-/// its owner. Kept for a year.
 model OldShopAddress {
   /// An address the shop had before. Links to it go on opening the shop, so no other shop can have it.
   slug      String   @id
@@ -1733,6 +1737,8 @@ model OldShopAddress {
   @@index([tenantId])
 }
 
+/// Who changed what in a shop: money, access, products and what customers see (modules/activity). Shown to
+/// its owner. Kept for a year.
 model ShopActivity {
   id        String   @id @default(cuid())
   tenantId  String

@@ -22,6 +22,7 @@ import { useAuth } from '../../context/AuthContext'
 import { can, MAY_STOCK, type StorePermission } from '../../lib/permissions'
 import { usePageMeta } from '../../lib/pageMeta'
 import { DeletionNotice } from './DeletionNotice'
+import { PauseNotice } from './PauseNotice'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 import { SessionPending } from '../../components/ui/RequestStates'
 import { AccountMenu } from '../../components/nav/AccountMenu'
@@ -95,8 +96,11 @@ const SECTIONS: NavSection[] = [
 const PLATFORM: NavSection = {
   label: 'Platform', to: '/admin/platform', icon: ShieldCheck,
   pages: [
+    { label: 'Shops', to: '/admin/platform/shops' },
     { label: 'Plan payments', to: '/admin/platform/plan-requests' },
     { label: 'Feedback inbox', to: '/admin/platform/feedback' },
+    { label: 'Background jobs', to: '/admin/platform/jobs' },
+    { label: 'Market trends', to: '/admin/platform/trends' },
     { label: 'Security', to: '/admin/platform/security' },
   ],
 }
@@ -222,7 +226,7 @@ export function AdminLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-[var(--z-sticky)] flex h-16 items-center justify-between gap-3 border-b border-border bg-inverse px-4 print:hidden lg:px-8">
-          <div className="min-w-0 flex-1 truncate font-semibold">{activeStore?.name ?? 'No shop yet'}</div>
+          <div className="min-w-0 flex-1 truncate font-semibold">{activeStore?.name ?? (user?.platformAdmin ? 'ZYRO' : 'No shop yet')}</div>
           {activeStore && <StoreSearch storeId={activeStore.id} />}
           <AccountMenu inDashboard>
             <Link to="/shop" className="flex min-h-10 items-center rounded-control px-3 text-sm font-medium hover:bg-subtle">
@@ -238,6 +242,7 @@ export function AdminLayout() {
           {/* On a wide screen the page stays centred; the Theme page's preview uses the full width. */}
           <div className={location.pathname === '/admin/theme' ? '' : 'mx-auto w-full max-w-6xl'}>
             {activeStore?.deleteAt && <DeletionNotice shop={activeStore} />}
+            {activeStore?.pausedReason && <PauseNotice shop={activeStore} />}
             {parent && <BackLink to={listQuery ? `${parent.to}?${listQuery}` : parent.to} label={parent.label} className="mb-5" />}
             {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
             <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>

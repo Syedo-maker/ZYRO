@@ -210,7 +210,7 @@ async function main() {
     await prismaUnscoped.user.update({ where: { id: A.userId }, data: { platformRole: "SUPER_ADMIN" } });
     const ps = await api("GET", "/platform/summary", { token: A.token });
     const pt = await api("GET", `/platform/tenants?q=verify-billing-a-${suffix}`, { token: A.token });
-    check("platform: a super admin sees totals, MRR and the plan economics", ps.status === 200 && ps.json.stores >= 2 && typeof ps.json.monthlyRecurringRevenue === "number" && ps.json.economics.every((e: any) => e.profitable === true || e.priceUsd === 0));
+    check("platform: a super admin sees totals, MRR and twelve months", ps.status === 200 && ps.json.stores >= 2 && typeof ps.json.monthlyRecurringRevenue === "number" && ps.json.months.length === 12);
     check("platform: the shop list has per-shop totals and no emails or customer data", pt.status === 200 && pt.json.data.length === 1 && pt.json.data[0].products === 51 && !JSON.stringify(pt.json).includes("@") && !("email" in pt.json.data[0]), JSON.stringify(pt.json.data[0]));
     await prismaUnscoped.user.update({ where: { id: A.userId }, data: { platformRole: "USER" } });
     check("platform: removing the role takes effect at once", (await api("GET", "/platform/summary", { token: A.token })).status === 403);
@@ -282,7 +282,7 @@ declare([
   "credits: a failed AI call gives the credit back (still 99)",
   "credits: with no allowance and no credits it is 402 with an upgrade hint and a top-up offer",
   "platform: an ordinary owner is 403",
-  "platform: a super admin sees totals, MRR and the plan economics",
+  "platform: a super admin sees totals, MRR and twelve months",
   "platform: the shop list has per-shop totals and no emails or customer data",
   "platform: removing the role takes effect at once",
 ]);

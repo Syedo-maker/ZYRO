@@ -223,8 +223,10 @@ describe("the platform view reads the counters", () => {
       const view = await api("GET", `/platform/tenants?q=verify-usage-a-${suffix}`, { token: A.token });
       expect(view.json.data[0]).toMatchObject({ orders: counted.orders, grossSales: counted.grossSales, refunds: counted.refundTotal, ordersThisMonth: counted.orders });
       const summary = await api("GET", "/platform/summary", { token: A.token });
-      expect(summary.json.ordersThisMonth).toBeGreaterThanOrEqual(counted.orders);
-      expect(summary.json.aiUsageThisMonth.inputTokens).toBeGreaterThanOrEqual(240);
+      const now = summary.json.months.at(-1);
+      expect(now.orders).toBeGreaterThanOrEqual(counted.orders);
+      expect(now.shopsThatSold).toBeGreaterThanOrEqual(1);
+      expect(now.newShops).toBeGreaterThanOrEqual(1);
     } finally {
       await prismaUnscoped.user.update({ where: { id: A.userId }, data: { platformRole: owner!.platformRole } });
     }

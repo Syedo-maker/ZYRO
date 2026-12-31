@@ -115,6 +115,10 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | Address | Page | Way back |
 |---|---|---|
 | `/admin/platform` | Platform | None: the home page for a platform admin |
+| `/admin/platform/shops` | Shops | None: it is in the sidebar, where Home is too |
+| `/admin/platform/shops/:id` | One shop, for support | "Back to shops" (/admin/platform/shops) |
+| `/admin/platform/jobs` | Background jobs | None: it is in the sidebar, where Home is too |
+| `/admin/platform/trends` | Market trends | None: it is in the sidebar, where Home is too |
 | `/admin/platform/plan-requests` | Plan payments | None: it is in the sidebar, where Home is too |
 | `/admin/platform/plan-requests/review` | Review a plan payment from a link | "Back to plan payments" (/admin/platform/plan-requests) |
 | `/admin/platform/plan-requests/:id` | One plan payment | "Back to plan payments" (/admin/platform/plan-requests) |

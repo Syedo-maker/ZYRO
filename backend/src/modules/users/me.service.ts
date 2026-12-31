@@ -24,6 +24,8 @@ export interface MyStore {
   role: "owner" | "staff";
   /** When it will be deleted, if its owner asked for that. */
   deleteAt: Date | null;
+  /** Why ZYRO keeps it closed, while it does. */
+  pausedReason: string | null;
   /**
    * What this user may do in the store: every permission for the owner, the StaffMember row's list
    * for staff. For the UI only, to offer what will work; every route still checks for itself.
@@ -81,6 +83,7 @@ export const meService = {
         themeColor: tenant.themeColor,
         role: "owner",
         deleteAt: tenant.deleteAt,
+        pausedReason: tenant.pausedReason,
         permissions: ALL_PERMISSIONS,
       });
     }
@@ -94,6 +97,7 @@ export const meService = {
           themeColor: staff.tenant.themeColor,
           role: "staff",
           deleteAt: staff.tenant.deleteAt,
+          pausedReason: staff.tenant.pausedReason,
           permissions: staff.permissions.map((p) => p.toLowerCase()),
         });
       }
