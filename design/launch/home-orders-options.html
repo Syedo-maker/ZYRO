@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ZYRO admin layouts</title>
+<meta name="claude:search" content="Three clickable layout options for the Home and Orders pages of a shop admin. Switch between a sidebar with a task list, a two-pane work view and a board grouped by next step, at desktop or phone width. Light, quiet mock-up with sample shop orders; also called wireframes or a design comparison.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--page:light-dark(#f4f5f0,#030407);--card:light-dark(#fff,#0c0e12);--soft:light-dark(#ecede7,#15181e);--line:light-dark(#d9dcd2,#262a32);
+--ink:light-dark(#0c0e12,#f4f5f0);--mid:light-dark(#3d424a,#b4b8be);--low:light-dark(#565c66,#8f949c);--lime:#d4ff24;--black:#030407;
+--warn:light-dark(#875300,#f2b24a);--warnbg:light-dark(#fbeed3,#2c2111);--bad:light-dark(#b3261e,#f2736d);--badbg:light-dark(#fce4e2,#2e1515);--field:light-dark(#7a808a,#6b717b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--soft);color:var(--ink);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}button{background:none;border:0;padding:0;cursor:pointer;text-align:start}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+h1{font-size:24px;line-height:1.2;font-weight:700}h2{font-size:16px;font-weight:700}
+svg{display:block;flex:none}
+/* the chooser around the mock-up */
+.pick{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+.seg{display:flex;gap:2px;background:var(--soft);border-radius:10px;padding:3px}
+.seg button{min-height:38px;padding:0 14px;border-radius:8px;font-weight:600;font-size:14px;color:var(--mid)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0003}
+.why{flex:1 1 300px;font-size:14px;color:var(--mid)}
+.stage{flex:1;padding:20px;display:flex;justify-content:center;min-height:0}
+/* the app */
+.app{container-type:inline-size;display:grid;grid-template-rows:1fr auto;width:100%;max-width:1366px;min-height:760px;background:var(--page);border:1px solid var(--line);border-radius:14px;overflow:clip}
+.app.phone{max-width:390px}
+.shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:760px}
+.side{border-right:1px solid var(--line);background:var(--card);padding:18px 12px;display:flex;flex-direction:column;gap:2px}
+.brand{font-weight:700;font-size:18px;padding:0 10px 14px}
+.nav{display:flex;align-items:center;gap:10px;min-height:40px;padding:0 10px;border-radius:9px;color:var(--mid);font-weight:500;width:100%}
+.nav:hover{background:var(--soft)}.nav[aria-current=page]{background:var(--soft);color:var(--ink);font-weight:700}
+.nav span{flex:1}.nav b{font-weight:600;font-size:13px}
+.top{display:flex;align-items:center;gap:12px;padding:12px 28px;border-bottom:1px solid var(--line);background:var(--card)}
+.find{flex:1;max-width:440px;display:flex;align-items:center;gap:8px;min-height:40px;border:1px solid var(--field);border-radius:10px;padding:0 12px;color:var(--low);background:var(--card)}
+.find input{border:0;background:none;outline:0;width:100%;font-size:15px}.find:focus-within{outline:2px solid var(--ink)}
+.icon{width:40px;height:40px;display:grid;place-items:center;border-radius:10px}.icon:hover{background:var(--soft)}
+.me{width:34px;height:34px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:13px}
+.push{margin-left:auto}
+main{padding:26px 28px 40px;display:grid;gap:22px;align-content:start}
+.head{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;justify-content:space-between}
+.go{background:var(--lime);color:var(--black);font-weight:700;border-radius:99px;min-height:42px;padding:0 20px;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.go:hover{background:#dfff5c}
+.alt{border:1px solid var(--field);border-radius:99px;min-height:42px;padding:0 18px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}.alt:hover{background:var(--soft)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:clip}
+.panel>.t{padding:16px 18px 10px;display:flex;justify-content:space-between;gap:12px;align-items:center}
+.pad{padding:18px}
+.row{display:flex;align-items:center;gap:14px;width:100%;padding:13px 18px;border-top:1px solid var(--line);min-height:58px}
+.row:hover{background:var(--soft)}.panel>.row:first-child{border-top:0}
+.row .m{flex:1}.row strong{font-weight:600;display:block}.row small{color:var(--low);font-size:13px;display:block}
+.num{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+.chev{color:var(--low)}
+.tag{font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap;background:var(--warnbg);color:var(--warn)}
+.tag.bad{background:var(--badbg);color:var(--bad)}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);padding:0 10px}
+.tabs button{padding:0 12px;min-height:46px;color:var(--mid);font-weight:500;white-space:nowrap;border-bottom:2px solid transparent}
+.tabs button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--ink)}
+.big{font-size:32px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.sub{color:var(--low);font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:5px;height:150px;margin-top:18px}.bars i{flex:1;background:var(--ink);border-radius:3px 3px 0 0;min-height:2px}
+.axis{display:flex;justify-content:space-between;color:var(--low);font-size:13px;padding-top:6px;border-top:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:start}
+.stack{display:grid;gap:22px}
+/* orders table */
+.grid{display:grid;grid-template-columns:74px minmax(0,1.5fr) minmax(0,1fr) 120px 110px 18px;gap:14px;align-items:center;width:100%;padding:0 18px;min-height:56px;border-top:1px solid var(--line)}
+.grid.h{min-height:40px;color:var(--low);font-size:13px;border-top:0}.grid:not(.h):hover{background:var(--soft)}.grid .num,.grid.h .r{text-align:right}
+.id{font-family:ui-monospace,Consolas,monospace;font-size:14px}
+.more{padding:14px 18px;border-top:1px solid var(--line)}
+.link{font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px}
+/* order */
+.line{display:flex;gap:14px;padding:11px 0;border-top:1px solid var(--line)}.line span:nth-child(1){flex:1}.line:first-child{border-top:0}
+.line.sum{font-weight:700}
+.log li{display:grid;grid-template-columns:78px 1fr;gap:12px;padding:7px 0}.log span{color:var(--low);font-size:14px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--mid);font-weight:600;min-height:32px}
+/* B */
+.list .tabs button{padding:0 9px;font-size:14px}
+.split{display:grid;grid-template-columns:380px minmax(0,1fr);height:100%}
+.list{border-right:1px solid var(--line);background:var(--card);min-height:699px}.list .hd{padding:20px 18px 12px}
+.row[aria-current=true]{background:var(--soft)}
+.open{padding:24px 28px;display:grid;gap:20px;align-content:start}
+.rail{display:grid;grid-template-columns:72px minmax(0,1fr);min-height:760px}
+.rail .side{padding:14px 8px;align-items:stretch}.rail .brand{padding:0 0 12px;text-align:center;font-size:13px}
+.rail .nav{flex-direction:column;gap:3px;justify-content:center;min-height:52px;padding:4px 0;font-size:11.5px;text-align:center}.rail .nav span{flex:none}.rail .nav b{display:none}
+/* C */
+.bar{display:flex;align-items:center;gap:4px;padding:10px 24px;border-bottom:1px solid var(--line);background:var(--card)}
+.bar .brand{padding:0 14px 0 4px}.bar .nav{width:auto;padding:0 12px}.bar .nav svg,.bar .nav b{display:none}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}
+.col h2{padding:0 2px 10px;display:flex;justify-content:space-between}.col h2 span{color:var(--low);font-weight:500}
+.tick{display:grid;gap:6px;width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.tick:hover{border-color:var(--field)}.tick div{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.steps button{padding:18px;border-left:1px solid var(--line);display:grid;gap:2px}.steps button:first-child{border:0}.steps button:hover{background:var(--soft)}
+.foot{display:none}
+@container (max-width:900px){.two,.cols{grid-template-columns:minmax(0,1fr)}.split{grid-template-columns:300px minmax(0,1fr)}.bar .opt{display:none}}
+@container (max-width:680px){
+.shell,.rail,.split{grid-template-columns:minmax(0,1fr)}.side,.bar .nav,.list.hide,.open.hide{display:none}
+.top{padding:10px 16px}main,.open{padding:20px 16px 90px}.big{font-size:28px}
+.grid.h{display:none}.grid{grid-template-columns:minmax(0,1fr) auto 18px;padding:11px 16px;gap:2px 12px}
+.grid .id{grid-area:2/1;color:var(--low);font-size:13px}.grid .who{grid-area:1/1}.grid .pay{display:none}.grid .num{grid-area:1/2}.grid .st{grid-area:2/2;text-align:right}.grid .chev{grid-area:1/3/3/4}
+.steps{grid-template-columns:repeat(2,minmax(0,1fr))}.steps button{border:0;border-top:1px solid var(--line)}.steps button:nth-child(-n+2){border-top:0}
+.foot{display:grid;grid-template-columns:repeat(5,1fr);position:sticky;bottom:0;background:var(--card);border-top:1px solid var(--line)}
+.foot .nav{flex-direction:column;gap:2px;justify-content:center;min-height:58px;padding:0;font-size:12px;border-radius:0}.foot .nav span{flex:none}.foot .nav b{display:none}.wide{display:none}}
+</style>
+</head>
+<body>
+<div class="pick">
+  <div class="seg" id="lay" role="group" aria-label="Layout"></div>
+  <div class="seg" id="pg" role="group" aria-label="Page"></div>
+  <div class="seg" id="sz" role="group" aria-label="Size"></div>
+  <p class="why" id="why"></p>
+</div>
+<div class="stage"><div class="app" id="app"></div></div>
+<script>
+{
+const I={"home":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","bag":"<path d=\"M16 10a4 4 0 0 1-8 0\"/><path d=\"M3.103 6.034h17.794\"/><path d=\"M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z\"/>","box":"<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/><path d=\"M12 22V12\"/><polyline points=\"3.29 7 12 12 20.71 7\"/><path d=\"m7.5 4.27 9 5.15\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><path d=\"M16 3.128a4 4 0 0 1 0 7.744\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/>","mega":"<path d=\"M11 6a13 13 0 0 0 8.4-2.8A1 1 0 0 1 21 4v12a1 1 0 0 1-1.6.8A13 13 0 0 0 11 14H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z\"/><path d=\"M6 14a12 12 0 0 0 2.4 7.2 2 2 0 0 0 3.2-2.4A8 8 0 0 1 10 14\"/><path d=\"M8 6v8\"/>","chart":"<path d=\"M3 3v16a2 2 0 0 0 2 2h16\"/><path d=\"M18 17V9\"/><path d=\"M13 17V5\"/><path d=\"M8 17v-3\"/>","wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","store":"<path d=\"M15 21v-5a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v5\"/><path d=\"M17.774 10.31a1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.451 0 1.12 1.12 0 0 0-1.548 0 2.5 2.5 0 0 1-3.452 0 1.12 1.12 0 0 0-1.549 0 2.5 2.5 0 0 1-3.77-3.248l2.889-4.184A2 2 0 0 1 7 2h10a2 2 0 0 1 1.653.873l2.895 4.192a2.5 2.5 0 0 1-3.774 3.244\"/><path d=\"M4 10.95V19a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8.05\"/>","till":"<path d=\"M3 7V5a2 2 0 0 1 2-2h2\"/><path d=\"M17 3h2a2 2 0 0 1 2 2v2\"/><path d=\"M21 17v2a2 2 0 0 1-2 2h-2\"/><path d=\"M7 21H5a2 2 0 0 1-2-2v-2\"/><path d=\"M8 7v10\"/><path d=\"M12 7v10\"/><path d=\"M17 7v10\"/>","gear":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","more":"<path d=\"M4 5h16\"/><path d=\"M4 12h16\"/><path d=\"M4 19h16\"/>","search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>","truck":"<path d=\"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2\"/><path d=\"M15 18H9\"/><path d=\"M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14\"/><circle cx=\"17\" cy=\"18\" r=\"2\"/><circle cx=\"7\" cy=\"18\" r=\"2\"/>","right":"<path d=\"m9 18 6-6-6-6\"/>","left":"<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>"};
+const ic=(n,s=19)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const rs=n=>'Rs '+n.toLocaleString('en-US');
+const P={k:['Embroidered Kurta',3800],l:['Brass Lamp',7200],c:['Clay Chai Cup, set of 4',1620],s:['Winter Shawl',2500],e:['Copper Kettle 1.5L',6000],u:['Lawn Suit 3 Piece',4400],p:['Steel Pateela Large',3200],w:['Scented Candle',765]};
+// status: check (transfer receipt to check), ship, sent, done
+const O=[[78,'Omar Farooq','Lahore','Transfer','check','Today, 9:12',{e:1}],[77,'Kiran Shah','Karachi','Cash on delivery','ship','Today, 8:40',{s:1}],[76,'Bilal Ahmed','Lahore','Cash on delivery','ship','Today, 8:05',{k:1,c:1}],[75,'Sana Malik','Multan','Cash on delivery','ship','Yesterday',{w:2}],[74,'Hina Raza','Lahore','Transfer','check','Yesterday',{u:1}],[73,'Usman Tariq','Lahore','Cash','done','Yesterday',{s:1}],[72,'Counter sale','','Cash','done','Yesterday',{l:2,p:1}],[71,'Ayesha Noor','Islamabad','Cash on delivery','sent','Dec 29',{k:1,u:1}],[70,'Zain Abbas','Karachi','Cash on delivery','sent','Dec 29',{e:2}],[69,'Maryam Iqbal','Lahore','Transfer','done','Dec 28',{l:1,c:2}],[68,'Counter sale','','Card','done','Dec 28',{p:2}]]
+ .map(([id,who,city,pay,st,when,it])=>{const items=Object.entries(it).map(([k,q])=>[P[k][0],q,P[k][1]*q]);const ship=!city||(st==='done'&&pay==='Cash')?0:city==='Lahore'?150:250;return{id,who,city,pay,st,when,items,ship,total:items.reduce((s,i)=>s+i[2],0)+ship}});
+const S={check:'Check transfer',ship:'To ship',sent:'On the way',done:'Completed'};
+const days=[14,22,9,31,18,26,38,12,24,41,19,29,35,27].map(n=>n*1000),sales=days.reduce((a,b)=>a+b,0);
+const by=s=>O.filter(o=>o.st===s);
+const tasks=[['Check 2 transfers','Rs 10,700 sent by shoppers','wallet','check'],['Ship 3 orders','Oldest placed yesterday','truck','ship'],['Reorder 2 products','Winter Shawl and Brass Lamp','box','stock']];
+tasks[0][1]=rs(by('check').reduce((s,o)=>s+o.total,0))+' sent by shoppers';
+const why={A:'Sidebar and a task list. Works like the shop tools most owners already know, and has room for every section.',B:'List on the left, the open order on the right. Fastest for many orders a day, tighter on small laptops.',C:'Menu on top and orders in columns by next step. Easiest to read at a glance, harder with over 100 open orders.'};
+let v={lay:'A',pg:'home',sz:'desk',tab:'all',sel:78,open:false,q:''};
+const store=()=>{try{localStorage.zyroLayouts=JSON.stringify({lay:v.lay,pg:v.pg,sz:v.sz})}catch{}};
+try{Object.assign(v,JSON.parse(localStorage.zyroLayouts||'{}'))}catch{}
+const NAV=[['home','Home','home'],['orders','Orders','bag'],['','Products','box'],['','Customers','users'],['','Marketing','mega'],['','Analytics','chart'],['','Finance','wallet'],['','Online store','store'],['','Register','till'],['','Settings','gear']];
+const nav=l=>l.map(([k,t,i])=>`<button class="nav" ${k?`data-pg="${k}"`:'data-off'} ${k===v.pg?'aria-current="page"':''}>${ic(i)}<span>${t}</span>${k==='orders'?`<b>${by('check').length+by('ship').length}</b>`:''}</button>`).join('');
+const foot=()=>`<nav class="foot" aria-label="Main">${nav([NAV[0],NAV[1],NAV[2],NAV[3],['','More','more']])}</nav>`;
+const top=()=>`<div class="top"><label class="find">${ic('search',17)}<input id="q" aria-label="Search" placeholder="Search orders, products, customers" value="${v.q.replace(/[&"<]/g,c=>'&#'+c.charCodeAt(0)+';')}"></label><span class="push"></span><button class="icon" aria-label="Notifications" data-off>${ic('bell')}</button><button class="me" aria-label="Account" data-off>AK</button></div>`;
+const tag=o=>o.st==='check'?`<span class="tag">Check transfer</span>`:o.st==='ship'?`<span class="tag">To ship</span>`:`<span class="sub">${S[o.st]}</span>`;
+const bars=()=>`<div class="bars" role="img" aria-label="Sales per day for the last 14 days">${days.map(d=>`<i style="height:${d/420}%" title="${rs(d)}"></i>`).join('')}</div><div class="axis"><span>Dec 18</span><span>Dec 31</span></div>`;
+const task=(t,cur)=>`<button class="row" data-task="${t[3]}" ${cur?'aria-current="true"':''}>${ic(t[2],21)}<span class="m"><strong>${t[0]}</strong><small>${t[1]}</small></span><span class="chev">${ic('right',17)}</span></button>`;
+const stock=()=>`<section class="panel"><div class="t"><h2>Running out</h2></div>${[['Winter Shawl','2 left'],['Brass Lamp','1 left'],['Out of stock: Copper Kettle 1.5L','']].slice(0,2).map(r=>`<button class="row" data-off><span class="m"><strong>${r[0]}</strong></span><span class="num">${r[1]}</span><span class="chev">${ic('right',17)}</span></button>`).join('')}</section>`;
+const shown=()=>O.filter(o=>(v.tab==='all'||o.st===v.tab)&&(!v.q||(o.id+' '+o.who).toLowerCase().includes(v.q.toLowerCase())));
+const tabs=()=>`<div class="tabs" role="group" aria-label="Filter orders">${[['all','All'],['check','Unpaid'],['ship','To ship'],['sent','On the way'],['done','Completed']].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${v.tab===k}">${t}</button>`).join('')}</div>`;
+const act=o=>o.st==='check'?'Accept '+rs(o.total):o.st==='ship'?'Ship order':o.st==='sent'?'Mark as delivered':'Print receipt';
+const body=(o,main=true)=>`<div class="head"><div><h1>Order <span class="id" style="font-size:.95em">#${o.id}</span></h1><p class="sub">${o.when}</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="alt" data-off>${o.st==='check'?'View receipt':o.st==='ship'?'Cancel order':'Refund'}</button><button class="${main?'go':'alt'}" data-off>${act(o)}</button></div></div>
+<div class="two"><div class="stack"><section class="panel pad">${o.items.map(i=>`<p class="line"><span>${i[0]}</span><span class="sub">${i[1]}</span><span class="num">${rs(i[2])}</span></p>`).join('')}<p class="line"><span>Shipping</span><span class="num">${o.ship?rs(o.ship):'Free'}</span></p><p class="line sum"><span>Total</span><span class="num">${rs(o.total)}</span></p></section>
+<section class="panel pad"><h2>History</h2><ul class="log" style="margin-top:8px"><li><span>${o.when.replace('Today, ','')}</span>Order placed</li>${o.st==='check'?'<li><span>9:20</span>Shopper sent a transfer receipt</li>':''}${o.st==='sent'?'<li><span>Dec 30</span>Given to the courier</li>':''}</ul></section></div>
+<section class="panel pad"><h2>${o.who}</h2>${o.city?`<p class="sub">${o.city}</p>`:''}<p style="margin-top:12px">${o.pay}</p><p style="margin-top:4px">${tag(o)}</p></section></div>`;
+const table=()=>{const l=shown();return `<section class="panel">${tabs()}<div class="grid h"><span>Order</span><span>Customer</span><span>Payment</span><span>Status</span><span class="r">Total</span><span></span></div>${l.map(o=>`<button class="grid" data-order="${o.id}"><span class="id">#${o.id}</span><span class="who">${o.who}</span><span class="pay sub">${o.pay}</span><span class="st">${tag(o)}</span><span class="num">${rs(o.total)}</span><span class="chev">${ic('right',17)}</span></button>`).join('')||'<p class="pad sub">No orders match.</p>'}${v.tab==='all'&&!v.q?`<div class="more"><button class="link" data-off>Show more</button></div>`:''}</section>`};
+const cur=()=>O.find(o=>o.id===v.sel);
+const V={
+A(){const m=v.pg==='home'?`<div class="head"><h1>Home</h1><button class="go" data-off>Add product</button></div><section class="panel"><div class="t"><h2>To do</h2></div>${tasks.map(t=>task(t)).join('')}</section><div class="two"><section class="panel pad"><h2>Sales, last 14 days</h2><p class="big" style="margin-top:8px">${rs(sales)}</p>${bars()}</section>${stock()}</div>`
+ :v.open?`<button class="back" data-close>${ic('left',17)}Orders</button>${body(cur())}`:`<div class="head"><h1>Orders</h1><div style="display:flex;gap:8px"><button class="alt" data-off>Export</button><button class="go" data-off>Create order</button></div></div>${table()}`;
+ return `<div class="shell"><nav class="side" aria-label="Main"><p class="brand">ZYRO</p>${nav(NAV)}</nav><div>${top()}<main>${m}</main></div></div>${foot()}`},
+B(){const home=v.pg==='home',l=shown();
+ const left=home?`<div class="hd"><h1>Home</h1></div>${tasks.map((t,i)=>task(t,v.t?v.t===t[3]:i===0)).join('')}<div class="pad" style="border-top:1px solid var(--line)"><h2>Sales, last 14 days</h2><p class="big" style="margin-top:6px">${rs(sales)}</p>${bars()}</div>`
+ :`<div class="hd"><h1>Orders</h1></div>${tabs()}${l.map(o=>`<button class="row" data-order="${o.id}" ${o.id===v.sel?'aria-current="true"':''}><span class="m"><strong>${o.who}</strong><small><span class="id" style="font-size:13px">#${o.id}</span></small></span><span style="text-align:right"><span class="num">${rs(o.total)}</span><small>${tag(o)}</small></span><span class="chev">${ic('right',17)}</span></button>`).join('')||'<p class="pad sub">No orders match.</p>'}`;
+ const k=v.t||'check';
+ const right=home?(k==='stock'?`<h1>Reorder 2 products</h1>${stock()}`:`<h1>${tasks.find(t=>t[3]===k)[0]}</h1><section class="panel">${by(k).map((o,i)=>`<div class="row"><span class="m"><strong>${o.who}</strong><small>${o.items.map(x=>x[0]).join(', ')}</small></span><span class="num">${rs(o.total)}</span><button class="${i?'alt':'go'}" data-off>${k==='check'?'Accept':'Ship'}</button></div>`).join('')}</section>`):body(cur());
+ return `<div class="rail"><nav class="side" aria-label="Main"><p class="brand">ZYRO</p>${nav(NAV.map(n=>n[1]==='Online store'?['','Store','store']:n))}</nav><div>${top()}<div class="split"><div class="list ${v.open?'hide':''}">${left}</div><div class="open ${v.open?'':'hide'}">${v.open?`<button class="back foot" style="position:static;border:0;background:none;grid-template-columns:auto 1fr" data-close>${ic('left',17)}Back</button>`:''}${right}</div></div></div></div>${foot()}`},
+C(){const m=v.pg==='home'?`<div class="head"><h1>${rs(sales)} in the last 14 days</h1><button class="go" data-off>Add product</button></div><section class="panel pad" style="padding-top:4px">${bars()}</section><section class="panel steps">${[['check','Check transfer'],['ship','To ship'],['sent','On the way'],['stock','Running out']].map(([k,t])=>`<button data-task="${k}"><span class="big">${k==='stock'?2:by(k).length}</span><span>${t}</span></button>`).join('')}</section>`
+ :v.open?`<button class="back" data-close>${ic('left',17)}Orders</button>${body(cur())}`:`<div class="head"><h1>Orders</h1><button class="go" data-off>Create order</button></div><div class="cols">${['check','ship','sent','done'].map(s=>`<section class="col"><h2>${S[s]}<span>${by(s).length}</span></h2>${shown().filter(o=>o.st===s).map(o=>`<button class="tick" data-order="${o.id}"><div><strong>${o.who}</strong><span class="num">${rs(o.total)}</span></div><div class="sub"><span class="id">#${o.id}</span><span>${o.when}</span></div></button>`).join('')}</section>`).join('')}</div>`;
+ return `<div><div class="bar"><p class="brand">ZYRO</p>${nav(NAV.slice(0,6))}<span class="opt" style="display:contents">${nav([['','More','more']])}</span><span class="push"></span><button class="icon" aria-label="Search" data-off>${ic('search')}</button><button class="icon" aria-label="Notifications" data-off>${ic('bell')}</button><button class="me" aria-label="Account" data-off>AK</button></div><main>${m}</main></div>${foot()}`}};
+const app=document.getElementById('app'),seg=(id,l,k)=>document.getElementById(id).innerHTML=l.map(([a,t])=>`<button data-set="${k}:${a}" aria-pressed="${v[k]===a}">${t}</button>`).join('');
+const draw=()=>{seg('lay',[['A','Layout A'],['B','Layout B'],['C','Layout C']],'lay');seg('pg',[['home','Home'],['orders','Orders']],'pg');seg('sz',[['desk','Laptop'],['phone','Phone']],'sz');
+ document.getElementById('why').textContent=why[v.lay]+' Sample data.';app.className='app'+(v.sz==='phone'?' phone':'');app.innerHTML=V[v.lay]();store()};
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.set){const[k,a]=d.set.split(':');v[k]=a;v.open=false}else if(d.pg){v.pg=d.pg;v.open=false;v.tab='all'}else if(d.tab){v.tab=d.tab}else if(d.order){v.sel=+d.order;v.open=true}else if('close'in d){v.open=false}
+ else if(d.task){if(v.lay==='B'){v.t=d.task;v.open=true}else if(d.task!=='stock'){v.pg='orders';v.tab=v.lay==='A'?d.task:'all'}}else return;draw()});
+document.addEventListener('input',e=>{if(e.target.id!=='q')return;v.q=e.target.value;if(v.pg==='orders'&&!v.open||v.lay==='B'){draw();const q=document.getElementById('q');q.focus();q.setSelectionRange(v.q.length,v.q.length)}});
+draw();
+}
+</script>
+</body>
+</html>
