@@ -42,8 +42,8 @@ const imageUrl = z
   .string()
   .trim()
   .max(500)
-  .regex(/^https?:\/\/[^\s"'<>]+$/, "Images must be uploaded to this store")
-  .refine((v) => IMAGE_KEY_TAIL.test(v), "Images must be uploaded to this store")
+  .regex(/^https?:\/\/[^\s"'<>]+$/, "Images must be uploaded to this shop")
+  .refine((v) => IMAGE_KEY_TAIL.test(v), "Images must be uploaded to this shop")
   .nullable();
 
 export const themeSchema = z

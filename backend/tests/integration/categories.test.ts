@@ -65,7 +65,7 @@ afterAll(async () => {
   await prismaUnscoped.$disconnect();
 });
 
-describe("one name per store, whatever the capitals or spacing", () => {
+describe("one name per shop, whatever the capitals or spacing", () => {
   it("creates a category and keeps the name as the owner typed it", async () => {
     const res = await api("POST", `/stores/${A.storeId}/categories`, { token: A.token, body: { name: "  Toys " } });
     expect(res.status).toBe(201);
@@ -97,20 +97,20 @@ describe("one name per store, whatever the capitals or spacing", () => {
   });
 });
 
-describe("each store's categories are its own", () => {
-  it("another store may have a category with the same name", async () => {
+describe("each shop's categories are its own", () => {
+  it("another shop may have a category with the same name", async () => {
     const res = await api("POST", `/stores/${B.storeId}/categories`, { token: B.token, body: { name: "toys" } });
     expect(res.status).toBe(201);
   });
 
-  it("another store's owner cannot list, create, rename or delete in this store", async () => {
+  it("another shop's owner cannot list, create, rename or delete in this shop", async () => {
     expect((await api("GET", `/stores/${A.storeId}/categories`, { token: B.token })).status).toBe(403);
     expect((await api("POST", `/stores/${A.storeId}/categories`, { token: B.token, body: { name: "Mine now" } })).status).toBe(403);
     expect((await api("PATCH", `/stores/${A.storeId}/categories/${toys}`, { token: B.token, body: { name: "Hacked" } })).status).toBe(403);
     expect((await api("DELETE", `/stores/${A.storeId}/categories/${toys}`, { token: B.token })).status).toBe(403);
   });
 
-  it("a category id from another store is not found, even through the caller's own store", async () => {
+  it("a category id from another shop is not found, even through the caller's own shop", async () => {
     expect((await api("PATCH", `/stores/${B.storeId}/categories/${toys}`, { token: B.token, body: { name: "Hacked" } })).status).toBe(404);
     expect((await api("DELETE", `/stores/${B.storeId}/categories/${toys}`, { token: B.token })).status).toBe(404);
     const mine = (await api("GET", `/stores/${B.storeId}/categories`, { token: B.token })).json as { id: string }[];
@@ -118,7 +118,7 @@ describe("each store's categories are its own", () => {
     expect((await Category.findOne({ _id: toys, storeId: A.storeId }))!.name).toBe("Toys");
   });
 
-  it("staff without the products permission cannot manage categories; nobody signed out can", async () => {
+  it("staff without the products permission cannot manage categories; nobody logged out can", async () => {
     expect((await api("GET", `/stores/${A.storeId}/categories`, { token: cashierToken })).status).toBe(403);
     expect((await api("POST", `/stores/${A.storeId}/categories`, { token: cashierToken, body: { name: "Snacks" } })).status).toBe(403);
     expect((await api("GET", `/stores/${A.storeId}/categories`)).status).toBe(401);
@@ -137,13 +137,13 @@ describe("a category and its products", () => {
     expect(list.find((c) => c.id === toys)!.productCount).toBe(1);
   });
 
-  it("a product needs a category, from this store", async () => {
+  it("a product needs a category, from this shop", async () => {
     const base = { title: "Kite", price: 500, stock: 1 };
     expect((await api("POST", `/stores/${A.storeId}/products`, { token: A.token, body: base })).status).toBe(400);
     const bToys = (await api("GET", `/stores/${B.storeId}/categories`, { token: B.token })).json[0].id as string;
     const foreign = await api("POST", `/stores/${A.storeId}/products`, { token: A.token, body: { ...base, categoryId: bToys } });
     expect(foreign.status).toBe(400);
-    expect(foreign.json.detail).toMatch(/this store's categories/);
+    expect(foreign.json.detail).toMatch(/this shop's categories/);
     expect((await api("POST", `/stores/${A.storeId}/products`, { token: A.token, body: { ...base, categoryId: "not-an-id" } })).status).toBe(400);
   });
 

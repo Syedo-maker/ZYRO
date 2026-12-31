@@ -47,7 +47,7 @@ export function requirePermission(...permissions: [StaffPermission, ...StaffPerm
     if (!staffMember || !permissions.some((p) => staffMember.permissions.includes(p))) {
       return next(
         Errors.forbidden(
-          `This needs the ${permissions.map((p) => `${PERMISSION_NAMES[p]} permission (${p.toLowerCase()})`).join(" or the ")}, which your account does not have in this store. Ask the store owner for it.`
+          `This needs the ${permissions.map((p) => `${PERMISSION_NAMES[p]} permission (${p.toLowerCase()})`).join(" or the ")}, which your account does not have in this shop. Ask the shop owner for it.`
         )
       );
     }

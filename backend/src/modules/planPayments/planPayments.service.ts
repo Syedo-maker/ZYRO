@@ -107,7 +107,7 @@ export const planPaymentsService = {
     assertConfigured();
     const store = await storeAndOwner(storeId);
     if (await prismaUnscoped.planPaymentRequest.count({ where: { tenantId: storeId, status: "pending" } })) {
-      throw Errors.conflict("A payment for this store is already waiting for review.");
+      throw Errors.conflict("A payment for this shop is already waiting for review.");
     }
     const { currency } = await billingCurrencyFor(ownerId, store.currency);
     const amountMinor = currency ? settings().pricesMinor[PLAN]?.[currency] : undefined;

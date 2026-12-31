@@ -1559,7 +1559,7 @@ paths:
       tags: [catalog]
       operationId: products_categories
       summary: Categories with product counts
-      description: "Public. Every category that has at least one product, with how many, most products first then by name. Drives the storefront category navigation."
+      description: "Public. Every category that has at least one product, with how many and one product's picture to show it by, most products first then by name. Drives the storefront category navigation."
       security: []
       responses:
         "200":
@@ -1570,10 +1570,11 @@ paths:
                 type: array
                 items:
                   type: object
-                  required: [name, count]
+                  required: [name, count, image]
                   properties:
                     name: { type: string }
                     count: { type: integer }
+                    image: { type: [string, "null"], format: uri }
 
   /stores/{storeId}/products/suggest:
     parameters:
@@ -8194,7 +8195,7 @@ components:
     DirectoryStore:
       type: object
       description: "A shop as the public directory shows it. Public information only."
-      required: [id, name, slug, currency, productCount, demo, newStore]
+      required: [id, name, slug, currency, productCount, photos, demo, newStore]
       properties:
         id: { type: string }
         name: { type: string }
@@ -8205,6 +8206,7 @@ components:
         description: { type: [string, "null"], description: "The one line the owner wrote about the shop." }
         category: { type: [string, "null"], description: "The category most of the shop's products are in; null when it sells a bit of everything." }
         productCount: { type: integer }
+        photos: { type: array, maxItems: 3, items: { type: string }, description: "Pictures of its newest products, newest first." }
         demo: { type: boolean, description: "The one showcase demo store, listed after every real shop and shown with a \"Demo store\" badge." }
         newStore: { type: boolean, description: "A real shop with fewer than 3 products, shown with a \"New store\" badge. Always false for the demo store." }
 

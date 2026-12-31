@@ -147,7 +147,7 @@ async function main() {
 
     // ---- Tenant isolation: store B's quota is untouched by everything done to store A ----
     const usageB = await api("GET", `/stores/${B.storeId}/ai-usage`, { token: B.token });
-    check("ai-usage: another store starts fresh (0 used), unaffected by store A's usage or exhaustion", usageB.status === 200 && usageB.json.generationsUsed === 0 && usageB.json.chatMessagesUsed === 0);
+    check("ai-usage: another shop starts fresh (0 used), unaffected by store A's usage or exhaustion", usageB.status === 200 && usageB.json.generationsUsed === 0 && usageB.json.chatMessagesUsed === 0);
     const rB = await tenantContext.run(B.storeId, () => generate({ tenantId: B.storeId, promptType: "product_description", system: "s", prompt: "store B's own product" }));
     check("generate: store B can still generate even though store A is exhausted (separate [tenantId, month] rows)", rB.text.startsWith("Generated:"));
 
@@ -185,7 +185,7 @@ declare([
   "generate: a chat-kind call succeeds and returns text",
   "generate: chat increments chatMessagesUsed, and leaves generationsUsed alone (still 2)",
   "generate: chat has its own limit (1), reached independently of the generations limit",
-  "ai-usage: another store starts fresh (0 used), unaffected by store A's usage or exhaustion",
+  "ai-usage: another shop starts fresh (0 used), unaffected by store A's usage or exhaustion",
   "generate: store B can still generate even though store A is exhausted (separate [tenantId, month] rows)",
   "quota row: keyed by [tenantId, month], with generations and chat tracked separately (Implementation_Plan.md Phase 4)",
 ]);

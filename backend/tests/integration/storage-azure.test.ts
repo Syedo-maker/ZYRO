@@ -70,7 +70,7 @@ if (enabled) {
     await storage.getStorage().remove(key);
   });
 
-  it("removing a store removes every one of its files, and nobody else's", async () => {
+  it("removing a shop removes every one of its files, and nobody else's", async () => {
     const mine = storage.newKey("receipts", store, ".png");
     const other = storage.newKey("receipts", `${store}x`, ".png");
     await storage.getStorage().put(mine, png, "image/png");

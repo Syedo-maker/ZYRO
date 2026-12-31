@@ -94,8 +94,8 @@ async function main() {
       typeof plans.json.billingConfigured === "boolean" && typeof plans.json.transferConfigured === "boolean",
     );
     const ov = await api("GET", `/stores/${A.storeId}/billing`, { token: A.token });
-    check("billing: a new store is on Free with usage figures", ov.status === 200 && ov.json.plan.tier === "FREE" && ov.json.plan.status === "free" && ov.json.usage.products.limit === 50 && ov.json.usage.staff.limit === 2 && ov.json.usage.aiGenerations.limit === 15);
-    check("billing: no token is 401, another store's owner is 403", (await api("GET", `/stores/${A.storeId}/billing`)).status === 401 && (await api("GET", `/stores/${A.storeId}/billing`, { token: B.token })).status === 403);
+    check("billing: a new shop is on Free with usage figures", ov.status === 200 && ov.json.plan.tier === "FREE" && ov.json.plan.status === "free" && ov.json.usage.products.limit === 50 && ov.json.usage.staff.limit === 2 && ov.json.usage.aiGenerations.limit === 15);
+    check("billing: no token is 401, another shop's owner is 403", (await api("GET", `/stores/${A.storeId}/billing`)).status === 401 && (await api("GET", `/stores/${A.storeId}/billing`, { token: B.token })).status === 403);
     const staffEmail = `verify-billing-st1-${suffix}@example.com`;
     check("staff: first two staff are allowed on Free", (await api("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: staffEmail, password: "password123", permissions: ["orders_write"] } })).status === 201 && (await api("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: `verify-billing-st2-${suffix}@example.com`, password: "password123", permissions: ["orders_write"] } })).status === 201);
     const st = (await prismaUnscoped.user.findUnique({ where: { email: staffEmail } }))!;
@@ -135,10 +135,10 @@ async function main() {
     check("upgrade takes effect at once: 51st product, 3rd staff, 60-day analytics", (await api("POST", `/stores/${A.storeId}/products`, { token: A.token, body: { title: "Now allowed", price: 1, stock: 1, category: "c" } })).status === 201 && (await api("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: `verify-billing-st3-${suffix}@example.com`, password: "password123", permissions: ["orders_write"] } })).status === 201 && (await api("GET", `/stores/${A.storeId}/analytics/summary${range(60)}`, { token: A.token })).status === 200);
     created.userIds.push((await prismaUnscoped.user.findUnique({ where: { email: `verify-billing-st3-${suffix}@example.com` } }))!.id);
     check("ai quota follows the plan: Pro allowance is 200 generations", (await api("GET", `/stores/${A.storeId}/ai-usage`, { token: A.token })).json.generationsLimit === 200);
-    check("subscribe: a store that already has a paid plan is 409", (await api("POST", `/stores/${A.storeId}/billing/subscribe`, { token: A.token, body: { plan: "BUSINESS" } })).status === 409);
-    check("portal: opens for a store with a Stripe customer", (await api("POST", `/stores/${A.storeId}/billing/portal`, { token: A.token })).json.url === "https://fake.stripe/portal" && calls.portal[0].c === "cus_1");
-    check("portal: a store that never paid has nothing to manage (409)", (await api("POST", `/stores/${B.storeId}/billing/portal`, { token: B.token })).status === 409);
-    check("isolation: another store's subscription id cannot be attached (unique)", (await handleStripeEvent(done({ metadata: { purpose: "subscription", tenantId: B.storeId, plan: "PRO" } }))) === "rejected");
+    check("subscribe: a shop that already has a paid plan is 409", (await api("POST", `/stores/${A.storeId}/billing/subscribe`, { token: A.token, body: { plan: "BUSINESS" } })).status === 409);
+    check("portal: opens for a shop with a Stripe customer", (await api("POST", `/stores/${A.storeId}/billing/portal`, { token: A.token })).json.url === "https://fake.stripe/portal" && calls.portal[0].c === "cus_1");
+    check("portal: a shop that never paid has nothing to manage (409)", (await api("POST", `/stores/${B.storeId}/billing/portal`, { token: B.token })).status === 409);
+    check("isolation: another shop's subscription id cannot be attached (unique)", (await handleStripeEvent(done({ metadata: { purpose: "subscription", tenantId: B.storeId, plan: "PRO" } }))) === "rejected");
 
     // renewal, past due, cancellation, out-of-order
     const next = new Date(now + 60 * day);
@@ -148,7 +148,7 @@ async function main() {
     subs["sub_1"] = { ...subs["sub_1"], status: "past_due" };
     check("webhook: past_due keeps the plan while Stripe retries", (await handleStripeEvent({ type: "customer.subscription.updated", data: { object: { id: "sub_1" } } } as any)) === "ignored" && (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json.plan.tier === "PRO");
     subs["sub_1"] = { ...subs["sub_1"], status: "canceled" };
-    check("webhook: cancelled (or unpaid) drops the store to Free and nothing is deleted", (await handleStripeEvent({ type: "customer.subscription.deleted", data: { object: { id: "sub_1" } } } as any)) === "plan-ended" && (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json.plan.tier === "FREE" && (await Product.countDocuments({ storeId: A.storeId })) === 51);
+    check("webhook: cancelled (or unpaid) drops the shop to Free and nothing is deleted", (await handleStripeEvent({ type: "customer.subscription.deleted", data: { object: { id: "sub_1" } } } as any)) === "plan-ended" && (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json.plan.tier === "FREE" && (await Product.countDocuments({ storeId: A.storeId })) === 51);
     check("free again: over the limit means no new products, existing ones stay", (await api("POST", `/stores/${A.storeId}/products`, { token: A.token, body: { title: "Blocked", price: 1, stock: 1, category: "c" } })).status === 402);
     // resubscribe with a new subscription, then a late event about the old one
     subs["sub_2"] = { id: "sub_2", customerId: "cus_1", status: "active", plan: "BUSINESS", tenantId: A.storeId, currentPeriodEnd: new Date(now + 30 * day), cancelAtPeriodEnd: false };
@@ -159,7 +159,7 @@ async function main() {
     // lazy expiry with no webhook at all
     await prismaUnscoped.tenant.update({ where: { id: A.storeId }, data: { planExpiresAt: new Date(Date.now() - 3 * day) } });
     const lapsed = (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json;
-    check("expiry: past the paid period plus grace the store is Free even with no webhook, and says what it lapsed from", lapsed.plan.tier === "FREE" && lapsed.plan.lapsedFrom === "Business");
+    check("expiry: past the paid period plus grace the shop is Free even with no webhook, and says what it lapsed from", lapsed.plan.tier === "FREE" && lapsed.plan.lapsedFrom === "Business");
     await prismaUnscoped.tenant.update({ where: { id: A.storeId }, data: { planExpiresAt: new Date(Date.now() - 2 * 3600 * 1000) } });
     check("expiry: inside the 24 hour grace the paid plan still works", (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json.plan.status === "grace");
 
@@ -211,7 +211,7 @@ async function main() {
     const ps = await api("GET", "/platform/summary", { token: A.token });
     const pt = await api("GET", `/platform/tenants?q=verify-billing-a-${suffix}`, { token: A.token });
     check("platform: a super admin sees totals, MRR and the plan economics", ps.status === 200 && ps.json.stores >= 2 && typeof ps.json.monthlyRecurringRevenue === "number" && ps.json.economics.every((e: any) => e.profitable === true || e.priceUsd === 0));
-    check("platform: the store list has per-store totals and no emails or customer data", pt.status === 200 && pt.json.data.length === 1 && pt.json.data[0].products === 51 && !JSON.stringify(pt.json).includes("@") && !("email" in pt.json.data[0]), JSON.stringify(pt.json.data[0]));
+    check("platform: the shop list has per-shop totals and no emails or customer data", pt.status === 200 && pt.json.data.length === 1 && pt.json.data[0].products === 51 && !JSON.stringify(pt.json).includes("@") && !("email" in pt.json.data[0]), JSON.stringify(pt.json.data[0]));
     await prismaUnscoped.user.update({ where: { id: A.userId }, data: { platformRole: "USER" } });
     check("platform: removing the role takes effect at once", (await api("GET", "/platform/summary", { token: A.token })).status === 403);
   } finally {
@@ -236,8 +236,8 @@ afterAll(() => restoreEnv());
 declare([
   "plans: public catalog lists Free, Pro, Business and top-up packs",
   "plans: the catalog says which ways to pay exist, as true or false",
-  "billing: a new store is on Free with usage figures",
-  "billing: no token is 401, another store's owner is 403",
+  "billing: a new shop is on Free with usage figures",
+  "billing: no token is 401, another shop's owner is 403",
   "staff: first two staff are allowed on Free",
   "billing: staff cannot see or spend billing (403)",
   "limits: a third staff account on Free is 402 with an upgrade hint to Pro",
@@ -256,18 +256,18 @@ declare([
   "webhook: delivering the same event twice changes nothing more",
   "upgrade takes effect at once: 51st product, 3rd staff, 60-day analytics",
   "ai quota follows the plan: Pro allowance is 200 generations",
-  "subscribe: a store that already has a paid plan is 409",
-  "portal: opens for a store with a Stripe customer",
-  "portal: a store that never paid has nothing to manage (409)",
-  "isolation: another store's subscription id cannot be attached (unique)",
+  "subscribe: a shop that already has a paid plan is 409",
+  "portal: opens for a shop with a Stripe customer",
+  "portal: a shop that never paid has nothing to manage (409)",
+  "isolation: another shop's subscription id cannot be attached (unique)",
   "webhook: a renewal moves the paid-until date forward",
   "webhook: past_due keeps the plan while Stripe retries",
-  "webhook: cancelled (or unpaid) drops the store to Free and nothing is deleted",
+  "webhook: cancelled (or unpaid) drops the shop to Free and nothing is deleted",
   "free again: over the limit means no new products, existing ones stay",
   "resubscribe: Business after a lapse",
   "out of order: a late 'deleted' about the OLD subscription is ignored",
   "business: a custom domain is refused too while shops cannot use one, and a bad name is a 400",
-  "expiry: past the paid period plus grace the store is Free even with no webhook, and says what it lapsed from",
+  "expiry: past the paid period plus grace the shop is Free even with no webhook, and says what it lapsed from",
   "expiry: inside the 24 hour grace the paid plan still works",
   "top-up: returns a Checkout URL priced by the server",
   "top-up: a wrong amount credits nothing",
@@ -283,6 +283,6 @@ declare([
   "credits: with no allowance and no credits it is 402 with an upgrade hint and a top-up offer",
   "platform: an ordinary owner is 403",
   "platform: a super admin sees totals, MRR and the plan economics",
-  "platform: the store list has per-store totals and no emails or customer data",
+  "platform: the shop list has per-shop totals and no emails or customer data",
   "platform: removing the role takes effect at once",
 ]);

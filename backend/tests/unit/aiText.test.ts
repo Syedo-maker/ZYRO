@@ -19,7 +19,7 @@ describe("tidyText: the AI's em dashes become plain dashes", () => {
   });
 });
 
-describe("formatPrice: prices carry the store's currency", () => {
+describe("formatPrice: prices carry the shop's currency", () => {
   it("rupees for a Pakistani store", () => {
     expect(formatPrice(450, "PKR")).toBe("Rs 450.00");
   });

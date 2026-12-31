@@ -69,7 +69,7 @@ afterAll(async () => {
   await prismaUnscoped.$disconnect();
 });
 
-describe("a store's theme before anything is published", () => {
+describe("a shop's theme before anything is published", () => {
   it("starts as Dark Lime, and the public profile has no theme yet (the storefront keeps its default look)", async () => {
     const state = await api("GET", path(A), { token: A.token });
     expect(state.status).toBe(200);
@@ -174,12 +174,12 @@ describe("what a theme can carry", () => {
     expect(await getDraft()).toEqual(before);
   });
 
-  it("accepts its own store's uploaded image, but not another store's", async () => {
+  it("accepts its own shop's uploaded image, but not another shop's", async () => {
     const draft = await getDraft();
     expect((await saveDraft({ ...draft, logoUrl: publicUrl(`products/${A.storeId}/${uuid}.png`) })).status).toBe(200);
     const res = await saveDraft({ ...draft, bannerUrl: publicUrl(`products/${B.storeId}/${uuid}.png`) });
     expect(res.status).toBe(400);
-    expect(res.json.detail).toMatch(/uploaded to this store/);
+    expect(res.json.detail).toMatch(/uploaded to this shop/);
   });
 });
 
@@ -196,11 +196,11 @@ describe("who can reach a theme", () => {
       ["POST", path(s, "/versions/anything/restore")],
     ] as const;
 
-  it("no one signed in: 401 on every route", async () => {
+  it("no one logged in: 401 on every route", async () => {
     for (const [m, p] of routes(A)) expect({ m, p, status: (await api(m, p, { body: m === "PUT" ? { theme: {} } : undefined })).status }).toEqual({ m, p, status: 401 });
   });
 
-  it("a Manager of the same store, a shopper, and another store's owner: 403 on every route", async () => {
+  it("a Manager of the same store, a shopper, and another shop's owner: 403 on every route", async () => {
     for (const token of [managerToken, shopperToken, B.token]) {
       for (const [m, p] of routes(A)) {
         const res = await api(m, p, { token, body: m === "PUT" ? { theme: {} } : undefined });
@@ -210,7 +210,7 @@ describe("who can reach a theme", () => {
     }
   });
 
-  it("one owner's changes never touch another store's theme", async () => {
+  it("one owner's changes never touch another shop's theme", async () => {
     const bBefore = (await api("GET", path(B), { token: B.token })).json;
     await saveDraft({ ...(await getDraft()), heroText: "only in A" });
     await api("POST", path(A, "/publish"), { token: A.token });
@@ -226,14 +226,14 @@ describe("who can reach a theme", () => {
 });
 
 describe("the storefront's reviews section", () => {
-  it("shows only published 4 and 5 star written reviews from this store, with the product title, to anyone", async () => {
+  it("shows only published 4 and 5 star written reviews from this shop, with the product title, to anyone", async () => {
     await (await import("../../src/lib/mongo")).connectMongo();
     const { Product } = await import("../../src/models/Product.model");
     const { ProductReview } = await import("../../src/models/ProductReview.model");
     const make = async (s: { storeId: string; token: string }, title: string) =>
       (await api("POST", `/stores/${s.storeId}/products`, { token: s.token, body: { title, price: 10, stock: 5, category: "kitchen" } })).json.id as string;
     const pa = await make(A, "Clay mug");
-    const pb = await make(B, "Other store mug");
+    const pb = await make(B, "Other shop mug");
     const review = (storeId: string, productId: string, n: string, rating: number, extra: Record<string, unknown> = {}) =>
       ProductReview.create({ storeId, productId, customerId: `cust-${n}-${suffix}`, authorName: `Buyer ${n}`, rating, comment: `comment ${n}`, ...extra });
     try {
@@ -267,7 +267,7 @@ describe("logo and banner uploads", () => {
     expect((await upload(A, Buffer.concat([png, Buffer.alloc(5 * 1024 * 1024)]), "big.png", "image/png")).status).toBe(400);
   });
 
-  it("a real image uploaded to the store becomes its logo; the same file cannot be used by another store", async () => {
+  it("a real image uploaded to the shop becomes its logo; the same file cannot be used by another shop", async () => {
     const res = await upload(A, png, "logo.png", "image/png");
     expect(res.status).toBe(201);
     expect(res.body.url).toMatch(new RegExp(`/products/${A.storeId}/[0-9a-f-]{36}-l\\.webp$`));

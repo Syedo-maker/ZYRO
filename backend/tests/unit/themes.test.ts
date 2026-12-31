@@ -42,7 +42,7 @@ describe("the theme schema", () => {
     expect(themeSchema.safeParse(t).success).toBe(false);
   });
 
-  it("accepts an image uploaded to the store, and lowercases colours", () => {
+  it("accepts an image uploaded to the shop, and lowercases colours", () => {
     const t = valid();
     t.logoUrl = storeImage();
     t.colors.primary = "#ABCDEF";
@@ -150,8 +150,8 @@ describe("the token map", () => {
   });
 });
 
-describe("a store's default theme", () => {
-  it("is Dark Lime wearing the store's existing colour", () => {
+describe("a shop's default theme", () => {
+  it("is Dark Lime wearing the shop's existing colour", () => {
     expect(defaultThemeFor({ themeColor: "#0B3B33" }).colors.primary).toBe("#0b3b33");
     expect(defaultThemeFor({ themeColor: null })).toEqual(PRESETS["dark-lime"].theme);
   });

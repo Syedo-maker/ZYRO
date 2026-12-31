@@ -160,7 +160,7 @@ export const discountService = {
       return toView(row, new Date());
     } catch (err) {
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-        throw Errors.conflict(`A discount code named ${input.code} already exists in this store`);
+        throw Errors.conflict(`A discount code named ${input.code} already exists in this shop`);
       }
       throw err;
     }

@@ -306,14 +306,18 @@ export const productService = {
     return { docs, total, outcome };
   },
 
-  /** The store's categories with how many products each holds: biggest first, then by name. For category navigation. */
+  /**
+   * The store's categories, for its menus: how many products each holds and one product's picture to show it by.
+   * Biggest first, then by name.
+   */
   async categories(storeId: string) {
-    const rows = await Product.aggregate<{ _id: string; count: number }>([
+    const rows = await Product.aggregate<{ _id: string; count: number; image: string | null }>([
       { $match: { storeId, ...FOR_SALE } },
-      { $group: { _id: "$category", count: { $sum: 1 } } },
+      // $max passes over products without a picture, and gives the same one every time.
+      { $group: { _id: "$category", count: { $sum: 1 }, image: { $max: { $arrayElemAt: ["$images", 0] } } } },
       { $sort: { count: -1, _id: 1 } },
     ]);
-    return rows.map((r) => ({ name: r._id, count: r.count }));
+    return rows.map((r) => ({ name: r._id, count: r.count, image: r.image ?? null }));
   },
 
   /** Search-box suggestions: products with a title word that starts with what was typed. */

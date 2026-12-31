@@ -133,15 +133,15 @@ async function main() {
     const S = await register("s");   // will become staff at A
     const S2 = await register("s2"); // will get no permissions on anything
     const meStores = await call("GET", "/users/me/stores", { token: A.token });
-    check("stores: /users/me/stores lists only the caller's own store as owner", meStores.json.length === 1 && meStores.json[0].id === A.storeId && meStores.json[0].role === "owner");
+    check("stores: /users/me/stores lists only the caller's own shop as owner", meStores.json.length === 1 && meStores.json[0].id === A.storeId && meStores.json[0].role === "owner");
 
     check("staff: no token is 401", (await call("POST", `/stores/${A.storeId}/staff`, { body: { email: S.email, permissions: ["products_write"] } })).status === 401);
-    check("staff: another store's owner cannot add staff to my store (403)", (await call("POST", `/stores/${A.storeId}/staff`, { token: B.token, body: { email: S.email, permissions: ["products_write"] } })).status === 403);
+    check("staff: another shop's owner cannot add staff to my shop (403)", (await call("POST", `/stores/${A.storeId}/staff`, { token: B.token, body: { email: S.email, permissions: ["products_write"] } })).status === 403);
     check("staff: unknown email is 404", (await call("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: `ghost-${suffix}@example.com`, permissions: ["products_write"] } })).status === 404);
     check("staff: empty permissions is 400", (await call("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: S.email, permissions: [] } })).status === 400);
     check("staff: uppercase permission names are rejected (contract is lowercase)", (await call("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: S.email, permissions: ["PRODUCTS_WRITE"] } })).status === 400);
     check("staff: an unknown permission is 400", (await call("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: S.email, permissions: ["do_anything"] } })).status === 400);
-    check("staff: the owner cannot be added as staff of their own store (409)", (await call("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: A.email, permissions: ["products_write"] } })).status === 409);
+    check("staff: the owner cannot be added as staff of their own shop (409)", (await call("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: A.email, permissions: ["products_write"] } })).status === 409);
     const addStaff = await call("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: S.email, permissions: ["products_write"] } });
     check("staff: owner adds staff (201), response follows the contract (email, lowercase permissions)", addStaff.status === 201 && addStaff.json.email === S.email && addStaff.json.permissions[0] === "products_write" && !!addStaff.json.id && !("tenantId" in addStaff.json));
     check("staff: adding the same person twice is 409", (await call("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: S.email, permissions: ["products_write"] } })).status === 409);
@@ -155,8 +155,8 @@ async function main() {
     // ================= Catalog =================
     const prod = { title: "Trail Mug", description: "Enamel mug", price: 12.5, stock: 7, category: "outdoors" };
     check("catalog: no token cannot create a product (401)", (await call("POST", `/stores/${A.storeId}/products`, { body: prod })).status === 401);
-    check("catalog: a user with no role in the store cannot create (403)", (await call("POST", `/stores/${A.storeId}/products`, { token: S2.token, body: prod })).status === 403);
-    check("catalog: another store's owner cannot create in my store (403)", (await call("POST", `/stores/${A.storeId}/products`, { token: B.token, body: prod })).status === 403);
+    check("catalog: a user with no role in the shop cannot create (403)", (await call("POST", `/stores/${A.storeId}/products`, { token: S2.token, body: prod })).status === 403);
+    check("catalog: another shop's owner cannot create in my shop (403)", (await call("POST", `/stores/${A.storeId}/products`, { token: B.token, body: prod })).status === 403);
     const c1 = await call("POST", `/stores/${A.storeId}/products`, { token: S.token, body: prod });
     check("catalog: staff with products_write can create (201), stock echoed, tenant set", c1.status === 201 && c1.json.stock === 7 && c1.json.storeId === A.storeId && c1.json.price === 12.5);
     check("catalog: negative price is 400", (await call("POST", `/stores/${A.storeId}/products`, { token: A.token, body: { ...prod, price: -1 } })).status === 400);
@@ -271,14 +271,14 @@ declare([
   "me: returns the caller's profile without the password hash",
   "me: an expired token is 401",
   "me: a token signed with the wrong secret is 401",
-  "stores: /users/me/stores lists only the caller's own store as owner",
+  "stores: /users/me/stores lists only the caller's own shop as owner",
   "staff: no token is 401",
-  "staff: another store's owner cannot add staff to my store (403)",
+  "staff: another shop's owner cannot add staff to my shop (403)",
   "staff: unknown email is 404",
   "staff: empty permissions is 400",
   "staff: uppercase permission names are rejected (contract is lowercase)",
   "staff: an unknown permission is 400",
-  "staff: the owner cannot be added as staff of their own store (409)",
+  "staff: the owner cannot be added as staff of their own shop (409)",
   "staff: owner adds staff (201), response follows the contract (email, lowercase permissions)",
   "staff: adding the same person twice is 409",
   "staff: staff cannot add more staff (owner only)",
@@ -286,8 +286,8 @@ declare([
   "staff: staff cannot list staff (403) and another owner cannot either (403)",
   "stores: the staff member sees store A with role staff",
   "catalog: no token cannot create a product (401)",
-  "catalog: a user with no role in the store cannot create (403)",
-  "catalog: another store's owner cannot create in my store (403)",
+  "catalog: a user with no role in the shop cannot create (403)",
+  "catalog: another shop's owner cannot create in my shop (403)",
   "catalog: staff with products_write can create (201), stock echoed, tenant set",
   "catalog: negative price is 400",
   "catalog: missing title is 400",

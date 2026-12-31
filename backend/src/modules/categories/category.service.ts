@@ -33,7 +33,7 @@ const isDuplicateKey = (err: unknown) => (err as { code?: number })?.code === 11
 async function duplicate(storeId: string, name: string) {
   const existing = await Category.findOne({ storeId, normalizedName: normalizeCategoryName(name) }).lean<CategoryRow>();
   return Errors.conflict(
-    `A category called "${existing?.name ?? name}" already exists in this store. Names are compared without regard to capitals or spaces.`
+    `A category called "${existing?.name ?? name}" already exists in this shop. Names are compared without regard to capitals or spaces.`
   );
 }
 
@@ -151,9 +151,9 @@ export const categoryService = {
    * product is already in it). Returns the id and the name to copy onto the product.
    */
   async assertAssignable(storeId: string, categoryId: string, alreadyIn = false): Promise<{ id: Types.ObjectId; name: string }> {
-    if (!Types.ObjectId.isValid(categoryId)) throw Errors.validation("categoryId: choose one of this store's categories");
+    if (!Types.ObjectId.isValid(categoryId)) throw Errors.validation("categoryId: choose one of this shop's categories");
     const category = await Category.findOne({ _id: categoryId, storeId }).lean<CategoryRow>();
-    if (!category) throw Errors.validation("categoryId: choose one of this store's categories");
+    if (!category) throw Errors.validation("categoryId: choose one of this shop's categories");
     if (!category.active && !alreadyIn) throw Errors.validation(`categoryId: "${category.name}" is disabled; enable it or choose another category`);
     return { id: category._id, name: category.name };
   },

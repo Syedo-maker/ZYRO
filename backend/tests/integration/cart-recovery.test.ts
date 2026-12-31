@@ -125,7 +125,7 @@ async function main() {
     await cartRecoveryService.scan();
     const event1 = await prismaUnscoped.cartRecoveryEvent.findFirst({ where: { tenantId: A.storeId, cartId: c1Key } });
     check("scan: an abandoned cart is emailed, and the event is logged as SENT", event1?.status === "SENT" && event1?.customerEmail === c1.email);
-    check("email: sent to the shopper's real account email, with a subject naming the store", emails.some((e) => e.to === c1.email && e.subject.includes("Verify a")));
+    check("email: sent to the shopper's real account email, with a subject naming the shop", emails.some((e) => e.to === c1.email && e.subject.includes("Verify a")));
     check("email: the body is the AI's personalized text", emails.some((e) => e.to === c1.email && e.text.startsWith(nextReply)));
     const firstEmail = emails.find((e) => e.to === c1.email) as { text: string; headers?: Record<string, string> } | undefined;
     check("email: it ends with a link to stop these reminders", /To stop these reminders: \S+\/unsubscribe\?t=[a-z0-9]+\.[a-z0-9]+\.[A-Za-z0-9_-]{32}$/.test(firstEmail?.text ?? ""));
@@ -261,7 +261,7 @@ afterAll(() => restoreEnv());
 declare([
   "scan: a cart added moments ago is not recovered yet (still within the freshness window)",
   "scan: an abandoned cart is emailed, and the event is logged as SENT",
-  "email: sent to the shopper's real account email, with a subject naming the store",
+  "email: sent to the shopper's real account email, with a subject naming the shop",
   "email: the body is the AI's personalized text",
   "ai: the prompt lists the real cart contents (2x Ceramic Mug), not invented items",
   "scan: the same cart is not emailed twice within the cooldown window",

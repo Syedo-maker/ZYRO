@@ -119,7 +119,7 @@ async function computeFacts(tenantId: string): Promise<Facts> {
 }
 
 const SYSTEM_PROMPT =
-  "You write a short business insights summary for a small store's owner, from the facts given: 3 to 5 short " +
+  "You write a short business insights summary for a small shop's owner, from the facts given: 3 to 5 short " +
   "sentences, plain prose, no markdown, no headings. Cover the sales trend, name the top seller(s), and call out " +
   "any product running low or forecast to run out soon, with roughly how many days of supply are left when given. " +
   "Never state a number that is not in the facts, and never invent a product not listed.";

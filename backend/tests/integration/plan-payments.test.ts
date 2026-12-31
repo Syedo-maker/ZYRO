@@ -109,7 +109,7 @@ describe("the owner's upgrade page", () => {
     expect(b.body.id).toBe(a.body.id);
   });
 
-  it("is the store owner's only: another owner, a signed-out visitor and an approver are refused", async () => {
+  it("is the shop owner's only: another owner, a signed-out visitor and an approver are refused", async () => {
     const p = `/stores/${users.owner.storeId}/plan-payments`;
     expect((await as("other").get(p)).status).toBe(403);
     expect((await as(null).get(p)).status).toBe(401);
@@ -289,7 +289,7 @@ describe("submitting a payment", () => {
       expect(res.body).toMatchObject({ status: "revoked" });
       expect((await storePlan(users.owner.storeId)).plan).toBe("FREE");
       expect(await prismaUnscoped.planAuditEvent.count({ where: { requestId, action: "plan_revoked" } })).toBe(1);
-      expect(sent.find((m) => m.to === users.owner.email)?.text).toMatch(/Nothing in your store was deleted/);
+      expect(sent.find((m) => m.to === users.owner.email)?.text).toMatch(/Nothing in your shop was deleted/);
       expect((await as("apprA").post(`/platform/plan-requests/${requestId}/revoke`, { reason: "again" })).status).toBe(409);
     });
 

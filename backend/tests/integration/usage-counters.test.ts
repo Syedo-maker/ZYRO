@@ -111,7 +111,7 @@ afterAll(async () => {
 });
 
 describe("orders", () => {
-  it("a new store starts at zero", async () => {
+  it("a new shop starts at zero", async () => {
     expect(await counters(A.storeId)).toMatchObject({ orders: 0, grossSales: 0, refundCount: 0, refundTotal: 0 });
   });
 
@@ -215,7 +215,7 @@ describe("AI usage", () => {
 });
 
 describe("the platform view reads the counters", () => {
-  it("per-store orders and sales come from the counters, not from adding up orders", async () => {
+  it("per-shop orders and sales come from the counters, not from adding up orders", async () => {
     const owner = await prismaUnscoped.user.findUnique({ where: { id: A.userId } });
     await prismaUnscoped.user.update({ where: { id: A.userId }, data: { platformRole: "SUPER_ADMIN" } });
     try {

@@ -25,7 +25,7 @@ export interface ReportLine {
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const PLATFORM_SOURCE = "ZYRO sales across stores (anonymised)";
+const PLATFORM_SOURCE = "ZYRO sales across shops (anonymised)";
 
 const shortDate = (iso: string, withYear = false) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", ...(withYear ? { year: "numeric" } : {}), timeZone: "UTC" });

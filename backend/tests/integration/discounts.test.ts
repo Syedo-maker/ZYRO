@@ -179,7 +179,7 @@ async function main() {
     check("permissions: staff without discounts_write cannot list or create (403)", (await api("GET", D(), { token: ordersStaff.token })).status === 403 && (await api("POST", D(), { token: ordersStaff.token, body: { code: "NOPE1", type: "fixed", value: 1 } })).status === 403);
     check("permissions: a cashier cannot manage codes (403)", (await api("GET", D(), { token: cashier.token })).status === 403);
     check("permissions: staff with discounts_write can create and list", (await api("POST", D(), { token: discStaff.token, body: { code: "STAFF15", type: "percentage", value: 15 } })).status === 201 && (await api("GET", D(), { token: discStaff.token })).status === 200);
-    check("permissions: another store's owner cannot list this store's codes (403)", (await api("GET", D(), { token: outsider.token })).status === 403);
+    check("permissions: another shop's owner cannot list this shop's codes (403)", (await api("GET", D(), { token: outsider.token })).status === 403);
     const listA = await api("GET", D(), { token: A.token });
     check("isolation: store A's list holds only its own three codes (its SAVE10 is 10%); store B's list only its own", listA.json.length === 3 && listA.json.find((c: { code: string }) => c.code === "SAVE10").value === 10 && (await api("GET", `/stores/${B.storeId}/discount-codes`, { token: B.token })).json.length === 1);
 
@@ -191,7 +191,7 @@ async function main() {
     check("update: and back on", (await api("PATCH", D(`/${save10.json.id}`), { token: A.token, body: { active: true } })).json.status === "active");
     check("update: the code, type and value cannot be changed (ignored)", (await api("PATCH", D(`/${save10.json.id}`), { token: A.token, body: { active: true, value: 99, code: "HACK" } })).json.value === 10);
     check("update: an unknown id is 404", (await api("PATCH", D("/nope"), { token: A.token, body: { active: false } })).status === 404);
-    check("isolation: another store cannot change this store's code (404)", (await api("PATCH", `/stores/${B.storeId}/discount-codes/${save10.json.id}`, { token: B.token, body: { active: false } })).status === 404 && (await usageOf("SAVE10")) === 0 && (await prismaUnscoped.discountCode.findFirst({ where: { id: save10.json.id } }))!.active === true);
+    check("isolation: another shop cannot change this shop's code (404)", (await api("PATCH", `/stores/${B.storeId}/discount-codes/${save10.json.id}`, { token: B.token, body: { active: false } })).status === 404 && (await usageOf("SAVE10")) === 0 && (await prismaUnscoped.discountCode.findFirst({ where: { id: save10.json.id } }))!.active === true);
     const limited = await makeCode({ code: "LIMIT3", type: "fixed", value: 2, usageLimit: 3, minSubtotal: 10 });
     check("update: the limit and minimum are stored", limited.json.usageLimit === 3 && limited.json.minSubtotal === 10);
     await prismaUnscoped.discountCode.updateMany({ where: { id: limited.json.id }, data: { usageCount: 2 } });
@@ -340,7 +340,7 @@ async function main() {
     check("pos: a code prices at the register exactly as online (47.88, code shown)", pq.status === 200 && pq.json.discountAmount === 5 && pq.json.taxAmount === 2.88 && pq.json.total === 47.88 && pq.json.discountCode === "SAVE10", JSON.stringify(pq.json).slice(0, 200));
     check("pos: a code and a manual discount together are refused (no stacking)", (await api("POST", P("/quote"), { token: cashier.token, body: { items, discountCode: "SAVE10", discount: { type: "percentage", value: 5 } } })).status === 400);
     await makeCode({ code: "HALF50", type: "percentage", value: 50 });
-    check("pos: a store code is the merchant's, so a cashier may use a 50% code but not give 50% by hand", (await api("POST", P("/quote"), { token: cashier.token, body: { items, discountCode: "HALF50" } })).status === 200 && (await api("POST", P("/quote"), { token: cashier.token, body: { items, discount: { type: "percentage", value: 50 } } })).status === 403);
+    check("pos: a shop code is the merchant's, so a cashier may use a 50% code but not give 50% by hand", (await api("POST", P("/quote"), { token: cashier.token, body: { items, discountCode: "HALF50" } })).status === 200 && (await api("POST", P("/quote"), { token: cashier.token, body: { items, discount: { type: "percentage", value: 50 } } })).status === 403);
     check("pos: an unknown code is 400", (await api("POST", P("/quote"), { token: cashier.token, body: { items, discountCode: "NOPE" } })).status === 400);
     const before = await usageOf("SAVE10");
     const sale1 = await api("POST", P("/sales"), { token: cashier.token, body: { items, discountCode: "Save10", payments: [{ method: "cash", amount: 47.88, tendered: 50 }] } });
@@ -391,7 +391,7 @@ async function main() {
     check("database: a lower-case code cannot be stored", !(await insert({ code: "lower", type: "FIXED", value: "1" })));
     check("database: a zero value and a percentage over 100 cannot be stored", !(await insert({ code: "DBZERO", type: "FIXED", value: "0" })) && !(await insert({ code: "DBPCT", type: "PERCENTAGE", value: "101" })));
     check("database: a usage limit of 0 cannot be stored", !(await insert({ code: "DBLIM", type: "FIXED", value: "1", usageLimit: 0 })));
-    check("database: two codes with the same name in one store cannot both exist", !(await insert({ code: "SAVE10", type: "FIXED", value: "1" })));
+    check("database: two codes with the same name in one shop cannot both exist", !(await insert({ code: "SAVE10", type: "FIXED", value: "1" })));
 
     // ---- Cross-store ----
     const gB = newGuest();
@@ -444,7 +444,7 @@ declare([
   "permissions: staff without discounts_write cannot list or create (403)",
   "permissions: a cashier cannot manage codes (403)",
   "permissions: staff with discounts_write can create and list",
-  "permissions: another store's owner cannot list this store's codes (403)",
+  "permissions: another shop's owner cannot list this shop's codes (403)",
   "isolation: store A's list holds only its own three codes (its SAVE10 is 10%); store B's list only its own",
   "manage: a code can be created with a future expiry",
   "update: an empty change is 400",
@@ -452,7 +452,7 @@ declare([
   "update: and back on",
   "update: the code, type and value cannot be changed (ignored)",
   "update: an unknown id is 404",
-  "isolation: another store cannot change this store's code (404)",
+  "isolation: another shop cannot change this shop's code (404)",
   "update: the limit and minimum are stored",
   "update: a limit below the times already used is 400",
   "update: the limit can be removed (null) and the expiry cleared",
@@ -504,7 +504,7 @@ declare([
   "pos: cashier opens a shift",
   "pos: a code prices at the register exactly as online (47.88, code shown)",
   "pos: a code and a manual discount together are refused (no stacking)",
-  "pos: a store code is the merchant's, so a cashier may use a 50% code but not give 50% by hand",
+  "pos: a shop code is the merchant's, so a cashier may use a 50% code but not give 50% by hand",
   "pos: an unknown code is 400",
   "pos: the sale completes at 47.88, records the code and a reason for the receipt",
   "pos: the use is counted with the sale",
@@ -518,7 +518,7 @@ declare([
   "database: a lower-case code cannot be stored",
   "database: a zero value and a percentage over 100 cannot be stored",
   "database: a usage limit of 0 cannot be stored",
-  "database: two codes with the same name in one store cannot both exist",
+  "database: two codes with the same name in one shop cannot both exist",
   "isolation: store B's checkout cannot use store A's codes, and its own SAVE10 is a different 50% code",
   "isolation: using A's codes never touched B's",
 ]);

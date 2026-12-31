@@ -40,7 +40,7 @@ export function runGatewayContract(subject: GatewayUnderTest): void {
       cancelUrl: "https://shop.example/cancel",
     };
 
-    it("names itself, so a store can choose it", () => {
+    it("names itself, so a shop can choose it", () => {
       expect(gateway.id).toMatch(/^[a-z0-9_]+$/);
       expect(gateway.label.length).toBeGreaterThan(0);
     });

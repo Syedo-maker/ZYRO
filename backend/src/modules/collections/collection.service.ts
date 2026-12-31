@@ -118,7 +118,7 @@ export const collectionService = {
   },
 
   async create(storeId: string, input: CollectionInput) {
-    if ((await Collection.countDocuments({ storeId })) >= MAX_COLLECTIONS) throw Errors.conflict(`A store can have at most ${MAX_COLLECTIONS} collections`);
+    if ((await Collection.countDocuments({ storeId })) >= MAX_COLLECTIONS) throw Errors.conflict(`A shop can have at most ${MAX_COLLECTIONS} collections`);
     await assertTitleFree(storeId, input.title);
     return presentForOwner(await Collection.create({ storeId, ...toRow(input), ...(input.image ? { image: input.image } : {}) }));
   },

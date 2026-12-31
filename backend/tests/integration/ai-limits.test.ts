@@ -79,7 +79,7 @@ it("the kill switch turns every AI feature off at once, without calling the prov
   expect(calls).toBe(before);
 });
 
-it("a store's daily cap stops that store only; another store carries on", async () => {
+it("a shop's daily cap stops that shop only; another shop carries on", async () => {
   process.env.AI_DAILY_STORE_LIMIT = "2";
   expect(await reason(ask(A, "s1"))).toBe("ok");
   expect(await reason(ask(A, "s2"))).toBe("ok");
@@ -98,7 +98,7 @@ it("a failed call gives its place back, and a cached answer is not counted", asy
   expect(await reason(ask(A, "f2"))).toMatch(/today's AI limit/);
 });
 
-it("the platform's daily cap applies across stores", async () => {
+it("the platform's daily cap applies across shops", async () => {
   process.env.AI_DAILY_GLOBAL_LIMIT = "2";
   expect(await reason(ask(A, "g1"))).toBe("ok");
   expect(await reason(ask(B, "g2"))).toBe("ok");

@@ -154,7 +154,7 @@ const CHOICES: Record<string, { values: string[]; neededFor: string }> = {
   AI_DISABLED: { values: ["true", "false"], neededFor: "the AI kill switch" },
   AI_ENABLED: { values: ["true", "false"], neededFor: "the AI kill switch" },
   SHOPPER_CARD_PAYMENTS: { values: ["true", "false"], neededFor: "shoppers paying by card" },
-  COOKIE_SAME_SITE: { values: ["lax", "none"], neededFor: "staying signed in when the web app and the API are on different sites" },
+  COOKIE_SAME_SITE: { values: ["lax", "none"], neededFor: "staying logged in when the web app and the API are on different sites" },
 };
 
 const URLS: Record<string, { schemes: string[]; neededFor: string }> = {
@@ -269,7 +269,7 @@ export function checkEnv(source: Source): EnvReport {
   }
   // A cookie that crosses sites is only accepted over HTTPS, so production needs HTTPS web addresses.
   if (isProduction && source.COOKIE_SAME_SITE === "none" && parseOrigins(source.CORS_ORIGIN ?? "").some((o) => !o.startsWith("https://"))) {
-    add("CORS_ORIGIN", "must use https:// when COOKIE_SAME_SITE=none", "staying signed in when the web app and the API are on different sites");
+    add("CORS_ORIGIN", "must use https:// when COOKIE_SAME_SITE=none", "staying logged in when the web app and the API are on different sites");
   }
 
   for (const [name, neededFor] of Object.entries(POSITIVE_NUMBERS)) {

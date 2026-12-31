@@ -118,7 +118,7 @@ export const paymentsService = {
   /** Decides what checkout should offer for a COD order of this shape. */
   async codOffer(tenantId: string, subject: CodRiskSubject, currency: string) {
     const settings = await paymentsService.getSettings(tenantId);
-    if (!settings.codEnabled) return { available: false as const, reason: "This store does not offer cash on delivery." };
+    if (!settings.codEnabled) return { available: false as const, reason: "This shop does not offer cash on delivery." };
 
     const min = settings.codMinAmount === null ? null : Number(settings.codMinAmount.toString());
     const max = settings.codMaxAmount === null ? null : Number(settings.codMaxAmount.toString());

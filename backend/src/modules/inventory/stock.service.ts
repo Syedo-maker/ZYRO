@@ -166,7 +166,7 @@ export const locationService = {
 
   async create(tenantId: string, name: string) {
     const existing = await prisma.location.findMany({ where: { tenantId }, select: { name: true } });
-    if (existing.length >= MAX_LOCATIONS) throw Errors.conflict(`A store can have at most ${MAX_LOCATIONS} locations`);
+    if (existing.length >= MAX_LOCATIONS) throw Errors.conflict(`A shop can have at most ${MAX_LOCATIONS} locations`);
     if (existing.some((l) => l.name.toLowerCase() === name.toLowerCase())) throw Errors.conflict(`You already have a location called ${name}`);
     const row = await prisma.location.create({ data: { tenantId, name } });
     return { id: row.id, name: row.name, isDefault: false, units: 0 };

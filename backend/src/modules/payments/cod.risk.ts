@@ -116,11 +116,11 @@ export function assessCodRisk(inputs: CodRiskInputs): CodRiskResult {
     // The strongest signal there is: this shopper has already cost this merchant a wasted delivery.
     // One refusal can be an accident, so it stops short of high on its own; two does not.
     const points = Math.min(65, 45 + (refusedOrders - 1) * 20);
-    add("store_refusals", points, `This shopper has refused ${refusedOrders} cash ${refusedOrders === 1 ? "delivery" : "deliveries"} from your store before.`);
+    add("store_refusals", points, `This shopper has refused ${refusedOrders} cash ${refusedOrders === 1 ? "delivery" : "deliveries"} from your shop before.`);
   }
   if (deliveredOrders > 0 && refusedOrders === 0) {
     const points = deliveredOrders >= 3 ? -20 : -10;
-    add("store_good_history", points, `This shopper has taken ${deliveredOrders} cash ${deliveredOrders === 1 ? "delivery" : "deliveries"} from your store without trouble.`);
+    add("store_good_history", points, `This shopper has taken ${deliveredOrders} cash ${deliveredOrders === 1 ? "delivery" : "deliveries"} from your shop without trouble.`);
   }
 
   // ---- What the platform has seen for this phone number, as counts only ----

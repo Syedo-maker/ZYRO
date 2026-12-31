@@ -163,10 +163,10 @@ describe("the weekly run", () => {
     expect(r).toMatchObject({ status: "published", source: "ai", storeCount: 6 });
   });
 
-  it("the figures add up across stores: 18 units this week, up 50% on the weekly average of 12", async () => {
+  it("the figures add up across shops: 18 units this week, up 50% on the weekly average of 12", async () => {
     const facts = (await report(KITCHEN))!.facts as { id: string; kind: string; text: string; source: string; date: string }[];
-    expect(facts[0]).toMatchObject({ id: "F1", kind: "platform", source: "ZYRO sales across stores (anonymised)" });
-    expect(facts[0].text).toMatch(/sold 18 units .* 5 or more stores, up 50% on the weekly average of the 4 weeks before \(12\)/);
+    expect(facts[0]).toMatchObject({ id: "F1", kind: "platform", source: "ZYRO sales across shops (anonymised)" });
+    expect(facts[0].text).toMatch(/sold 18 units .* 5 or more shops, up 50% on the weekly average of the 4 weeks before \(12\)/);
     // "Clay Chai Cup": its three words move together, so they are one fact.
     expect(facts.filter((f) => /in the title/.test(f.text)).map((f) => f.text)).toEqual([expect.stringMatching(/^Products with "chai", "clay" or "cup" in the title sold 18 units .* up 200%/)]);
   });
@@ -183,7 +183,7 @@ describe("the weekly run", () => {
     }
   });
 
-  it("the AI (paid by the platform, the better model) is given totals only: no store name, email, id or customer", () => {
+  it("the AI (paid by the platform, the better model) is given totals only: no shop name, email, id or customer", () => {
     const calls = aiCalls.slice(callsBefore);
     expect(calls).toHaveLength(1); // the withheld garden category costs no AI call
     const p = calls[0].prompt;
@@ -301,7 +301,7 @@ describe("Google Trends files (platform administrators)", () => {
     expect((await api("POST", "/platform/trends/run", { token: m })).status).toBe(403);
   });
 
-  it("a category with no store sales can still get a report from the file alone, citing Google Trends with its dates", async () => {
+  it("a category with no shop sales can still get a report from the file alone, citing Google Trends with its dates", async () => {
     await trendsService.runWeek(NOW, { tenantIds: [pk.storeId], markets: ["PKR"], categories: [googleCategory] });
     const r = (await report(googleCategory, "PKR"))!;
     expect(r.status).toBe("published");
@@ -335,7 +335,7 @@ describe("what a merchant sees", () => {
     expect(text).not.toMatch(/Verify Trends k[1-5]|@example\.com/);
   });
 
-  it("every store in the category sees the same report", async () => {
+  it("every shop in the category sees the same report", async () => {
     const a = (await api("GET", `/stores/${kitchen[0].storeId}/trends`, { token: kitchen[0].token })).json.categories[0].report.id;
     const b = (await api("GET", `/stores/${kitchen[5].storeId}/trends`, { token: kitchen[5].token })).json.categories[0].report.id;
     expect(a).toBe(b);
@@ -352,7 +352,7 @@ describe("what a merchant sees", () => {
     expect(res.json.categories[0]).toMatchObject({ category: googleCategory, report: { status: "published" } });
   });
 
-  it("no token is 401; staff without the analytics permission is 403; another store's owner is 403", async () => {
+  it("no token is 401; staff without the analytics permission is 403; another shop's owner is 403", async () => {
     const email = `verify-trends-staff-${suffix}@example.com`;
     await api("POST", `/stores/${kitchen[0].storeId}/staff`, { token: kitchen[0].token, body: { email, password: "password123", permissions: ["pos_sell"] } });
     const staff = await api("POST", "/auth/login", { body: { email, password: "password123" } });

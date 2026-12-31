@@ -13,7 +13,7 @@ afterEach(() => {
   }
 });
 
-it("production defaults to 200 per store and 5,000 for the platform", () => {
+it("production defaults to 200 per shop and 5,000 for the platform", () => {
   process.env.NODE_ENV = "production";
   delete process.env.AI_DAILY_STORE_LIMIT;
   process.env.AI_DAILY_GLOBAL_LIMIT = "";

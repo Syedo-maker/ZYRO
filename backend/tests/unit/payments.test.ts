@@ -65,10 +65,10 @@ describe("what raises and lowers the score", () => {
     expect(score({ phoneLooksValid: false, addressComplete: false }).band).toBe("high");
   });
 
-  it("a shopper who has refused this store's deliveries before is high risk, and it says how many", () => {
+  it("a shopper who has refused this shop's deliveries before is high risk, and it says how many", () => {
     const r = score({ storeHistory: { deliveredOrders: 1, refusedOrders: 2 } });
     expect(r.band).toBe("high");
-    expect(r.reasons.find((x) => x.code === "store_refusals")?.detail).toMatch(/refused 2 cash deliveries from your store/);
+    expect(r.reasons.find((x) => x.code === "store_refusals")?.detail).toMatch(/refused 2 cash deliveries from your shop/);
   });
 
   it("a good customer stays low even on an unusually large order", () => {
@@ -77,7 +77,7 @@ describe("what raises and lowers the score", () => {
     expect(r.band).toBe("low");
   });
 
-  it("the platform's count of refusals for that number counts, but never twice with the store's own", () => {
+  it("the platform's count of refusals for that number counts, but never twice with the shop's own", () => {
     const platformOnly = score({ platformHistory: { delivered: 0, refused: 2 } });
     expect(platformOnly.reasons.find((x) => x.code === "platform_refusals")?.points).toBe(23);
     const both = score({ storeHistory: { deliveredOrders: 0, refusedOrders: 1 }, platformHistory: { delivered: 0, refused: 2 } });
@@ -126,7 +126,7 @@ describe("phone numbers", () => {
   });
 });
 
-describe("what the store does with a band", () => {
+describe("what the shop does with a band", () => {
   const settings = { codBlockBand: "high", codAdvancePercent: 0 };
 
   it("by default only high risk loses cash on delivery", () => {
@@ -139,11 +139,11 @@ describe("what the store does with a band", () => {
     expect(outcomeFor("medium", { ...settings, codBlockBand: "medium" })).toBe("blocked");
   });
 
-  it("a store asking for a deposit gets 'advance required' instead of a flat refusal", () => {
+  it("a shop asking for a deposit gets 'advance required' instead of a flat refusal", () => {
     expect(outcomeFor("high", { codBlockBand: "high", codAdvancePercent: 30 })).toBe("advance_required");
   });
 
-  it("a store that blocks nothing allows every band", () => {
+  it("a shop that blocks nothing allows every band", () => {
     for (const band of ["low", "medium", "high"] as const) expect(outcomeFor(band, { codBlockBand: "none", codAdvancePercent: 0 })).toBe("allowed");
   });
 });
@@ -333,7 +333,7 @@ describe("reading a courier's cash-collected file", () => {
   });
 });
 
-describe("matching a courier file against the store's orders", () => {
+describe("matching a courier file against the shop's orders", () => {
   const orders = [
     { id: "o1", orderNumber: 1042, total: 4500, isCod: true },
     { id: "o2", orderNumber: 1043, total: 1250, isCod: true },
@@ -355,7 +355,7 @@ describe("matching a courier file against the store's orders", () => {
     expect(run([{ reference: "1042", amount: 5000 }])[0].detail).toMatch(/PKR 500\.00 over/);
   });
 
-  it("an order the store does not have is flagged, not matched to the nearest one", () => {
+  it("an order the shop does not have is flagged, not matched to the nearest one", () => {
     expect(run([{ reference: "9999", amount: 100 }])[0]).toMatchObject({ status: "unknown_order", orderId: null });
   });
 

@@ -16,7 +16,7 @@ function stores(n: number, units: number, base: number, title = "Clay Chai Cup",
   ]).flat();
 }
 
-describe("category names are the same across stores", () => {
+describe("category names are the same across shops", () => {
   it.each([
     ["Home & Kitchen", "home and kitchen"],
     ["  home   and kitchen ", "home and kitchen"],
@@ -32,7 +32,7 @@ describe("category names are the same across stores", () => {
 });
 
 describe("the privacy rules", () => {
-  it("5 stores with an even share may be published", () => {
+  it("5 shops with an even share may be published", () => {
     expect(safeToPublish(new Map([["a", 10], ["b", 10], ["c", 10], ["d", 10], ["e", 10]]), OPTS)).toBe(true);
   });
 
@@ -40,11 +40,11 @@ describe("the privacy rules", () => {
     expect(safeToPublish(new Map([["a", 10], ["b", 10], ["c", 10], ["d", 10]]), OPTS)).toBe(false);
   });
 
-  it("5 stores where one sells most of the units may not: the figure would describe that one store", () => {
+  it("5 shops where one sells most of the units may not: the figure would describe that one shop", () => {
     expect(safeToPublish(new Map([["a", 95], ["b", 1], ["c", 1], ["d", 1], ["e", 2]]), OPTS)).toBe(false);
   });
 
-  it("a category needs enough stores in BOTH the week and the weeks before, or its figures are withheld (zeroed)", () => {
+  it("a category needs enough shops in BOTH the week and the weeks before, or its figures are withheld (zeroed)", () => {
     const rows = [...stores(5, 0, 8), { tenantId: "s0", market: "PKR", category: "kitchen", title: "Clay Chai Cup", period: "current" as const, units: 30 }];
     const [t] = aggregate(rows, OPTS);
     expect(t.publishable).toBe(false);
@@ -61,7 +61,7 @@ describe("the privacy rules", () => {
     expect(out.map((t) => `${t.market}/${t.category}`)).toEqual(["GBP/kitchen", "PKR/kitchen"]);
   });
 
-  it("a rising keyword needs the same privacy rules on its own: sold by enough stores, none dominating", () => {
+  it("a rising keyword needs the same privacy rules on its own: sold by enough shops, none dominating", () => {
     const rows = [
       ...stores(5, 4, 8, "Clay Chai Cup"), // chai, cup: 20 units this week against 10 a week before, from 5 stores evenly
       ...stores(1, 40, 4, "Clay Pot", "kitchen", "PKR", "x"), // one store selling a lot of "clay"
@@ -76,14 +76,14 @@ describe("the privacy rules", () => {
     expect(rising).not.toContain("clay");
   });
 
-  it("the output carries no store ids, only totals and a count", () => {
+  it("the output carries no shop ids, only totals and a count", () => {
     expect(JSON.stringify(aggregate(stores(6, 3, 8), OPTS))).not.toMatch(/"s\d"/);
   });
 
   it("merchants see a band, never the exact number of stores", () => {
-    expect(storeBand(6, 5)).toBe("5 or more stores");
-    expect(storeBand(12, 5)).toBe("10 to 24 stores");
-    expect(storeBand(40, 5)).toBe("25 or more stores");
+    expect(storeBand(6, 5)).toBe("5 or more shops");
+    expect(storeBand(12, 5)).toBe("10 to 24 shops");
+    expect(storeBand(40, 5)).toBe("25 or more shops");
   });
 });
 
@@ -142,7 +142,7 @@ describe("facts and the check on the AI's report", () => {
       expect(f.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
     expect(facts[0].text).toMatch(/18 units .* up 50% .*\(12\)/);
-    expect(facts[0].text).toMatch(/5 or more stores/);
+    expect(facts[0].text).toMatch(/5 or more shops/);
   });
 
   it("words from the same product that move together are one fact, not three", () => {

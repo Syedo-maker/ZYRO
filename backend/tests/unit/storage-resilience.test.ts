@@ -36,7 +36,7 @@ it("a failed write becomes a 503 with a plain message, never the raw error", asy
   expect(JSON.stringify((err as AppError).toProblem())).not.toMatch(/ENOSPC/);
 });
 
-it("after repeated failures it stops calling the store, but the readiness probe still asks it", async () => {
+it("after repeated failures it stops calling the shop, but the readiness probe still asks it", async () => {
   const { driver, calls } = failingDriver();
   const storage = resilientStorage(driver);
   for (let i = 0; i < 8; i++) await storage.put(`products/s1/${i}.png`, Buffer.from("x"), "image/png").catch(() => undefined);

@@ -62,11 +62,11 @@ const listed = async (q?: string) => {
 };
 
 describe("the shop directory and the walkthrough videos' showcase store", () => {
-  it("lists the named demo store", async () => {
+  it("lists the named demo shop", async () => {
     expect(await listed()).toContain(SHOWCASE);
   });
 
-  it("never lists any other demo store", async () => {
+  it("never lists any other demo shop", async () => {
     expect((await listed()).filter((s) => s.startsWith("demo-scout-") && s !== SHOWCASE)).toEqual([]);
   });
 
@@ -82,7 +82,7 @@ describe("the shop directory and the walkthrough videos' showcase store", () => 
     expect(stores.slice(showcase + 1).every((s) => s.demo)).toBe(true);
   });
 
-  it("lists a real shop with 1 product, marked as new, before the demo store; the demo is never new", async () => {
+  it("lists a real shop with 1 product, marked as new, before the demo shop; the demo is never new", async () => {
     const res = await request(app).get("/api/v1/stores?limit=60");
     const stores = res.body.stores as { slug: string; demo: boolean; newStore: boolean }[];
     const fresh = stores.findIndex((s) => s.slug === REAL_NEW);
@@ -95,7 +95,7 @@ describe("the shop directory and the walkthrough videos' showcase store", () => 
     expect(stores.some((s) => s.slug === DEMO_SMALL)).toBe(false);
   });
 
-  it("finds it by search like any shop, and the search still leaves other demo stores out", async () => {
+  it("finds it by search like any shop, and the search still leaves other demo shops out", async () => {
     expect(await listed(`showcase ${suffix}`)).toEqual([SHOWCASE]);
     expect(await listed(`other ${suffix}`)).toEqual([]);
   });

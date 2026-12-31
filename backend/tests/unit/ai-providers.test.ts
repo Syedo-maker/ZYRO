@@ -117,7 +117,7 @@ describe("the OpenAI fallback adapter", () => {
     expect(err.isAuth).toBe(true);
   });
 
-  it("an empty reply is a failure, not an empty answer charged to the store", async () => {
+  it("an empty reply is a failure, not an empty answer charged to the shop", async () => {
     const fakeFetch = (async () => new Response(JSON.stringify({ choices: [{ message: { content: "  " } }] }), { status: 200 })) as unknown as typeof fetch;
     await expect(openAiProvider("k", models, fakeFetch).generate(params)).rejects.toBeInstanceOf(AiProviderError);
   });

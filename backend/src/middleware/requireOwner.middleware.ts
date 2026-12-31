@@ -16,7 +16,7 @@ export const requireOwner: RequestHandler = async (req, _res, next) => {
 
     if (!tenant) return next(Errors.notFound("Store"));
     if (tenant.ownerId !== req.userId) {
-      return next(Errors.forbidden("Only the store owner can do this"));
+      return next(Errors.forbidden("Only the shop owner can do this"));
     }
     next();
   } catch (err) {

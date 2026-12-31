@@ -65,7 +65,7 @@ export const adminAccounts = {
     if (!EMAIL.test(email) || email.length > 254) throw new AdminCommandError("That does not look like an email address.");
     if (email.toLowerCase().endsWith(`@${DEMO_EMAIL_DOMAIN}`)) throw new AdminCommandError("A demo address cannot be the platform admin.");
     const existing = await db.user.findFirst({ where: { email: { equals: email, mode: "insensitive" } }, select: { id: true } });
-    if (existing) throw new AdminCommandError("An account with this email already exists. The platform admin must be a new account with no store: use another email.");
+    if (existing) throw new AdminCommandError("An account with this email already exists. The platform admin must be a new account with no shop: use another email.");
     const admins = await db.user.count({ where: { platformRole: "SUPER_ADMIN" } });
     if (admins > 0) throw new AdminCommandError("A platform admin already exists. There is only one: remove it first (npm run admin -- remove) if it must be replaced.");
     const verdict = await judgeAdminPassword(db, email, password);

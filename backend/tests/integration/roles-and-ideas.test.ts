@@ -138,13 +138,19 @@ beforeAll(async () => {
     check("a shop with a real catalogue is listed", Boolean(find(listed.storeId)));
     check("a shop with no product is left out, so empty shops never show", !find(empty.storeId));
     check("a shop with 1 product is listed (owner's rule from 2026-12-15)", Boolean(find(fresh.storeId)));
-    check("a shop with fewer than 3 products is marked as a new store", (find(fresh.storeId) as { newStore?: boolean } | undefined)?.newStore === true);
+    check("a shop with fewer than 3 products is marked as a new shop", (find(fresh.storeId) as { newStore?: boolean } | undefined)?.newStore === true);
+    const pictured = await merchant("pictured");
+    for (const n of [1, 2, 3, 4]) {
+      await api("POST", `/stores/${pictured.storeId}/products`, { token: pictured.token, body: { title: `Pictured ${n}`, price: 500, stock: 1, category: "clothing", images: [`https://cdn.example.com/${n}.jpg`, "https://cdn.example.com/side.jpg"] } });
+    }
+    const card3 = (await api("GET", `/stores?q=${suffix}`)).json.stores.find((s: { id: string }) => s.id === pictured.storeId);
+    check("a card shows the newest three products' pictures", JSON.stringify(card3?.photos) === JSON.stringify([4, 3, 2].map((n) => `https://cdn.example.com/${n}.jpg`)), JSON.stringify(card3?.photos));
     check("a shop with 3 products is not marked as new", (find(listed.storeId) as { newStore?: boolean } | undefined)?.newStore === false);
 
     const card = find(listed.storeId) as Record<string, unknown>;
     check(
       "a directory card carries only public information",
-      Object.keys(card).sort().join(",") === "category,currency,demo,description,id,logoUrl,name,newStore,productCount,slug,themeColor",
+      Object.keys(card).sort().join(",") === "category,currency,demo,description,id,logoUrl,name,newStore,photos,productCount,slug,themeColor",
       Object.keys(card).sort().join(",")
     );
     check("and nothing about the shop's trade or its owner", !JSON.stringify(card).match(/ownerId|plan|revenue|email|stripe|orderCounter/i));
@@ -316,7 +322,8 @@ declare([
     "a shop with a real catalogue is listed",
     "a shop with no product is left out, so empty shops never show",
     "a shop with 1 product is listed (owner's rule from 2026-12-15)",
-    "a shop with fewer than 3 products is marked as a new store",
+    "a shop with fewer than 3 products is marked as a new shop",
+    "a card shows the newest three products' pictures",
     "a shop with 3 products is not marked as new",
     "a directory card carries only public information",
     "and nothing about the shop's trade or its owner",

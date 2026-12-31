@@ -78,7 +78,7 @@ afterAll(async () => {
   await prismaUnscoped.$disconnect();
 });
 
-it("a store's export has its orders, catalogue and customers, and no password or token hashes", async () => {
+it("a shop's export has its orders, catalogue and customers, and no password or token hashes", async () => {
   const data = await svc.exportStore(A.storeId);
   expect(data.orders).toHaveLength(1);
   expect(data.catalogue.products).toHaveLength(1);
@@ -98,7 +98,7 @@ it("a person's export finds their account, orders and reviews", async () => {
   expect(JSON.stringify(data)).not.toMatch(/passwordHash|tokenHash|internal only/);
 });
 
-it("erasing a person removes their personal data and keeps the store's sales record, anonymised", async () => {
+it("erasing a person removes their personal data and keeps the shop's sales record, anonymised", async () => {
   const result = await svc.eraseCustomer(shopperEmail);
   expect(result).toMatchObject({ ordersAnonymised: 1, reviews: 1, feedback: 2, account: "deleted" });
   expect(await prismaUnscoped.feedback.count({ where: { id: otherFeedbackId } })).toBe(1);
@@ -114,7 +114,7 @@ it("erasing a person removes their personal data and keeps the store's sales rec
   expect(JSON.stringify(await svc.exportCustomer(shopperEmail))).not.toContain("Ayesha");
 });
 
-it("deleting a store removes everything it had, and leaves the other store as it was", async () => {
+it("deleting a shop removes everything it had, and leaves the other shop as it was", async () => {
   await api("POST", `/stores/${A.storeId}/cart/items`, { guest: `guest-life-${suffix}-0001`, body: { productId: A.product, quantity: 1 } });
   expect((await getRedis().keys(`cart:${A.storeId}:*`)).length).toBeGreaterThan(0);
   const result = await svc.deleteStore(A.storeId);

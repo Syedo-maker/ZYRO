@@ -125,7 +125,7 @@ export async function generateRevocable(input: GenerateInput): Promise<{ result:
     aiRequests.inc({ outcome: "daily_limit", prompt_type: input.promptType });
     throw Errors.serviceUnavailable(
       daily.refused === "store"
-        ? "This store has reached today's AI limit. AI is available again tomorrow, and nothing was used from your monthly allowance."
+        ? "This shop has reached today's AI limit. AI is available again tomorrow, and nothing was used from your monthly allowance."
         : FRIENDLY_AI_UNAVAILABLE
     );
   }

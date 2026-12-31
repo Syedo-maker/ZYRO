@@ -172,13 +172,13 @@ beforeAll(async () => {
 
     const quotaAfter = (await api("GET", `/stores/${storeId}/ai-usage`, { token })).json;
     check(
-      "no store's AI allowance moved, however much the demo was used",
+      "no shop's AI allowance moved, however much the demo was used",
       quotaAfter.generationsUsed === quotaBefore.generationsUsed && quotaAfter.chatMessagesUsed === quotaBefore.chatMessagesUsed,
       `generations ${quotaBefore.generationsUsed} -> ${quotaAfter.generationsUsed}`
     );
 
     const tenantRow = await prismaUnscoped.tenant.findFirst({ where: { id: storeId }, select: { aiTopUpGenerations: true } });
-    check("and no store's top-up credits were spent either", tenantRow?.aiTopUpGenerations === 0, String(tenantRow?.aiTopUpGenerations));
+    check("and no shop's top-up credits were spent either", tenantRow?.aiTopUpGenerations === 0, String(tenantRow?.aiTopUpGenerations));
     check("the demo invented no tenant row for itself", (await prismaUnscoped.tenant.findFirst({ where: { id: "platform-demo" } })) === null);
 
     // ---- An AI outage -----------------------------------------------------------------------------
@@ -230,8 +230,8 @@ declare([
   "the cap still answers them rather than failing",
   "and says why they are seeing a saved one",
   "a capped visitor still gets usable suggestions",
-  "no store's AI allowance moved, however much the demo was used",
-  "and no store's top-up credits were spent either",
+  "no shop's AI allowance moved, however much the demo was used",
+  "and no shop's top-up credits were spent either",
   "the demo invented no tenant row for itself",
   "when the AI is down the visitor still gets a page that works",
   "they are given a saved example and told so, not an error",

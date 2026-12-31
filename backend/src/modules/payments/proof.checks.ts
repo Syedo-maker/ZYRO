@@ -70,7 +70,7 @@ export function checkProof(extracted: ExtractedProof | null, ctx: ProofContext):
     );
   }
   if (ctx.referenceAlreadyUsed) {
-    add("reference_reused", "problem", "This transfer reference was already used for another order in your store, so the same receipt may have been sent twice.");
+    add("reference_reused", "problem", "This transfer reference was already used for another order in your shop, so the same receipt may have been sent twice.");
   }
   if (!ctx.declaredReference) {
     add("no_reference", "warning", "No transfer reference was given, so this payment cannot be matched against your bank statement.");

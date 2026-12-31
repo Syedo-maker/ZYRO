@@ -71,7 +71,7 @@ afterAll(async () => {
 });
 
 describe("choosing the currency at sign-up", () => {
-  it("a store created with PKR sells in rupees, and its public profile says so", async () => {
+  it("a shop created with PKR sells in rupees, and its public profile says so", async () => {
     expect((await api("GET", `/stores/${pk.storeId}`)).json.currency).toBe("PKR");
   });
 
@@ -80,7 +80,7 @@ describe("choosing the currency at sign-up", () => {
     expect((await api("GET", `/stores/${us.storeId}`)).json.currency).toBe("USD");
   });
 
-  it.each(["JPY", "pkr", "RUPEES", ""])("a currency that is not on the list (%j) is refused with 400 and no store is made", async (currency) => {
+  it.each(["JPY", "pkr", "RUPEES", ""])("a currency that is not on the list (%j) is refused with 400 and no shop is made", async (currency) => {
     const res = await api("POST", "/auth/register", { body: { email: `verify-cur-bad-${suffix}@example.com`, password: "password123", storeName: "Bad", storeSlug: `verify-cur-bad-${suffix}`, currency } });
     expect(res.status).toBe(400);
     expect(await prismaUnscoped.tenant.count({ where: { slug: `verify-cur-bad-${suffix}` } })).toBe(0);
@@ -111,7 +111,7 @@ describe("the owner's currency setting", () => {
     expect((await api("GET", `/stores/${pk.storeId}`)).json.currency).toBe("PKR");
   });
 
-  it("only the owner can see or change it: no token is 401, another store's owner is 403", async () => {
+  it("only the owner can see or change it: no token is 401, another shop's owner is 403", async () => {
     const other = await merchant("other");
     expect((await api("GET", `/stores/${pk.storeId}/currency`)).status).toBe(401);
     expect((await api("PATCH", `/stores/${pk.storeId}/currency`, { body: { currency: "USD" } })).status).toBe(401);
@@ -179,12 +179,12 @@ describe("the currency locks once money is involved", () => {
 
     const res = await api("PATCH", `/stores/${shop.storeId}/currency`, { token: shop.token, body: { currency: "USD" } });
     expect(res.status).toBe(409);
-    expect(JSON.stringify(res.json)).toMatch(/after the store's first sale/);
+    expect(JSON.stringify(res.json)).toMatch(/after the shop's first sale/);
     expect((await api("GET", `/stores/${shop.storeId}/currency`, { token: shop.token })).json).toMatchObject({ currency: "GBP", locked: true });
     expect((await api("GET", `/stores/${shop.storeId}`)).json.currency).toBe("GBP");
   });
 
-  it("setting the currency the store already has is harmless even when locked", async () => {
+  it("setting the currency the shop already has is harmless even when locked", async () => {
     const res = await api("PATCH", `/stores/${pk.storeId}/currency`, { token: pk.token, body: { currency: "PKR" } });
     expect(res.status).toBe(200);
     expect(res.json).toMatchObject({ currency: "PKR", currencyLocked: true });

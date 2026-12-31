@@ -175,7 +175,7 @@ describe("the admin command (create)", () => {
   });
 });
 
-describe("signing in as the admin", () => {
+describe("logging in as the admin", () => {
   it("logs a sign-in, a failed attempt and a sign-out, never with the password", async () => {
     const bad = await login(ADMIN_EMAIL, "Wrong-Password-For-Sure-1");
     const unknown = await login(`nobody-${suffix}@example.com`, "Wrong-Password-For-Sure-1");
@@ -410,7 +410,7 @@ describe("the terminal commands for getting back in", () => {
 });
 
 describe("what the admin can and cannot open", () => {
-  it("opens the platform pages and the security log; a store owner gets 403 on all of them", async () => {
+  it("opens the platform pages and the security log; a shop owner gets 403 on all of them", async () => {
     const admin = (await login(ADMIN_EMAIL, ADMIN_PASSWORD)).body.accessToken;
     for (const p of ["/platform/summary", "/platform/feedback", "/platform/security/events", "/platform/security/two-factor"]) {
       expect([p, (await as(admin).get(p)).status]).toEqual([p, 200]);
@@ -421,7 +421,7 @@ describe("what the admin can and cannot open", () => {
     expect(JSON.stringify(log)).not.toMatch(new RegExp(`${ADMIN_PASSWORD}|${NEW_PASSWORD}|${secret}`));
   });
 
-  it("is not a store owner: a store's own pages stay closed to the platform admin", async () => {
+  it("is not a shop owner: a shop's own pages stay closed to the platform admin", async () => {
     const admin = (await login(ADMIN_EMAIL, ADMIN_PASSWORD)).body.accessToken;
     expect((await as(admin).get(`/stores/${owner.storeId}/orders`)).status).toBe(403);
     expect((await as(admin).get("/users/me/stores")).body).toEqual([]);

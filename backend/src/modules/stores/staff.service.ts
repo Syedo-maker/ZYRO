@@ -65,12 +65,12 @@ export const staffService = {
 
     const tenant = await prisma.tenant.findUnique({ where: { id: tenantId }, select: { ownerId: true } });
     if (tenant?.ownerId === user.id) {
-      throw Errors.conflict("The store owner already has full access and does not need a staff role");
+      throw Errors.conflict("The shop owner already has full access and does not need a staff role");
     }
 
     const existing = await prisma.staffMember.findFirst({ where: { tenantId, userId: user.id } });
     if (existing) {
-      throw new AppError(409, "https://zyro.dev/errors/already-staff", "User is already staff at this store");
+      throw new AppError(409, "https://zyro.dev/errors/already-staff", "User is already staff at this shop");
     }
 
     const created = await prisma.staffMember.create({

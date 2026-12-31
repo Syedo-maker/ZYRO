@@ -51,7 +51,7 @@ afterAll(async () => {
 
 describe("how far to move", () => {
   const ago = (days: number) => new Date(now.getTime() - days * DAY);
-  it("moves by the whole days since the store was seeded", () => {
+  it("moves by the whole days since the shop was seeded", () => {
     expect(daysToShift(ago(14), ago(16), now)).toBe(14);
     expect(daysToShift(ago(0), ago(2), now)).toBe(0); // seeded today: nothing to move
   });
@@ -62,8 +62,8 @@ describe("how far to move", () => {
   });
 });
 
-describe("keeping the demo stores' sales recent", () => {
-  it("moves an old demo store's sales by the days since its seed, keeping their spacing and time of day", async () => {
+describe("keeping the demo shops' sales recent", () => {
+  it("moves an old demo shop's sales by the days since its seed, keeping their spacing and time of day", async () => {
     const demo = await store(`demo-scout-verify-${suffix}`, [26, 20, 15], 14);
     const before = await orderDates(demo.id);
     const moved = await refreshDemoSalesDates(now, [demo.id]);
@@ -82,14 +82,14 @@ describe("keeping the demo stores' sales recent", () => {
     expect(await orderDates(demo)).toEqual(before);
   });
 
-  it("a store with a later hand-made sale moves only as far as yesterday, so nothing is dated in the future", async () => {
+  it("a shop with a later hand-made sale moves only as far as yesterday, so nothing is dated in the future", async () => {
     const demo = await store(`demo-scout-verify-late-${suffix}`, [20, 3], 14);
     expect(await refreshDemoSalesDates(now, [demo.id])).toEqual([{ store: `demo-scout-verify-late-${suffix}`, days: 2 }]);
     const after = await orderDates(demo.id);
     expect(Math.max(...after)).toBeLessThan(Date.UTC(2026, 10, 6));
   });
 
-  it("never touches a store without the demo prefix", async () => {
+  it("never touches a shop without the demo prefix", async () => {
     const real = await store(`verify-not-demo-${suffix}`, [30]);
     const before = await orderDates(real.id);
     expect(await refreshDemoSalesDates(now, [real.id])).toEqual([]);

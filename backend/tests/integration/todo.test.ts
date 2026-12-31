@@ -52,12 +52,12 @@ afterAll(async () => {
   await prismaUnscoped.$disconnect();
 });
 
-it("a new store has nothing to do", async () => {
+it("a new shop has nothing to do", async () => {
   const res = await A.todo().expect(200);
   expect(res.body).toEqual({ toShip: 0, transfersToCheck: 0, cashToCollect: 0, returnsToAnswer: 0, products: 0, lowStock: { total: 0, items: [] } });
 });
 
-it("counts the whole store, and only this store", async () => {
+it("counts the whole shop, and only this shop", async () => {
   const { tenantContext } = await import("../../src/lib/tenantContext");
   const { createOrder } = await import("../../src/modules/commerce/order.service");
   const plenty = await A.add("Plenty", 100);

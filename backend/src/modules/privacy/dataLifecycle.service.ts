@@ -42,7 +42,7 @@ const EVERY_STORE = { $exists: true };
 export async function exportStore(storeId: string) {
   const db = prismaUnscoped;
   const store = await db.tenant.findUnique({ where: { id: storeId } });
-  if (!store) throw new Error(`No store ${storeId}`);
+  if (!store) throw new Error(`No shop ${storeId}`);
   const where = { tenantId: storeId };
   const [owner, staff, customers, orders, draftOrders, discountCodes, shippingZones, paymentSettings, theme, themeVersions, voiceNotes, proofs, locations, stockLevels, stockMovements] = await Promise.all([
     db.user.findUnique({ where: { id: store.ownerId }, select: { id: true, email: true, name: true, createdAt: true } }),
@@ -115,7 +115,7 @@ export async function clearStoreRedis(storeId: string): Promise<number> {
 
 export async function deleteStore(storeId: string) {
   const store = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { id: true } });
-  if (!store) throw new Error(`No store ${storeId}`);
+  if (!store) throw new Error(`No shop ${storeId}`);
   const mongo = {
     products: (await Product.deleteMany({ storeId })).deletedCount,
     categories: (await Category.deleteMany({ storeId })).deletedCount,
@@ -187,7 +187,7 @@ export async function eraseCustomer(email: string) {
 
   let reviews = 0;
   let chats = 0;
-  let account: "deleted" | "kept: owns or works in a store" | "none" = "none";
+  let account: "deleted" | "kept: owns or works in a shop" | "none" = "none";
   if (user) {
     reviews = (await ProductReview.deleteMany({ storeId: EVERY_STORE, customerId: user.id })).deletedCount;
     chats = (await ChatTranscript.deleteMany({ storeId: EVERY_STORE, customerId: user.id })).deletedCount;
@@ -199,7 +199,7 @@ export async function eraseCustomer(email: string) {
     } else {
       await prismaUnscoped.refreshToken.deleteMany({ where: { userId: user.id } });
       await prismaUnscoped.savedAddress.deleteMany({ where: { userId: user.id } });
-      account = "kept: owns or works in a store";
+      account = "kept: owns or works in a shop";
     }
   }
   return { email: normalized, ordersAnonymised: orders.length, customerRecords: customers.length, receiptImages: proofs.length, reviews, chats, feedback, account };

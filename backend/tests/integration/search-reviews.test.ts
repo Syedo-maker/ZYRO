@@ -86,7 +86,7 @@ async function main() {
     const lamp = await mk(A.token, A.storeId, "Desk Lamp", 30, "lighting", "Bright LED lamp", 7);
     const notebook = await mk(A.token, A.storeId, "Notebook", 5, "stationery", "Ceramic-free paper notebook", 20);
     for (let i = 1; i <= 30; i++) await mk(A.token, A.storeId, `Filler Item ${String(i).padStart(2, "0")}`, i, "filler", "Just a filler product", 5);
-    await mk(B.token, B.storeId, "Ceramic Teapot", 25, "kitchen", "Another store's ceramic teapot", 4);
+    await mk(B.token, B.storeId, "Ceramic Teapot", 25, "kitchen", "Another shop's ceramic teapot", 4);
 
     const S = (q: string, storeId = A.storeId) => api("GET", `/stores/${storeId}/products${q}`);
     const titles = (r: { json: { data: { title: string }[] } }) => r.json.data.map((p) => p.title);
@@ -106,7 +106,7 @@ async function main() {
     check("search: no match is an empty page, not an error", (await S("?q=zzzzqqq")).json.data.length === 0);
     check("search: an empty search box is the same as browsing", (await S("?q=")).json.pagination.total === 36 && (await S("?q=%20%20")).status === 200);
     check("search: an over-long query is 400", (await S("?q=" + "x".repeat(101))).status === 400);
-    check("search: only this store's products are found (the other store's teapot never appears)", !titles(await S("?q=ceramic")).includes("Ceramic Teapot") && titles(await S("?q=ceramic", B.storeId)).join() === "Ceramic Teapot");
+    check("search: only this shop's products are found (the other shop's teapot never appears)", !titles(await S("?q=ceramic")).includes("Ceramic Teapot") && titles(await S("?q=ceramic", B.storeId)).join() === "Ceramic Teapot");
 
     // ---- Sorting ----
     const cat = (extra: string) => S(`?category=kitchen${extra}`);
@@ -145,7 +145,7 @@ async function main() {
     // partial word in the middle now does find something rather than leaving an empty box.
     check("suggest: a word part in the middle falls back to the search ladder ('rinder' finds 'Coffee Grinder')", (await api("GET", `/stores/${A.storeId}/products/suggest?q=rinder`)).json[0]?.title === "Coffee Grinder");
     check("suggest: an empty or missing query is 400, and regex characters are plain text", (await api("GET", `/stores/${A.storeId}/products/suggest?q=`)).status === 400 && (await api("GET", `/stores/${A.storeId}/products/suggest`)).status === 400 && (await api("GET", `/stores/${A.storeId}/products/suggest?q=${encodeURIComponent("(.*")}`)).json.length === 0);
-    check("suggest: only this store's products", (await api("GET", `/stores/${B.storeId}/products/suggest?q=mu`)).json.length === 0 && (await api("GET", `/stores/${B.storeId}/products/suggest?q=ce`)).json[0].title === "Ceramic Teapot");
+    check("suggest: only this shop's products", (await api("GET", `/stores/${B.storeId}/products/suggest?q=mu`)).json.length === 0 && (await api("GET", `/stores/${B.storeId}/products/suggest?q=ce`)).json[0].title === "Ceramic Teapot");
     check("suggest: needs no sign-in, and the route is not mistaken for a product id", (await api("GET", `/stores/${A.storeId}/products/suggest?q=no`)).status === 200);
 
     // ---- Reviews: who may write one ----
@@ -160,7 +160,7 @@ async function main() {
 
     const noToken = await api("POST", R(mug), { body: { rating: 5 } });
     check("reviews: writing one needs a signed-in account (401)", noToken.status === 401);
-    check("reviews: the store's owner cannot review its own product (403)", (await api("POST", R(mug), { token: A.token, body: { rating: 5 } })).status === 403);
+    check("reviews: the shop's owner cannot review its own product (403)", (await api("POST", R(mug), { token: A.token, body: { rating: 5 } })).status === 403);
     check("reviews: nor can its staff, whatever their role (403)", (await api("POST", R(mug), { token: cashier, body: { rating: 5 } })).status === 403 && (await api("POST", R(mug), { token: catalogStaff, body: { rating: 5 } })).status === 403);
     check("reviews: an unknown or malformed product id is 404", (await api("POST", R("64b7f0f0f0f0f0f0f0f0f0f0"), { token: shopper1.token, body: { rating: 5 } })).status === 404 && (await api("POST", R("nope"), { token: shopper1.token, body: { rating: 5 } })).status === 404 && (await api("GET", R("nope"))).status === 404);
     const bad = async (body: unknown) => (await api("POST", R(mug), { token: shopper2.token, body })).status;
@@ -186,7 +186,7 @@ async function main() {
     check("read: anyone can read the reviews (no sign-in): 3 reviews, average 4.00", list.status === 200 && list.json.pagination.total === 3 && list.json.averageRating === 4 && list.json.reviewCount === 3);
     check("read: the star breakdown", JSON.stringify(list.json.distribution) === JSON.stringify({ "1": 0, "2": 0, "3": 1, "4": 1, "5": 1 }));
     check("read: no reviewer id, email or status in the public list", list.json.data.every((r: Record<string, unknown>) => !("customerId" in r) && !("status" in r)) && !JSON.stringify(list.json).includes("@example.com"));
-    check("read: a visitor who is not signed in gets no 'my review'", list.json.myReview === null);
+    check("read: a visitor who is not logged in gets no 'my review'", list.json.myReview === null);
     const mine = await api("GET", R(mug), { token: shopper2.token });
     check("read: a signed-in reviewer gets their own review back", mine.json.myReview?.rating === 3 && mine.json.myReview.status === "published" && (await api("GET", R(mug), { token: "garbage" })).status === 200);
     check("read: sort highest, lowest, newest, oldest", (await api("GET", R(mug) + "?sort=highest")).json.data[0].rating === 5 && (await api("GET", R(mug) + "?sort=lowest")).json.data[0].rating === 3 && (await api("GET", R(mug) + "?sort=newest")).json.data[0].rating === 4 && (await api("GET", R(mug) + "?sort=oldest")).json.data[0].rating === 5);
@@ -213,7 +213,7 @@ async function main() {
     const M = (q = "", token = A.token, storeId = A.storeId) => api("GET", `/stores/${storeId}/reviews${q}`, { token });
     const all = await M();
     check("merchant: the owner sees every review with the product title and the reviewer's status", all.status === 200 && all.json.pagination.total === 3 && all.json.data[0].productTitle === "Ceramic Mug" && all.json.data.every((r: { status: string }) => r.status === "published"));
-    check("merchant: needs products_write: a cashier is 403, catalog staff and the owner are fine, another store's owner is 403, no token is 401", (await M("", cashier)).status === 403 && (await M("", catalogStaff)).status === 200 && (await M("", B.token)).status === 403 && (await api("GET", `/stores/${A.storeId}/reviews`)).status === 401);
+    check("merchant: needs products_write: a cashier is 403, catalog staff and the owner are fine, another shop's owner is 403, no token is 401", (await M("", cashier)).status === 403 && (await M("", catalogStaff)).status === 200 && (await M("", B.token)).status === 403 && (await api("GET", `/stores/${A.storeId}/reviews`)).status === 401);
     const reviewOf = (uid: string) => ProductReview.findOne({ storeId: A.storeId, customerId: uid }).then((r) => r!._id.toString());
     const id2 = await reviewOf(shopper2.userId);
     const id1 = await reviewOf(shopper1.userId);
@@ -228,16 +228,16 @@ async function main() {
     check("moderate: the reviewer editing a hidden review does not bring it back", (await api("PUT", R(mug) + "/mine", { token: shopper2.token, body: { comment: "Trying again" } })).json.status === "hidden");
     check("moderate: showing it again restores it", (await api("PATCH", `/stores/${A.storeId}/reviews/${id2}`, { token: A.token, body: { status: "published" } })).json.status === "published" && (await api("GET", R(mug))).json.reviewCount === 3);
     const reply = await api("PATCH", `/stores/${A.storeId}/reviews/${id1}`, { token: A.token, body: { reply: "  Thank you, Sam!  " } });
-    check("reply: the store can reply publicly, with the time", reply.json.merchantReply === "Thank you, Sam!" && !!reply.json.merchantRepliedAt);
+    check("reply: the shop can reply publicly, with the time", reply.json.merchantReply === "Thank you, Sam!" && !!reply.json.merchantRepliedAt);
     const seen = (await api("GET", R(mug))).json.data.find((r: { id: string }) => r.id === id1);
     check("reply: shoppers see the reply, and the reviewer's own words are untouched", seen.merchantReply === "Thank you, Sam!" && seen.comment === "Keeps coffee hot. Great <b>mug</b>." && seen.rating === 5);
     check("reply: removing it (null) clears it and the time", (await api("PATCH", `/stores/${A.storeId}/reviews/${id1}`, { token: A.token, body: { reply: null } })).json.merchantReply === null);
     check("moderate: an empty change, a bad status and a too-long reply are 400", (await api("PATCH", `/stores/${A.storeId}/reviews/${id1}`, { token: A.token, body: {} })).status === 400 && (await api("PATCH", `/stores/${A.storeId}/reviews/${id1}`, { token: A.token, body: { status: "deleted" } })).status === 400 && (await api("PATCH", `/stores/${A.storeId}/reviews/${id1}`, { token: A.token, body: { reply: "r".repeat(1001) } })).status === 400);
-    check("moderate: an unknown review is 404; another store's owner cannot touch it (403, and via their own path 404)", (await api("PATCH", `/stores/${A.storeId}/reviews/64b7f0f0f0f0f0f0f0f0f0f0`, { token: A.token, body: { status: "hidden" } })).status === 404 && (await api("PATCH", `/stores/${A.storeId}/reviews/${id1}`, { token: B.token, body: { status: "hidden" } })).status === 403 && (await api("PATCH", `/stores/${B.storeId}/reviews/${id1}`, { token: B.token, body: { status: "hidden" } })).status === 404 && (await ProductReview.findOne({ _id: id1, storeId: A.storeId }))!.status === "published");
+    check("moderate: an unknown review is 404; another shop's owner cannot touch it (403, and via their own path 404)", (await api("PATCH", `/stores/${A.storeId}/reviews/64b7f0f0f0f0f0f0f0f0f0f0`, { token: A.token, body: { status: "hidden" } })).status === 404 && (await api("PATCH", `/stores/${A.storeId}/reviews/${id1}`, { token: B.token, body: { status: "hidden" } })).status === 403 && (await api("PATCH", `/stores/${B.storeId}/reviews/${id1}`, { token: B.token, body: { status: "hidden" } })).status === 404 && (await ProductReview.findOne({ _id: id1, storeId: A.storeId }))!.status === "published");
 
     // ---- Isolation and cleanup ----
-    check("isolation: another store's shopper page shows none of these reviews, and its merchant list is empty", (await api("GET", R(mug, B.storeId))).status === 404 && (await M("", B.token, B.storeId)).json.pagination.total === 0);
-    check("isolation: reviewing another store's product through your own store's path is 404", (await api("POST", R(mug, B.storeId), { token: shopper1.token, body: { rating: 1 } })).status === 404 && (await ProductReview.countDocuments({ storeId: B.storeId })) === 0);
+    check("isolation: another shop's shopper page shows none of these reviews, and its merchant list is empty", (await api("GET", R(mug, B.storeId))).status === 404 && (await M("", B.token, B.storeId)).json.pagination.total === 0);
+    check("isolation: reviewing another shop's product through your own shop's path is 404", (await api("POST", R(mug, B.storeId), { token: shopper1.token, body: { rating: 1 } })).status === 404 && (await ProductReview.countDocuments({ storeId: B.storeId })) === 0);
     check("database: two reviews by one person for one product cannot exist even by direct insert", await ProductReview.create({ storeId: A.storeId, productId: mug, customerId: shopper1.userId, authorName: "x", rating: 3 }).then(() => false, () => true));
     check("database: a rating of 6 or 2.5 cannot be stored", await ProductReview.create({ storeId: A.storeId, productId: mug, customerId: "other1", authorName: "x", rating: 6 }).then(() => false, () => true) && await ProductReview.create({ storeId: A.storeId, productId: mug, customerId: "other2", authorName: "x", rating: 2.5 }).then(() => false, () => true));
     const beforeDelete = await ProductReview.countDocuments({ storeId: A.storeId, productId: mug });
@@ -270,7 +270,7 @@ declare([
   "search: no match is an empty page, not an error",
   "search: an empty search box is the same as browsing",
   "search: an over-long query is 400",
-  "search: only this store's products are found (the other store's teapot never appears)",
+  "search: only this shop's products are found (the other shop's teapot never appears)",
   "sort: price low to high and high to low",
   "sort: by title, alphabetical",
   "sort: newest first is the default (the last product added comes first)",
@@ -292,10 +292,10 @@ declare([
   "suggest: matches the start of any word (gr finds 'Coffee Grinder'), ignoring case",
   "suggest: a word part in the middle falls back to the search ladder ('rinder' finds 'Coffee Grinder')",
   "suggest: an empty or missing query is 400, and regex characters are plain text",
-  "suggest: only this store's products",
+  "suggest: only this shop's products",
   "suggest: needs no sign-in, and the route is not mistaken for a product id",
   "reviews: writing one needs a signed-in account (401)",
-  "reviews: the store's owner cannot review its own product (403)",
+  "reviews: the shop's owner cannot review its own product (403)",
   "reviews: nor can its staff, whatever their role (403)",
   "reviews: an unknown or malformed product id is 404",
   "reviews: a rating must be a whole number from 1 to 5",
@@ -312,7 +312,7 @@ declare([
   "read: anyone can read the reviews (no sign-in): 3 reviews, average 4.00",
   "read: the star breakdown",
   "read: no reviewer id, email or status in the public list",
-  "read: a visitor who is not signed in gets no 'my review'",
+  "read: a visitor who is not logged in gets no 'my review'",
   "read: a signed-in reviewer gets their own review back",
   "read: sort highest, lowest, newest, oldest",
   "read: filter by stars, and the summary still describes all reviews",
@@ -327,7 +327,7 @@ declare([
   "own: deleting your review (204) removes it from the list and the average",
   "own: deleting again is 404, and you can then write a new review",
   "merchant: the owner sees every review with the product title and the reviewer's status",
-  "merchant: needs products_write: a cashier is 403, catalog staff and the owner are fine, another store's owner is 403, no token is 401",
+  "merchant: needs products_write: a cashier is 403, catalog staff and the owner are fine, another shop's owner is 403, no token is 401",
   "moderate: staff with products_write hide a review",
   "moderate: a hidden review disappears from the page and from the count and average",
   "moderate: the product's rating follows (catalog cards too)",
@@ -335,13 +335,13 @@ declare([
   "moderate: the merchant can filter to hidden reviews",
   "moderate: the reviewer editing a hidden review does not bring it back",
   "moderate: showing it again restores it",
-  "reply: the store can reply publicly, with the time",
+  "reply: the shop can reply publicly, with the time",
   "reply: shoppers see the reply, and the reviewer's own words are untouched",
   "reply: removing it (null) clears it and the time",
   "moderate: an empty change, a bad status and a too-long reply are 400",
-  "moderate: an unknown review is 404; another store's owner cannot touch it (403, and via their own path 404)",
-  "isolation: another store's shopper page shows none of these reviews, and its merchant list is empty",
-  "isolation: reviewing another store's product through your own store's path is 404",
+  "moderate: an unknown review is 404; another shop's owner cannot touch it (403, and via their own path 404)",
+  "isolation: another shop's shopper page shows none of these reviews, and its merchant list is empty",
+  "isolation: reviewing another shop's product through your own shop's path is 404",
   "database: two reviews by one person for one product cannot exist even by direct insert",
   "database: a rating of 6 or 2.5 cannot be stored",
   "cascade: deleting a product deletes its reviews",

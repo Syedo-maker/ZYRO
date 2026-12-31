@@ -104,7 +104,7 @@ async function salesRows(scope: Scope, windowEnd: Date, days: number, onlyTenant
 // The AI layer: words around figures it is given, never figures of its own
 // ---------------------------------------------------------------------------------------------
 
-const PLATFORM_SOURCE = "ZYRO sales across stores (anonymised)";
+const PLATFORM_SOURCE = "ZYRO sales across shops (anonymised)";
 
 /** The one fact about a product type: every figure an explanation may use. */
 export function productFact(p: ProductTypeFigures, days: number, windowTo: Date): string {

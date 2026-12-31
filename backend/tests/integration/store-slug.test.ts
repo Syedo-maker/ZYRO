@@ -32,13 +32,13 @@ afterAll(async () => {
 const check = (s: string) => request(app).get(`/api/v1/stores/slug-availability?slug=${encodeURIComponent(s)}`);
 
 describe("is this address free?", () => {
-  it("a new address is available, without signing in", async () => {
+  it("a new address is available, without logging in", async () => {
     const res = await check(`verify-free-${suffix}`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ slug: `verify-free-${suffix}`, available: true });
   });
 
-  it("an address a store already has is taken", async () => {
+  it("an address a shop already has is taken", async () => {
     expect((await check(slug)).body).toEqual({ slug, available: false, reason: "taken" });
   });
 
@@ -56,7 +56,7 @@ describe("is this address free?", () => {
 });
 
 describe("the short link", () => {
-  it("leads from the address to the store", async () => {
+  it("leads from the address to the shop", async () => {
     const res = await request(app).get(`/api/v1/stores/by-slug/${slug}`);
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ id: storeId });

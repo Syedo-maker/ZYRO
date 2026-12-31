@@ -273,7 +273,7 @@ describe("a day in one shop, from setup to platform totals", () => {
     expect((await api("GET", `/stores/${B.storeId}/orders/mine`, { token: shopper.token })).json.data).toEqual([]);
   });
 
-  it("platform admin: sees the store in the platform totals, and no customer data", async () => {
+  it("platform admin: sees the shop in the platform totals, and no customer data", async () => {
     expect((await api("GET", "/platform/summary", { token: B.token })).status).toBe(403);
     await prismaUnscoped.user.update({ where: { id: B.userId }, data: { platformRole: "SUPER_ADMIN" } });
     const summary = await api("GET", "/platform/summary", { token: B.token });

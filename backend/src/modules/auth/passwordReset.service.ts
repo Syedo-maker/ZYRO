@@ -45,7 +45,7 @@ async function tellPasswordChanged(to: string, admin: boolean): Promise<void> {
     return;
   }
   if (!admin) {
-    const about = "The password of your ZYRO account was just changed, and your other devices were signed out.";
+    const about = "The password of your ZYRO account was just changed, and your other devices were logged out.";
     const url = `${env.storefrontUrl.replace(/\/+$/, "")}/forgot-password`;
     return getEmailGateway().send({
       to,
@@ -58,13 +58,13 @@ async function tellPasswordChanged(to: string, admin: boolean): Promise<void> {
     to,
     subject: "Your ZYRO password was changed",
     text:
-      `The password of your ZYRO platform admin account was just changed, and every session was signed out.\n\n` +
+      `The password of your ZYRO platform admin account was just changed, and every session was logged out.\n\n` +
       `If this was you, there is nothing to do.\n` +
       `If it was not you, follow "I think someone else got in" in the platform admin guide straight away.`,
     html: emailHtml({
       heading: "Your password was changed",
       blocks: [
-        { p: "The password of your ZYRO platform admin account was just changed, and every session was signed out." },
+        { p: "The password of your ZYRO platform admin account was just changed, and every session was logged out." },
         { p: 'If it was not you, follow "I think someone else got in" in the platform admin guide straight away.' },
       ],
       footer: "If this was you, there is nothing to do.",

@@ -140,7 +140,7 @@ export const reviewService = {
   async create(storeId: string, productId: string, userId: string, input: CreateReviewInput) {
     const pid = await requireProduct(storeId, productId);
     if (await isStoreInsider(userId, storeId)) {
-      throw Errors.forbidden("Store owners and staff cannot review their own store's products");
+      throw Errors.forbidden("Shop owners and staff cannot review their own shop's products");
     }
     const user = await prismaUnscoped.user.findUnique({ where: { id: userId }, select: { name: true } });
     try {

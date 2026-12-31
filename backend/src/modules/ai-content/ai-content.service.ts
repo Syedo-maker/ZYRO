@@ -203,13 +203,13 @@ export const aiContentService = {
       promptType: "auto_tag",
       system:
         "Suggest a single short category and 3 to 6 short tags for this product, based only on the title and " +
-        "description given. If one of the store's categories listed fits the product, use that category's name " +
+        "description given. If one of the shop's categories listed fits the product, use that category's name " +
         "exactly as written; suggest a new short name only if none of them fits. Reply with EXACTLY two lines and " +
         "nothing else, in this exact format:\n" +
         "Category: <category>\nTags: <tag1>, <tag2>, <tag3>",
       prompt:
         `Title: ${product.title}\nDescription: ${product.description || "(none given)"}\nCurrent category: ${product.category}\n` +
-        `The store's categories: ${categories.length > 0 ? categories.map((c) => c.name).join(", ") : "(none yet)"}`,
+        `The shop's categories: ${categories.length > 0 ? categories.map((c) => c.name).join(", ") : "(none yet)"}`,
       maxTokens: 100,
       cache: true, // same product text in, same tags out: no reason to pay twice
     });
@@ -247,7 +247,7 @@ export const aiContentService = {
       tenantId: storeId,
       promptType: "marketing_copy",
       system:
-        `You write ${spec.what} for an online store. Tone: ${input.tone}. ${spec.format} ` +
+        `You write ${spec.what} for an online shop. Tone: ${input.tone}. ${spec.format} ` +
         "Use only the product facts and offer details given below. Never invent a discount, price, " +
         "shipping promise, stock level, review or claim that is not given. Plain text, no markdown.",
       prompt:

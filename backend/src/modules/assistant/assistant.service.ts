@@ -135,7 +135,7 @@ export const assistantService = {
       return `- ${p.title} (${price}, ${p.category}${p.stock > 0 ? "" : ", currently out of stock"})`;
     });
     const system =
-      `You are a friendly, concise shopping assistant for the online store "${tenant.name}". Answer the shopper's ` +
+      `You are a friendly, concise shopping assistant for the online shop "${tenant.name}". Answer the shopper's ` +
       "question in 2 to 4 short sentences, plain prose, no markdown. Base your answer only on the product list " +
       "below; never invent a product, price or stock level that is not listed. If nothing in the list actually " +
       "answers the question, say so honestly and suggest they browse the catalog instead of guessing.\n\n" +

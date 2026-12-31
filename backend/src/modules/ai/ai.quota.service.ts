@@ -89,8 +89,8 @@ export async function quotaExhaustedError(tenantId: string, kind: AiUsageKind) {
   const limit = kind === "chat" ? quota.chatMessagesLimit : quota.generationsLimit;
   const detail =
     kind === "chat"
-      ? `This store has used all ${limit} AI chat messages included this month.`
-      : `This store has used all ${limit} AI generations included this month.`;
+      ? `This shop has used all ${limit} AI chat messages included this month.`
+      : `This shop has used all ${limit} AI generations included this month.`;
   const more = (p: (typeof PLANS)[keyof typeof PLANS]) => (kind === "chat" ? p.aiChatMessagesPerMonth : p.aiGenerationsPerMonth);
   const next = PLAN_ORDER.map((t) => PLANS[t]).find((p) => PLAN_ORDER.indexOf(p.tier) > PLAN_ORDER.indexOf(plan.tier) && more(p) > limit);
   return Errors.quotaExhausted(detail, {

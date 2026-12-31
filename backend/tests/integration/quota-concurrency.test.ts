@@ -77,7 +77,7 @@ beforeAll(async () => {
     const a = await merchant("plan");
     const quota = await tenantContext.run(a.storeId, () => getOrCreateQuota(a.storeId));
     const limit = quota.generationsLimit;
-    check("the store starts with a real allowance and none of it used", limit > 0 && quota.generationsUsed === 0, `limit ${limit}`);
+    check("the shop starts with a real allowance and none of it used", limit > 0 && quota.generationsUsed === 0, `limit ${limit}`);
 
     // Every caller fired at once at a single row. No staggering, no awaiting between them.
     const grants = await Promise.all(
@@ -208,7 +208,7 @@ afterAll(async () => {
 });
 
 declare([
-  "the store starts with a real allowance and none of it used",
+  "the shop starts with a real allowance and none of it used",
   /^exactly the allowance is granted when/,
   "and everybody else is refused, rather than quietly let through",
   "the counter lands exactly on the limit, never past it",

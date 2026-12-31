@@ -74,7 +74,7 @@ export async function activatePlan(db: Db, input: ActivateInput) {
   if (!store) throw Errors.notFound("Store");
   // Stripe's next webhook would silently overwrite a change made here.
   if (store.stripeSubscriptionId && input.actor.kind !== "gateway") {
-    throw Errors.conflict("This store has a Stripe subscription, which would overwrite a plan change made here. Cancel it first.");
+    throw Errors.conflict("This shop has a Stripe subscription, which would overwrite a plan change made here. Cancel it first.");
   }
   if (!(input.until.getTime() > Date.now())) throw Errors.validation("A paid plan must end in the future.");
   const updated = await db.tenant.update({
@@ -99,7 +99,7 @@ export async function endPlan(db: Db, input: AuditInput) {
   const store = await db.tenant.findUnique({ where: { id: input.tenantId! }, select: { id: true, plan: true, planExpiresAt: true, planProvisional: true, stripeSubscriptionId: true } });
   if (!store) throw Errors.notFound("Store");
   if (store.stripeSubscriptionId && input.actor.kind !== "gateway") {
-    throw Errors.conflict("This store has a Stripe subscription, which would overwrite a plan change made here. Cancel it first.");
+    throw Errors.conflict("This shop has a Stripe subscription, which would overwrite a plan change made here. Cancel it first.");
   }
   const updated = await db.tenant.update({
     where: { id: store.id },

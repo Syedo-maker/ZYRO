@@ -60,7 +60,7 @@ export async function runPlanPaymentSweep(now = new Date()) {
     await emailOwnerNotice(
       r.owner.email,
       `Zyro: your provisional Pro has ended (${r.referenceCode})`,
-      ["Your provisional Pro time has ended, so your store is back on the Free plan. Nothing in your store was deleted.", "", "Your payment is still being reviewed by a person. When it is approved, Pro starts again for the full period."],
+      ["Your provisional Pro time has ended, so your shop is back on the Free plan. Nothing in your shop was deleted.", "", "Your payment is still being reviewed by a person. When it is approved, Pro starts again for the full period."],
       r.id,
     );
   }
@@ -85,7 +85,7 @@ export async function runPlanPaymentSweep(now = new Date()) {
       await emailOwnerNotice(
         t.owner.email,
         "Zyro: your Pro plan has ended",
-        ["Your Pro plan has ended, so your store is back on the Free plan. Nothing in your store was deleted.", "", "You can renew any time from Upgrade to Pro in your dashboard."],
+        ["Your Pro plan has ended, so your shop is back on the Free plan. Nothing in your shop was deleted.", "", "You can renew any time from Upgrade to Pro in your dashboard."],
         t.id,
       );
       continue;
@@ -103,7 +103,7 @@ export async function runPlanPaymentSweep(now = new Date()) {
     await emailOwnerNotice(
       t.owner.email,
       `Zyro: your Pro plan ends ${notice === "1d" ? "tomorrow" : "in 7 days"}`,
-      [`Your Pro plan for ${t.name.replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 80)} ends on ${until.toISOString().slice(0, 10)}.`, "", "Renew from Upgrade to Pro in your dashboard: the days you have left are kept. If you do not renew, your store moves to the Free plan and nothing is deleted."],
+      [`Your Pro plan for ${t.name.replace(/[\u0000-\u001f\u007f]+/g, " ").slice(0, 80)} ends on ${until.toISOString().slice(0, 10)}.`, "", "Renew from Upgrade to Pro in your dashboard: the days you have left are kept. If you do not renew, your shop moves to the Free plan and nothing is deleted."],
       t.id,
     );
   }

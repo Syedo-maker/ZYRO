@@ -87,7 +87,7 @@ export const billingService = {
     if (!target) throw Errors.validation("Choose the Pro or Business plan");
     const plan = await planService.getTenantPlan(storeId);
     if (plan.tier !== "FREE") {
-      throw Errors.conflict(`This store is already on the ${plan.definition.name} plan. Manage or cancel it first, then choose a new plan when it ends.`);
+      throw Errors.conflict(`This shop is already on the ${plan.definition.name} plan. Manage or cancel it first, then choose a new plan when it ends.`);
     }
     const [tenant, owner] = await Promise.all([
       prisma.tenant.findUnique({ where: { id: storeId } }),
@@ -133,7 +133,7 @@ export const billingService = {
   async openPortal(storeId: string) {
     const tenant = await prisma.tenant.findUnique({ where: { id: storeId } });
     if (!tenant) throw Errors.notFound("Store");
-    if (!tenant.stripeCustomerId) throw Errors.conflict("This store has no subscription to manage yet");
+    if (!tenant.stripeCustomerId) throw Errors.conflict("This shop has no subscription to manage yet");
     const session = await getStripeGateway().createBillingPortalSession(tenant.stripeCustomerId, adminUrl("portal=return"));
     return { url: session.url };
   },

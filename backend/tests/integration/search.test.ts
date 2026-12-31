@@ -103,7 +103,7 @@ beforeAll(async () => {
   await add(A, "Clay Chai Cup", "kitchen", "Traditional cup.");
   await add(A, "Leather Shoes", "footwear", "Formal shoes.");
   flask = await add(A, "Vacuum Flask", "kitchen", "Keeps drinks hot for twelve hours.");
-  await add(B, "Ceramic Teapot", "kitchen", "Another store's teapot.");
+  await add(B, "Ceramic Teapot", "kitchen", "Another shop's teapot.");
 }, 240_000);
 
 afterAll(async () => {
@@ -158,7 +158,7 @@ describe("keyword search needs no AI at all", () => {
     expect(titles(await S(q))).toContain(expected);
   });
 
-  it("a word the store does sell is never quietly swapped for another", async () => {
+  it("a word the shop does sell is never quietly swapped for another", async () => {
     const res = await S("kettle");
     expect(titles(res)).toContain("Steel Kettle");
     expect(res.json.interpretation).toBeUndefined();
@@ -168,7 +168,7 @@ describe("keyword search needs no AI at all", () => {
     expect(aiCalls).toBe(0);
   });
 
-  it("a store's AI allowance is untouched by searching", async () => {
+  it("a shop's AI allowance is untouched by searching", async () => {
     const before = (await api("GET", `/stores/${A.storeId}/ai-usage`, { token: A.token })).json;
     for (const q of ["ceramik", "ketli", "chaye", "zzzz"]) await S(q);
     const after = (await api("GET", `/stores/${A.storeId}/ai-usage`, { token: A.token })).json;
@@ -201,18 +201,18 @@ describe("taking the shopper literally", () => {
 });
 
 describe("search never crosses stores", () => {
-  it("this store's search never returns another store's product", async () => {
+  it("this shop's search never returns another shop's product", async () => {
     for (const q of ["ceramic", "ceramik", "teapot", "ketli"]) {
       expect(titles(await S(q))).not.toContain("Ceramic Teapot");
     }
   });
 
-  it("the other store sees only its own, and none of this one's", async () => {
+  it("the other shop sees only its own, and none of this one's", async () => {
     const res = await S("ceramic", B.storeId);
     expect(titles(res)).toEqual(["Ceramic Teapot"]);
   });
 
-  it("a typo in one store is corrected against that store's own words, not another's", async () => {
+  it("a typo in one shop is corrected against that shop's own words, not another's", async () => {
     // "teapot" exists only in store B, so store A cannot correct its way to it.
     expect(titles(await S("teapo"))).not.toContain("Ceramic Teapot");
     expect(titles(await S("teapo", B.storeId))).toContain("Ceramic Teapot");
@@ -244,7 +244,7 @@ describe("the ladder, rung by rung", () => {
     expect(titles(await S("porcelian"))).toContain("Porcelain Teacup");
   });
 
-  it("search still works when Redis cannot cache the store's words", async () => {
+  it("search still works when Redis cannot cache the shop's words", async () => {
     const { getRedis } = await import("../../src/lib/redis");
     const redis = getRedis();
     const realGet = redis.get.bind(redis);
@@ -306,7 +306,7 @@ describe("semantic search: the last resort, and only that", () => {
     expect(none.json.interpretation).toBeUndefined();
   });
 
-  it("an id from outside the store is thrown away, even if the service returns one", async () => {
+  it("an id from outside the shop is thrown away, even if the service returns one", async () => {
     const outsider = await Product.findOne({ storeId: B.storeId }).select("_id");
     semanticAnswer = [outsider!._id.toString()];
     const res = await S("insulated bottle for hiking");
@@ -321,7 +321,7 @@ describe("semantic search: the last resort, and only that", () => {
     expect(res.json.data).toEqual([]);
   });
 
-  it("the store's filters still apply to a semantic answer", async () => {
+  it("the shop's filters still apply to a semantic answer", async () => {
     semanticAnswer = [flask];
     const res = await api("GET", `/stores/${A.storeId}/products?q=${encodeURIComponent("insulated bottle for hiking")}&category=footwear`);
     expect(res.json.data).toEqual([]);

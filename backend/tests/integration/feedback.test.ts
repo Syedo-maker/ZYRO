@@ -108,7 +108,7 @@ afterAll(async () => {
 });
 
 describe("sending feedback", () => {
-  it("anyone may send it; nothing links it to a person unless they were signed in", async () => {
+  it("anyone may send it; nothing links it to a person unless they were logged in", async () => {
     const res = await send(valid({ contactEmail: "  Reply.Me@Example.com " }));
     expect(res.status).toBe(201);
     expect(res.body).toEqual({ received: true });
@@ -118,11 +118,11 @@ describe("sending feedback", () => {
     expect(JSON.stringify(row)).not.toMatch(/203\.0\.113\./);
   });
 
-  it("links the account when the sender is signed in, and treats a bad token as not signed in", async () => {
-    expect((await send(valid({ message: `${marker} signed in shopper`, type: "praise", rating: 5 }), { token: shopper.token })).status).toBe(201);
+  it("links the account when the sender is logged in, and treats a bad token as not logged in", async () => {
+    expect((await send(valid({ message: `${marker} logged in shopper`, type: "praise", rating: 5 }), { token: shopper.token })).status).toBe(201);
     expect((await send(valid({ message: `${marker} with a broken token` }), { token: "not-a-real-token" })).status).toBe(201);
     const rows = await mine();
-    expect(rows.find((r) => r.message.endsWith("signed in shopper"))?.userId).toBe(shopper.id);
+    expect(rows.find((r) => r.message.endsWith("logged in shopper"))?.userId).toBe(shopper.id);
     expect(rows.find((r) => r.message.endsWith("with a broken token"))?.userId).toBeNull();
   });
 
@@ -241,7 +241,7 @@ describe("rate limits", () => {
 });
 
 describe("the inbox (platform admins only)", () => {
-  it("is closed to visitors, store owners and shoppers", async () => {
+  it("is closed to visitors, shop owners and shoppers", async () => {
     expect((await request(app).get("/api/v1/platform/feedback")).status).toBe(401);
     for (const token of [owner, shopper.token]) {
       expect((await as(token).get("/platform/feedback")).status).toBe(403);
@@ -265,7 +265,7 @@ describe("the inbox (platform admins only)", () => {
     expect([...times].sort().reverse()).toEqual(times);
 
     const praise = await as(admin).get(`/platform/feedback?q=${marker}&type=praise`);
-    expect(praise.body.items.map((i: { message: string }) => i.message)).toEqual([`${marker} signed in shopper`]);
+    expect(praise.body.items.map((i: { message: string }) => i.message)).toEqual([`${marker} logged in shopper`]);
     expect(praise.body.items[0].accountEmail).toBe(`verify-fb-shopper-${suffix}@example.com`);
     expect((await as(admin).get(`/platform/feedback?q=${marker}&rating=1`)).body.items).toHaveLength(1);
     expect((await as(admin).get(`/platform/feedback?q=REPLY.ME`)).body.items.length).toBeGreaterThanOrEqual(1);

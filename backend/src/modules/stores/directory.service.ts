@@ -26,6 +26,8 @@ import { FOR_SALE, Product } from "../../models/Product.model";
 export const MIN_PRODUCTS = 1;
 /** Below this many products a listed shop carries a "New store" badge. */
 export const NEW_STORE_BELOW = 3;
+/** Product pictures shown for each shop. */
+const PHOTOS_SHOWN = 3;
 /** One page of the directory. */
 const DEFAULT_LIMIT = 24;
 const MAX_LIMIT = 60;
@@ -43,6 +45,8 @@ export interface DirectoryStore {
   productCount: number;
   /** The one showcase demo store (lib/demo.ts): shown with a "Demo store" badge, after every real shop. */
   demo: boolean;
+  /** Up to PHOTOS_SHOWN pictures of its newest products, so a shopper sees what it sells. */
+  photos: string[];
   /** Fewer than NEW_STORE_BELOW products: shown with a "New store" badge. Never true for the demo store. */
   newStore: boolean;
 }
@@ -84,6 +88,12 @@ async function countsByStore(storeIds: string[]): Promise<Map<string, Counted>> 
   return out;
 }
 
+/** The first picture of a shop's newest products that have one. */
+async function newestPhotos(storeId: string): Promise<string[]> {
+  const products = await Product.find({ storeId, ...FOR_SALE, "images.0": { $exists: true } }).sort({ createdAt: -1 }).limit(PHOTOS_SHOWN).select("images").lean();
+  return products.map((p) => p.images[0]);
+}
+
 export const directoryService = {
   /**
    * The listed shops, biggest catalogue first, optionally narrowed by a search over the name and
@@ -98,7 +108,7 @@ export const directoryService = {
    * to change it later is here: a periodically refreshed summary row per shop in Postgres would
    * make this a single indexed, paged query.
    */
-  async list(options: { q?: string; category?: string; limit?: number; offset?: number } = {}) {
+  async list(options: { q?: string; category?: string; limit?: number; offset?: number; /** Off where only the list matters: the sitemap, the filter. */ withPhotos?: boolean } = {}) {
     const limit = Math.min(Math.max(options.limit ?? DEFAULT_LIMIT, 1), MAX_LIMIT);
     const offset = Math.max(options.offset ?? 0, 0);
     const q = options.q?.trim();
@@ -121,7 +131,7 @@ export const directoryService = {
 
     const counts = await countsByStore(candidates.map((c) => c.id));
 
-    const listed: DirectoryStore[] = [];
+    const listed: Omit<DirectoryStore, "photos">[] = [];
     for (const shop of candidates) {
       const counted = counts.get(shop.id);
       if (!counted || counted.count < MIN_PRODUCTS) continue;
@@ -132,12 +142,14 @@ export const directoryService = {
 
     // Real shops first, biggest catalogue first; the showcase demo store always comes after them.
     listed.sort((a, b) => Number(a.demo) - Number(b.demo) || b.productCount - a.productCount || a.name.localeCompare(b.name));
-    return { stores: listed.slice(offset, offset + limit), total: listed.length, limit, offset };
+    // Pictures only for the shops on this page.
+    const stores: DirectoryStore[] = await Promise.all(listed.slice(offset, offset + limit).map(async (shop) => ({ ...shop, photos: options.withPhotos === false ? [] : await newestPhotos(shop.id) })));
+    return { stores, total: listed.length, limit, offset };
   },
 
   /** The categories the directory can be filtered by: the ones listed shops actually sell. */
   async categories(): Promise<string[]> {
-    const { stores } = await this.list({ limit: MAX_LIMIT });
+    const { stores } = await this.list({ limit: MAX_LIMIT, withPhotos: false });
     return [...new Set(stores.map((s) => s.category).filter((c): c is string => Boolean(c)))].sort();
   },
 };

@@ -47,7 +47,7 @@ it("never prints a private password", () => {
   expect(run.stdout + run.stderr).not.toContain(secret);
 }, 90_000);
 
-it("stops before touching a database that has a store which is not a demo store", async () => {
+it("stops before touching a database that has a shop which is not a demo shop", async () => {
   const demoBefore = await prismaUnscoped.tenant.count({ where: { slug: "demo-scout-video-showcase" } });
   const run = seed({ ...process.env, DEMO_PASSWORD: "" });
   expect(run.status).toBe(1);

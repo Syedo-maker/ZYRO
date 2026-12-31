@@ -107,7 +107,7 @@ async function main() {
     const gen1 = await api("POST", `/stores/${A.storeId}/products/${mug}/ai-description/generate`, { token: A.token });
     check("description: generate returns a draft with the fake provider's text", gen1.status === 202 && gen1.json.status === "draft" && gen1.json.content === nextReply && gen1.json.editedByMerchant === false);
     check("description: the prompt includes what the merchant already entered (title, category, price)", /Ceramic Mug/.test(calls[calls.length - 1].prompt) && /kitchen/.test(calls[calls.length - 1].prompt) && /12\.50/.test(calls[calls.length - 1].prompt));
-    check("description: the price reaches the model in the store's currency (USD), not as a bare number", /Price: US\$12\.50/.test(calls[calls.length - 1].prompt));
+    check("description: the price reaches the model in the shop's currency (USD), not as a bare number", /Price: US\$12\.50/.test(calls[calls.length - 1].prompt));
     check("description: generating consumes one generation from quota", (await api("GET", `/stores/${A.storeId}/ai-usage`, { token: A.token })).json.generationsUsed === 1);
     check("product: aiDescriptionStatus is now draft, and the live description is unchanged until published", (await api("GET", `/stores/${A.storeId}/products/${mug}`)).json.aiDescriptionStatus === "draft" && (await api("GET", `/stores/${A.storeId}/products/${mug}`)).json.description === "");
 
@@ -190,7 +190,7 @@ async function main() {
     check("marketing: an unknown channel, unknown tone, over-long notes or no body at all are 400", (await api("POST", copyUrl, { token: A.token, body: { channel: "billboard" } })).status === 400 && (await api("POST", copyUrl, { token: A.token, body: { channel: "email", tone: "angry" } })).status === 400 && (await api("POST", copyUrl, { token: A.token, body: { channel: "email", notes: "x".repeat(201) } })).status === 400 && (await api("POST", copyUrl, { token: A.token })).status === 400);
     check("marketing: a 400 spends no quota", (await api("GET", `/stores/${A.storeId}/ai-usage`, { token: A.token })).json.generationsUsed === usedBeforeCopy + 5);
     check("marketing: no token is 401, staff without products_write is 403", (await api("POST", copyUrl, { body: { channel: "email" } })).status === 401 && (await api("POST", copyUrl, { token: staffToken, body: { channel: "email" } })).status === 403);
-    check("marketing: another store cannot generate copy for this store's product (404)", (await api("POST", `/stores/${B.storeId}/products/${mug}/marketing-copy`, { token: B.token, body: { channel: "email" } })).status === 404);
+    check("marketing: another shop cannot generate copy for this shop's product (404)", (await api("POST", `/stores/${B.storeId}/products/${mug}/marketing-copy`, { token: B.token, body: { channel: "email" } })).status === 404);
 
     // ---- Review summarization: refuses with nothing to summarize, then caches, then goes stale ----
     check("reviews: summarizing with no published reviews yet is refused (400)", (await api("POST", `/stores/${A.storeId}/products/${mug}/reviews/summarize`, { token: A.token })).status === 400);
@@ -264,7 +264,7 @@ declare([
   "description: before anything is generated, GET returns null (and costs nothing)",
   "description: generate returns a draft with the fake provider's text",
   "description: the prompt includes what the merchant already entered (title, category, price)",
-  "description: the price reaches the model in the store's currency (USD), not as a bare number",
+  "description: the price reaches the model in the shop's currency (USD), not as a bare number",
   "description: generating consumes one generation from quota",
   "product: aiDescriptionStatus is now draft, and the live description is unchanged until published",
   "description: GET now returns the draft just generated, without spending another generation",
@@ -299,7 +299,7 @@ declare([
   "marketing: an unknown channel, unknown tone, over-long notes or no body at all are 400",
   "marketing: a 400 spends no quota",
   "marketing: no token is 401, staff without products_write is 403",
-  "marketing: another store cannot generate copy for this store's product (404)",
+  "marketing: another shop cannot generate copy for this shop's product (404)",
   "reviews: summarizing with no published reviews yet is refused (400)",
   "reviews: with nothing generated yet, the summary status is null and not stale",
   "reviews: summarizing with one review generates and caches a summary",

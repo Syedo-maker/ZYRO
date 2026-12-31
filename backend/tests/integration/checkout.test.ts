@@ -162,11 +162,11 @@ async function main() {
     check("quote: same totals the session was priced with (subtotal 50, tax 5, shipping 5, total 60)", quote.status === 200 && quote.json.subtotal === 50 && quote.json.taxAmount === 5 && quote.json.shippingAmount === 5 && quote.json.total === 60 && quote.json.currency === "USD");
     check("quote: saves nothing (still one checkout record)", (await prismaUnscoped.checkoutSession.count({ where: { tenantId: A.storeId } })) === 1);
     check("quote: an empty cart is rejected", (await api("POST", `/stores/${A.storeId}/checkout/quote`, { guest: `other-${suffix}-abcdefghij`, body: {} })).status === 400);
-    check("cart: response carries the store currency", (await api("GET", `/stores/${A.storeId}/cart`, { guest })).json.currency === "USD");
+    check("cart: response carries the shop currency", (await api("GET", `/stores/${A.storeId}/cart`, { guest })).json.currency === "USD");
     check("store profile: public and includes the currency", (await api("GET", `/stores/${A.storeId}`)).json.currency === "USD");
     const pendingStatus = await api("GET", `/stores/${A.storeId}/checkout/sessions/${sid1}`);
     check("session status: pending before payment, no order yet", pendingStatus.status === 200 && pendingStatus.json.state === "pending" && pendingStatus.json.order === null);
-    check("session status: unknown session and another store's lookup are 404", (await api("GET", `/stores/${A.storeId}/checkout/sessions/cs_nope`)).status === 404 && (await api("GET", `/stores/${B.storeId}/checkout/sessions/${sid1}`)).status === 404);
+    check("session status: unknown session and another shop's lookup are 404", (await api("GET", `/stores/${A.storeId}/checkout/sessions/cs_nope`)).status === 404 && (await api("GET", `/stores/${B.storeId}/checkout/sessions/${sid1}`)).status === 404);
 
     // ---- Webhook: signature ----
     check("webhook: missing signature is 400", (await sendEvent("checkout.session.completed", paidSession(sid1, 6000), { noSignature: true })).status === 400);
@@ -324,10 +324,10 @@ declare([
   "quote: same totals the session was priced with (subtotal 50, tax 5, shipping 5, total 60)",
   "quote: saves nothing (still one checkout record)",
   "quote: an empty cart is rejected",
-  "cart: response carries the store currency",
+  "cart: response carries the shop currency",
   "store profile: public and includes the currency",
   "session status: pending before payment, no order yet",
-  "session status: unknown session and another store's lookup are 404",
+  "session status: unknown session and another shop's lookup are 404",
   "webhook: missing signature is 400",
   "webhook: wrong signature is 400 and creates nothing",
   "webhook: paid session is fulfilled",

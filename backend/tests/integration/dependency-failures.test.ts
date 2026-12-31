@@ -98,7 +98,7 @@ afterAll(async () => {
 }, 60_000);
 
 describe("when an outside service hangs, the request still ends", () => {
-  it("the AI provider: a 503 problem within the job timeout, and the store's allowance is given back", async () => {
+  it("the AI provider: a 503 problem within the job timeout, and the shop's allowance is given back", async () => {
     const before = (await api("GET", `/stores/${owner.storeId}/ai-usage`, { token: owner.token })).json;
     const res = await api("POST", `/stores/${owner.storeId}/products/${productId}/ai-description/generate`, { token: owner.token, body: {} });
     expect(res.status).toBe(503);

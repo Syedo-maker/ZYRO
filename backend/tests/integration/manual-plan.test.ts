@@ -32,7 +32,7 @@ afterAll(async () => {
   await prismaUnscoped.$disconnect();
 });
 
-it("moves a store to Pro for three months, and the plan rules count it as Pro", async () => {
+it("moves a shop to Pro for three months, and the plan rules count it as Pro", async () => {
   const result = await setPlanByHand(storeId, "PRO", 3);
   expect(result).toMatchObject({ plan: "Pro", effective: "Pro" });
   const t = await prismaUnscoped.tenant.findUniqueOrThrow({ where: { id: storeId }, select: { plan: true, planExpiresAt: true } });
@@ -48,7 +48,7 @@ it("goes back to Free at once", async () => {
   expect(await setPlanByHand(storeId, "FREE")).toMatchObject({ plan: "Free", until: null, effective: "Free" });
 });
 
-it("refuses a store with a Stripe subscription, an unknown plan, a bad number of months and an unknown store", async () => {
+it("refuses a shop with a Stripe subscription, an unknown plan, a bad number of months and an unknown store", async () => {
   await expect(setPlanByHand(storeId, "PRO", 0)).rejects.toMatchObject({ detail: expect.stringMatching(/Months/) });
   await expect(setPlanByHand(storeId, "GOLD" as never, 1)).rejects.toMatchObject({ detail: expect.stringMatching(/Plan must be/) });
   await expect(setPlanByHand("cnosuchstore000000000000", "PRO", 1)).rejects.toThrow(/not found/i);

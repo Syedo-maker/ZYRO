@@ -46,7 +46,7 @@ export const Errors = {
   emailTaken: () =>
     new AppError(409, "https://zyro.dev/errors/email-taken", "Email is already registered"),
   slugTaken: () =>
-    new AppError(409, "https://zyro.dev/errors/slug-taken", "Store slug is already taken"),
+    new AppError(409, "https://zyro.dev/errors/slug-taken", "Shop slug is already taken"),
   unauthorized: (detail?: string) =>
     new AppError(401, "https://zyro.dev/errors/unauthorized", "Authentication required", detail),
   forbidden: (detail?: string) =>

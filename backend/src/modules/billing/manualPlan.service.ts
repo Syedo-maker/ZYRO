@@ -19,7 +19,7 @@ export async function setPlanByHand(storeId: string, tier: PlanTier, months = 1)
   if (tier !== "FREE" && (!Number.isInteger(months) || months < 1 || months > 24)) throw Errors.validation("Months must be a whole number from 1 to 24");
   const store = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { id: true, name: true, stripeSubscriptionId: true } });
   if (!store) throw Errors.notFound("Store");
-  if (store.stripeSubscriptionId) throw Errors.conflict("This store has a Stripe subscription, which would overwrite a change made by hand. Cancel it in Stripe first.");
+  if (store.stripeSubscriptionId) throw Errors.conflict("This shop has a Stripe subscription, which would overwrite a change made by hand. Cancel it in Stripe first.");
 
   const now = new Date();
   const until = tier === "FREE" ? null : new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + months, now.getUTCDate(), 23, 59, 59));

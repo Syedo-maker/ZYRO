@@ -62,7 +62,7 @@ export async function sitemapXml(): Promise<string> {
 
   const shops: { id: string }[] = [];
   for (let offset = 0; ; offset += 60) {
-    const page = await directoryService.list({ limit: 60, offset });
+    const page = await directoryService.list({ limit: 60, offset, withPhotos: false });
     shops.push(...page.stores);
     if (offset + 60 >= page.total) break;
   }

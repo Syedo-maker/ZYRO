@@ -7,7 +7,7 @@ import { PLANS, PLAN_ORDER, TOP_UP_PACKS, findTopUpPack, effectiveTier, planEcon
 const HOUR = 60 * 60 * 1000;
 const now = new Date("2026-09-26T12:00:00Z");
 
-describe("effectiveTier: which plan a store can use right now", () => {
+describe("effectiveTier: which plan a shop can use right now", () => {
   it("a Free store is Free whatever its dates say", () => {
     expect(effectiveTier({ plan: "FREE", planExpiresAt: null }, now)).toBe("FREE");
     expect(effectiveTier({ plan: "FREE", planExpiresAt: new Date(now.getTime() + 100 * HOUR) }, now)).toBe("FREE");
@@ -54,7 +54,7 @@ describe("the catalog", () => {
     expect(PLAN_ORDER.filter((t) => PLANS[t].customDomain)).toEqual([]);
   });
 
-  it("Business's product limit matches the recommendation service's per-store cap (5000)", () => {
+  it("Business's product limit matches the recommendation service's per-shop cap (5000)", () => {
     expect(PLANS.BUSINESS.maxProducts).toBe(5000);
   });
 

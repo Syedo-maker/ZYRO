@@ -135,7 +135,7 @@ describe("a Manager runs the catalogue", () => {
     expect((await api("PATCH", `/stores/${O.storeId}/categories/${made.json.id}`, { token: manager.token, body: { name: "Bathroom" } })).status).toBe(200);
   });
 
-  it("uses the AI tools, and each use comes out of the store's own allowance", async () => {
+  it("uses the AI tools, and each use comes out of the shop's own allowance", async () => {
     const before = (await api("GET", `/stores/${O.storeId}/ai-usage`, { token: O.token })).json.generationsUsed;
     reply = "Hand-hammered copper, made to last.";
     expect((await api("POST", `/stores/${O.storeId}/products/${productId}/ai-description/generate`, { token: manager.token })).status).toBe(202);
@@ -149,7 +149,7 @@ describe("a Manager runs the catalogue", () => {
     expect((await api("GET", `/stores/${O.storeId}/ai-usage`, { token: manager.token })).json.generationsUsed).toBe(after);
   }, 60_000);
 
-  it("still cannot reach billing, the team or the store's settings", async () => {
+  it("still cannot reach billing, the team or the shop's settings", async () => {
     expect((await api("GET", `/stores/${O.storeId}/billing`, { token: manager.token })).status).toBe(403);
     expect((await api("POST", `/stores/${O.storeId}/billing/top-up`, { token: manager.token, body: { pack: "small" } })).status).toBe(403);
     expect((await api("GET", `/stores/${O.storeId}/staff`, { token: manager.token })).status).toBe(403);
@@ -208,7 +208,7 @@ describe("only the owner changes roles", () => {
     expect(mine[0].permissions).toEqual(["pos_sell"]);
   });
 
-  it("the owner cannot be changed: there is no staff record for them, here or through another store", async () => {
+  it("the owner cannot be changed: there is no staff record for them, here or through another shop", async () => {
     expect((await api("PATCH", `/stores/${O.storeId}/staff/${O.userId}`, { token: O.token, body: { role: "cashier" } })).status).toBe(404);
     expect((await api("PATCH", `/stores/${other.storeId}/staff/${manager.staffId}`, { token: other.token, body: { role: "cashier" } })).status).toBe(404);
     expect((await api("GET", `/stores/${O.storeId}/billing`, { token: O.token })).status).toBe(200);

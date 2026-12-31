@@ -218,7 +218,7 @@ describe("a reused transfer reference costs no AI call (finding: vision call bef
     return { orderId: o.json.orderId as string, key: up.body.key as string };
   };
 
-  it("submitting a reference already used in the store is refused before the receipt is sent to the AI", async () => {
+  it("submitting a reference already used in the shop is refused before the receipt is sent to the AI", async () => {
     aiReply = { readable: true, amount: 450, currency: "PKR", date: new Date().toISOString().slice(0, 10), reference: "TRX-AUDIT-1", bank: "Test Bank", sender: "S", note: null };
     const first = await bankOrder("ref-a");
     const ok = await api("POST", `/stores/${A.storeId}/payments/orders/${first.orderId}/proof`, { body: { imageKey: first.key, declaredAmount: 450, declaredReference: "TRX-AUDIT-1" } });
@@ -235,7 +235,7 @@ describe("a reused transfer reference costs no AI call (finding: vision call bef
   });
 });
 
-describe("payment-failure help spends no AI for a store that does not exist (finding: uncapped platform AI spend)", () => {
+describe("payment-failure help spends no AI for a shop that does not exist (finding: uncapped platform AI spend)", () => {
   it("an unknown store gets the written fallback without an AI call", async () => {
     const before = aiCalls.length;
     const res = await api("POST", "/stores/no-such-store-0000000000/payments/help", { body: { code: "zz_unknown", providerMessage: "Transaction declined by issuer" } });
@@ -244,7 +244,7 @@ describe("payment-failure help spends no AI for a store that does not exist (fin
     expect(aiCalls.length).toBe(before);
   });
 
-  it("a real store's shopper still gets the AI's plain sentence for an unknown failure", async () => {
+  it("a real shop's shopper still gets the AI's plain sentence for an unknown failure", async () => {
     aiReply = "Your bank declined this payment.";
     const before = aiCalls.length;
     const res = await api("POST", `/stores/${A.storeId}/payments/help`, { body: { code: "zz_unknown", providerMessage: "Transaction declined by issuer" } });

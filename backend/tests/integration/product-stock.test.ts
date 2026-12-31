@@ -112,13 +112,13 @@ describe("changing the stock alone", () => {
   });
 });
 
-describe("only this store's product managers can change it", () => {
-  it("nobody signed out, and no cashier without the products permission", async () => {
+describe("only this shop's product managers can change it", () => {
+  it("nobody logged out, and no cashier without the products permission", async () => {
     expect((await api("PATCH", stockPath(A.storeId, productId), { body: { stock: 1 } })).status).toBe(401);
     expect((await api("PATCH", stockPath(A.storeId, productId), { token: cashierToken, body: { stock: 1 } })).status).toBe(403);
   });
 
-  it("another store's owner cannot, directly or through their own store", async () => {
+  it("another shop's owner cannot, directly or through their own shop", async () => {
     expect((await api("PATCH", stockPath(A.storeId, productId), { token: B.token, body: { stock: 1 } })).status).toBe(403);
     expect((await api("PATCH", stockPath(B.storeId, productId), { token: B.token, body: { stock: 1 } })).status).toBe(404);
     expect((await api("PATCH", stockPath(A.storeId, otherStoreProduct), { token: A.token, body: { stock: 1 } })).status).toBe(404);

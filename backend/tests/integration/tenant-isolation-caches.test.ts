@@ -72,7 +72,7 @@ afterAll(async () => {
   await prismaUnscoped.$disconnect();
 });
 
-it("the AI answer cache is per store: the same request from two stores is two calls and two answers", async () => {
+it("the AI answer cache is per shop: the same request from two shops is two calls and two answers", async () => {
   const input = { promptType: "auto_tag", system: "Tag this product.", prompt: `Blue mug ${suffix}`, cache: true };
   // Inside each store's request context, as a real request runs.
   const ask = (storeId: string) => tenantContext.run(storeId, () => generate({ ...input, tenantId: storeId }));
@@ -84,7 +84,7 @@ it("the AI answer cache is per store: the same request from two stores is two ca
   expect(calls).toHaveLength(2);
 });
 
-it("one guest id in two stores has two separate carts", async () => {
+it("one guest id in two shops has two separate carts", async () => {
   const pa = (await api("POST", `/stores/${A.storeId}/products`, { token: A.token, body: { title: `Iso cup A ${suffix}`, price: 100, stock: 5, category: "kitchen" } })).json.id;
   const guest = `guest-iso-${suffix}`;
   expect((await api("POST", `/stores/${A.storeId}/cart/items`, { guest, body: { productId: pa, quantity: 2 } })).status).toBe(200);
@@ -95,7 +95,7 @@ it("one guest id in two stores has two separate carts", async () => {
   expect((await api("POST", `/stores/${B.storeId}/cart/items`, { guest, body: { productId: pa, quantity: 1 } })).status).toBe(404);
 });
 
-it("search never returns another store's product, before or after results are cached", async () => {
+it("search never returns another shop's product, before or after results are cached", async () => {
   const word = `zebrawood${suffix}`;
   await api("POST", `/stores/${B.storeId}/products`, { token: B.token, body: { title: `${word} bowl`, price: 300, stock: 3, category: "kitchen" } });
   for (let i = 0; i < 2; i++) {

@@ -61,7 +61,7 @@ export async function emailApprovers(request: RequestForEmail, reminder?: "24 ho
       data: { requestId: request.id, email, tokenHash: hashToken(token), expiresAt: new Date(Date.now() + REVIEW_LINK_HOURS * 3600_000) },
     });
     const text = [
-      reminder ? `This payment has been waiting for ${reminder}.` : "A store owner has sent a payment for a plan.",
+      reminder ? `This payment has been waiting for ${reminder}.` : "A shop owner has sent a payment for a plan.",
       "",
       `Store: ${clean(request.storeName)}`,
       `Plan: ${request.plan === "PRO" ? "Pro" : request.plan}`,
@@ -86,7 +86,7 @@ export async function emailOwnerApproved(to: string, r: { referenceCode: string;
     to,
     `Zyro: your Pro plan is active (${r.referenceCode})`,
     [
-      "Thank you. Your payment was confirmed and your store is on the Pro plan.",
+      "Thank you. Your payment was confirmed and your shop is on the Pro plan.",
       "",
       `Paid: ${formatPrice(r.amountMinor / 100, r.currency)} (${r.currency})`,
       `Reference: ${r.referenceCode}`,
@@ -105,7 +105,7 @@ export async function emailOwnerRejected(to: string, r: { referenceCode: string;
     `Zyro: your plan payment could not be confirmed (${r.referenceCode})`,
     [
       r.provisionalEnded
-        ? "We could not confirm your payment, so your provisional Pro has ended and your store is back on the Free plan. Nothing in your store was deleted."
+        ? "We could not confirm your payment, so your provisional Pro has ended and your shop is back on the Free plan. Nothing in your shop was deleted."
         : "We could not confirm your payment, so your plan was not changed.",
       "",
       `Reference: ${r.referenceCode}`,
@@ -121,7 +121,7 @@ export async function emailOwnerRevoked(to: string, r: { referenceCode: string; 
   await send(
     to,
     `Zyro: your Pro plan was ended (${r.referenceCode})`,
-    ["Your store is back on the Free plan. Nothing in your store was deleted.", "", `Reference: ${r.referenceCode}`, `Reason: ${clean(r.reason, 300)}`, "", env.planPayments.refundInstructions].join("\n"),
+    ["Your shop is back on the Free plan. Nothing in your shop was deleted.", "", `Reference: ${r.referenceCode}`, `Reason: ${clean(r.reason, 300)}`, "", env.planPayments.refundInstructions].join("\n"),
     r.requestId,
   );
 }

@@ -126,7 +126,7 @@ export const shiftService = {
     const open = await this.getOpen(prisma, tenantId);
     if (!open) throw Errors.conflict("There is no open shift to close");
     if (!isOwner && open.openedByUserId !== userId) {
-      throw Errors.forbidden("Only the person who opened the shift, or the store owner, can close it");
+      throw Errors.forbidden("Only the person who opened the shift, or the shop owner, can close it");
     }
 
     const closed = await prisma.$transaction(async (tx) => {

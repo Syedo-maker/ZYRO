@@ -115,7 +115,7 @@ async function main() {
     const shoe3 = await mk(A, "Green running shoes", "Footwear", "Running shoes in green for road runners", 0); // sold out
     const mug1 = await mk(A, "Ceramic coffee mug", "Kitchen", "Stoneware mug that keeps coffee warm", 5);
     const mug2 = await mk(A, "Espresso coffee mug", "Kitchen", "Small ceramic mug for espresso coffee", 5);
-    const bShoe = await mk(B, "Red running shoes", "Footwear", "Another store selling the same thing", 5);
+    const bShoe = await mk(B, "Red running shoes", "Footwear", "Another shop selling the same thing", 5);
 
     // ---- Indexing on create/update is fire-and-forget, and really lands on the Mongo document ----
     const embedded = await until(async () => {
@@ -142,7 +142,7 @@ async function main() {
     check("recommendations: never includes the product itself", !ids.includes(shoe1));
     check("recommendations: sold-out products are left out", !ids.includes(shoe3));
     check("recommendations: unrelated in-stock products still fill the row after the close matches", ids.includes(mug1) && ids.includes(mug2));
-    check("recommendations: never includes another store's product", !ids.includes(bShoe));
+    check("recommendations: never includes another shop's product", !ids.includes(bShoe));
     check("recommendations: returned as real Product objects (price, stock) with no vector and no cost price", rec.json.data[0].price === 10 && rec.json.data[0].stock === 5 && !("embedding" in rec.json.data[0]) && !("costPrice" in rec.json.data[0]));
     const one = await api("GET", `/stores/${A.storeId}/products/${shoe1}/recommendations?limit=1`);
     check("recommendations: limit is honoured", one.json.data.length === 1);
@@ -152,13 +152,13 @@ async function main() {
     // ---- Unknown / foreign products ----
     check("recommendations: an unknown product id is 404", (await api("GET", `/stores/${A.storeId}/products/${"0".repeat(24)}/recommendations`)).status === 404);
     check("recommendations: a malformed product id is 404", (await api("GET", `/stores/${A.storeId}/products/not-an-id/recommendations`)).status === 404);
-    check("isolation: another store's product id under this store's path is 404, not a leak", (await api("GET", `/stores/${A.storeId}/products/${bShoe}/recommendations`)).status === 404);
+    check("isolation: another shop's product id under this shop's path is 404, not a leak", (await api("GET", `/stores/${A.storeId}/products/${bShoe}/recommendations`)).status === 404);
     check("isolation: an unknown store is 404", (await api("GET", `/stores/does-not-exist/products/${shoe1}/recommendations`)).status === 404);
 
     // ---- The Python service itself is closed to anyone without the token ----
     check("service: /health is open, everything else needs the internal token", (await svc("/health")).status === 200 && (await svc(`/recommendations?storeId=${A.storeId}&productId=${shoe1}`)).status === 401 && (await svc(`/recommendations?storeId=${A.storeId}&productId=${shoe1}`, { headers: { "X-Internal-Token": "wrong" } })).status === 401);
     const direct: any = await (await svc("/search", { method: "POST", headers: { "X-Internal-Token": TOKEN }, body: JSON.stringify({ storeId: A.storeId, query: "coffee mug", limit: 5 }) })).json();
-    check("service: /search finds the mugs for 'coffee mug' and stays inside the store", direct.items.length >= 2 && [mug1, mug2].includes(direct.items[0].productId) && !direct.items.some((i: { productId: string }) => i.productId === bShoe));
+    check("service: /search finds the mugs for 'coffee mug' and stays inside the shop", direct.items.length >= 2 && [mug1, mug2].includes(direct.items[0].productId) && !direct.items.some((i: { productId: string }) => i.productId === bShoe));
 
     // ---- Graceful degradation ----
     recommendationService.clearCache();
@@ -207,7 +207,7 @@ async function main() {
     const sem = await chat("something to drink my morning brew from");
     const semTitles: string[] = sem.json.suggestedProducts.map((p: { title: string }) => p.title);
     check("assistant: a question sharing no words with any product still suggests the semantic match", semTitles.includes("Ceramic coffee mug"));
-    check("assistant: a semantic hit that is not in this store is never shown (hydrated from this store only)", sem.json.suggestedProducts.every((p: { storeId: string }) => p.storeId === A.storeId));
+    check("assistant: a semantic hit that is not in this shop is never shown (hydrated from this shop only)", sem.json.suggestedProducts.every((p: { storeId: string }) => p.storeId === A.storeId));
     check("assistant: the prompt lists the semantic match, so the model can talk about it", /Ceramic coffee mug/.test(calls[calls.length - 1]));
     const kw = await chat("espresso");
     const kwTitles: string[] = kw.json.suggestedProducts.map((p: { title: string }) => p.title);
@@ -268,23 +268,23 @@ declare([
   "recommendations: never includes the product itself",
   "recommendations: sold-out products are left out",
   "recommendations: unrelated in-stock products still fill the row after the close matches",
-  "recommendations: never includes another store's product",
+  "recommendations: never includes another shop's product",
   "recommendations: returned as real Product objects (price, stock) with no vector and no cost price",
   "recommendations: limit is honoured",
   "recommendations: an out-of-range limit is 400",
   "product API: a single product never exposes its vector",
   "recommendations: an unknown product id is 404",
   "recommendations: a malformed product id is 404",
-  "isolation: another store's product id under this store's path is 404, not a leak",
+  "isolation: another shop's product id under this shop's path is 404, not a leak",
   "isolation: an unknown store is 404",
   "service: /health is open, everything else needs the internal token",
-  "service: /search finds the mugs for 'coffee mug' and stays inside the store",
+  "service: /search finds the mugs for 'coffee mug' and stays inside the shop",
   "degradation: a rejected token gives an empty list, not an error page",
   "degradation: with the service down the endpoint still answers 200 with no recommendations, quickly",
   "degradation: an unknown product is still 404 with the service down (checked in Node)",
   "degradation: creating a product does not fail when the service is down (indexing is fire-and-forget)",
   "assistant: a question sharing no words with any product still suggests the semantic match",
-  "assistant: a semantic hit that is not in this store is never shown (hydrated from this store only)",
+  "assistant: a semantic hit that is not in this shop is never shown (hydrated from this shop only)",
   "assistant: the prompt lists the semantic match, so the model can talk about it",
   "assistant: keyword matches stay first, semantic ones fill in after",
   "assistant: no product appears twice",

@@ -9,7 +9,7 @@ export const requireMember: RequestHandler = async (req, _res, next) => {
     if (!tenant) return next(Errors.notFound("Store"));
     if (tenant.ownerId === req.userId) return next();
     const staff = await prisma.staffMember.findFirst({ where: { tenantId: req.params.storeId, userId: req.userId }, select: { id: true } });
-    next(staff ? undefined : Errors.forbidden("Only this store's team can see this"));
+    next(staff ? undefined : Errors.forbidden("Only this shop's team can see this"));
   } catch (err) {
     next(err);
   }

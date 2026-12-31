@@ -122,7 +122,7 @@ export const storeService = {
       prismaUnscoped.order.findFirst({ where: { tenantId: storeId }, select: { id: true } }),
       prismaUnscoped.checkoutSession.findFirst({ where: { tenantId: storeId, status: "PENDING", expiresAt: { gt: new Date() } }, select: { id: true } }),
     ]);
-    if (order) return { locked: true, reason: "The currency cannot be changed after the store's first sale, because past orders and reports are in the current currency." };
+    if (order) return { locked: true, reason: "The currency cannot be changed after the shop's first sale, because past orders and reports are in the current currency." };
     if (pending) return { locked: true, reason: "A shopper is paying for an order right now; try again in half an hour." };
     return { locked: false, reason: null };
   },
@@ -149,7 +149,7 @@ export const storeService = {
       const tenant = await prisma.tenant.update({ where: { id: storeId }, data: { customDomain: input.customDomain } });
       return { customDomain: tenant.customDomain };
     } catch (err) {
-      if ((err as { code?: string }).code === "P2002") throw Errors.conflict("That domain is already used by another store");
+      if ((err as { code?: string }).code === "P2002") throw Errors.conflict("That domain is already used by another shop");
       throw err;
     }
   },

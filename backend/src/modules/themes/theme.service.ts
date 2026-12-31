@@ -40,7 +40,7 @@ function assertOwnImages(storeId: string, theme: Theme) {
     const match = IMAGE_KEY_TAIL.exec(url);
     const file = url.slice(url.lastIndexOf("/") + 1);
     if (!match || match[1] !== storeId || url !== getStorage().publicUrl(`products/${storeId}/${file}`)) {
-      throw Errors.validation(`The ${label} must be an image uploaded to this store.`);
+      throw Errors.validation(`The ${label} must be an image uploaded to this shop.`);
     }
   }
 }
@@ -68,7 +68,7 @@ async function load(storeId: string): Promise<Row> {
   } catch {
     // Two first requests at once: the other one created it.
     const row = await prisma.storeTheme.findFirst({ where: { tenantId: storeId } });
-    if (!row) throw Errors.conflict("Could not start this store's theme. Please try again.");
+    if (!row) throw Errors.conflict("Could not start this shop's theme. Please try again.");
     return row;
   }
 }

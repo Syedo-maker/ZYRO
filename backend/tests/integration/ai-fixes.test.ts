@@ -141,13 +141,13 @@ describe("what a staff member may do reaches the UI", () => {
     const res = await api("POST", `/stores/${A.storeId}/products/${kettle}/ai-description/generate`, { token: managerToken });
     expect(res.status).toBe(403);
     expect(res.json.detail).toMatch(/Products \(adding and editing products, and the AI writing tools\) permission/);
-    expect(res.json.detail).toMatch(/Ask the store owner/);
+    expect(res.json.detail).toMatch(/Ask the shop owner/);
     expect(calls).toHaveLength(0);
   });
 });
 
 describe("the shopping assistant", () => {
-  it("quotes the store's own currency, with the MRP and discount, never dollars", async () => {
+  it("quotes the shop's own currency, with the MRP and discount, never dollars", async () => {
     reply = "Yes, the Copper Kettle is in stock.";
     const res = await api("POST", `/stores/${A.storeId}/assistant/chat`, { guest: `guest-${suffix}-aifixes01`, body: { conversationId: `c-${suffix}-1`, message: "Is the copper kettle on sale?" } });
     expect(res.status).toBe(200);
@@ -156,7 +156,7 @@ describe("the shopping assistant", () => {
     expect(sent).not.toMatch(/\$/);
   });
 
-  it("sees only its own store's products", async () => {
+  it("sees only its own shop's products", async () => {
     await api("POST", `/stores/${B.storeId}/assistant/chat`, { guest: `guest-${suffix}-aifixes02`, body: { conversationId: `c-${suffix}-2`, message: "Do you have a copper kettle?" } });
     const sent = calls[calls.length - 1].system;
     expect(sent).not.toMatch(/Copper Kettle/);
@@ -167,12 +167,12 @@ describe("the shopping assistant", () => {
 });
 
 describe("auto-tag", () => {
-  it("is shown the store's own categories, so its suggestion can be applied", async () => {
+  it("is shown the shop's own categories, so its suggestion can be applied", async () => {
     reply = "Category: Kitchen\nTags: copper, kettle, chai";
     const res = await api("POST", `/stores/${A.storeId}/products/${kettle}/auto-tag`, { token: A.token });
     expect(res.status).toBe(200);
     expect(res.json.category).toBe("Kitchen");
-    expect(calls[calls.length - 1].prompt).toMatch(/The store's categories: Home Decor, Kitchen/);
+    expect(calls[calls.length - 1].prompt).toMatch(/The shop's categories: Home Decor, Kitchen/);
     expect(calls[calls.length - 1].system).toMatch(/use that category's name exactly as written/);
   });
 });
@@ -236,7 +236,7 @@ describe("abandoned-cart recovery", () => {
     await getRedis().del(orphan);
   }, 60_000);
 
-  it("with email working, the message is written once and names a fixed discount in the store's currency", async () => {
+  it("with email working, the message is written once and names a fixed discount in the shop's currency", async () => {
     const sent: { to: string; text: string }[] = [];
     setEmailGateway({ async send(m) { sent.push({ to: m.to, text: m.text }); } });
     await api("POST", `/stores/${B.storeId}/discount-codes`, { token: B.token, body: { code: `BACK${suffix}`.slice(0, 30), type: "fixed", value: 100 } });

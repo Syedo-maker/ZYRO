@@ -171,7 +171,7 @@ describe("choosing a new password", () => {
 });
 
 describe("every kind of account", () => {
-  it("a shopper resets their password, and the link can bring them back to the store they came from", async () => {
+  it("a shopper resets their password, and the link can bring them back to the shop they came from", async () => {
     const o = await owner("f");
     const email = `verify-reset-shopper-${suffix}@example.com`;
     const reg = await api("POST", "/auth/register-customer", { body: { email, password: "old-password-1" } });
@@ -184,7 +184,7 @@ describe("every kind of account", () => {
     expect((await api("POST", "/auth/login", { body: { email, password: "new-password-2" } })).status).toBe(200);
   });
 
-  it("a staff member resets their password and keeps their role in the store", async () => {
+  it("a staff member resets their password and keeps their role in the shop", async () => {
     const o = await owner("g");
     const email = `verify-reset-staff-${suffix}@example.com`;
     const added = await api("POST", `/stores/${o.storeId}/staff`, { token: o.token, body: { email, password: "old-password-1", role: "cashier" } });
@@ -199,7 +199,7 @@ describe("every kind of account", () => {
     expect(stores[0]).toMatchObject({ id: o.storeId, permissions: ["pos_sell"] });
   });
 
-  it("a store id that is not an id is never put into the link", async () => {
+  it("a shop id that is not an id is never put into the link", async () => {
     const email = `verify-reset-shopper-${suffix}@example.com`;
     const before = sent.length;
     await api("POST", "/auth/forgot-password", { body: { email, storeId: "../../evil" } });

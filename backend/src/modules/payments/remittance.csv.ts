@@ -192,7 +192,7 @@ export function reconcile(rows: RemittanceRow[], orders: OrderForMatching[], cur
     const order = number === null ? undefined : byNumber.get(number);
 
     if (!order) {
-      return { reference: row.reference, amount: row.amount, orderId: null, status: "unknown_order" as const, detail: "No order in your store matches this number." };
+      return { reference: row.reference, amount: row.amount, orderId: null, status: "unknown_order" as const, detail: "No order in your shop matches this number." };
     }
     if (seen.has(order.orderNumber)) {
       return { reference: row.reference, amount: row.amount, orderId: order.id, status: "duplicate_in_file" as const, detail: `Order #${order.orderNumber} appears more than once in this file.` };

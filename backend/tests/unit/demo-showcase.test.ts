@@ -4,7 +4,7 @@
  */
 import { DEFAULT_SHOWCASE_SLUG, isDemoSlug, showcaseSlugFrom } from "../../src/lib/demo";
 
-describe("the directory's showcase demo store", () => {
+describe("the directory's showcase demo shop", () => {
   it("is the video showcase store when nothing is set", () => {
     expect(showcaseSlugFrom(undefined)).toBe("demo-scout-video-showcase");
     expect(DEFAULT_SHOWCASE_SLUG).toBe("demo-scout-video-showcase");
@@ -18,7 +18,7 @@ describe("the directory's showcase demo store", () => {
     expect(showcaseSlugFrom("OFF")).toBeNull();
   });
 
-  it("can name another demo store", () => {
+  it("can name another demo shop", () => {
     expect(showcaseSlugFrom(" demo-scout-karachi-kitchen ")).toBe("demo-scout-karachi-kitchen");
   });
 

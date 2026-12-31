@@ -83,9 +83,9 @@ export const localCheckoutService = {
     const settings = await paymentsService.getSettings(storeId);
 
     if (input.method === "cod") {
-      if (!settings.codEnabled) throw Errors.validation("This store does not offer cash on delivery.");
+      if (!settings.codEnabled) throw Errors.validation("This shop does not offer cash on delivery.");
     } else if (!settings.bankTransferEnabled) {
-      throw Errors.validation("This store does not accept bank transfers.");
+      throw Errors.validation("This shop does not accept bank transfers.");
     }
 
     // Cash on delivery is scored again here, not trusted from the options call: a shopper could

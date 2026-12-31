@@ -124,7 +124,7 @@ describe("placing a cash-on-delivery order", () => {
   let placed: { orderId: string; orderNumber: number; total: number };
   let stockBefore: number;
 
-  it("the store says cash on delivery is available for this cart", async () => {
+  it("the shop says cash on delivery is available for this cart", async () => {
     await addToCart(A.storeId, guest, cup, 2);
     const res = await api("POST", `/stores/${A.storeId}/payments/options`, { guest, body: { ...shopper, method: "cod" } });
     expect(res.status).toBe(200);
@@ -170,7 +170,7 @@ describe("placing a cash-on-delivery order", () => {
     expect(res.status).toBe(409);
   });
 
-  it("a store that has not turned cash on delivery on refuses it", async () => {
+  it("a shop that has not turned cash on delivery on refuses it", async () => {
     const g = `guest-${suffix}-storeb`;
     const bCup = await product(B, "B Cup", 300);
     await addToCart(B.storeId, g, bCup, 1);
@@ -226,7 +226,7 @@ describe("placing a cash-on-delivery order", () => {
 // ---------------------------------------------------------------------------------------------
 
 describe("the COD Trust Agent", () => {
-  it("a refusal is remembered for that phone number as a count, with no store and no order attached", async () => {
+  it("a refusal is remembered for that phone number as a count, with no shop and no order attached", async () => {
     const signal = await prismaUnscoped.codPhoneSignal.findUnique({ where: { phoneHash: hashPhone(shopper.phone)! } });
     expect(signal).toMatchObject({ delivered: 1, refused: 1 });
     const row = JSON.stringify(signal);
@@ -282,7 +282,7 @@ describe("the COD Trust Agent", () => {
     expect(aiCalls.length).toBe(before);
   });
 
-  it("a store can refuse cash on delivery above a limit, and ask for a deposit on risky orders", async () => {
+  it("a shop can refuse cash on delivery above a limit, and ask for a deposit on risky orders", async () => {
     await api("PATCH", `/stores/${A.storeId}/payments/settings`, { token: A.token, body: { codMaxAmount: 500 } });
     const g = `guest-${suffix}-limit`;
     await addToCart(A.storeId, g, cup, 4);
@@ -292,7 +292,7 @@ describe("the COD Trust Agent", () => {
     await api("PATCH", `/stores/${A.storeId}/payments/settings`, { token: A.token, body: { codMaxAmount: null } });
   });
 
-  it("only the owner may change what the store accepts", async () => {
+  it("only the owner may change what the shop accepts", async () => {
     const email = `verify-pay-staff-${suffix}@example.com`;
     await api("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email, password: "password123", permissions: ["orders_write"] } });
     const staff = await api("POST", "/auth/login", { body: { email, password: "password123" } });
@@ -433,7 +433,7 @@ describe("a bank transfer and its screenshot", () => {
     expect((await prismaUnscoped.order.findUnique({ where: { id: o.orderId } }))!.status).toBe("PENDING");
   });
 
-  it("a screenshot that is not an image this store uploaded is refused", async () => {
+  it("a screenshot that is not an image this shop uploaded is refused", async () => {
     const g = `guest-${suffix}-badurl`;
     await addToCart(A.storeId, g, cup, 1);
     const o = (await api("POST", `/stores/${A.storeId}/payments/orders`, { guest: g, body: { ...shopper, method: "bank_transfer" } })).json;
@@ -494,7 +494,7 @@ describe("a bank transfer and its screenshot", () => {
     expect((await request(app).get(link.pathname + link.search)).status).toBe(200);
   });
 
-  it("another store cannot see or decide on this store's screenshots", async () => {
+  it("another shop cannot see or decide on this shop's screenshots", async () => {
     expect((await api("GET", `/stores/${A.storeId}/payments/proofs`, { token: B.token })).status).toBe(403);
   });
 });
@@ -547,7 +547,7 @@ describe("reconciling a courier's cash file", () => {
     expect(JSON.stringify(res.json)).toMatch(/order or consignment number.*amount collected/);
   });
 
-  it("another store cannot import into this one, or read its runs", async () => {
+  it("another shop cannot import into this one, or read its runs", async () => {
     expect((await api("POST", `/stores/${A.storeId}/payments/remittances`, { token: B.token, body: { courier: "X", csv: "Order,Amount\n1,1\n" } })).status).toBe(403);
     expect((await api("GET", `/stores/${A.storeId}/payments/remittances`, { token: B.token })).status).toBe(403);
   });

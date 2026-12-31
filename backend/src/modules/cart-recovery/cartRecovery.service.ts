@@ -45,7 +45,7 @@ async function* scanUserCartKeys(): AsyncGenerator<string> {
 }
 
 const RECOVERY_SYSTEM_PROMPT =
-  "You write short, warm cart-recovery emails for an online store, reminding a shopper about items still in " +
+  "You write short, warm cart-recovery emails for an online shop, reminding a shopper about items still in " +
   "their cart. 2 to 4 sentences, plain prose, no subject line, no markdown, friendly and never pushy. Mention " +
   "the items by name. If a discount code is given, mention it naturally, once; if none is given, do not invent one.";
 

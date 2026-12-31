@@ -29,7 +29,7 @@ for (const subject of SUBJECTS) runGatewayContract(subject);
 describe("the gateway registry", () => {
   afterEach(() => restoreGateways());
 
-  it("ships the test gateway, and finds it by the name a store would store", () => {
+  it("ships the test gateway, and finds it by the name a shop would store", () => {
     expect(listGateways().map((g) => g.id)).toEqual(SHIPPED_GATEWAYS.map((g) => g.id));
     expect(getGateway("mock")).toBe(mockGateway);
   });

@@ -36,7 +36,7 @@ describe("grouping", () => {
     expect(m.products).toEqual([expect.objectContaining({ id: "toys|rubber duck", name: "Rubber duck", units: 12, stores: 3 })]);
   });
 
-  it("orders are counted once each, per store", () => {
+  it("orders are counted once each, per shop", () => {
     const rows = [...evenly("Clay Cup", 3, 2), { ...row("s1", "Clay Cup", 1), orderId: "shared" }, { ...row("s1", "Clay Cup", 1), orderId: "shared" }];
     expect(computeTrends(rows)[0].products[0]).toMatchObject({ units: 8, orders: 4 });
   });
@@ -70,7 +70,7 @@ describe("privacy", () => {
     expect(computeTrends(evenly("Clay Cup", 4, 5), { ...DEFAULT_SCOUT_OPTIONS, minStores: 4 })[0].products).toHaveLength(1);
   });
 
-  it("3 stores where one sold over 60% of the units: withheld, because the figure would describe that store", () => {
+  it("3 stores where one sold over 60% of the units: withheld, because the figure would describe that shop", () => {
     const rows = [row("s1", "Clay Cup", 70), row("s2", "Clay Cup", 15), row("s3", "Clay Cup", 15)];
     expect(computeTrends(rows)[0].products).toEqual([]);
     // Exactly 60% is allowed; the limit is a setting too.
@@ -97,7 +97,7 @@ describe("privacy", () => {
     expect(m.products.map((p) => p.name).sort()).toEqual(["Clay cup", "Clay plate"]);
   });
 
-  it("the output carries no store id, order id or any title a store wrote", () => {
+  it("the output carries no shop id, order id or any title a shop wrote", () => {
     const [m] = computeTrends([row("store-abc", "Bazuka Special Kettle!", 5), row("store-def", "bazuka special kettle", 5), row("store-ghi", "BAZUKA SPECIAL KETTLE 2L", 5)]);
     const text = JSON.stringify(m);
     for (const secret of ["store-abc", "store-def", "store-ghi", "o1", "Bazuka Special Kettle!", "2L"]) expect(text).not.toContain(secret);
@@ -193,7 +193,7 @@ describe("what subtraction would show", () => {
 
   const seg = (r: ReturnType<typeof row>, segment: "recent" | "prior" | "older") => ({ ...r, segment });
 
-  it("a 30-day figure is withheld when the days before the 7-day figure would be one store's", () => {
+  it("a 30-day figure is withheld when the days before the 7-day figure would be one shop's", () => {
     const rows = [...evenly("Clay Cup", 3, 5).map((r) => seg(r, "recent")), seg(row("s1", "Clay Cup", 6), "older")];
     expect(computeTrends(rows)[0].products).toEqual([]);
   });

@@ -48,7 +48,7 @@ async function deliver(mail: Mail, link?: string): Promise<void> {
 
 function confirmMail(to: string, link: string, changing: boolean): Mail {
   const what = changing ? "Use this email for your ZYRO account?" : "Confirm your email";
-  const about = changing ? `Someone signed in to ZYRO asked to change their account's email to ${to}.` : `Someone created a ZYRO account with ${to}.`;
+  const about = changing ? `Someone logged in to ZYRO asked to change their account's email to ${to}.` : `Someone created a ZYRO account with ${to}.`;
   const notYou = "If it was not you, ignore this email and do not confirm.";
   return {
     to,

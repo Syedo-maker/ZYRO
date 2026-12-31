@@ -22,7 +22,7 @@ export const registerSchema = z.object({
   storeSlug: z
     .string()
     .regex(/^[a-z0-9-]{3,50}$/, "Slug must be 3-50 lowercase letters, digits, or hyphens")
-    .refine((s) => !s.startsWith(DEMO_SLUG_PREFIX), `Store addresses starting with "${DEMO_SLUG_PREFIX}" are reserved`),
+    .refine((s) => !s.startsWith(DEMO_SLUG_PREFIX), `Shop addresses starting with "${DEMO_SLUG_PREFIX}" are reserved`),
   /** The currency the store sells in (lib/currencies.ts). Optional so older clients keep working: they get US dollars, as before. */
   currency: z.enum(STORE_CURRENCY_CODES).optional().default("USD"),
   /** False starts the shop closed, for an owner who sets it up first (what the sign-up page sends). In production

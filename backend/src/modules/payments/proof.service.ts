@@ -127,11 +127,11 @@ export const proofService = {
     const referenceAlreadyUsed = input.declaredReference
       ? (await prisma.paymentProof.count({ where: { tenantId, declaredReference: input.declaredReference } })) > 0
       : false;
-    if (referenceAlreadyUsed) throw Errors.conflict("That transfer reference has already been used in this store.");
+    if (referenceAlreadyUsed) throw Errors.conflict("That transfer reference has already been used in this shop.");
 
     const key = receiptKey(tenantId, input);
     const image = key ? await loadImage(key) : null;
-    if (!key || !image) throw Errors.validation("The screenshot must be an image uploaded to this store.");
+    if (!key || !image) throw Errors.validation("The screenshot must be an image uploaded to this shop.");
 
     let extracted: ExtractedProof | null = null;
     let model: string | null = null;
@@ -183,7 +183,7 @@ export const proofService = {
       // The same reference twice in this store: the unique key is the real guard, the count above is
       // only there to say so in the findings.
       if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
-        throw Errors.conflict("That transfer reference has already been used in this store.");
+        throw Errors.conflict("That transfer reference has already been used in this shop.");
       }
       throw err;
     }

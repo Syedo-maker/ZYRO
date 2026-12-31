@@ -15,7 +15,7 @@ export const cartController = {
   /** Signed-in shoppers only: takes the guest cart named in X-Guest-Session-Id into their own. */
   merge: (async (req, res, next) => {
     try {
-      if (req.cartOwner?.kind !== "user") return next(Errors.unauthorized("Sign in to merge a guest cart"));
+      if (req.cartOwner?.kind !== "user") return next(Errors.unauthorized("Log in to merge a guest cart"));
       const guest = req.headers["x-guest-session-id"];
       if (typeof guest !== "string" || !/^[A-Za-z0-9_-]{16,64}$/.test(guest)) {
         return next(Errors.validation("Send the guest cart's X-Guest-Session-Id header (16 to 64 URL-safe characters)"));

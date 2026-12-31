@@ -136,13 +136,13 @@ async function main() {
     check("zones: negative rate is rejected", (await api("POST", `/stores/${A.storeId}/shipping-zones`, { token: A.token, body: { ...zBody, rateAmount: -1 } })).status === 400);
     check("zones: list is public (shoppers see options before checkout)", ((await api("GET", `/stores/${A.storeId}/shipping-zones`)).json as unknown[]).length === 1);
     check("zones: update", (await api("PUT", `/stores/${A.storeId}/shipping-zones/${zc.json.id}`, { token: A.token, body: { name: "Express", region: "US", rateAmount: 12 } })).json.rateAmount === 12);
-    check("zones: another store's owner cannot edit (403)", (await api("PUT", `/stores/${A.storeId}/shipping-zones/${zc.json.id}`, { token: B.token, body: zBody })).status === 403);
+    check("zones: another shop's owner cannot edit (403)", (await api("PUT", `/stores/${A.storeId}/shipping-zones/${zc.json.id}`, { token: B.token, body: zBody })).status === 403);
     check("zones: unknown zone is 404", (await api("PUT", `/stores/${A.storeId}/shipping-zones/nope`, { token: A.token, body: zBody })).status === 404);
     check("zones: delete then delete again", (await api("DELETE", `/stores/${A.storeId}/shipping-zones/${zc.json.id}`, { token: A.token })).status === 204 && (await api("DELETE", `/stores/${A.storeId}/shipping-zones/${zc.json.id}`, { token: A.token })).status === 404);
 
     // ---- Order list ----
     check("orders: no token is 401", (await api("GET", `/stores/${A.storeId}/orders`)).status === 401);
-    check("orders: a user with no role in the store gets 403", (await api("GET", `/stores/${A.storeId}/orders`, { token: outsider.token })).status === 403);
+    check("orders: a user with no role in the shop gets 403", (await api("GET", `/stores/${A.storeId}/orders`, { token: outsider.token })).status === 403);
     const all = await api("GET", `/stores/${A.storeId}/orders?limit=100`, { token: staffOrders.token });
     check("orders: staff with orders_write lists all 10, newest first", all.status === 200 && all.json.pagination.total === 10 && all.json.data[0].orderNumber === 10);
     const first = all.json.data.find((o: any) => o.orderNumber === 1);
@@ -157,13 +157,13 @@ async function main() {
     const page = await api("GET", `/stores/${A.storeId}/orders?limit=3&offset=3`, { token: A.token });
     check("orders: pagination", page.json.data.length === 3 && page.json.pagination.offset === 3 && page.json.data[0].orderNumber === 7);
     check("orders: invalid filter is 400", (await api("GET", `/stores/${A.storeId}/orders?status=bogus`, { token: A.token })).status === 400);
-    check("orders: another store's owner sees none of them", (await api("GET", `/stores/${B.storeId}/orders`, { token: B.token })).json.pagination.total === 0);
+    check("orders: another shop's owner sees none of them", (await api("GET", `/stores/${B.storeId}/orders`, { token: B.token })).json.pagination.total === 0);
 
     // ---- Order detail ----
     check("detail: merchant sees any order with payments", (await api("GET", `/stores/${A.storeId}/orders/${o1.id}`, { token: A.token })).json.payments.length === 1);
     check("detail: a shopper sees their own order", (await api("GET", `/stores/${A.storeId}/orders/${o2.id}`, { token: shopper.token })).status === 200);
     check("detail: a shopper cannot see someone else's order (404, not 403)", (await api("GET", `/stores/${A.storeId}/orders/${o1.id}`, { token: shopper.token })).status === 404);
-    check("detail: another store's owner cannot see it either", (await api("GET", `/stores/${A.storeId}/orders/${o1.id}`, { token: B.token })).status === 404);
+    check("detail: another shop's owner cannot see it either", (await api("GET", `/stores/${A.storeId}/orders/${o1.id}`, { token: B.token })).status === 404);
     check("detail: unknown order is 404", (await api("GET", `/stores/${A.storeId}/orders/nope`, { token: A.token })).status === 404);
 
     // ---- Status ----
@@ -231,7 +231,7 @@ async function main() {
     const delivered = (await move(o8.id, parcel.id, { status: "delivered" })).json;
     check("shipment: delivered stamps deliveredAt and keeps carrier", delivered.fulfilment === "delivered" && !!delivered.shipments[0].deliveredAt && delivered.shipments[0].carrier === "DHL");
     check("shipment: delivered cannot go back to pending (409)", (await move(o8.id, parcel.id, { status: "pending" })).status === 409);
-    check("shipment: another store's owner cannot update it (403)", (await move(o8.id, parcel.id, { carrier: "X" }, B.token)).status === 403);
+    check("shipment: another shop's owner cannot update it (403)", (await move(o8.id, parcel.id, { carrier: "X" }, B.token)).status === 403);
     check("shipment: a refunded order cannot be shipped (409)", (await ship(o1.id, {})).status === 409);
 
     const pending = await ship(o10.id, { carrier: "UPS", status: "pending" });
@@ -266,11 +266,11 @@ declare([
   "zones: negative rate is rejected",
   "zones: list is public (shoppers see options before checkout)",
   "zones: update",
-  "zones: another store's owner cannot edit (403)",
+  "zones: another shop's owner cannot edit (403)",
   "zones: unknown zone is 404",
   "zones: delete then delete again",
   "orders: no token is 401",
-  "orders: a user with no role in the store gets 403",
+  "orders: a user with no role in the shop gets 403",
   "orders: staff with orders_write lists all 10, newest first",
   "orders: lowercase enums and money as numbers",
   "orders: channel filter (3 POS orders)",
@@ -281,11 +281,11 @@ declare([
   "orders: date range in the future finds nothing",
   "orders: pagination",
   "orders: invalid filter is 400",
-  "orders: another store's owner sees none of them",
+  "orders: another shop's owner sees none of them",
   "detail: merchant sees any order with payments",
   "detail: a shopper sees their own order",
   "detail: a shopper cannot see someone else's order (404, not 403)",
-  "detail: another store's owner cannot see it either",
+  "detail: another shop's owner cannot see it either",
   "detail: unknown order is 404",
   "status: paid to fulfilled",
   "status: fulfilling again is 409",
@@ -317,7 +317,7 @@ declare([
   "shipment: shipping marks the order fulfilled and stamps shippedAt",
   "shipment: delivered stamps deliveredAt and keeps carrier",
   "shipment: delivered cannot go back to pending (409)",
-  "shipment: another store's owner cannot update it (403)",
+  "shipment: another shop's owner cannot update it (403)",
   "shipment: a refunded order cannot be shipped (409)",
   "shipment: a packed parcel leaves the order paid",
   "cancel: a pending shipment is cancelled with the order",

@@ -271,17 +271,17 @@ describe("the figures", () => {
 });
 
 describe("privacy", () => {
-  it("a product sold by only 2 stores is not shown", async () => {
+  it("a product sold by only 2 shops is not shown", async () => {
     const res = await scout(A.token, A.storeId);
     expect(JSON.stringify(res.json)).not.toMatch(/Steel pot/i);
   });
 
-  it("the kitchen total is withheld: minus the kettles it would show the 2 stores' pots", async () => {
+  it("the kitchen total is withheld: minus the kettles it would show the 2 shops' pots", async () => {
     const res = await scout(A.token, A.storeId);
     expect(res.json.categories.map((c: { key: string }) => c.key)).not.toContain("kitchen");
   });
 
-  it("a product where one store sold over 60% of the units is not shown, nor its category", async () => {
+  it("a product where one shop sold over 60% of the units is not shown, nor its category", async () => {
     const res = await scout(A.token, A.storeId);
     expect(JSON.stringify(res.json)).not.toMatch(/Lamp/);
     expect(res.json.categories.map((c: { key: string }) => c.key)).not.toContain("home");
@@ -295,7 +295,7 @@ describe("privacy", () => {
     }
   });
 
-  it("no store, order, product or customer identifier appears anywhere in the response", async () => {
+  it("no shop, order, product or customer identifier appears anywhere in the response", async () => {
     for (const [token, storeId] of [
       [A.token, A.storeId],
       [D.token, D.storeId],
@@ -363,7 +363,7 @@ describe("a page load", () => {
 });
 
 describe("who may see it", () => {
-  it("the owner and a Manager may; a Cashier, another store's owner and nobody signed in may not", async () => {
+  it("the owner and a Manager may; a Cashier, another shop's owner and nobody logged in may not", async () => {
     expect((await scout(managerToken, A.storeId)).status).toBe(200);
     expect((await scout(cashierToken, A.storeId)).status).toBe(403);
     expect((await scout(other.token, A.storeId)).status).toBe(403);
@@ -435,13 +435,13 @@ describe("opting out of shared trends", () => {
   }, 60_000);
 });
 
-describe("demo stores stay apart", () => {
+describe("demo shops stay apart", () => {
   it("their 300 kettles are not in the real figures", async () => {
     const kettle = (await scout(A.token, A.storeId)).json.topSellers.find((p: { name: string }) => p.name === "Copper kettle");
     expect(kettle.units).toBe(12);
   });
 
-  it("a demo store sees the demo stores' figures only, marked as demo", async () => {
+  it("a demo shop sees the demo shops' figures only, marked as demo", async () => {
     const res = await scout(demos[0].token, demos[0].storeId);
     expect(res.json.demo).toBe(true);
     expect(res.json.topSellers).toEqual([expect.objectContaining({ name: "Copper kettle", units: 300, stores: 3 })]);
@@ -461,7 +461,7 @@ describe("demo stores stay apart", () => {
     expect(JSON.stringify(res.json)).not.toContain("demo-scout-verify");
   });
 
-  it("nobody can register a store with the demo prefix", async () => {
+  it("nobody can register a shop with the demo prefix", async () => {
     const res = await api("POST", "/auth/register", {
       body: { email: `verify-scout-sneaky-${suffix}@example.com`, password: "password123", storeName: "Sneaky", storeSlug: `demo-scout-sneaky-${suffix}` },
     });

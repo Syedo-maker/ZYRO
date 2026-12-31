@@ -178,7 +178,7 @@ class LocalDriver implements StorageDriver {
   }
 
   async removeStore(storeId: string) {
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(storeId)) throw new Error("Not a store id");
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(storeId)) throw new Error("Not a shop id");
     for (const area of ["products", "receipts", "voice", "plans"] as FileArea[]) {
       await rm(path.resolve(isPrivateArea(area) ? this.privateRoot : this.publicRoot, area, storeId), { recursive: true, force: true });
     }
@@ -262,7 +262,7 @@ class AzureBlobDriver implements StorageDriver {
   }
 
   async removeStore(storeId: string) {
-    if (!/^[A-Za-z0-9_-]{1,64}$/.test(storeId)) throw new Error("Not a store id");
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(storeId)) throw new Error("Not a shop id");
     const { publicContainer, privateContainer } = env.storage.azure;
     for (const [container, area] of [[publicContainer, "products"], [privateContainer, "receipts"], [privateContainer, "voice"], [privateContainer, "plans"]] as const) {
       const client = this.service.getContainerClient(container);

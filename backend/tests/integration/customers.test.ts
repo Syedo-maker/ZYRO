@@ -57,12 +57,12 @@ async function main() {
     // ---- Customer sign-up ----
     const email1 = `verify-cu-c1-${suffix}@example.com`;
     const reg = await api("POST", "/auth/register-customer", { body: { email: email1, password: "password123", name: "  Aisha Khan " } });
-    check("sign-up: a shopper creates an account with just an email and password (201) and is signed in", reg.status === 201 && !!reg.json.accessToken && reg.json.user.email === email1);
+    check("sign-up: a shopper creates an account with just an email and password (201) and is logged in", reg.status === 201 && !!reg.json.accessToken && reg.json.user.email === email1);
     created.userIds.push(reg.json.user.id);
     const c1 = { token: reg.json.accessToken as string, userId: reg.json.user.id as string };
     check("sign-up: the name is trimmed and saved, and a refresh cookie is set", reg.json.user.name === "Aisha Khan" && (reg.headers.get("set-cookie") ?? "").includes("refreshToken="));
-    check("sign-up: it is a plain account: no store is created", (await api("GET", "/users/me/stores", { token: c1.token })).json.length === 0);
-    check("sign-up: the account can sign in afterwards", (await api("POST", "/auth/login", { body: { email: email1, password: "password123" } })).status === 200);
+    check("sign-up: it is a plain account: no shop is created", (await api("GET", "/users/me/stores", { token: c1.token })).json.length === 0);
+    check("sign-up: the account can log in afterwards", (await api("POST", "/auth/login", { body: { email: email1, password: "password123" } })).status === 200);
     check("sign-up: the same email again is 409, and a merchant's email cannot be taken either", (await api("POST", "/auth/register-customer", { body: { email: email1, password: "password123" } })).status === 409 && (await api("POST", "/auth/register-customer", { body: { email: `verify-cu-a-${suffix}@example.com`, password: "password123" } })).status === 409);
     const bad = async (body: unknown) => (await api("POST", "/auth/register-customer", { body })).status;
     check("sign-up: a short password, a bad email, an over-long password or name are all 400", (await bad({ email: `x-${suffix}@example.com`, password: "short" })) === 400 && (await bad({ email: "not-an-email", password: "password123" })) === 400 && (await bad({ email: `y-${suffix}@example.com`, password: "a".repeat(73) })) === 400 && (await bad({ email: `z-${suffix}@example.com`, password: "password123", name: "n".repeat(121) })) === 400);
@@ -90,12 +90,12 @@ async function main() {
     const pos = await tenantContext.run(A.storeId, () => createOrder({ tenantId: A.storeId, channel: "POS", customerId: cust1.id, cashierUserId: A.userId, items: [{ productId: mug, quantity: 1 }], payments: [{ method: "CASH", amount: 10 }] }));
 
     const mine = await api("GET", `/stores/${A.storeId}/orders/mine`, { token: c1.token });
-    check("my orders: a shopper sees exactly their own orders at this store, newest first (2 online + 1 in-store)", mine.status === 200 && mine.json.pagination.total === 3 && mine.json.data.length === 3 && mine.json.data[0].orderNumber > mine.json.data[2].orderNumber, `total=${mine.json.pagination?.total}`);
-    check("my orders: never another shopper's, and never another store's", !mine.json.data.some((o: { id: string }) => o.id === o3.id) && mine.json.data.every((o: { storeId: string }) => o.storeId === A.storeId));
-    check("my orders: none of the store's internal fields (cashier, shift, location, customer id, discount reason)", mine.json.data.every((o: Record<string, unknown>) => !("cashierUserId" in o) && !("shiftId" in o) && !("locationId" in o) && !("customerId" in o) && !("discountReason" in o)));
+    check("my orders: a shopper sees exactly their own orders at this shop, newest first (2 online + 1 in-store)", mine.status === 200 && mine.json.pagination.total === 3 && mine.json.data.length === 3 && mine.json.data[0].orderNumber > mine.json.data[2].orderNumber, `total=${mine.json.pagination?.total}`);
+    check("my orders: never another shopper's, and never another shop's", !mine.json.data.some((o: { id: string }) => o.id === o3.id) && mine.json.data.every((o: { storeId: string }) => o.storeId === A.storeId));
+    check("my orders: none of the shop's internal fields (cashier, shift, location, customer id, discount reason)", mine.json.data.every((o: Record<string, unknown>) => !("cashierUserId" in o) && !("shiftId" in o) && !("locationId" in o) && !("customerId" in o) && !("discountReason" in o)));
     check("my orders: the useful parts are there (items, payments, totals, status, shipments, no staff tags)", mine.json.data[2].items.length === 1 && mine.json.data[2].payments.length === 1 && mine.json.data[2].total === 10 && mine.json.data[2].status === "paid" && Array.isArray(mine.json.data[2].shipments) && !("tags" in mine.json.data[2]));
     check("my orders: paging", (await api("GET", `/stores/${A.storeId}/orders/mine?limit=2&offset=2`, { token: c1.token })).json.data.length === 1 && (await api("GET", `/stores/${A.storeId}/orders/mine?limit=51`, { token: c1.token })).status === 400);
-    check("my orders: a shopper with no orders here gets an empty list, and needs to be signed in (401)", (await api("GET", `/stores/${B.storeId}/orders/mine`, { token: c2token })).json.pagination.total === 0 && (await api("GET", `/stores/${A.storeId}/orders/mine`)).status === 401);
+    check("my orders: a shopper with no orders here gets an empty list, and needs to be logged in (401)", (await api("GET", `/stores/${B.storeId}/orders/mine`, { token: c2token })).json.pagination.total === 0 && (await api("GET", `/stores/${A.storeId}/orders/mine`)).status === 401);
     check("my orders: 'mine' is not mistaken for an order id, and the merchant list is still for staff only", (await api("GET", `/stores/${A.storeId}/orders`, { token: c1.token })).status === 403);
     const one = await api("GET", `/stores/${A.storeId}/orders/${o1.id}`, { token: c1.token });
     check("order detail: a shopper can open their own order, without internal fields", one.status === 200 && one.json.id === o1.id && !("cashierUserId" in one.json) && !("shiftId" in one.json));
@@ -108,9 +108,10 @@ async function main() {
     await mkProduct(A, "Lamp", 30, "lighting");
     await mkProduct(A, "Poster", 6, "art");
     await mkProduct(A, "Tea Towel", 4, "kitchen");
+    await api("PUT", `/stores/${A.storeId}/products/${mug}`, { token: A.token, body: { title: "Mug", price: 10, category: "kitchen", images: ["https://cdn.example.com/mug.jpg"] } });
     const cats = await api("GET", `/stores/${A.storeId}/products/categories`);
-    check("categories: public list with counts, biggest first then by name (kitchen 3, art 1, lighting 1)", cats.status === 200 && JSON.stringify(cats.json) === JSON.stringify([{ name: "kitchen", count: 3 }, { name: "art", count: 1 }, { name: "lighting", count: 1 }]), JSON.stringify(cats.json));
-    check("categories: another store has its own list, and an empty store has none", JSON.stringify((await api("GET", `/stores/${B.storeId}/products/categories`)).json) === JSON.stringify([{ name: "kitchen", count: 1 }]) && (await api("GET", `/stores/${(await merchant("empty")).storeId}/products/categories`)).json.length === 0);
+    check("categories: public list with counts and a picture, biggest first then by name (kitchen 3, art 1, lighting 1)", cats.status === 200 && JSON.stringify(cats.json) === JSON.stringify([{ name: "kitchen", count: 3, image: "https://cdn.example.com/mug.jpg" }, { name: "art", count: 1, image: null }, { name: "lighting", count: 1, image: null }]), JSON.stringify(cats.json));
+    check("categories: another shop has its own list, and an empty store has none", JSON.stringify((await api("GET", `/stores/${B.storeId}/products/categories`)).json) === JSON.stringify([{ name: "kitchen", count: 1, image: null }]) && (await api("GET", `/stores/${(await merchant("empty")).storeId}/products/categories`)).json.length === 0);
     check("categories: 'categories' is not mistaken for a product id", cats.status === 200 && Array.isArray(cats.json));
 
     // ---- Signing in keeps the cart ----
@@ -126,7 +127,7 @@ async function main() {
     await userAdd(mug, 1);
     const merged = await ((await merge(c2token, guestId)).json() as Promise<any>);
     const qty = (cart: { items: { productId: string; quantity: number }[] }, id: string) => cart.items.find((i) => i.productId === id)?.quantity;
-    check("cart merge: signing in adds the guest cart to the account cart (1 + 2 mugs = 3, plus 3 prints)", qty(merged, mug) === 3 && qty(merged, stocked) === 3);
+    check("cart merge: logging in adds the guest cart to the account cart (1 + 2 mugs = 3, plus 3 prints)", qty(merged, mug) === 3 && qty(merged, stocked) === 3);
     check("cart merge: the guest cart is emptied, so nothing is counted twice", (await getCart({ "X-Guest-Session-Id": guestId })).items.length === 0);
     check("cart merge: merging again changes nothing (idempotent)", qty(await ((await merge(c2token, guestId)).json() as Promise<any>), mug) === 3);
     const scarce = (await api("POST", `/stores/${A.storeId}/products`, { token: A.token, body: { title: "Scarce", price: 5, stock: 2, category: "art" } })).json.id as string;
@@ -140,14 +141,14 @@ async function main() {
     await addGuest(mug, 2);
     const both = await Promise.all([merge(c2token, guestId), merge(c2token, guestId)]);
     const final = await getCart({ Authorization: `Bearer ${c2token}` });
-    check("cart merge: two tabs signing in at once add the guest cart only once (3 + 2 = 5, not 7)", both.every((r) => r.status === 200) && qty(final, mug) === 5);
+    check("cart merge: two tabs logging in at once add the guest cart only once (3 + 2 = 5, not 7)", both.every((r) => r.status === 200) && qty(final, mug) === 5);
     check("cart merge: a guest cannot merge (401), and a malformed guest id is 400", (await merge(undefined, guestId)).status === 401 && (await merge(c2token, "short")).status === 400);
     check("cart merge: without a guest id header it is 400; with nothing to merge it is 200 and unchanged", (await merge(c2token, undefined)).status === 400 && qty((await (await merge(c2token, `guest-${suffix}-nothingtomerge`)).json()) as any, mug) === 5);
     await addGuest(mug, 1);
     await api("DELETE", `/stores/${A.storeId}/products/${stocked}`, { token: A.token });
     const skipped = await ((await merge(c2token, guestId)).json() as Promise<any>);
     check("cart merge: a product deleted since it was added is skipped, not an error", qty(skipped, stocked) === undefined && qty(skipped, mug) === 6);
-    check("cart merge: another store's cart is untouched", ((await (await fetch(`${base}/stores/${B.storeId}/cart`, { headers: { Authorization: `Bearer ${c2token}` } })).json()) as any).items.length === 0);
+    check("cart merge: another shop's cart is untouched", ((await (await fetch(`${base}/stores/${B.storeId}/cart`, { headers: { Authorization: `Bearer ${c2token}` } })).json()) as any).items.length === 0);
   } finally {
     await Product.deleteMany({ storeId: { $in: created.tenantIds } });
     for (const t of created.tenantIds) await prismaUnscoped.tenant.deleteMany({ where: { id: t } });
@@ -163,34 +164,34 @@ beforeAll(() => run(main), 900_000);
 afterAll(() => restoreEnv());
 
 declare([
-  "sign-up: a shopper creates an account with just an email and password (201) and is signed in",
+  "sign-up: a shopper creates an account with just an email and password (201) and is logged in",
   "sign-up: the name is trimmed and saved, and a refresh cookie is set",
-  "sign-up: it is a plain account: no store is created",
-  "sign-up: the account can sign in afterwards",
+  "sign-up: it is a plain account: no shop is created",
+  "sign-up: the account can log in afterwards",
   "sign-up: the same email again is 409, and a merchant's email cannot be taken either",
   "sign-up: a short password, a bad email, an over-long password or name are all 400",
   "sign-up: a name is optional",
-  "my orders: a shopper sees exactly their own orders at this store, newest first (2 online + 1 in-store)",
-  "my orders: never another shopper's, and never another store's",
-  "my orders: none of the store's internal fields (cashier, shift, location, customer id, discount reason)",
+  "my orders: a shopper sees exactly their own orders at this shop, newest first (2 online + 1 in-store)",
+  "my orders: never another shopper's, and never another shop's",
+  "my orders: none of the shop's internal fields (cashier, shift, location, customer id, discount reason)",
   "my orders: the useful parts are there (items, payments, totals, status, shipments, no staff tags)",
   "my orders: paging",
-  "my orders: a shopper with no orders here gets an empty list, and needs to be signed in (401)",
+  "my orders: a shopper with no orders here gets an empty list, and needs to be logged in (401)",
   "my orders: 'mine' is not mistaken for an order id, and the merchant list is still for staff only",
   "order detail: a shopper can open their own order, without internal fields",
   "order detail: someone else's order is 404 (ids cannot be probed)",
   "order detail: the merchant still sees the full view (cashier and shift)",
-  "categories: public list with counts, biggest first then by name (kitchen 3, art 1, lighting 1)",
-  "categories: another store has its own list, and an empty store has none",
+  "categories: public list with counts and a picture, biggest first then by name (kitchen 3, art 1, lighting 1)",
+  "categories: another shop has its own list, and an empty store has none",
   "categories: 'categories' is not mistaken for a product id",
-  "cart merge: signing in adds the guest cart to the account cart (1 + 2 mugs = 3, plus 3 prints)",
+  "cart merge: logging in adds the guest cart to the account cart (1 + 2 mugs = 3, plus 3 prints)",
   "cart merge: the guest cart is emptied, so nothing is counted twice",
   "cart merge: merging again changes nothing (idempotent)",
   "cart merge: quantities are held to what is in stock (1 + 1 of a product with 2 left is 2, never more)",
   "cart merge: asking for more than the shelf holds is clamped, not an error",
-  "cart merge: two tabs signing in at once add the guest cart only once (3 + 2 = 5, not 7)",
+  "cart merge: two tabs logging in at once add the guest cart only once (3 + 2 = 5, not 7)",
   "cart merge: a guest cannot merge (401), and a malformed guest id is 400",
   "cart merge: without a guest id header it is 400; with nothing to merge it is 200 and unchanged",
   "cart merge: a product deleted since it was added is skipped, not an error",
-  "cart merge: another store's cart is untouched",
+  "cart merge: another shop's cart is untouched",
 ]);

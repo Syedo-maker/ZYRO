@@ -193,12 +193,12 @@ describe("the sweep", () => {
     const counts = await runPlanPaymentSweep();
     expect(counts.downgraded).toBeGreaterThanOrEqual(1);
     expect((await plan(users.c.storeId)).plan).toBe("FREE");
-    expect(sent.find((m) => m.to === users.c.email)?.text).toMatch(/Nothing in your store was deleted/);
+    expect(sent.find((m) => m.to === users.c.email)?.text).toMatch(/Nothing in your shop was deleted/);
     expect(await prismaUnscoped.planAuditEvent.count({ where: { tenantId: users.c.storeId, action: "plan_expired", actorKind: "system" } })).toBe(1);
     expect(await prismaUnscoped.tenant.count({ where: { id: users.c.storeId } })).toBe(1);
   });
 
-  it("leaves a store managed by Stripe alone", async () => {
+  it("leaves a shop managed by Stripe alone", async () => {
     await prismaUnscoped.tenant.update({ where: { id: users.b.storeId }, data: { plan: "PRO", planExpiresAt: new Date(Date.now() - 30 * HOUR), stripeSubscriptionId: `sub_verify_${suffix}` } });
     await runPlanPaymentSweep();
     expect((await plan(users.b.storeId)).plan).toBe("PRO");

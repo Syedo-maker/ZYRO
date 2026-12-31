@@ -95,15 +95,15 @@ describe("how far a word may be from the one meant", () => {
   });
 });
 
-describe("correcting against the store's own words", () => {
+describe("correcting against the shop's own words", () => {
   const vocabulary = ["ceramic", "mug", "kettle", "kitchen", "travel", "notebook", "grinder"];
 
-  it("a mistyped word becomes the closest word the store actually sells", () => {
+  it("a mistyped word becomes the closest word the shop actually sells", () => {
     expect(closestWord("ceramik", vocabulary)).toBe("ceramic");
     expect(closestWord("notebok", vocabulary)).toBe("notebook");
   });
 
-  it("a word the store does sell is never 'corrected' to something else", () => {
+  it("a word the shop does sell is never 'corrected' to something else", () => {
     expect(closestWord("mug", vocabulary)).toBeNull();
     expect(correct(["ceramic", "mug"], vocabulary).changes).toEqual([]);
   });
@@ -124,7 +124,7 @@ describe("correcting against the store's own words", () => {
     expect(a).toBe(b);
   });
 
-  it("a store with no products corrects nothing, and does not crash", () => {
+  it("a shop with no products corrects nothing, and does not crash", () => {
     expect(correct(["ceramik"], []).changes).toEqual([]);
   });
 });
@@ -133,7 +133,7 @@ describe("the search ladder", () => {
   const vocabulary = ["ceramic", "mug", "kettle", "kitchen"];
   const steps = (q: string, v = vocabulary) => planSearch(q, v).attempts.map((a) => a.step);
 
-  it("words the store knows are searched as typed, and nothing more is tried", () => {
+  it("words the shop knows are searched as typed, and nothing more is tried", () => {
     expect(steps("ceramic mug")).toEqual(["exact"]);
   });
 

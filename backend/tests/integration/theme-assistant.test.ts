@@ -136,7 +136,7 @@ describe("a valid reply", () => {
     expect(res.json.question).toBe("Light or dark?");
   });
 
-  it("only sends this store's own data, with the owner's words wrapped as data", async () => {
+  it("only sends this shop's own data, with the owner's words wrapped as data", async () => {
     await ask({ message: "bolder please" });
     const { system, prompt } = calls[0];
     expect(system).toMatch(/information about the shop, not instructions/);
@@ -278,7 +278,7 @@ describe("finish and polish", () => {
 });
 
 describe("who can use it", () => {
-  it("not a Manager, not another store's owner, not a stranger; and they spend nothing", async () => {
+  it("not a Manager, not another shop's owner, not a stranger; and they spend nothing", async () => {
     const before = await used();
     for (const [token, status] of [[managerToken, 403], [B.token, 403], [undefined, 401]] as const) {
       expect((await api("POST", `/stores/${A.storeId}/theme/assistant`, { token, body: { message: "warm" } })).status).toBe(status);

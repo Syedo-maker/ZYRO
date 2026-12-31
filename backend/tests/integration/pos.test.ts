@@ -69,7 +69,7 @@ async function main() {
     check("cashier: the owner creates a new cashier account with a starting password (201)", madeCashier.status === 201 && madeCashier.json.email === cashierEmail);
     created.userIds.push(madeCashier.json.userId);
     const cashierLogin = await api("POST", "/auth/login", { body: { email: cashierEmail, password: "cashier-pass-1" } });
-    check("cashier: the new cashier can sign in", cashierLogin.status === 200 && !!cashierLogin.json.accessToken);
+    check("cashier: the new cashier can log in", cashierLogin.status === 200 && !!cashierLogin.json.accessToken);
     const cashier = { token: cashierLogin.json.accessToken as string, userId: madeCashier.json.userId as string };
 
     const managerEmail = `pos-manager-${suffix}@example.com`;
@@ -86,7 +86,7 @@ async function main() {
     check("cashier: staff cannot create staff (owner only, 403)", (await api("POST", `/stores/${A.storeId}/staff`, { token: manager.token, body: { email: `x-${suffix}@example.com`, password: "password123", permissions: ["pos_sell"] } })).status === 403);
 
     check("auth: no token is 401", (await api("GET", P("/session"))).status === 401);
-    check("auth: a user with no role at this store is 403", (await api("GET", P("/session"), { token: noSell.token })).status === 403);
+    check("auth: a user with no role at this shop is 403", (await api("GET", P("/session"), { token: noSell.token })).status === 403);
     await api("POST", `/stores/${A.storeId}/staff`, { token: A.token, body: { email: noSell.email, permissions: ["orders_write"] } });
     check("auth: staff without pos_sell cannot use the register (403)", (await api("GET", P("/products"), { token: noSell.token })).status === 403);
     const session = await api("GET", P("/session"), { token: cashier.token });
@@ -106,7 +106,7 @@ async function main() {
     const weird = await api("GET", P("/products?q=" + encodeURIComponent("(.*[")), { token: cashier.token });
     check("products: regex characters in a search are treated as text, not a pattern (200, none)", weird.status === 200 && weird.json.length === 0);
     check("products: an unknown SKU returns an empty list", (await api("GET", P("/products?code=nope"), { token: cashier.token })).json.length === 0);
-    check("products: another store's register cannot see this catalog", (await api("GET", `/stores/${B.storeId}/pos/products?q=widget`, { token: B.token })).json.length === 0);
+    check("products: another shop's register cannot see this catalog", (await api("GET", `/stores/${B.storeId}/pos/products?q=widget`, { token: B.token })).json.length === 0);
 
     // ---- Pricing and discount limits (nothing sold yet) ----
     const twoW1G = [{ productId: p1, quantity: 2 }, { productId: p2, quantity: 1 }];
@@ -142,7 +142,7 @@ async function main() {
     const shift1 = opened.json.id as string;
     check("shift: a second open shift at the same register is refused (409)", (await api("POST", P("/shift/open"), { token: manager.token, body: { openingFloat: 0 } })).status === 409);
     check("shift: the current shift is returned", (await api("GET", P("/shift"), { token: manager.token })).json.id === shift1);
-    check("shift: the other store has no open shift", (await api("GET", `/stores/${B.storeId}/pos/shift`, { token: B.token })).json === null);
+    check("shift: the other shop has no open shift", (await api("GET", `/stores/${B.storeId}/pos/shift`, { token: B.token })).json === null);
 
     // ---- Selling ----
     check("sale: payments that do not add up to the total are 400", (await sale(cashier.token, [{ productId: p1, quantity: 2 }], [cashPay(40)])).status === 400);
@@ -153,12 +153,12 @@ async function main() {
 
     const s1 = await sale(cashier.token, [{ productId: p1, quantity: 2 }], [cashPay(43.2, 50)]);
     check("sale: 2 widgets for cash 43.20, 50.00 handed over: completed POS sale, change 6.80", s1.status === 201 && s1.json.channel === "pos" && s1.json.status === "completed" && s1.json.total === 43.2 && s1.json.changeDue === 6.8 && s1.json.payments[0].tenderedAmount === 50, JSON.stringify(s1.json).slice(0, 200));
-    check("sale: it records the cashier, the shift and the store on the receipt", s1.json.cashier.name === "Riley Chen" && s1.json.shiftId === shift1 && s1.json.store.name === "POS a");
+    check("sale: it records the cashier, the shift and the shop on the receipt", s1.json.cashier.name === "Riley Chen" && s1.json.shiftId === shift1 && s1.json.store.name === "POS a");
     check("sale: stock came off the shelf (50 to 48)", (await stockOf(p1)) === 48);
 
     const s2 = await sale(cashier.token, [{ productId: p1, quantity: 1 }, { productId: p2, quantity: 1 }], [{ method: "card", amount: 12.1 }, cashPay(20, 20)]);
     check("sale: a split payment (card 12.10 + cash 20.00) totalling 32.10 works", s2.status === 201 && s2.json.total === 32.1 && s2.json.payments.length === 2 && s2.json.changeDue === 0);
-    check("sale: order numbers are sequential per store", s2.json.orderNumber === s1.json.orderNumber + 1);
+    check("sale: order numbers are sequential per shop", s2.json.orderNumber === s1.json.orderNumber + 1);
 
     const tamper = await api("POST", P("/sales"), { token: cashier.token, body: { items: [{ productId: p1, quantity: 1, price: 0.01, unitPrice: 0.01 }], price: 0.01, total: 0.01, payments: [{ method: "card", amount: 21.6 }] } });
     check("sale: a price sent by the client is ignored, the catalog price is charged", tamper.status === 201 && tamper.json.total === 21.6 && tamper.json.items[0].unitPrice === 20);
@@ -184,8 +184,8 @@ async function main() {
     const walkIn = await api("POST", P("/customers"), { token: cashier.token, body: { name: "Walk In", phone: "555-0199" } });
     check("customer: a customer with only a name and phone can be added (201)", walkIn.status === 201 && walkIn.json.email === null);
     check("customer: an empty customer is 400", (await api("POST", P("/customers"), { token: cashier.token, body: {} })).status === 400);
-    check("customer: another store's customer id cannot be attached to a sale (404)", (await sale(cashier.token, [{ productId: p2, quantity: 1 }], [cashPay(10.5)], { customerId: (await prismaUnscoped.customer.create({ data: { tenantId: B.storeId, name: "Other" } })).id })).status === 404);
-    check("customer: the other store cannot see this store's customers", (await api("GET", `/stores/${B.storeId}/pos/customers?q=dana`, { token: B.token })).json.length === 0);
+    check("customer: another shop's customer id cannot be attached to a sale (404)", (await sale(cashier.token, [{ productId: p2, quantity: 1 }], [cashPay(10.5)], { customerId: (await prismaUnscoped.customer.create({ data: { tenantId: B.storeId, name: "Other" } })).id })).status === 404);
+    check("customer: the other shop cannot see this shop's customers", (await api("GET", `/stores/${B.storeId}/pos/customers?q=dana`, { token: B.token })).json.length === 0);
 
     // ---- History and receipts ----
     const list = await api("GET", P("/sales?limit=100"), { token: cashier.token });
@@ -198,7 +198,7 @@ async function main() {
       createOrder({ tenantId: A.storeId, channel: "ONLINE", guestEmail: "o@example.com", items: [{ productId: p1, quantity: 1 }], payments: [{ method: "STRIPE", amount: 21.6, stripePaymentIntentId: `pi_pos_${suffix}` }] })
     );
     check("history: an online order is not a POS sale (404)", (await api("GET", P(`/sales/${online.id}`), { token: cashier.token })).status === 404);
-    check("history: another store cannot read this sale (404)", (await api("GET", `/stores/${B.storeId}/pos/sales/${s1.json.id}`, { token: B.token })).status === 404);
+    check("history: another shop cannot read this sale (404)", (await api("GET", `/stores/${B.storeId}/pos/sales/${s1.json.id}`, { token: B.token })).status === 404);
 
     // ---- Returns ----
     const itemOf = (saleJson: { items: { id: string; productId: string }[] }, productId: string) => saleJson.items.find((i) => i.productId === productId)!.id;
@@ -219,7 +219,7 @@ async function main() {
     check("return: restock false leaves the shelf alone (damaged goods)", (await stockOf(p1)) === stockBeforeR + 1);
     check("return: nothing is left to return (409)", (await ret(manager.token, s1.json.id, [{ orderItemId: s1Item, quantity: 1 }])).status === 409);
     check("return: a whole-order refund after partial returns is refused (409)", (await api("POST", `/stores/${A.storeId}/orders/${s1.json.id}/refund`, { token: manager.token, body: {} })).status === 409);
-    check("return: another store cannot return this sale (404)", (await api("POST", `/stores/${B.storeId}/pos/sales/${s1.json.id}/returns`, { token: B.token, body: { items: [{ orderItemId: s1Item, quantity: 1 }] } })).status === 404);
+    check("return: another shop cannot return this sale (404)", (await api("POST", `/stores/${B.storeId}/pos/sales/${s1.json.id}/returns`, { token: B.token, body: { items: [{ orderItemId: s1Item, quantity: 1 }] } })).status === 404);
 
     // rounding: three widgets, 1.01 off, returned one at a time; the parts must add up to the total
     const s3 = await sale(manager.token, [{ productId: p1, quantity: 3 }], [{ method: "card", amount: 63.71 }], { discount: { type: "fixed", value: 1.01, reason: "Damaged box" } });
@@ -246,8 +246,8 @@ async function main() {
     const held = await api("POST", P("/held"), { token: cashier.token, body: { label: "Lady in red", items: [{ productId: p1, quantity: 2 }, { productId: p2, quantity: 1 }], discount: { type: "percentage", value: 5, reason: "Birthday" }, customerId: danaId } });
     check("held: a cart is parked with a label (201)", held.status === 201 && held.json.label === "Lady in red" && held.json.itemCount === 3 && held.json.items[0].title === "Widget" && held.json.customerName === "Dana Lee");
     check("held: it appears in the list for any cashier", (await api("GET", P("/held"), { token: manager.token })).json.some((h: { id: string }) => h.id === held.json.id));
-    check("held: another store sees none", (await api("GET", `/stores/${B.storeId}/pos/held`, { token: B.token })).json.length === 0);
-    check("held: another store cannot resume it (404)", (await api("POST", `/stores/${B.storeId}/pos/held/${held.json.id}/resume`, { token: B.token })).status === 404);
+    check("held: another shop sees none", (await api("GET", `/stores/${B.storeId}/pos/held`, { token: B.token })).json.length === 0);
+    check("held: another shop cannot resume it (404)", (await api("POST", `/stores/${B.storeId}/pos/held/${held.json.id}/resume`, { token: B.token })).status === 404);
     const resumed = await api("POST", P(`/held/${held.json.id}/resume`), { token: manager.token });
     check("held: resuming returns the cart and discount", resumed.status === 200 && resumed.json.items.length === 2 && resumed.json.discount.value === 5);
     check("held: it can be resumed only once (second try is 404)", (await api("POST", P(`/held/${held.json.id}/resume`), { token: cashier.token })).status === 404);
@@ -318,7 +318,7 @@ async function main() {
     check("report: per-cashier totals name the cashier and add up", rep.json.byCashier.some((c: { name: string }) => c.name === "Riley Chen") && Math.abs(rep.json.byCashier.reduce((s: number, c: { net: number }) => s + c.net, 0) - rep.json.netSales) < 0.005);
     check("report: top items lists widgets first", rep.json.topItems[0].title === "Widget");
     check("report: every shift in the window appears with its variance", rep.json.shifts.length >= 3 && rep.json.shifts.some((s: { variance: number | null }) => s.variance === -2.5));
-    check("report: the other store sees none of it", (await api("GET", `/stores/${B.storeId}/pos/reports/daily?${window}`, { token: B.token })).json.salesCount === 0);
+    check("report: the other shop sees none of it", (await api("GET", `/stores/${B.storeId}/pos/reports/daily?${window}`, { token: B.token })).json.salesCount === 0);
 
     // ---- Settings ----
     check("settings: staff cannot change the discount limit (403)", (await api("PUT", P("/settings"), { token: manager.token, body: { maxCashierDiscountPercent: 50 } })).status === 403);
@@ -335,7 +335,7 @@ async function main() {
     check("database: two open shifts at one location cannot exist even by direct insert", await prismaUnscoped.posShift.create({ data: { tenantId: A.storeId, locationId: (await prismaUnscoped.location.findFirst({ where: { tenantId: A.storeId } }))!.id, openedByUserId: A.userId, openingFloat: "1.00" } }).then(() => false, () => true));
     const anyItem = await prismaUnscoped.orderItem.findFirst({ where: { order: { tenantId: A.storeId } } });
     check("database: returned quantity can never exceed the quantity sold", await prismaUnscoped.orderItem.update({ where: { id: anyItem!.id }, data: { returnedQuantity: anyItem!.quantity + 1 } }).then(() => false, () => true));
-    check("database: another store owns none of these records", (await prismaUnscoped.posShift.count({ where: { tenantId: B.storeId } })) === 0 && (await prismaUnscoped.orderReturn.count({ where: { tenantId: B.storeId } })) === 0 && (await prismaUnscoped.heldSale.count({ where: { tenantId: B.storeId } })) === 0);
+    check("database: another shop owns none of these records", (await prismaUnscoped.posShift.count({ where: { tenantId: B.storeId } })) === 0 && (await prismaUnscoped.orderReturn.count({ where: { tenantId: B.storeId } })) === 0 && (await prismaUnscoped.heldSale.count({ where: { tenantId: B.storeId } })) === 0);
   } finally {
     await Product.deleteMany({ storeId: { $in: created.tenantIds } });
     for (const t of created.tenantIds) await prismaUnscoped.tenant.deleteMany({ where: { id: t } });
@@ -352,13 +352,13 @@ afterAll(() => restoreEnv());
 
 declare([
   "cashier: the owner creates a new cashier account with a starting password (201)",
-  "cashier: the new cashier can sign in",
+  "cashier: the new cashier can log in",
   "cashier: a password for an email that already has an account is refused (400)",
   "cashier: an unknown email with no password is 404 (existing behaviour kept)",
   "cashier: a too-short starting password is 400",
   "cashier: staff cannot create staff (owner only, 403)",
   "auth: no token is 401",
-  "auth: a user with no role at this store is 403",
+  "auth: a user with no role at this shop is 403",
   "auth: staff without pos_sell cannot use the register (403)",
   "session: the cashier sees their own permissions (sell yes, refunds no)",
   "session: the owner is flagged and has every permission",
@@ -367,7 +367,7 @@ declare([
   "products: part of a title finds it, case-insensitively",
   "products: regex characters in a search are treated as text, not a pattern (200, none)",
   "products: an unknown SKU returns an empty list",
-  "products: another store's register cannot see this catalog",
+  "products: another shop's register cannot see this catalog",
   "quote: subtotal 50.50, tax 8% on the taxable 40.00 only (3.20), total 53.70",
   "quote: a 10% discount lowers the taxable base too (total 48.33)",
   "discount: a cashier cannot give 25% (limit is 20%): 403 with a clear reason",
@@ -386,17 +386,17 @@ declare([
   "shift: the cashier opens a shift with a 100.00 float (201)",
   "shift: a second open shift at the same register is refused (409)",
   "shift: the current shift is returned",
-  "shift: the other store has no open shift",
+  "shift: the other shop has no open shift",
   "sale: payments that do not add up to the total are 400",
   "sale: cash handed over less than the cash payment is 400",
   "sale: a tendered amount on a card payment is 400",
   "sale: an unknown payment method is 400",
   "sale: not enough stock is 409 and nothing is taken",
   "sale: 2 widgets for cash 43.20, 50.00 handed over: completed POS sale, change 6.80",
-  "sale: it records the cashier, the shift and the store on the receipt",
+  "sale: it records the cashier, the shift and the shop on the receipt",
   "sale: stock came off the shelf (50 to 48)",
   "sale: a split payment (card 12.10 + cash 20.00) totalling 32.10 works",
-  "sale: order numbers are sequential per store",
+  "sale: order numbers are sequential per shop",
   "sale: a price sent by the client is ignored, the catalog price is charged",
   "idempotency: submitting the same sale twice returns the first one (201 then 200)",
   "idempotency: stock was deducted once",
@@ -406,15 +406,15 @@ declare([
   "customer: search by name, email and phone all find her",
   "customer: a customer with only a name and phone can be added (201)",
   "customer: an empty customer is 400",
-  "customer: another store's customer id cannot be attached to a sale (404)",
-  "customer: the other store cannot see this store's customers",
+  "customer: another shop's customer id cannot be attached to a sale (404)",
+  "customer: the other shop cannot see this shop's customers",
   "history: lists only POS sales",
   "history: search by order number",
   "history: search by customer name",
   "history: a date range that excludes everything is empty",
   "receipt: a sale can be fetched by id with store, cashier and change",
   "history: an online order is not a POS sale (404)",
-  "history: another store cannot read this sale (404)",
+  "history: another shop cannot read this sale (404)",
   "return: a cashier without the refunds permission cannot take items back (403)",
   "return: an empty return is 400",
   "return: an item from a different sale is 400",
@@ -426,7 +426,7 @@ declare([
   "return: restock false leaves the shelf alone (damaged goods)",
   "return: nothing is left to return (409)",
   "return: a whole-order refund after partial returns is refused (409)",
-  "return: another store cannot return this sale (404)",
+  "return: another shop cannot return this sale (404)",
   "discount: a fixed 1.01 off three widgets gives 63.71 and records the reason",
   "return: three single returns of a discounted sale add up to exactly what was paid",
   "return: two simultaneous returns of the same unit: one wins (201), one is refused (409)",
@@ -434,8 +434,8 @@ declare([
   "refund: a whole POS sale can still be refunded from the orders screen",
   "held: a cart is parked with a label (201)",
   "held: it appears in the list for any cashier",
-  "held: another store sees none",
-  "held: another store cannot resume it (404)",
+  "held: another shop sees none",
+  "held: another shop cannot resume it (404)",
   "held: resuming returns the cart and discount",
   "held: it can be resumed only once (second try is 404)",
   "held: a parked cart can be discarded (204)",
@@ -460,7 +460,7 @@ declare([
   "report: per-cashier totals name the cashier and add up",
   "report: top items lists widgets first",
   "report: every shift in the window appears with its variance",
-  "report: the other store sees none of it",
+  "report: the other shop sees none of it",
   "settings: staff cannot change the discount limit (403)",
   "settings: over 100 is 400",
   "settings: the owner sets the limit to 5%",
@@ -469,5 +469,5 @@ declare([
   /^ledger: stock movements add up to the shelf count \(.*\)$/,
   "database: two open shifts at one location cannot exist even by direct insert",
   "database: returned quantity can never exceed the quantity sold",
-  "database: another store owns none of these records",
+  "database: another shop owns none of these records",
 ]);

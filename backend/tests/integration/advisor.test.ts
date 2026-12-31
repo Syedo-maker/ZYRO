@@ -109,7 +109,7 @@ afterAll(async () => {
 describe("this week's tip", () => {
   let tip: Awaited<ReturnType<typeof check>>;
 
-  it("the store's real figures fire the right checks: a best seller running low, the sales rise, the AI allowance", async () => {
+  it("the shop's real figures fire the right checks: a best seller running low, the sales rise, the AI allowance", async () => {
     tip = await check(A.storeId);
     expect(tip).not.toBeNull();
     expect(tip!.topics.map((t) => t.key)).toEqual(["best_seller_low_stock", "sales_up", "ai_quota_high"]);
@@ -132,7 +132,7 @@ describe("this week's tip", () => {
     expect(call.prompt).not.toMatch(/shopper\d/);
   });
 
-  it("the platform pays: the store's AI allowance and token counts are untouched; the cost is recorded on the tip", async () => {
+  it("the platform pays: the shop's AI allowance and token counts are untouched; the cost is recorded on the tip", async () => {
     const quota = await prismaUnscoped.aiUsageQuota.findFirst({ where: { tenantId: A.storeId, month } });
     expect(quota).toMatchObject({ generationsUsed: 13, inputTokens: 0, outputTokens: 0 });
     const row = await prismaUnscoped.growthTip.findFirst({ where: { id: tip!.id } });
@@ -181,7 +181,7 @@ describe("the merchant's controls", () => {
     expect(after?.id).not.toBe(shown.id);
   });
 
-  it("another store cannot dismiss or see this store's tips (404, 403)", async () => {
+  it("another shop cannot dismiss or see this shop's tips (404, 403)", async () => {
     const tipId = (await prismaUnscoped.growthTip.findFirst({ where: { tenantId: A.storeId } }))!.id;
     expect((await api("POST", `/stores/B/advisor/tips/${tipId}/dismiss`.replace("/B/", `/${B.storeId}/`), { token: B.token })).status).toBe(404);
     expect((await api("GET", `/stores/${A.storeId}/advisor`, { token: B.token })).status).toBe(403);
@@ -217,7 +217,7 @@ describe("isolation and the weekly run", () => {
     expect(bCalls.every((c) => !/wedding season.*Chai/.test(c.prompt))).toBe(true);
   });
 
-  it("the weekly run goes through every store with tips on, and one store's check never stops the rest", async () => {
+  it("the weekly run goes through every shop with tips on, and one shop's check never stops the rest", async () => {
     // Limited to this test's own stores: a test must never write tips onto real stores.
     const outcome = await advisorService.runAll(new Date(Date.now() + 28 * DAY), [A.storeId, B.storeId]);
     expect(outcome.stores).toBe(2);

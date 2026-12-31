@@ -192,7 +192,7 @@ export function aggregate(rows: SalesRow[], opts: AggregateOptions = DEFAULT_OPT
 
 /** How many stores, as merchants see it: a band, never the exact count. */
 export function storeBand(count: number, minStores: number): string {
-  if (count >= 25) return "25 or more stores";
-  if (count >= 10) return "10 to 24 stores";
-  return `${minStores} or more stores`;
+  if (count >= 25) return "25 or more shops";
+  if (count >= 10) return "10 to 24 shops";
+  return `${minStores} or more shops`;
 }

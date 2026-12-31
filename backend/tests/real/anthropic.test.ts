@@ -34,7 +34,7 @@ describe("the real Anthropic API", () => {
     const result = await provider.generate({
       model,
       system: "You write one short, plain sentence and nothing else.",
-      prompt: "Describe a ceramic coffee mug for an online store listing.",
+      prompt: "Describe a ceramic coffee mug for an online shop listing.",
       // As small as the smallest real task (auto-tag uses 100): with thinking on, the reply would not fit.
       maxTokens: 100,
     });

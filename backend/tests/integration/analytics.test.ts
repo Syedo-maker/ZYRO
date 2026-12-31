@@ -198,7 +198,7 @@ async function main() {
     check("permissions: no token is 401", (await api("GET", `/stores/${A.storeId}/analytics/summary`)).status === 401);
     check("permissions: a cashier (pos_sell only) is 403", (await S(`?${WINDOW}`, cashier)).status === 403);
     check("permissions: staff with analytics_read can read it", (await S(`?${WINDOW}`, analyst)).status === 200);
-    check("permissions: someone with no role at the store is 403", (await S(`?${WINDOW}`, outsider.token)).status === 403);
+    check("permissions: someone with no role at the shop is 403", (await S(`?${WINDOW}`, outsider.token)).status === 403);
     const bad = async (q: string) => (await S(q)).status;
     check("validation: only 'from', or only 'to', is 400", (await bad("?from=2026-08-01T00:00:00Z")) === 400 && (await bad("?to=2026-08-01T00:00:00Z")) === 400);
     check("validation: 'to' not after 'from' is 400", (await bad("?from=2026-08-02T00:00:00Z&to=2026-08-01T00:00:00Z")) === 400 && (await bad("?from=2026-08-01T00:00:00Z&to=2026-08-01T00:00:00Z")) === 400);
@@ -224,8 +224,8 @@ async function main() {
     await getRedis().del(cacheKey);
     check("cache: once the entry is gone (or after 5 minutes) fresh figures appear", (await S("")).json.totals.orders === defaultOrders + 1);
     const asAnalyst = await S("", analyst);
-    check("cache: analysts share the store's cache entry", asAnalyst.json.cached === true);
-    check("cache: another store's default request has its own entry and its own numbers", (await S("", B.token, B.storeId)).json.totals.orders === 0);
+    check("cache: analysts share the shop's cache entry", asAnalyst.json.cached === true);
+    check("cache: another shop's default request has its own entry and its own numbers", (await S("", B.token, B.storeId)).json.totals.orders === 0);
 
     const redis = getRedis();
     const realGet = redis.get.bind(redis);
@@ -320,7 +320,7 @@ declare([
   "permissions: no token is 401",
   "permissions: a cashier (pos_sell only) is 403",
   "permissions: staff with analytics_read can read it",
-  "permissions: someone with no role at the store is 403",
+  "permissions: someone with no role at the shop is 403",
   "validation: only 'from', or only 'to', is 400",
   "validation: 'to' not after 'from' is 400",
   "validation: more than 366 days is 400, exactly 366 is fine",
@@ -330,8 +330,8 @@ declare([
   "cache: the first answer is stored in Redis for 5 minutes",
   "cache: the next request is served from the cache (same numbers, marked cached), so a sale a moment ago is not in it yet",
   "cache: once the entry is gone (or after 5 minutes) fresh figures appear",
-  "cache: analysts share the store's cache entry",
-  "cache: another store's default request has its own entry and its own numbers",
+  "cache: analysts share the shop's cache entry",
+  "cache: another shop's default request has its own entry and its own numbers",
   "cache: if Redis is down the dashboard still answers with fresh, correct figures",
   /^speed: a 364-day report over .* orders answers in under 1\.5 seconds$/,
   "scale: every order is counted, split 1/3 in-store and 2/3 online, and the money adds up",

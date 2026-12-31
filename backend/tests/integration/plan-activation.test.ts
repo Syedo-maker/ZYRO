@@ -123,7 +123,7 @@ describe("a provisional plan", () => {
     expect(plan.definition.maxProducts).toBe(1000);
   });
 
-  it("has no grace period: a minute after it ends, the store is on Free", async () => {
+  it("has no grace period: a minute after it ends, the shop is on Free", async () => {
     const { storeId } = stores.aed;
     await prismaUnscoped.tenant.update({ where: { id: storeId }, data: { planExpiresAt: new Date(Date.now() - 60_000) } });
     expect((await getTenantPlan(storeId)).tier).toBe("FREE");
@@ -135,7 +135,7 @@ describe("a provisional plan", () => {
 });
 
 describe("the billing currency", () => {
-  it("follows the store until chosen: PKR stays PKR, anything else is USD", async () => {
+  it("follows the shop until chosen: PKR stays PKR, anything else is USD", async () => {
     expect(await currency.billingCurrencyFor(stores.pkr.userId, "PKR")).toEqual({ currency: "PKR", locked: false, choices: ["PKR", "USD"] });
     expect((await currency.billingCurrencyFor(stores.aed.userId, "AED")).currency).toBe("USD");
   });

@@ -121,7 +121,7 @@ describe("cart_merge, the one endpoint whose door is the cart chain", () => {
     expect(res.body).not.toHaveProperty("lines");
   });
 
-  it("refuses a guest who is not signed in, however valid their guest session is", async () => {
+  it("refuses a guest who is not logged in, however valid their guest session is", async () => {
     const res = await request(app)
       .post("/api/v1/stores/role-check/cart/merge")
       .set("Content-Type", "application/json")

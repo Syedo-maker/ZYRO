@@ -9,7 +9,7 @@ it.each([
   expect(tenantIdFromPath(path)).toBe(id);
 });
 
-it.each(["/api/v1/stores", "/api/v1/stores/categories", "/api/v1/plans", "/health", "/api/v1/stores/../etc/passwd"])("%s names no store", (path) => {
+it.each(["/api/v1/stores", "/api/v1/stores/categories", "/api/v1/plans", "/health", "/api/v1/stores/../etc/passwd"])("%s names no shop", (path) => {
   expect(tenantIdFromPath(path)).toBeUndefined();
 });
 
