@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { buttonStyles } from '../../components/ui/Button'
 import { demoApi, type DemoExample, type DemoResult } from '../../lib/demoApi'
 
 /**
@@ -16,16 +17,12 @@ import { demoApi, type DemoExample, type DemoResult } from '../../lib/demoApi'
  * which are not search volumes; they are never sent here, so there is nothing to misread.
  */
 
-const CARD_STAGGER_MS = 140
-
 export function TrendingDemo() {
   const [examples, setExamples] = useState<DemoExample[]>([])
   const [phrase, setPhrase] = useState('')
   const [result, setResult] = useState<DemoResult | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  /** Drives the one-by-one card entrance; bumped on every new answer so the stagger replays. */
-  const [run, setRun] = useState(0)
   const liveRegion = useRef<HTMLParagraphElement>(null)
 
   useEffect(() => {
@@ -50,7 +47,6 @@ export function TrendingDemo() {
     try {
       const answer = await demoApi.suggest(nextPhrase, category)
       setResult(answer)
-      setRun((n) => n + 1)
     } catch {
       setError('The demo could not be reached just now. Everything else on this page still works.')
     } finally {
@@ -66,14 +62,14 @@ export function TrendingDemo() {
   }
 
   return (
-    <section aria-labelledby="demo-heading" className="w-full rounded-3xl border border-border bg-surface/90 p-5 text-text shadow-lg backdrop-blur sm:p-6">
+    <section aria-labelledby="demo-heading" className="w-full rounded-3xl border border-border bg-surface/90 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="demo-heading" className="font-display text-lg font-bold">
           Try it now
         </h2>
-        <span className="rounded-full border border-accent-ink/30 bg-accent/10 px-3 py-1 text-xs font-semibold text-accent-ink">Trending in Pakistan</span>
+        <span className="text-sm text-text-secondary">Trending in Pakistan</span>
       </div>
-      <p className="mt-2 text-sm text-text-secondary">Type something you sell. This is the same AI that helps you write a listing.</p>
+      <p className="mt-1 text-sm text-text-secondary">Type something you sell.</p>
 
       <form onSubmit={submit} className="mt-4 flex flex-col gap-2 sm:flex-row">
         <label htmlFor="demo-phrase" className="sr-only">
@@ -90,7 +86,7 @@ export function TrendingDemo() {
         <button
           type="submit"
           disabled={loading || phrase.trim().length < 2}
-          className="h-11 shrink-0 rounded-full bg-accent px-6 text-sm font-bold text-on-accent transition-[background-color,box-shadow] duration-200 hover:bg-accent-hover hover:shadow-glow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60"
+          className={buttonStyles({ variant: 'secondary' })}
         >
           {loading ? 'Thinking…' : 'Suggest'}
         </button>
@@ -104,7 +100,7 @@ export function TrendingDemo() {
               key={ex.phrase}
               type="button"
               onClick={() => void ask(ex.phrase, ex.category)}
-              className="rounded-full border border-border-input px-2.5 py-1 text-xs font-medium text-text transition-colors hover:border-text hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              className="min-h-8 rounded-md bg-subtle px-2.5 text-xs font-medium text-text hover:bg-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               {ex.phrase}
             </button>
@@ -118,7 +114,7 @@ export function TrendingDemo() {
       </p>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-control bg-surface px-3.5 py-2.5 text-sm text-accent-ink">
+        <p role="alert" className="mt-4 text-sm text-danger">
           {error}
         </p>
       )}
@@ -129,7 +125,7 @@ export function TrendingDemo() {
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="text-xs font-semibold text-text-muted">Popular searches:</span>
               {result.keywords.slice(0, 6).map((word) => (
-                <span key={word} className="rounded-full bg-subtle px-2.5 py-0.5 text-xs font-medium text-text">
+                <span key={word} className="text-xs font-medium text-text">
                   {word}
                 </span>
               ))}
@@ -140,17 +136,16 @@ export function TrendingDemo() {
             </p>
           )}
 
-          <ul role="list" className="flex flex-col gap-2.5">
+          <ul role="list" className="divide-y divide-border border-t border-border">
             {result.suggestions.map((s, i) => (
               <li
-                key={`${run}-${i}`}
-                className="rounded-control bg-surface p-3.5 motion-safe:animate-[demoCardIn_480ms_ease-out_both]"
-                style={{ animationDelay: `${i * CARD_STAGGER_MS}ms` }}
+                key={i}
+                className="py-3"
               >
                 <p className="font-display text-sm font-bold">{s.title}</p>
-                <p className="mt-1 text-sm text-text-secondary">{s.description}</p>
+                <p className="mt-1 line-clamp-2 text-sm text-text-secondary">{s.description}</p>
                 {s.keywordsUsed.length > 0 && (
-                  <p className="mt-2 text-xs font-medium text-accent-ink">Uses popular searches: {s.keywordsUsed.join(', ')}</p>
+                  <p className="mt-1 text-xs text-text-muted">Uses popular searches: {s.keywordsUsed.join(', ')}</p>
                 )}
               </li>
             ))}
@@ -164,7 +159,7 @@ export function TrendingDemo() {
               : result.origin === 'live'
                 ? 'Written just now, from what people are really searching for.'
                 : result.origin === 'cached'
-                  ? 'Someone asked for this one already, so it came from the cache.'
+                  ? 'Written earlier for the same product.'
                   : 'A prepared example, written by the same AI. Type your own product above to see it work live.'}
           </p>
         </div>

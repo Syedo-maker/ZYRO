@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Alert } from '../../components/ui/Alert'
-import { Button } from '../../components/ui/Button'
+import { Button, rowActionStyles } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { formatMoney } from '../../lib/format'
 import { errorMessage, shippingZonesApi } from '../../lib/ordersApi'
@@ -28,7 +28,7 @@ function ZoneForm({ initial, onSave, onCancel }: { initial?: ShippingZone; onSav
 
   return (
     <form onSubmit={(e) => void submit(e)} className="mb-4 grid grid-cols-1 gap-3 rounded-control bg-bg p-4 sm:grid-cols-[1.5fr_1fr_1fr_auto] sm:items-end">
-      <Input id="zone-name" label="Zone name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
+      <Input id="zone-name" label="Name" value={name} onChange={(e) => setName(e.target.value)} maxLength={100} required />
       <Input id="zone-region" label="Region" value={region} onChange={(e) => setRegion(e.target.value)} maxLength={100} required />
       <Input id="zone-rate" label="Rate" type="number" min="0" step="0.01" value={rate} onChange={(e) => setRate(e.target.value)} required />
       <div className="flex gap-2">
@@ -70,7 +70,7 @@ export function ShippingZonesPanel({ storeId, currency }: { storeId: string; cur
   }
 
   async function remove(zone: ShippingZone) {
-    if (!confirm(`Delete the "${zone.name}" shipping zone? Orders already placed are not affected.`)) return
+    if (!confirm(`Delete the "${zone.name}" delivery area? Orders already placed are not affected.`)) return
     setError(null)
     try {
       await shippingZonesApi.remove(storeId, zone.id)
@@ -81,11 +81,11 @@ export function ShippingZonesPanel({ storeId, currency }: { storeId: string; cur
   }
 
   return (
-    <section aria-labelledby="zones-heading" className="rounded-lg border border-border bg-surface p-5">
+    <section aria-labelledby="zones-heading" className="rounded-2xl border border-border bg-surface p-5">
       <div className="mb-3.5 flex items-center justify-between">
-        <h2 id="zones-heading" className="text-sm font-bold">Shipping zones</h2>
+        <h2 id="zones-heading" className="text-base font-semibold">Delivery areas</h2>
         {editing.mode === 'closed' && (
-          <Button variant="secondary" className="h-9 text-[13px]" onClick={() => setEditing({ mode: 'create' })}>+ Add zone</Button>
+          <Button onClick={() => setEditing({ mode: 'create' })}>Add delivery area</Button>
         )}
       </div>
       {error && <div className="mb-3"><Alert>{error}</Alert></div>}
@@ -101,16 +101,16 @@ export function ShippingZonesPanel({ storeId, currency }: { storeId: string; cur
       {zones === null && <p className="text-sm text-text-secondary">Loading…</p>}
       {zones?.length === 0 && (
         <p className="py-4 text-sm text-text-secondary">
-          No shipping zones yet. Shoppers are not charged for shipping until you add one.
+          No delivery areas yet. Until you add one, delivery is free.
         </p>
       )}
       {zones && zones.length > 0 && (
-        <table className="w-full text-left text-[13px]">
+        <table className="w-full text-left text-sm">
           <thead>
-            <tr className="text-[11px] font-bold text-text-muted">
-              <th scope="col" className="pb-2 font-bold">ZONE</th>
-              <th scope="col" className="pb-2 font-bold">REGION</th>
-              <th scope="col" className="pb-2 font-bold">RATE</th>
+            <tr className="text-text-secondary">
+              <th scope="col" className="pb-2 font-medium">Name</th>
+              <th scope="col" className="pb-2 font-medium">Region</th>
+              <th scope="col" className="pb-2 font-medium">Rate</th>
               <th scope="col" className="pb-2"><span className="sr-only">Actions</span></th>
             </tr>
           </thead>
@@ -119,10 +119,10 @@ export function ShippingZonesPanel({ storeId, currency }: { storeId: string; cur
               <tr key={z.id} className="border-t border-border">
                 <td className="py-2">{z.name}</td>
                 <td className="py-2">{z.region}</td>
-                <td className="py-2 font-semibold">{formatMoney(z.rateAmount, currency)}</td>
+                <td className="py-2 tabular-nums">{formatMoney(z.rateAmount, currency)}</td>
                 <td className="py-2 text-right">
-                  <button type="button" onClick={() => setEditing({ mode: 'edit', zone: z })} className="mr-3 text-xs font-semibold text-brand-ink">Edit</button>
-                  <button type="button" onClick={() => void remove(z)} className="text-xs font-semibold text-danger">Delete</button>
+                  <button type="button" onClick={() => setEditing({ mode: 'edit', zone: z })} aria-label={`Edit ${z.name}`} className={`mr-4 ${rowActionStyles()}`}>Edit</button>
+                  <button type="button" onClick={() => void remove(z)} aria-label={`Delete ${z.name}`} className={rowActionStyles('danger')}>Delete</button>
                 </td>
               </tr>
             ))}

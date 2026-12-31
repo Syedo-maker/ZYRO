@@ -76,7 +76,7 @@ export function OrderConfirmationPage() {
   }, [store.id, sessionId])
 
   const shopLink = (
-    <Link to={`/store/${store.id}`} className="text-[13px] font-semibold text-brand-ink hover:text-brand-ink-hover">
+    <Link to={`/store/${store.id}`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
       Continue shopping
     </Link>
   )
@@ -122,12 +122,12 @@ export function OrderConfirmationPage() {
           <Check aria-hidden="true" className="h-[30px] w-[30px] text-success" strokeWidth={2.4} />
         </div>
         <h1 className="font-display text-[22px] font-bold">Order confirmed</h1>
-        <p className="text-[13px] leading-relaxed text-text-secondary">
+        <p className="text-sm leading-relaxed text-text-secondary">
           Thanks{order.shippingName ? `, ${order.shippingName.split(' ')[0]}` : ''}. Your order has been placed.
           {order.email ? ` Stripe will email a receipt to ${order.email}.` : ''}
         </p>
 
-        <dl className="mt-2 flex w-full flex-col gap-2.5 rounded-xl bg-bg p-[18px] text-left text-[13px]">
+        <dl className="mt-2 flex w-full flex-col gap-2.5 rounded-xl bg-bg p-[18px] text-left text-sm">
           <div className="flex justify-between"><dt className="text-text-muted">Order number</dt><dd className="font-bold">#{order.orderNumber}</dd></div>
           <div className="flex justify-between"><dt className="text-text-muted">Total paid</dt><dd className="font-bold">{formatMoney(order.total, order.currency)}</dd></div>
           {order.savings > 0 && (
@@ -136,7 +136,7 @@ export function OrderConfirmationPage() {
           <div className="flex items-center justify-between"><dt className="text-text-muted">Status</dt><dd><OrderStatusBadge status={order.status} /></dd></div>
         </dl>
 
-        <ul className="w-full divide-y divide-border text-left text-[13px]">
+        <ul className="w-full divide-y divide-border text-left text-sm">
           {order.items.map((i, idx) => (
             <li key={idx} className="flex justify-between py-2">
               <span>{i.title} <span className="text-text-muted">× {i.quantity}</span></span>
@@ -158,7 +158,7 @@ export function OrderConfirmationPage() {
           refunded in full; it can take 5 to 10 days to show on your statement. Your cart is still saved, with the
           sold-out item marked so you can adjust it.
         </p>
-        <Link to={`/store/${store.id}/cart`} className="text-[13px] font-semibold text-brand-ink hover:text-brand-ink-hover">
+        <Link to={`/store/${store.id}/cart`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
           Review your cart
         </Link>
         {shopLink}
@@ -176,7 +176,7 @@ export function OrderConfirmationPage() {
           ? 'You have not been charged, and your cart is still saved.'
           : 'Your cart is still saved. If you see a charge on your statement, contact the store and mention this page.'}
       </p>
-      <Link to={`/store/${store.id}/cart`} className="text-[13px] font-semibold text-brand-ink hover:text-brand-ink-hover">
+      <Link to={`/store/${store.id}/cart`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
         Back to cart
       </Link>
     </Card>

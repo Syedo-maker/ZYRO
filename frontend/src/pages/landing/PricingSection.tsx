@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { buttonStyles } from '../../components/ui/Button'
-import { Reveal } from './Reveal'
 import { plansApi } from '../../lib/billingApi'
 import { landingPaymentsNote, landingPlanLink, type PaymentsAvailable } from '../../lib/planButtons'
 import { useAuth } from '../../context/AuthContext'
@@ -28,7 +27,7 @@ const PKR_PER_USD = 280
 
 const approxPkr = (priceCents: number) => {
   const rupees = (priceCents / 100) * PKR_PER_USD
-  return `about Rs ${Math.round(rupees / 50) * 50}`
+  return `about Rs ${(Math.round(rupees / 50) * 50).toLocaleString('en-US')}`
 }
 
 /** What each plan gives, in words, built from the plan's own numbers. */
@@ -47,18 +46,17 @@ function PricingCard({ plan, featured, href }: { plan: PlanInfo; featured: boole
   const free = plan.priceCents === 0
   return (
     <div
-      className={`flex h-full flex-col gap-5 rounded-2xl border p-6 ${
-        featured ? 'border-accent-ink/70 bg-surface-2 text-text shadow-glow' : 'border-border bg-surface text-text'
+      className={`flex h-full flex-col gap-5 rounded-2xl border bg-surface p-6 ${
+        featured ? 'border-brand-ink' : 'border-border'
       }`}
     >
       <div>
         <div className="flex items-center gap-2">
-          <h3 className="font-display text-xl font-extrabold">{plan.name}</h3>
-          {featured && <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent">Most popular</span>}
+          <h3 className="text-xl font-bold">{plan.name}</h3>
         </div>
 
         <p className="mt-4 flex flex-wrap items-baseline gap-x-2">
-          <span className="font-display text-4xl font-extrabold">{free ? 'Free' : `$${plan.priceCents / 100}`}</span>
+          <span className="text-4xl font-bold">{free ? 'Free' : `$${plan.priceCents / 100}`}</span>
           {!free && <span className="text-sm text-text-muted">per month</span>}
         </p>
         {!free && (
@@ -114,17 +112,13 @@ export function PricingSection() {
   }, [])
 
   return (
-    <section id="pricing" className="bg-bg py-16 lg:py-24">
+    <section id="pricing" className="scroll-mt-16 border-t border-border py-16 lg:py-24">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <h2 className="max-w-2xl font-serif text-h1 font-normal tracking-tight text-text">
-            Start free. Pay only when it is <em className="italic text-accent-ink">worth it</em>.
-          </h2>
+          <h2 className="font-serif text-h1 font-normal tracking-tight">Pricing</h2>
           <p className="mt-4 max-w-2xl text-base text-text-secondary">
-            Every plan includes the AI, the counter sales and everything in the list above. Paid plans raise the limits.
+            Every plan has every feature. Paid plans raise the limits.
             {payments && ` ${landingPaymentsNote(payments)}`}
           </p>
-        </Reveal>
 
         {plans === null ? (
           <p className="mt-10 text-sm text-text-muted">
@@ -136,22 +130,14 @@ export function PricingSection() {
           </p>
         ) : (
           <ul role="list" className="mt-10 grid gap-5 lg:grid-cols-3">
-            {plans.map((plan, i) => (
+            {plans.map((plan) => (
               <li key={plan.tier}>
-                <Reveal delayMs={i * 90} className="h-full">
-                  <PricingCard plan={plan} featured={plan.tier === 'PRO'} href={landingPlanLink(signedInOwner)} />
-                </Reveal>
+                  <PricingCard plan={plan} featured={plan.priceCents === 0} href={landingPlanLink(signedInOwner)} />
               </li>
             ))}
           </ul>
         )}
 
-        <Reveal delayMs={140}>
-          <p className="mt-6 text-sm text-text-muted">
-            Run out of AI for the month? Carry on without it, wait for the reset, or buy a one-off pack. Nothing stops working and nothing
-            is charged automatically.
-          </p>
-        </Reveal>
       </div>
     </section>
   )

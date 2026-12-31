@@ -59,7 +59,7 @@ export function DailySummaryPage() {
         <h1 className="font-display text-xl font-bold">Daily summary</h1>
         <div className="flex items-end gap-3 print:hidden">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="summary-date" className="text-xs font-semibold text-text-secondary">
+            <label htmlFor="summary-date" className="text-sm font-medium text-text">
               Day
             </label>
             <input

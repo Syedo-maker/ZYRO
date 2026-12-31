@@ -176,12 +176,10 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <h2 className="font-display text-base font-bold">{initial ? `Edit ${initial.title}` : 'Add product'}</h2>
+    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       {prefill && !initial && (
         <Alert tone="info">
-          Started from Product Scout: a suggested name, category and draft description from what is selling across ZYRO. Check them, add your own
-          details and set your price. Nothing is published until you save.
+          Started from a trending product. Check the name and description, and set your price.
         </Alert>
       )}
 
@@ -210,7 +208,7 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
       <Input id="title" label="Title" required value={title} onChange={(e) => setTitle(e.target.value)} />
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="description" className="text-xs font-semibold text-text-secondary">
+        <label htmlFor="description" className="text-sm font-medium text-text">
           Description
         </label>
         <textarea
@@ -239,7 +237,7 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
         />
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="discountValue" className="text-xs font-semibold text-text-secondary">
+          <label htmlFor="discountValue" className="text-sm font-medium text-text">
             Discount (optional)
           </label>
           <div className="flex gap-2">
@@ -268,7 +266,7 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
                   aria-pressed={discountType === t}
                   aria-label={t === 'amount' ? `Discount in ${currency}` : 'Discount in percent'}
                   onClick={() => switchDiscount(t)}
-                  className={`h-9 min-w-11 rounded-lg px-3 text-sm font-semibold ${discountType === t ? 'bg-brand text-on-brand' : 'text-text-secondary hover:text-text'}`}
+                  className={`h-9 min-w-11 rounded-lg px-3 text-sm font-semibold ${discountType === t ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`}
                 >
                   {t === 'amount' ? currencySymbol(currency) : '%'}
                 </button>
@@ -303,7 +301,7 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
       <StockStepper id="stock" label="Stock" value={stock} onChange={setStock} />
 
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="category" className="text-xs font-semibold text-text-secondary">
+        <label htmlFor="category" className="text-sm font-medium text-text">
           Category
         </label>
         {categories !== null && categories.filter((c) => c.active).length === 0 ? (
@@ -365,7 +363,7 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
       </label>
 
       <div className="flex flex-col gap-1.5">
-        <span className="text-xs font-semibold text-text-secondary">Images</span>
+        <span className="text-sm font-medium text-text">Images</span>
         <div className="flex gap-2 flex-wrap">
           {images.map((url) => (
             <div key={url} className="relative w-16 h-16 rounded-lg overflow-hidden border border-border">
@@ -374,7 +372,7 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
                 type="button"
                 aria-label="Remove image"
                 onClick={() => setImages((prev) => prev.filter((u) => u !== url))}
-                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-bg/80 text-text text-[10px] leading-4"
+                className="absolute top-0.5 right-0.5 w-4 h-4 rounded-full bg-bg/80 text-text text-xs leading-4"
               >
                 ×
               </button>
@@ -444,7 +442,8 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
         <Button type="button" variant="secondary" className="flex-1" onClick={onCancel}>
           Cancel
         </Button>
-        <Button type="submit" className="flex-1" disabled={submitting || uploading}>
+        {/* The category is picked from the loaded list, so a save before it arrives would be refused. */}
+        <Button type="submit" className="flex-1" disabled={submitting || uploading || categories === null}>
           {submitting ? 'Saving…' : 'Save'}
         </Button>
       </div>

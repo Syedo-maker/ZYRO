@@ -65,14 +65,11 @@ export function StorefrontHome() {
 
   const hero = (
     <section key="hero" aria-labelledby="home-heading" className={`relative grid items-center gap-6 overflow-hidden rounded-3xl border border-border bg-surface px-6 py-12 sm:px-10 ${theme?.bannerUrl ? 'md:grid-cols-2' : ''}`}>
-      <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand/15 blur-[90px]" />
       <div className="relative flex flex-col items-start gap-4">
         <h1 id="home-heading" className="font-serif text-h1 font-normal italic tracking-tight">
           {theme?.heroHeadline || store.name}
         </h1>
-        <p className="max-w-xl text-sm text-text-secondary">
-          {theme?.heroText || 'Browse the latest arrivals or jump straight to a category. Checkout is secure and you do not need an account to buy.'}
-        </p>
+        {(theme?.heroText || store.description) && <p className="max-w-xl text-sm text-text-secondary">{theme?.heroText || store.description}</p>}
         <Link to={`/store/${store.id}/products`} className={buttonStyles()}>
           Shop all products
         </Link>
@@ -114,7 +111,7 @@ export function StorefrontHome() {
             <li key={c.name}>
               <Link
                 to={`/store/${store.id}/products?category=${encodeURIComponent(c.name)}`}
-                className="flex h-full flex-col gap-1 rounded-2xl border border-border bg-surface p-4 hover:border-brand-ink"
+                className="flex h-full flex-col gap-1 rounded-2xl border border-border bg-surface p-4 hover:bg-subtle"
               >
                 <span className="text-sm font-semibold">{c.name}</span>
                 <span className="text-xs text-text-secondary">

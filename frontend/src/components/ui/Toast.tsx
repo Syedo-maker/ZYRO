@@ -15,10 +15,10 @@ import { ToastContext, type ToastApi } from './useToast'
  */
 
 const TONE_CLASSES: Record<ToastTone, string> = {
-  success: 'bg-success-soft text-success border-success/40',
-  error: 'bg-danger-soft text-danger border-danger/40',
-  warning: 'bg-warning-soft text-warning border-warning/40',
-  // Neutral, with a lime icon, so lime never reads as a status (the same rule as Alert).
+  success: 'bg-success-soft text-success border-transparent',
+  error: 'bg-danger-soft text-danger border-transparent',
+  warning: 'bg-warning-soft text-warning border-transparent',
+  // Neutral, the same as Alert.
   info: 'bg-surface-2 text-text border-border',
 }
 const ICONS = { success: CircleCheck, error: CircleAlert, warning: TriangleAlert, info: Info }
@@ -58,7 +58,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {announcement.assertive}
       </div>
       {toasts.length > 0 && (
-        <section aria-label="Notifications" className="pointer-events-none fixed inset-x-4 bottom-4 z-[var(--z-toast)] sm:left-auto sm:w-96">
+        <section aria-label="Notifications" className="pointer-events-none fixed inset-x-4 bottom-20 z-[var(--z-toast)] sm:left-auto sm:w-96 lg:bottom-4">
           <ol className="flex flex-col gap-2">
             {toasts.map((t) => (
               <ToastItem key={t.id} toast={t} onDismiss={dismiss} />

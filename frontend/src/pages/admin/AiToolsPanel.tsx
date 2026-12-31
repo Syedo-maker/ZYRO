@@ -172,7 +172,7 @@ export function AiToolsPanel({ storeId, productId, onApplyDescription, onApplyCa
   return (
     <div className="flex flex-col gap-5 rounded-control border border-border bg-bg p-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-bold">AI tools</h3>
+        <h2 className="text-sm font-bold">AI tools</h2>
         <QuotaLine usage={usage} />
       </div>
       {error && <Alert>{error}</Alert>}
@@ -235,7 +235,7 @@ export function AiToolsPanel({ storeId, productId, onApplyDescription, onApplyCa
         {tagSuggestion && (
           <div className="flex flex-wrap items-center gap-2 rounded-control border border-border bg-surface p-2.5 text-sm">
             <span>
-              <strong>{tagSuggestion.category}</strong> · {tagSuggestion.tags.join(', ')}
+              <strong>{tagSuggestion.category}</strong>, {tagSuggestion.tags.join(', ')}
             </span>
             <Button type="button" className="h-8 px-3 text-xs" onClick={() => onApplyCategoryAndTags(tagSuggestion.category, tagSuggestion.tags)}>
               Apply

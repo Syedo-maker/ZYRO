@@ -2,7 +2,11 @@ import { apiFetch } from './apiClient'
 import type { Product, ProductInput, ProductListResponse } from '../types/api'
 
 export const productsApi = {
-  list: (storeId: string) => apiFetch<ProductListResponse>(`/stores/${storeId}/products`),
+  /** One page of the store's products, newest first, or the ones matching `q` taken literally. */
+  list: (storeId: string, { q, limit = 20, offset = 0 }: { q?: string; limit?: number; offset?: number } = {}) => {
+    const params = new URLSearchParams({ limit: String(limit), offset: String(offset), ...(q ? { q, exact: '1' } : {}) })
+    return apiFetch<ProductListResponse>(`/stores/${storeId}/products?${params}`)
+  },
   /** One product of this store. The address names the store, so another store's product is never found here. */
   get: (storeId: string, productId: string) => apiFetch<Product>(`/stores/${storeId}/products/${encodeURIComponent(productId)}`),
   create: (storeId: string, input: ProductInput) =>

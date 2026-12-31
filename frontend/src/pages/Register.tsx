@@ -150,7 +150,7 @@ export function RegisterPage() {
             </span>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="currency" className="text-xs font-semibold text-text-secondary">
+            <label htmlFor="currency" className="text-sm font-medium text-text">
               Currency your prices are in
             </label>
             <select

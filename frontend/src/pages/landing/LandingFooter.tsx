@@ -1,13 +1,12 @@
 import { Link } from 'react-router-dom'
-import { CONTACT_LINES } from '../../lib/legal'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 import { useAuth } from '../../context/AuthContext'
 import { canStartStore } from '../../lib/navigation'
 
 /**
- * The footer. Zyro is in early access and says so; contact details are "coming soon" as plain text,
- * with no links, until they exist.
+ * The footer. Zyro is in early access and says so. Contact details that do not exist yet are left out
+ * here; the Contact page says which ones are still to come.
  *
  * The social icons link nowhere yet, so they are not rendered at all. An icon that does nothing is
  * worse than an absent one, and inventing accounts we do not have would be the same kind of fiction
@@ -48,7 +47,7 @@ export function LandingFooter() {
   // someone sign-up lets in (it sends anyone with a store, and a platform admin, to their home).
   const shown = (to: string) => (to === '/login' ? !signedIn : to === '/register' ? canStartStore(signedIn ? user : null, stores) : true)
   return (
-    <footer className="bg-inverse pb-10 pt-14">
+    <footer className="border-t border-border bg-inverse pb-10 pt-14">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-10 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
           <div>
@@ -56,19 +55,14 @@ export function LandingFooter() {
               ZYRO
             </p>
             <p className="mt-3 max-w-xs text-sm leading-relaxed text-on-inverse-muted">
-              A free place for small businesses in Pakistan to sell online, with the AI built in rather than sold separately.
+              Online shops for small businesses in Pakistan.
             </p>
-            <ul role="list" className="mt-4 flex flex-col gap-1 text-sm text-on-inverse-muted">
-              {CONTACT_LINES.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
             <FeedbackButton tone="inverse" className="mt-3" />
           </div>
 
           {COLUMNS.map((column) => (
             <nav key={column.heading} aria-label={column.heading}>
-              <h2 className="font-display text-sm font-bold uppercase tracking-wide text-on-inverse-muted">{column.heading}</h2>
+              <h2 className="text-sm font-semibold text-on-inverse">{column.heading}</h2>
               <ul role="list" className="mt-4 flex flex-col gap-2.5">
                 {column.links.filter((link) => shown(link.to)).map((link) => (
                   <li key={link.label}>
@@ -88,11 +82,11 @@ export function LandingFooter() {
           ))}
         </div>
 
-        <div className="mt-12 flex flex-col items-start gap-3 border-t border-on-inverse/15 pt-6 text-sm text-on-inverse-muted sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-12 flex flex-col items-start gap-3 border-t border-border pt-6 text-sm text-on-inverse-muted sm:flex-row sm:items-center sm:justify-between">
           <ThemeToggle />
           <div className="flex flex-col gap-1 sm:text-right">
-            <p>Early access: we're building Zyro with feedback from store owners.</p>
-            <p>&copy; 2026 Zyro. All rights reserved.</p>
+            <p>ZYRO is in early access.</p>
+            <p>&copy; 2026 ZYRO. All rights reserved.</p>
           </div>
         </div>
       </div>

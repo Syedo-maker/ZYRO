@@ -78,7 +78,7 @@ export function ReviewForm({
       <StarPicker value={rating} onChange={setRating} />
       <Input id="review-title" label="Headline (optional)" maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="review-comment" className="text-xs font-semibold text-text-secondary">
+        <label htmlFor="review-comment" className="text-sm font-medium text-text">
           Your review (optional)
         </label>
         <textarea

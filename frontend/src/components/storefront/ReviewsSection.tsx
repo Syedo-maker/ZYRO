@@ -190,7 +190,7 @@ export function ReviewsSection({ productId, onChanged }: { productId: string; on
                   )}
                 </p>
                 <div className="flex items-center gap-2">
-                  <label htmlFor="review-sort" className="text-xs font-semibold text-text-secondary">
+                  <label htmlFor="review-sort" className="text-sm font-medium text-text">
                     Sort by
                   </label>
                   <select id="review-sort" value={sort} onChange={(e) => setSort(e.target.value as ReviewSort)} className="h-10 rounded-control border border-border-input bg-surface px-3 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30">

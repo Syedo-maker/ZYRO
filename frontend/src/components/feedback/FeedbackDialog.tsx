@@ -162,7 +162,7 @@ export function FeedbackDialog({ open, onClose }: { open: boolean; onClose: () =
           </fieldset>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={`${id}-message`} className="text-xs font-semibold text-text-secondary">
+            <label htmlFor={`${id}-message`} className="text-sm font-medium text-text">
               Your message (required, 10 to 1000 characters)
             </label>
             <textarea
@@ -183,7 +183,7 @@ export function FeedbackDialog({ open, onClose }: { open: boolean; onClose: () =
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <label htmlFor={`${id}-email`} className="text-xs font-semibold text-text-secondary">
+            <label htmlFor={`${id}-email`} className="text-sm font-medium text-text">
               Email (optional)
             </label>
             <input

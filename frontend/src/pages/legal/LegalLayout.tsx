@@ -50,11 +50,11 @@ export function LegalLayout({ title, intro, sections, template = true }: { title
         <div className="mt-6 space-y-4 text-base leading-relaxed text-text-secondary">{intro}</div>
 
         <nav aria-label="On this page" className="mt-8 rounded-2xl border border-border bg-surface p-5">
-          <h2 className="font-display text-sm font-bold uppercase tracking-wide text-text-muted">On this page</h2>
+          <h2 className="text-sm font-semibold">On this page</h2>
           <ol className="mt-3 grid gap-1.5 text-sm sm:grid-cols-2">
             {sections.map((s, i) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="text-text-secondary underline-offset-4 hover:text-text hover:underline">
+                <a href={`#${s.id}`} className="inline-block py-1 text-text-secondary underline-offset-4 hover:text-text hover:underline">
                   {i + 1}. {s.heading}
                 </a>
               </li>

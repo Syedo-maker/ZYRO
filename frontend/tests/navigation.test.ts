@@ -117,15 +117,16 @@ test('the platform admin menu: Platform, Feedback inbox and Security, all inside
   assert.ok(PLATFORM_LINKS.every((l) => !/[\u2013\u2014]/.test(l.label)))
 })
 
-test('every dashboard page has a fixed parent; a home page has none', () => {
+test('sidebar pages need no way back; inner pages have a fixed parent; a Cashier always gets the register', () => {
   const dash = '/admin/dashboard'
   assert.equal(adminParent('/admin/dashboard', dash), null)
-  assert.deepEqual(adminParent('/admin/products', dash), { to: dash, label: 'Back to dashboard' })
-  assert.deepEqual(adminParent('/admin/orders/', dash), { to: dash, label: 'Back to dashboard' })
+  assert.equal(adminParent('/admin/products', dash), null)
+  assert.equal(adminParent('/admin/orders/', dash), null)
+  assert.deepEqual(adminParent('/admin/orders/o1', dash), { to: '/admin/orders', label: 'Back to orders' })
   assert.deepEqual(adminParent('/admin/upgrade', dash), { to: '/admin/billing', label: 'Back to plan and billing' })
   // A staff member whose home is the products page, and a Cashier whose home is the register.
   assert.equal(adminParent('/admin/products', '/admin/products'), null)
-  assert.deepEqual(adminParent('/admin/orders', '/admin/products'), { to: '/admin/products', label: 'Back to products' })
+  assert.equal(adminParent('/admin/orders', '/admin/products'), null)
   assert.deepEqual(adminParent('/admin/orders', '/pos/store-c'), { to: '/pos/store-c', label: 'Back to the register' })
 })
 

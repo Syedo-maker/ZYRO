@@ -92,7 +92,7 @@ export function SalesByDayChart({ daily, currency }: { daily: Day[]; currency: s
       <div className="relative pl-12" style={{ height: HEIGHT + 28 }}>
         {ticks.map((t) => (
           <div key={t} className="absolute inset-x-0 border-t border-border" style={{ bottom: 28 + (t / top) * HEIGHT }}>
-            <span className="absolute -top-2 left-0 w-10 text-right text-[11px] text-text-secondary tabular-nums">{compact(t)}</span>
+            <span className="absolute -top-2 left-0 w-10 text-right text-xs text-text-secondary tabular-nums">{compact(t)}</span>
           </div>
         ))}
 
@@ -115,7 +115,7 @@ export function SalesByDayChart({ daily, currency }: { daily: Day[]; currency: s
                   </span>
                 </button>
                 {i % step === 0 && (
-                  <span className="pointer-events-none absolute -bottom-6 whitespace-nowrap text-[11px] text-text-secondary">{shortDate(d.date)}</span>
+                  <span className="pointer-events-none absolute -bottom-6 whitespace-nowrap text-xs text-text-secondary">{shortDate(d.date)}</span>
                 )}
               </li>
             )

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, Sparkles } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button, buttonStyles, type ButtonVariant } from '../../components/ui/Button'
@@ -27,14 +27,13 @@ const TEXT = [
   ['text', 'text-text'],
   ['text-secondary', 'text-text-secondary'],
   ['text-muted', 'text-text-muted'],
-  ['accent (lime)', 'text-accent-ink'],
+  ['accent ink', 'text-accent-ink'],
 ] as const
 const ACCENTS = [
   ['accent', 'bg-accent'],
   ['accent-hover', 'bg-accent-hover'],
   ['accent-pressed', 'bg-accent-pressed'],
   ['brand-soft', 'bg-brand-soft'],
-  ['landing-cobalt (landing only)', 'bg-landing-cobalt'],
 ] as const
 const STATUS = [
   ['success', 'bg-success', 'bg-success-soft'],
@@ -43,10 +42,10 @@ const STATUS = [
 ] as const
 const VARIANTS: ButtonVariant[] = ['primary', 'accent', 'secondary', 'ghost', 'danger', 'outline']
 const RADII = ['rounded-sm', 'rounded-md', 'rounded-lg', 'rounded-control', 'rounded-xl', 'rounded-2xl', 'rounded-3xl', 'rounded-full']
-const SHADOWS = ['shadow-sm', 'shadow-md', 'shadow-lg', 'shadow-glow', 'shadow-glow-lg']
+const SHADOWS = ['shadow-sm', 'shadow-md', 'shadow-lg']
 const TYPE = [
-  ['display', 'font-serif text-display italic'],
-  ['h1', 'font-serif text-h1'],
+  ['display', 'font-display text-display font-extrabold'],
+  ['h1', 'font-display text-h1 font-bold'],
   ['h2', 'font-display text-h2 font-bold'],
   ['h3', 'font-display text-h3 font-bold'],
   ['h4', 'font-display text-h4 font-bold'],
@@ -82,7 +81,7 @@ export function StyleGuidePage() {
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-3">
         <Wordmark className="text-2xl" />
-        <h1 className="font-serif text-h1">
+        <h1 className="font-display text-h1 font-bold">
           Style <em className="italic text-accent-ink">guide</em>
         </h1>
         <p className="max-w-2xl text-text-secondary">
@@ -172,12 +171,11 @@ export function StyleGuidePage() {
         ))}
         <div className="flex flex-wrap items-center gap-3">
           <code className="w-24 text-xs text-text-muted">call to action</code>
-          <a href="#buttons" className={buttonStyles({ variant: 'accent', size: 'lg', className: 'group hover:shadow-glow-lg' })}>
+          <a href="#buttons" className={buttonStyles({ variant: 'accent', size: 'lg', className: 'group' })}>
             Start your store free
             <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.25} />
           </a>
           <button type="button" aria-label="Ask the AI" className="grid h-11 w-11 place-items-center rounded-full border border-border text-accent-ink hover:border-accent-ink/50">
-            <Sparkles aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
           </button>
         </div>
       </Section>
@@ -189,7 +187,7 @@ export function StyleGuidePage() {
           <Input id="sg-read" label="Selling price (worked out)" readOnly value="Rs 7,500" />
           <Input id="sg-off" label="Disabled" disabled value="Not editable" />
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="sg-select" className="text-xs font-semibold text-text-secondary">
+            <label htmlFor="sg-select" className="text-sm font-medium text-text">
               Category
             </label>
             <select id="sg-select" className={`h-11 border-border-input ${FIELD}`}>
@@ -198,7 +196,7 @@ export function StyleGuidePage() {
             </select>
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="sg-text" className="text-xs font-semibold text-text-secondary">
+            <label htmlFor="sg-text" className="text-sm font-medium text-text">
               Description
             </label>
             <textarea id="sg-text" rows={3} className={`border-border-input py-2.5 ${FIELD}`} defaultValue="Hand-polished brass." />
@@ -245,7 +243,7 @@ export function StyleGuidePage() {
           <Badge tone="danger">Refunded</Badge>
           <Badge tone="neutral">Draft</Badge>
           <Badge tone="ai">AI draft</Badge>
-          <span className="rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-bold text-on-accent">20% off</span>
+          <span className="rounded-full bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent">20% off</span>
         </div>
         <div className="h-2 w-full max-w-md overflow-hidden rounded-full bg-subtle">
           <div className="h-full w-3/5 rounded-full bg-accent" />
@@ -268,7 +266,6 @@ export function StyleGuidePage() {
         </div>
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-border px-6 py-12 text-center">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-accent/10 text-accent-ink">
-            <Sparkles aria-hidden="true" className="h-6 w-6" strokeWidth={1.75} />
           </span>
           <p className="font-semibold">No orders yet</p>
           <p className="max-w-sm text-sm text-text-secondary">Share your shop link and the first order will appear here.</p>

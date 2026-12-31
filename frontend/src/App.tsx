@@ -31,6 +31,8 @@ const AdminLayout = lazy(() => import('./pages/admin/AdminLayout').then((m) => (
 const ProductsPage = lazy(() => import('./pages/admin/ProductsPage').then((m) => ({ default: m.ProductsPage })))
 const CategoriesPage = lazy(() => import('./pages/admin/CategoriesPage').then((m) => ({ default: m.CategoriesPage })))
 const OrdersPage = lazy(() => import('./pages/admin/OrdersPage').then((m) => ({ default: m.OrdersPage })))
+const OrderPage = lazy(() => import('./pages/admin/OrderPage').then((m) => ({ default: m.OrderPage })))
+const ProductFormPage = lazy(() => import('./pages/admin/ProductFormPage').then((m) => ({ default: m.ProductFormPage })))
 const TeamPage = lazy(() => import('./pages/admin/TeamPage').then((m) => ({ default: m.TeamPage })))
 const BillingPage = lazy(() => import('./pages/admin/BillingPage').then((m) => ({ default: m.BillingPage })))
 const SettingsPage = lazy(() => import('./pages/admin/SettingsPage').then((m) => ({ default: m.SettingsPage })))
@@ -44,7 +46,10 @@ const PlanRequestDetailPage = lazy(() => import('./pages/admin/PlanRequestsPage'
 const FeedbackInboxPage = lazy(() => import('./pages/admin/FeedbackInboxPage').then((m) => ({ default: m.FeedbackInboxPage })))
 const FeedbackDetailPage = lazy(() => import('./pages/admin/FeedbackInboxPage').then((m) => ({ default: m.FeedbackDetailPage })))
 const PlatformSecurityPage = lazy(() => import('./pages/admin/PlatformSecurityPage').then((m) => ({ default: m.PlatformSecurityPage })))
-const DashboardPage = lazy(() => import('./pages/admin/DashboardPage').then((m) => ({ default: m.DashboardPage })))
+const HomePage = lazy(() => import('./pages/admin/HomePage').then((m) => ({ default: m.HomePage })))
+const ReportsPage = lazy(() => import('./pages/admin/ReportsPage').then((m) => ({ default: m.ReportsPage })))
+const TrendsPage = lazy(() => import('./pages/admin/TrendsPage').then((m) => ({ default: m.TrendsPage })))
+const ShippingPage = lazy(() => import('./pages/admin/ShippingPage').then((m) => ({ default: m.ShippingPage })))
 const MarketingPage = lazy(() => import('./pages/admin/MarketingPage').then((m) => ({ default: m.MarketingPage })))
 const ReviewsAdminPage = lazy(() => import('./pages/admin/ReviewsAdminPage').then((m) => ({ default: m.ReviewsAdminPage })))
 const ThemeStudioPage = lazy(() => import('./pages/admin/theme/ThemeStudioPage').then((m) => ({ default: m.ThemeStudioPage })))
@@ -102,11 +107,15 @@ export default function App() {
               <Route index element={<Navigate to="products" replace />} />
               <Route path="products" element={<ProductsPage />} />
               {/* The product form has its own address, so a refresh, a new tab and the back button all work. */}
-              <Route path="products/new" element={<ProductsPage />} />
-              <Route path="products/:productId/edit" element={<ProductsPage />} />
+              <Route path="products/new" element={<ProductFormPage />} />
+              <Route path="products/:productId/edit" element={<ProductFormPage />} />
               <Route path="categories" element={<CategoriesPage />} />
               <Route path="orders" element={<OrdersPage />} />
-              <Route path="dashboard" element={<DashboardPage />} />
+              <Route path="orders/:orderId" element={<OrderPage />} />
+              <Route path="shipping" element={<ShippingPage />} />
+              <Route path="dashboard" element={<HomePage />} />
+              <Route path="reports" element={<ReportsPage />} />
+              <Route path="trends" element={<TrendsPage />} />
               <Route path="marketing" element={<MarketingPage />} />
               <Route path="reviews" element={<ReviewsAdminPage />} />
               <Route path="team" element={<TeamPage />} />

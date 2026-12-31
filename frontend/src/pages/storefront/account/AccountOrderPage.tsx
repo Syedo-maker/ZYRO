@@ -84,7 +84,7 @@ export function AccountOrderPage() {
           {(order.shipment.carrier || order.shipment.trackingNumber) && (
             <p className="mt-2 text-sm text-text-secondary">
               {order.shipment.carrier}
-              {order.shipment.trackingNumber ? ` · Tracking number ${order.shipment.trackingNumber}` : ''}
+              {order.shipment.trackingNumber ? `, tracking number ${order.shipment.trackingNumber}` : ''}
             </p>
           )}
         </section>

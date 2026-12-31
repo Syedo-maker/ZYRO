@@ -66,9 +66,9 @@ export function PlatformPage() {
   }
 
   return (
-    <div className="flex max-w-6xl flex-col gap-8">
+    <div className="flex max-w-6xl flex-col gap-5">
       <div>
-        <h1 className="font-display text-2xl font-bold">Platform</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Platform</h1>
         <p className="mt-1 text-sm text-text-secondary">Per-store totals only. No customer data is shown here.</p>
         <Link to="/admin/platform/plan-requests" className="mt-2 inline-block text-sm font-semibold underline underline-offset-4">
           Plan payments waiting for approval

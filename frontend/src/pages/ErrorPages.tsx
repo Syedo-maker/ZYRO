@@ -1,6 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 import { Link, matchPath, useLocation } from 'react-router-dom'
-import { ArrowRight } from 'lucide-react'
 import { buttonStyles } from '../components/ui/Button'
 import { Wordmark } from '../components/ui/Wordmark'
 import { useAuth } from '../context/AuthContext'
@@ -31,17 +30,13 @@ function ErrorLayout({ code, title, body }: { code: string; title: ReactNode; bo
   const home = useHome()
   return (
     <main className="relative flex min-h-[70vh] items-center justify-center overflow-hidden px-4 py-16">
-      <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/3 h-80 w-80 -translate-x-1/2 rounded-full bg-accent/10 blur-[110px]" />
       <div className="relative flex max-w-lg flex-col items-center gap-5 text-center">
         <Wordmark className="text-xl text-text" />
-        <p aria-hidden="true" className="font-serif text-[clamp(5rem,18vw,9rem)] italic leading-none text-accent-ink">
-          {code}
-        </p>
+        <p aria-hidden="true" className="text-sm font-medium text-text-secondary">{code}</p>
         <h1 className="font-display text-h2 font-bold">{title}</h1>
         <p className="text-text-secondary">{body}</p>
-        <Link to={home.to} className={buttonStyles({ variant: 'accent', size: 'lg', className: 'group mt-2' })}>
+        <Link to={home.to} className={buttonStyles({ variant: 'accent', size: 'lg', className: 'mt-2' })}>
           {home.label}
-          <ArrowRight aria-hidden="true" className="h-4 w-4 transition-transform group-hover:translate-x-0.5" strokeWidth={2.25} />
         </Link>
       </div>
     </main>
@@ -54,7 +49,7 @@ export function NotFoundPage() {
 }
 
 function CrashPage() {
-  return <ErrorLayout code="Oops" title="Something went wrong" body="This page hit a problem and could not load. Nothing you entered was lost on our side; please try again." />
+  return <ErrorLayout code="Error" title="Something went wrong" body="This page hit a problem and could not load. Nothing you entered was lost on our side; please try again." />
 }
 
 /**

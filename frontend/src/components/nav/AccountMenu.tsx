@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ChevronDown } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
@@ -13,9 +13,10 @@ import { dashboardPathFor, homePath, menuLabel, PLATFORM_LINKS } from '../../lib
  *
  * A disclosure, not an ARIA menu: a real button with aria-expanded, and plain links inside, so Tab,
  * Enter and screen readers work as usual. Escape and a click outside close it, and Escape puts focus
- * back on the button.
+ * back on the button. `children` are extra entries a page adds above Sign out. `inDashboard`
+ * leaves out what the dashboard's own sidebar already shows (Home, the storefront, Settings).
  */
-export function AccountMenu({ tone = 'default' }: { tone?: 'default' | 'inverse' }) {
+export function AccountMenu({ tone = 'default', inDashboard = false, children }: { tone?: 'default' | 'inverse'; inDashboard?: boolean; children?: ReactNode }) {
   const { user, stores, activeStore, chooseStore, logout } = useAuth()
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
@@ -50,7 +51,7 @@ export function AccountMenu({ tone = 'default' }: { tone?: 'default' | 'inverse'
   const isOwner = activeStore?.role === 'owner'
   const others = stores.filter((s) => s.id !== activeStore?.id)
   const close = () => setOpen(false)
-  const item = 'block rounded-control px-3 py-2.5 text-sm font-medium text-text hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-ring'
+  const item = 'block rounded-control px-3 py-2.5 text-sm font-medium text-text hover:bg-subtle focus-visible:outline-2 focus-visible:outline-ring'
 
   return (
     <div className="relative">
@@ -60,17 +61,17 @@ export function AccountMenu({ tone = 'default' }: { tone?: 'default' | 'inverse'
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-controls={id}
-        className={`flex min-h-11 max-w-[14rem] items-center gap-2 rounded-full py-1 pl-1 pr-2.5 text-sm font-semibold transition-colors ${
-          tone === 'inverse' ? 'text-on-inverse hover:bg-on-inverse/10' : 'text-text hover:bg-surface-2'
+        className={`flex min-h-11 max-w-[14rem] items-center gap-2 rounded-control py-1 pl-1 pr-2 text-sm font-semibold transition-colors ${
+          tone === 'inverse' ? 'text-on-inverse hover:bg-on-inverse/10' : 'text-text hover:bg-subtle'
         }`}
       >
-        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-on-brand">
+        <span aria-hidden="true" className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-subtle text-sm font-semibold text-text">
           {initial}
         </span>
         <span className="sr-only">Account menu for </span>
         {/* On a phone only the initial shows, so the header stays one row; the name is still read out. */}
         <span className="sr-only sm:not-sr-only sm:truncate">{name}</span>
-        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
+        <ChevronDown aria-hidden="true" className={`h-4 w-4 shrink-0 ${open ? 'rotate-180' : ''}`} />
       </button>
 
       {open && (
@@ -81,19 +82,21 @@ export function AccountMenu({ tone = 'default' }: { tone?: 'default' | 'inverse'
         >
           <p className="truncate px-3 pb-2 pt-1 text-xs text-text-muted">{user.email}</p>
           <ul role="list" className="flex flex-col">
-            <li>
-              <Link to={home} onClick={close} className={item}>
-                {menuLabel(home)}
-              </Link>
-            </li>
-            {activeStore && (
+            {!inDashboard && (
+              <li>
+                <Link to={home} onClick={close} className={item}>
+                  {menuLabel(home)}
+                </Link>
+              </li>
+            )}
+            {!inDashboard && activeStore && (
               <li>
                 <Link to={`/store/${activeStore.id}`} onClick={close} className={item}>
                   View {activeStore.name}
                 </Link>
               </li>
             )}
-            {isOwner && (
+            {!inDashboard && isOwner && (
               <li>
                 <Link to="/admin/settings" onClick={close} className={item}>
                   Settings
@@ -102,7 +105,7 @@ export function AccountMenu({ tone = 'default' }: { tone?: 'default' | 'inverse'
             )}
             {/* A platform admin always has their own pages here, on every page with this menu. */}
             {user.platformAdmin &&
-              PLATFORM_LINKS.filter((l) => l.to !== home).map((l) => (
+              PLATFORM_LINKS.filter((l) => inDashboard || l.to !== home).map((l) => (
                 <li key={l.to}>
                   <Link to={l.to} onClick={close} className={item}>
                     {l.label}
@@ -131,6 +134,7 @@ export function AccountMenu({ tone = 'default' }: { tone?: 'default' | 'inverse'
                 </ul>
               </li>
             )}
+            {children && <li className="mt-1 border-t border-border pt-1">{children}</li>}
             <li className="mt-1 border-t border-border pt-1">
               <button
                 type="button"

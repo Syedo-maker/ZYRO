@@ -8,14 +8,14 @@ import type { ButtonHTMLAttributes } from 'react'
  * the same classes instead of a look-alike copy. Every colour is a semantic token, so on a storefront
  * `primary` wears the merchant's colour and on the platform it wears Zyro's lime.
  *
- * The look, the same everywhere: a pill (a store theme may round or square it, via --radius-button), a bold label, a slight lift and a soft glow on hover, a
- * darker fill while pressed, and the lime focus ring.
+ * One filled button per view: `primary`. Everything else beside it is `secondary` or `ghost`. The label
+ * is a verb and an object ("Add product"), and nothing moves on hover.
  */
 
 export type ButtonVariant =
   | 'primary' // the main action of a screen: lime (or the shop's colour), black text
   | 'accent' // the platform's call to action (Start free): always Zyro's lime
-  | 'secondary' // the alternative: transparent, a thin light border
+  | 'secondary' // the alternative: a thin border
   | 'danger' // destroys or refunds something
   | 'ghost' // a quiet action inside a toolbar or list
   | 'inverse' // the main action on the chrome (the sidebar, the register bar): same as primary
@@ -26,22 +26,19 @@ export type ButtonSize = 'sm' | 'md' | 'lg'
 
 const BASE =
   'inline-flex items-center justify-center gap-2 rounded-button select-none ' +
-  'transition-[background-color,color,border-color,box-shadow,transform] duration-200 ease-standard ' +
+  'transition-[background-color,color,border-color] duration-150 ease-standard ' +
   'focus-visible:outline-2 focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-45 ' +
   'aria-disabled:pointer-events-none aria-disabled:opacity-45'
 
-// Filled buttons lift by a pixel and glow on hover, and sink back while pressed.
-const LIFT = 'hover:-translate-y-px active:translate-y-0'
-
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: `bg-brand text-on-brand hover:bg-brand-hover hover:shadow-glow active:bg-brand ${LIFT} focus-visible:outline-ring`,
-  accent: `bg-accent text-on-accent hover:bg-accent-hover hover:shadow-glow active:bg-accent-pressed ${LIFT} focus-visible:outline-ring`,
-  secondary: 'border border-text/25 bg-transparent text-text hover:border-text/60 hover:bg-text/5 focus-visible:outline-ring',
+  primary: `bg-brand text-on-brand hover:bg-brand-hover active:bg-brand focus-visible:outline-ring`,
+  accent: `bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed focus-visible:outline-ring`,
+  secondary: 'border border-border-input bg-surface text-text hover:bg-subtle focus-visible:outline-ring',
   danger: 'border border-danger/60 bg-transparent text-danger hover:border-danger hover:bg-danger-soft focus-visible:outline-ring',
   ghost: 'text-text-secondary hover:bg-subtle hover:text-text focus-visible:outline-ring',
-  inverse: `bg-accent text-on-accent hover:bg-accent-hover hover:shadow-glow active:bg-accent-pressed ${LIFT} focus-visible:outline-ring`,
-  'outline-inverse': 'border border-on-inverse/25 text-on-inverse hover:border-on-inverse/60 hover:bg-on-inverse/5 focus-visible:outline-ring',
-  outline: 'border border-accent-ink/60 text-text hover:border-accent-ink hover:bg-accent/10 focus-visible:outline-ring',
+  inverse: `bg-accent text-on-accent hover:bg-accent-hover active:bg-accent-pressed focus-visible:outline-ring`,
+  'outline-inverse': 'border border-border-input text-on-inverse hover:bg-subtle focus-visible:outline-ring',
+  outline: 'border border-border-input bg-surface text-text hover:bg-subtle focus-visible:outline-ring',
 }
 
 // Every size clears the 24px minimum target (WCAG 2.5.8); md is the default because 44px is
@@ -59,7 +56,7 @@ const OVERRIDES: [RegExp, RegExp][] = [
   [/^h-/, /(^|\s)h-\S+/],
   [/^px-/, /(^|\s)px-\S+/],
   [/^text-(xs|sm|base|lg|xl|\[)/, /(^|\s)text-(xs|sm|base|lg|xl|\[)\S*/],
-  [/^font-bold$/, /(^|\s)font-(normal|medium|semibold|extrabold)(\s|$)/],
+  [/^font-semibold$/, /(^|\s)font-(normal|medium|bold|extrabold)(\s|$)/],
   [/^rounded-button$/, /(^|\s)rounded(-\S+)?(\s|$)/],
   [/^focus-visible:outline-(ring|on-inverse)$/, /(^|\s)focus-visible:outline-(ring|on-inverse)(\s|$)/],
 ]
@@ -69,7 +66,7 @@ export function buttonStyles({
   size = 'md',
   className = '',
 }: { variant?: ButtonVariant; size?: ButtonSize; className?: string } = {}) {
-  let defaults = `font-bold ${VARIANTS[variant]} ${SIZES[size]}`
+  let defaults = `font-semibold ${VARIANTS[variant]} ${SIZES[size]}`
   let base = BASE
   for (const [own, given] of OVERRIDES) {
     if (!given.test(className)) continue
@@ -77,6 +74,11 @@ export function buttonStyles({
     base = base.split(' ').filter((c) => !own.test(c)).join(' ')
   }
   return `${base} ${defaults} ${className}`.trim()
+}
+
+/** A small text action in a list or table row (Edit, Rename, Delete): always underlined, red only when it removes something. */
+export function rowActionStyles(tone: 'default' | 'danger' = 'default') {
+  return `min-h-8 whitespace-nowrap text-sm font-medium underline underline-offset-4 disabled:opacity-45 ${tone === 'danger' ? 'text-danger' : 'text-brand-ink'}`
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

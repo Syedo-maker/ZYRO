@@ -177,7 +177,7 @@ export function ScoutOnboarding({
                   <div className="min-w-0">
                     <p className="text-sm font-semibold">{p.name}</p>
                     <p className="text-xs tabular-nums text-text-secondary">
-                      {p.categoryName} · {p.units} sold in {p.stores} shops
+                      {p.categoryName}, {p.units} sold in {p.stores} shops
                     </p>
                   </div>
                   <button

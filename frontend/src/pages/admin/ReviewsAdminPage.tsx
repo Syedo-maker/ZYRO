@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, rowActionStyles } from '../../components/ui/Button'
+import { PageHeader } from '../../components/page/PageHeader'
 import { Dialog } from '../../components/ui/Dialog'
 import { Spinner } from '../../components/ui/Spinner'
 import { StarRating } from '../../components/StarRating'
@@ -35,7 +36,7 @@ function ReplyDialog({ review, onClose, onSave }: { review: ModerationReview; on
       <form onSubmit={submit} className="flex flex-col gap-4">
         <p className="rounded-control bg-bg px-4 py-3 text-sm text-text-secondary">{review.comment ?? review.title ?? `${review.rating} stars, no comment`}</p>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="reply" className="text-xs font-semibold text-text-secondary">Your public reply (leave empty to remove it)</label>
+          <label htmlFor="reply" className="text-sm font-medium text-text">Your public reply (leave empty to remove it)</label>
           <textarea id="reply" rows={4} maxLength={1000} autoFocus value={text} onChange={(e) => setText(e.target.value)} className="rounded-control border border-border-input px-3.5 py-2.5 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30" />
         </div>
         {error && <Alert>{error}</Alert>}
@@ -79,15 +80,12 @@ function ReviewsAdminContent() {
   const select = 'h-10 rounded-control border border-border-input bg-surface px-3 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30'
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Reviews</h1>
-        <p className="mt-1 text-sm text-text-secondary">A hidden review is kept but not shown or counted, and its author cannot post another. You cannot edit what a customer wrote.</p>
-      </div>
+    <div className="flex max-w-6xl flex-col gap-5">
+      <PageHeader title="Reviews" />
 
       <div className="flex flex-wrap gap-4">
         <div className="flex flex-col gap-1">
-          <label htmlFor="f-status" className="text-xs font-semibold text-text-secondary">Show</label>
+          <label htmlFor="f-status" className="text-sm font-medium text-text">Show</label>
           <select id="f-status" className={select} value={status} onChange={(e) => { setStatus(e.target.value as typeof status); setOffset(0) }}>
             <option value="">All reviews</option>
             <option value="published">Published</option>
@@ -95,7 +93,7 @@ function ReviewsAdminContent() {
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="f-rating" className="text-xs font-semibold text-text-secondary">Stars</label>
+          <label htmlFor="f-rating" className="text-sm font-medium text-text">Stars</label>
           <select id="f-rating" className={select} value={rating} onChange={(e) => { setRating(e.target.value); setOffset(0) }}>
             <option value="">Any</option>
             {[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n} stars</option>)}
@@ -109,9 +107,9 @@ function ReviewsAdminContent() {
         <p className="rounded-2xl border border-border bg-surface px-6 py-12 text-center text-sm text-text-secondary">No reviews match. Reviews appear here as soon as customers post them.</p>
       )}
 
-      <ul className="flex flex-col gap-3">
+      <ul className="divide-y divide-border rounded-2xl border border-border bg-surface empty:hidden">
         {data?.reviews.map((r) => (
-          <li key={r.id} className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-5">
+          <li key={r.id} className="flex flex-col gap-2 p-5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <StarRating value={r.rating} size="sm" />
               <span className="text-sm font-semibold">{r.authorName}</span>
@@ -122,19 +120,19 @@ function ReviewsAdminContent() {
             {r.title && <p className="text-sm font-bold">{r.title}</p>}
             {r.comment && <p className="whitespace-pre-line text-sm text-text-secondary">{r.comment}</p>}
             {r.merchantReply && (
-              <p className="rounded-control bg-bg px-4 py-2.5 text-sm text-text-secondary">
+              <p className="text-sm text-text-secondary">
                 <span className="font-semibold text-text">Your reply: </span>{r.merchantReply}
               </p>
             )}
             <div className="flex gap-4 pt-1 text-sm">
               <button
                 onClick={() => void moderate(r, { status: r.status === 'hidden' ? 'published' : 'hidden' }).catch((e) => setError(errorMessage(e)))}
-                className="font-semibold text-brand-ink hover:text-brand-ink-hover"
+                className={rowActionStyles()}
                 aria-label={`${r.status === 'hidden' ? 'Show' : 'Hide'} the review by ${r.authorName}`}
               >
                 {r.status === 'hidden' ? 'Show' : 'Hide'}
               </button>
-              <button onClick={() => setReplying(r)} className="font-semibold text-brand-ink hover:text-brand-ink-hover" aria-label={`${r.merchantReply ? 'Edit reply to' : 'Reply to'} ${r.authorName}`}>
+              <button onClick={() => setReplying(r)} className={rowActionStyles()} aria-label={`${r.merchantReply ? 'Edit reply to' : 'Reply to'} ${r.authorName}`}>
                 {r.merchantReply ? 'Edit reply' : 'Reply'}
               </button>
             </div>

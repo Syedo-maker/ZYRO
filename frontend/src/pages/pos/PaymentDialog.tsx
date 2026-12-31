@@ -118,7 +118,7 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label htmlFor={`amount-${r.id}`} className="text-xs font-semibold text-text-secondary">
+                  <label htmlFor={`amount-${r.id}`} className="text-sm font-medium text-text">
                     Amount to pay
                   </label>
                   <input
@@ -134,7 +134,7 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
                 </div>
                 {r.method === 'cash' && (
                   <div className="flex flex-col gap-1.5">
-                    <label htmlFor={`tendered-${r.id}`} className="text-xs font-semibold text-text-secondary">
+                    <label htmlFor={`tendered-${r.id}`} className="text-sm font-medium text-text">
                       Cash received
                     </label>
                     <input

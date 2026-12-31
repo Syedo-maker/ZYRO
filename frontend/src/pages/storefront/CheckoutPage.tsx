@@ -16,7 +16,7 @@ import { usePageMeta } from '../../lib/pageMeta'
 
 function TotalsRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={`flex justify-between ${strong ? 'text-base font-bold' : 'text-[13px] text-text-secondary'}`}>
+    <div className={`flex justify-between ${strong ? 'text-base font-bold' : 'text-sm text-text-secondary'}`}>
       <span>{label}</span>
       <span className={strong ? '' : 'font-semibold text-text'}>{value}</span>
     </div>
@@ -155,11 +155,11 @@ export function CheckoutPage() {
                         className="h-4 w-4 accent-brand-ink"
                       />
                       <span>
-                        <span className="block text-[13px] font-semibold">{z.name}</span>
+                        <span className="block text-sm font-semibold">{z.name}</span>
                         <span className="block text-xs text-text-muted">{z.region}</span>
                       </span>
                     </span>
-                    <span className="text-[13px] font-bold">{formatMoney(z.rateAmount, store.currency)}</span>
+                    <span className="text-sm font-bold">{formatMoney(z.rateAmount, store.currency)}</span>
                   </label>
                 ))}
               </fieldset>
@@ -171,7 +171,7 @@ export function CheckoutPage() {
               2. PAYMENT
             </h2>
             {showCard && (
-              <p className="rounded-control border border-border bg-surface px-4 py-3.5 text-[13px] leading-relaxed text-text-secondary">
+              <p className="rounded-control border border-border bg-surface px-4 py-3.5 text-sm leading-relaxed text-text-secondary">
                 You will enter your email, shipping address and card details on Stripe&apos;s secure payment page. ZYRO never sees or
                 stores your card number.
               </p>
@@ -195,17 +195,17 @@ export function CheckoutPage() {
         </div>
 
         <aside className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 lg:w-[340px]" aria-label="Order summary">
-          <h2 className="text-[15px] font-bold">Order summary</h2>
+          <h2 className="text-base font-bold">Order summary</h2>
           <ul className="flex flex-col gap-3">
             {cart.items.map((item) => (
               <li key={item.id} className="flex items-center gap-3">
                 <div className="h-[52px] w-[52px] shrink-0 overflow-hidden rounded-lg bg-bg">
                   {item.imageUrl && <img src={item.imageUrl} alt="" className="h-full w-full object-cover" />}
                 </div>
-                <span className="flex-1 text-[13px]">
+                <span className="flex-1 text-sm">
                   {item.title} <span className="text-text-muted">× {item.quantity}</span>
                 </span>
-                <span className="text-[13px] font-semibold">{formatMoney(item.lineTotal, cart.currency)}</span>
+                <span className="text-sm font-semibold">{formatMoney(item.lineTotal, cart.currency)}</span>
               </li>
             ))}
           </ul>
@@ -213,7 +213,7 @@ export function CheckoutPage() {
 
           <div className="flex flex-col gap-2">
             {code ? (
-              <p className="flex items-center justify-between rounded-control bg-success-soft px-3 py-2 text-[13px] font-semibold text-success">
+              <p className="flex items-center justify-between rounded-control bg-success-soft px-3 py-2 text-sm font-semibold text-success">
                 <span>Code {quote?.discount?.code ?? code.toUpperCase()} applied</span>
                 <button
                   onClick={() => {

@@ -23,22 +23,22 @@ export function ProductCard({
 }) {
   const soldOut = product.stock < 1
   return (
-    <li className="group/card flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-text/20 hover:shadow-md">
+    <li className="group/card flex flex-col overflow-hidden rounded-2xl border border-border bg-surface hover:border-border-input">
       <Link to={`/store/${storeId}/products/${product.id}`} className="group flex flex-1 flex-col gap-2 p-3 outline-offset-[-2px]">
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-subtle">
           {product.images[0] ? (
-            <img src={product.images[0]} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-300 ease-standard group-hover:scale-[1.04]" />
+            <img src={product.images[0]} alt="" loading="lazy" className="h-full w-full object-cover" />
           ) : (
             <span aria-hidden="true" className="flex h-full items-center justify-center font-display text-3xl font-bold text-border">
               {product.title.slice(0, 1).toUpperCase()}
             </span>
           )}
           {soldOut && (
-            <span className="absolute left-2 top-2 rounded-full bg-bg/85 px-2.5 py-1 text-[11px] font-bold text-text backdrop-blur">Sold out</span>
+            <span className="absolute left-2 top-2 rounded-md bg-surface px-2 py-1 text-xs font-semibold text-text">Sold out</span>
           )}
         </div>
         <h3 className="text-sm font-semibold leading-snug group-hover:text-brand-ink">{product.title}</h3>
-        <StarRating value={product.averageRating} count={product.reviewCount} size="sm" />
+        {!!product.reviewCount && <StarRating value={product.averageRating} count={product.reviewCount} size="sm" />}
         <PriceTag product={product} currency={currency} />
       </Link>
       <div className="px-3 pb-3">

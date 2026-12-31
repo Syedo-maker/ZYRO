@@ -98,12 +98,12 @@ export function OrderPlacedPage() {
         </>
       ) : (
         <form onSubmit={send} aria-label="Send your receipt" className="flex flex-col gap-3 rounded-control border border-border bg-surface p-4">
-          <h2 className="text-[13px] font-semibold">Send your receipt</h2>
+          <h2 className="text-sm font-semibold">Send your receipt</h2>
           <p className="text-xs text-text-secondary">
             Transfer the money using the details the shop gave you, then upload a screenshot of the receipt so they can confirm your order.
           </p>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="proof-file" className="text-xs font-semibold text-text-secondary">
+            <label htmlFor="proof-file" className="text-sm font-medium text-text">
               Screenshot
             </label>
             <input id="proof-file" type="file" accept="image/jpeg,image/png,image/webp" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full min-w-0 max-w-full text-sm text-text-secondary file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-text/25 file:bg-transparent file:px-4 file:text-sm file:font-semibold file:text-text hover:file:border-text/60" />

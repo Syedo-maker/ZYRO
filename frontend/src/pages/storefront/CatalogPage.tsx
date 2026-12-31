@@ -136,7 +136,7 @@ export function CatalogPage() {
           </p>
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="sort" className="text-xs font-semibold text-text-secondary">
+          <label htmlFor="sort" className="text-sm font-medium text-text">
             Sort by
           </label>
           <select
@@ -160,7 +160,7 @@ export function CatalogPage() {
           <div className="flex flex-col gap-6 px-4 pb-4 pt-1 lg:pt-4">
             {categories.length > 0 && (
               <section aria-labelledby="filter-cat">
-                <h2 id="filter-cat" className="mb-2 text-xs font-bold text-text-secondary">
+                <h2 id="filter-cat" className="mb-2 text-sm font-medium">
                   Category
                 </h2>
                 <ul className="flex flex-col gap-1">
@@ -191,13 +191,13 @@ export function CatalogPage() {
 
             <form key={`${minPrice}|${maxPrice}|${inStock}`} onSubmit={applyPrice} className="flex flex-col gap-3" aria-label="Price and availability">
               <fieldset className="flex flex-col gap-2">
-                <legend className="mb-1 text-xs font-bold text-text-secondary">Price ({store.currency})</legend>
+                <legend className="mb-1 text-sm font-medium">Price ({store.currency})</legend>
                 <div className="flex items-center gap-2">
                   <label className="sr-only" htmlFor="minPrice">
                     Minimum price
                   </label>
                   <input id="minPrice" name="minPrice" type="number" min="0" step="0.01" inputMode="decimal" placeholder="Min" defaultValue={minPrice} className="h-10 w-full rounded-control border border-border-input px-3 text-sm outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30" />
-                  <span aria-hidden="true">-</span>
+                  <span aria-hidden="true" className="text-sm text-text-secondary">to</span>
                   <label className="sr-only" htmlFor="maxPrice">
                     Maximum price
                   </label>

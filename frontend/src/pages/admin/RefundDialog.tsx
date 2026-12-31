@@ -38,9 +38,9 @@ export function RefundDialog({ order, storeId, open, onClose, onRefunded }: Refu
     <Dialog open={open} onClose={onClose} title={`Refund order #${order.orderNumber}`}>
       <div className="flex flex-col gap-4">
         <p className="text-sm text-text-secondary">
-          This returns {formatMoney(order.total, order.currency)} to the customer in full. It cannot be undone.
-          {order.payments.some((p) => p.method === 'cash' || p.method === 'card') &&
-            ' Cash and card-terminal payments are recorded as returned; hand the money back yourself.'}
+          The customer gets back {formatMoney(order.total, order.currency)}. This cannot be undone.
+          {order.payments.some((p) => p.method !== 'stripe') &&
+            ' ZYRO only records it: send the money back yourself.'}
         </p>
         {error && <Alert>{error}</Alert>}
 
@@ -50,7 +50,7 @@ export function RefundDialog({ order, storeId, open, onClose, onRefunded }: Refu
         </label>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="refund-reason" className="text-xs font-semibold text-text-secondary">Reason (optional)</label>
+          <label htmlFor="refund-reason" className="text-sm font-medium text-text">Reason (optional)</label>
           <textarea
             id="refund-reason"
             value={reason}

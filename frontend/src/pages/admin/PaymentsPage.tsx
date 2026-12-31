@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Check, CircleAlert, X } from 'lucide-react'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { PageHeader } from '../../components/page/PageHeader'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
 import { formatDate, formatMoney } from '../../lib/format'
@@ -85,6 +87,22 @@ function CodRow({ order, onDone }: { order: PendingCodOrder; onDone: (text: stri
   )
 }
 
+const FINDING = {
+  ok: { icon: Check, tone: 'text-success', label: 'Matches: ' },
+  warning: { icon: CircleAlert, tone: 'text-warning', label: 'Check: ' },
+  problem: { icon: X, tone: 'text-danger', label: 'Problem: ' },
+} as const
+
+function FindingIcon({ severity }: { severity: keyof typeof FINDING }) {
+  const { icon: Icon, tone, label } = FINDING[severity]
+  return (
+    <>
+      <Icon aria-hidden="true" className={`mt-0.5 h-4 w-4 shrink-0 ${tone}`} />
+      <span className="sr-only">{label}</span>
+    </>
+  )
+}
+
 /** One payment screenshot, beside what the AI read from it and the checks the server ran. */
 function ProofCard({ proof, onDone }: { proof: PaymentProof; onDone: (text: string) => void }) {
   const { activeStore } = useAuth()
@@ -105,10 +123,8 @@ function ProofCard({ proof, onDone }: { proof: PaymentProof; onDone: (text: stri
     }
   }
 
-  const tone = { ok: 'text-success', warning: 'text-warning', problem: 'text-danger' } as const
-
   return (
-    <div className="flex flex-col gap-3 rounded-xl border border-border p-4 sm:flex-row">
+    <div className="flex flex-col gap-4 py-4 sm:flex-row">
       <a href={proof.imageUrl} target="_blank" rel="noreferrer" className="shrink-0">
         <img src={proof.imageUrl} alt={`Payment screenshot for order ${proof.order?.orderNumber ?? ''}`} className="h-40 w-40 rounded-lg border border-border object-cover" />
       </a>
@@ -124,8 +140,9 @@ function ProofCard({ proof, onDone }: { proof: PaymentProof; onDone: (text: stri
         </p>
         <ul className="flex flex-col gap-1">
           {proof.findings.map((f, i) => (
-            <li key={`${f.code}-${i}`} className={`text-xs ${tone[f.severity]}`}>
-              {f.severity === 'ok' ? '✓' : f.severity === 'warning' ? '!' : '✗'} {f.detail}
+            <li key={`${f.code}-${i}`} className="flex items-start gap-2 text-sm">
+              <FindingIcon severity={f.severity} />
+              {f.detail}
             </li>
           ))}
         </ul>
@@ -133,7 +150,7 @@ function ProofCard({ proof, onDone }: { proof: PaymentProof; onDone: (text: stri
           <p className="text-xs text-text-muted">
             Read from the image: {proof.extracted.amount ?? 'no amount'} {proof.extracted.currency ?? ''}
             {proof.extracted.date ? `, dated ${proof.extracted.date}` : ''}
-            {proof.extracted.bank ? `, ${proof.extracted.bank}` : ''}. You decide: the check is a help, not a verdict.
+            {proof.extracted.bank ? `, ${proof.extracted.bank}` : ''}.
           </p>
         )}
         {proof.status === 'pending' ? (
@@ -211,17 +228,13 @@ function PaymentsContent() {
   if (!cod || !proofs) return notice?.tone === 'error' ? <Alert>{notice.text}</Alert> : <Spinner label="Loading payments" />
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Payments</h1>
-        <p className="mt-1 text-sm text-text-secondary">Cash on delivery, bank transfers and courier cash, for {activeStore.name}.</p>
-      </div>
+    <div className="flex max-w-6xl flex-col gap-5">
+      <PageHeader title="Payments" />
 
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
 
       <section aria-label="Cash on delivery" className="rounded-2xl border border-border bg-surface p-5">
         <h2 className="font-display text-base font-bold">Waiting for cash on delivery</h2>
-        <p className="mt-1 text-sm text-text-secondary">Orders sent out unpaid. Mark each one once the courier hands the money over, or if the parcel came back.</p>
         {cod.length === 0 ? (
           <p className="mt-4 text-sm text-text-secondary">Nothing is waiting.</p>
         ) : (
@@ -235,13 +248,10 @@ function PaymentsContent() {
 
       <section aria-label="Payment screenshots" className="rounded-2xl border border-border bg-surface p-5">
         <h2 className="font-display text-base font-bold">Payment screenshots to check</h2>
-        <p className="mt-1 text-sm text-text-secondary">
-          Shoppers who transferred the money themselves. The checks below are there to help you look; accepting a payment is always your decision.
-        </p>
         {proofs.length === 0 ? (
           <p className="mt-4 text-sm text-text-secondary">Nothing is waiting.</p>
         ) : (
-          <div className="mt-4 flex flex-col gap-4">
+          <div className="mt-2 divide-y divide-border">
             {proofs.map((p) => (
               <ProofCard key={p.id} proof={p} onDone={done} />
             ))}
@@ -258,7 +268,7 @@ function PaymentsContent() {
         <form onSubmit={importFile} aria-label="Import a courier file" className="mt-4 flex flex-wrap items-end gap-3">
           <Input id="courier" label="Courier" required maxLength={60} value={courier} onChange={(e) => setCourier(e.target.value)} placeholder="TCS" />
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="remittance-file" className="text-xs font-semibold text-text-secondary">
+            <label htmlFor="remittance-file" className="text-sm font-medium text-text">
               CSV file
             </label>
             <input id="remittance-file" type="file" accept=".csv,text/csv" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full min-w-0 max-w-full text-sm text-text-secondary file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-text/25 file:bg-transparent file:px-4 file:text-sm file:font-semibold file:text-text hover:file:border-text/60" />

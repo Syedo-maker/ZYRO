@@ -119,7 +119,7 @@ export function LocalPaymentSection({
 
   if (options && !cardAvailable && !codAvailable && !bankAvailable) {
     return (
-      <p role="status" className="rounded-control border border-border bg-surface px-4 py-3.5 text-[13px] text-text-secondary">
+      <p role="status" className="rounded-control border border-border bg-surface px-4 py-3.5 text-sm text-text-secondary">
         This store is not taking orders online at the moment. Please contact the store or try again later.
       </p>
     )
@@ -134,7 +134,7 @@ export function LocalPaymentSection({
     >
       <input type="radio" name="pay-method" value={value} checked={method === value} disabled={disabled} onChange={() => onMethodChange(value)} className="mt-0.5 h-4 w-4 accent-brand-ink" />
       <span>
-        <span className="block text-[13px] font-semibold">{title}</span>
+        <span className="block text-sm font-semibold">{title}</span>
         <span className="block text-xs text-text-muted">{note}</span>
       </span>
     </label>
@@ -156,7 +156,7 @@ export function LocalPaymentSection({
 
       {method !== 'card' && (
         <div className="flex flex-col gap-3 rounded-control border border-border bg-surface p-4">
-          <h3 className="text-[13px] font-semibold">Where should we deliver?</h3>
+          <h3 className="text-sm font-semibold">Where should we deliver?</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <Input id="d-name" label="Full name" required maxLength={120} autoComplete="name" value={delivery.name} onChange={(e) => set('name', e.target.value)} />
             <Input id="d-phone" label="Phone number" required maxLength={32} autoComplete="tel" placeholder="03001234567" value={delivery.phone} onChange={(e) => set('phone', e.target.value)} />
@@ -172,9 +172,18 @@ export function LocalPaymentSection({
           {method === 'bank_transfer' && options.bankTransfer.available && (
             <div className="rounded-control bg-bg p-3 text-sm">
               <p className="font-semibold">Send the money to:</p>
-              <p className="text-text-secondary">
-                {options.bankTransfer.accountName} · {options.bankTransfer.accountNumber} · {options.bankTransfer.bankName}
-              </p>
+              <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5">
+                {[
+                  ['Name', options.bankTransfer.accountName],
+                  ['Account', options.bankTransfer.accountNumber],
+                  ['Bank', options.bankTransfer.bankName],
+                ].map(([label, value]) => value && (
+                  <div key={label} className="contents">
+                    <dt className="text-text-secondary">{label}</dt>
+                    <dd className="break-all">{value}</dd>
+                  </div>
+                ))}
+              </dl>
               {options.bankTransfer.instructions && <p className="mt-1 text-xs text-text-secondary">{options.bankTransfer.instructions}</p>}
               <p className="mt-1 text-xs text-text-muted">Place the order first, then upload your receipt on the next page.</p>
             </div>

@@ -52,10 +52,9 @@ export function GrowthTipCard({ storeId, isOwner }: { storeId: string; isOwner: 
 
   const tip = state.tip
   return (
-    <section aria-label="Growth tips" className="rounded-2xl border border-brand-ink/30 bg-brand-soft p-5">
+    <section aria-label="Growth tips" className="rounded-2xl border border-border bg-surface p-5">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-base font-bold">This week's tip</h2>
-        <p className="text-xs text-text-secondary">From automated weekly checks on your store's totals</p>
       </div>
       {tip ? (
         <>
@@ -67,7 +66,7 @@ export function GrowthTipCard({ storeId, isOwner }: { storeId: string; isOwner: 
           )}
         </>
       ) : (
-        <p className="text-sm text-text-secondary">No tip this week yet: nothing new stood out in your figures. Checks run every Monday.</p>
+        <p className="text-sm text-text-secondary">No tip yet. Your figures are checked every Monday.</p>
       )}
       {note && (
         <p role="alert" className="mt-2 text-sm text-danger">

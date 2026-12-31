@@ -21,7 +21,7 @@ const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <fieldset className="flex flex-col gap-3 border-t border-border pt-4">
-      <legend className="pr-2 text-xs font-bold uppercase tracking-wide text-text-secondary">{title}</legend>
+      <legend className="pr-2 text-sm font-semibold">{title}</legend>
       {children}
     </fieldset>
   )

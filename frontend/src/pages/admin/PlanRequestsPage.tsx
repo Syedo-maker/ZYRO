@@ -38,10 +38,10 @@ export function PlanRequestsPage() {
 
   if (!user?.platformAdmin) return <Alert tone="info">Platform administrators only.</Alert>
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex max-w-6xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">Plan payments</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Plan payments</h1>
           <p className="mt-1 text-sm text-text-secondary">Owners paying by transfer. Only you decide: the automatic checks only help.</p>
         </div>
         <label className="flex items-center gap-2 text-sm text-text-secondary">
@@ -73,7 +73,7 @@ export function PlanRequestsPage() {
               <div className="min-w-0">
                 <p className="font-semibold">{r.storeName}</p>
                 <p className="text-sm text-text-secondary">
-                  {priceLabel(r.amountMinor, r.currency, formatMoney)} · <span className="font-mono">{r.referenceCode}</span> · {r.submittedAt ? formatDateTime(r.submittedAt) : 'not sent'}
+                  {priceLabel(r.amountMinor, r.currency, formatMoney)}, <span className="font-mono">{r.referenceCode}</span>, {r.submittedAt ? formatDateTime(r.submittedAt) : 'not sent'}
                 </p>
               </div>
               <div className="flex items-center gap-3">
@@ -169,7 +169,7 @@ function PlanRequestDetail({ id, token }: { id: string; token?: string }) {
     <div className="flex max-w-4xl flex-col gap-6">
       <div>
         {/* The way back to the queue is the "Back to plan payments" link above the page (AdminLayout). */}
-        <h1 className="font-display text-2xl font-bold">{r.storeName}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{r.storeName}</h1>
         <p className="mt-1 text-sm text-text-secondary">{r.ownerEmail}</p>
       </div>
       {error && <Alert>{error}</Alert>}

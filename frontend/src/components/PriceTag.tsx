@@ -3,7 +3,7 @@ import { percentLabel } from '../lib/prices'
 import type { Product } from '../types/api'
 
 const SIZES = {
-  sm: { sale: 'text-sm font-bold', actual: 'text-xs', badge: 'px-2 py-0.5 text-[10px]' },
+  sm: { sale: 'text-sm font-bold', actual: 'text-xs', badge: 'px-2 py-0.5 text-xs' },
   lg: { sale: 'font-display text-3xl font-bold', actual: 'text-base', badge: 'px-2.5 py-1 text-xs' },
 } as const
 
@@ -17,15 +17,18 @@ export function PriceTag({
   product,
   currency,
   size = 'sm',
+  badge = true,
 }: {
   product: Pick<Product, 'salePrice' | 'actualPrice' | 'discountType' | 'discountValue' | 'discountAmount'>
   currency: string
   size?: keyof typeof SIZES
+  /** The "15% off" badge, for shoppers. The admin list goes without it. */
+  badge?: boolean
 }) {
   const s = SIZES[size]
   const discounted = product.discountType !== null && product.discountValue !== null && product.discountAmount > 0
   if (!discounted) return <p className={s.sale}>{formatMoney(product.salePrice, currency)}</p>
-  const badge = product.discountType === 'percent' ? `${percentLabel(product.discountValue!)}% off` : `${formatMoney(product.discountAmount, currency)} off`
+  const saving = product.discountType === 'percent' ? `${percentLabel(product.discountValue!)}% off` : `${formatMoney(product.discountAmount, currency)} off`
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <span className={s.sale}>
@@ -36,7 +39,7 @@ export function PriceTag({
         <span className="sr-only">was </span>
         {formatMoney(product.actualPrice, currency)}
       </s>
-      <span className={`self-center rounded-full bg-accent font-bold text-on-accent ${s.badge}`}>{badge}</span>
+      {badge && <span className={`self-center rounded-md bg-accent font-semibold text-on-accent ${s.badge}`}>{saving}</span>}
     </p>
   )
 }

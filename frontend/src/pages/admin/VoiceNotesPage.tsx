@@ -3,6 +3,7 @@ import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
+import { PageHeader } from '../../components/page/PageHeader'
 import { Spinner } from '../../components/ui/Spinner'
 import { UploadsDemoNotice } from '../../components/ui/UploadsDemoNotice'
 import { formatDateTime } from '../../lib/format'
@@ -104,13 +105,8 @@ function VoiceNotesContent() {
   const past = notes.filter((n) => n.status !== 'pending')
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Voice notes</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Say what you want changed, in Urdu, Roman Urdu or English. Nothing changes until you confirm it.
-        </p>
-      </div>
+    <div className="flex max-w-3xl flex-col gap-5">
+      <PageHeader title="Voice notes" />
 
       {notice && <Alert tone={notice.tone === 'info' ? 'info' : notice.tone}>{notice.text}</Alert>}
 
@@ -128,8 +124,8 @@ function VoiceNotesContent() {
         <div className="w-full empty:hidden">
           <UploadsDemoNotice />
         </div>
-        <p className="w-full text-xs text-text-secondary">
-          For example: "chai cup ka price 450 kar do", or "steel kettle ka stock pachas kar do".
+        <p className="w-full text-sm text-text-secondary">
+          Say a price or stock change in Urdu, Roman Urdu or English, for example "chai cup ka price 450 kar do". Nothing changes until you confirm it.
         </p>
       </section>
 

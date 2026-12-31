@@ -86,9 +86,9 @@ export function UpgradeProPage() {
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div>
-        <h1 className="font-display text-2xl font-bold">Upgrade to Pro</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Upgrade to Pro</h1>
         <p className="mt-1 text-sm text-text-secondary">
-          {activeStore.name} · <Link to="/admin/billing" className="underline underline-offset-4">See what each plan includes</Link>
+          {activeStore.name}. <Link to="/admin/billing" className="underline underline-offset-4">See what each plan includes</Link>
         </p>
       </div>
 
@@ -170,7 +170,7 @@ export function UpgradeProPage() {
                 {priceLabel(open.amountMinor, open.currency, formatMoney)}.
               </p>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="plan-proof" className="text-xs font-semibold text-text-secondary">
+                <label htmlFor="plan-proof" className="text-sm font-medium text-text">
                   Payment screenshot
                 </label>
                 <input id="plan-proof" type="file" accept="image/jpeg,image/png,image/webp" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full min-w-0 max-w-full text-sm text-text-secondary file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-text/25 file:bg-transparent file:px-4 file:text-sm file:font-semibold file:text-text hover:file:border-text/60" />

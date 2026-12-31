@@ -135,7 +135,7 @@ export function ProductPage() {
           <a href="#reviews" className="flex w-fit items-center gap-2 text-sm text-text-secondary hover:text-text">
             <StarRating value={product.averageRating} />
             <span>
-              {product.averageRating != null ? `${product.averageRating.toFixed(1)} · ` : ''}
+              {product.averageRating != null ? `${product.averageRating.toFixed(1)}, ` : ''}
               {product.reviewCount ?? 0} {product.reviewCount === 1 ? 'review' : 'reviews'}
             </span>
           </a>

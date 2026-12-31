@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Alert } from '../../components/ui/Alert'
+import { PageHeader } from '../../components/page/PageHeader'
 import { useAuth } from '../../context/AuthContext'
 import { can, type StorePermission } from '../../lib/permissions'
 
@@ -14,7 +15,7 @@ export function NeedsPermission({ permission, title, what, children }: { permiss
   if (can(activeStore, permission)) return <>{children}</>
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      <h1 className="font-display text-xl font-bold">{title}</h1>
+      <PageHeader title={title} />
       <Alert tone="info">{what}, which your account does not have in this store. Ask the store owner if you need it.</Alert>
     </div>
   )

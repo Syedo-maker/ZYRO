@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
+import { PageHeader } from '../../components/page/PageHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button, buttonStyles } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
@@ -176,11 +177,8 @@ export function BillingPage() {
   const pack = packButton(payments)
 
   return (
-    <div className="flex max-w-5xl flex-col gap-8">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Plan and billing</h1>
-        <p className="mt-1 text-sm text-text-secondary">{activeStore.name}</p>
-      </div>
+    <div className="flex max-w-6xl flex-col gap-5">
+      <PageHeader title="Plan and billing" />
 
       {error && <Alert>{error}</Alert>}
       {notice && <Alert tone={notice.tone === 'error' ? 'error' : notice.tone}>{notice.text}</Alert>}
@@ -195,9 +193,7 @@ export function BillingPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <h2 className="font-display text-lg font-bold">{plan.name} plan</h2>
-            <Badge tone={onFree ? 'neutral' : plan.status === 'grace' ? 'warning' : 'success'}>
-              {onFree ? 'Free' : plan.status === 'grace' ? 'Renewal pending' : 'Active'}
-            </Badge>
+            {plan.status === 'grace' && !onFree && <Badge tone="warning">Renewal pending</Badge>}
           </div>
           {plan.canManageSubscription && (
             <Button variant="secondary" className="h-10" disabled={busy !== null} onClick={() => void go('portal', () => billingApi.portal(activeStore.id))}>

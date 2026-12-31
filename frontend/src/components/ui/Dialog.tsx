@@ -19,7 +19,7 @@ const SIZE_CLASSES = {
  * it on Escape, and restores focus to the button that opened it.
  *
  * The browser gives a <dialog> a white background and black text of its own, so both are set here
- * from the tokens; the backdrop is the page's black, blurred.
+ * from the tokens.
  */
 export function Dialog({ open, title, onClose, children, size = 'md' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -37,7 +37,7 @@ export function Dialog({ open, title, onClose, children, size = 'md' }: DialogPr
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className={`m-auto max-h-[calc(100vh-32px)] overflow-y-auto rounded-2xl border border-border bg-surface p-6 text-text shadow-lg backdrop:bg-bg/75 backdrop:backdrop-blur-sm motion-safe:animate-fade-up ${SIZE_CLASSES[size]}`}
+      className={`m-auto max-h-[calc(100vh-32px)] overflow-y-auto rounded-2xl border border-border bg-surface p-6 text-text shadow-lg backdrop:bg-black/50 ${SIZE_CLASSES[size]}`}
     >
       <h2 id={titleId} className="font-display text-h4 font-bold mb-4">
         {title}

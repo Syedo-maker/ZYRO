@@ -63,17 +63,17 @@ export function WriteWithAi({ storeId, draft, onUse }: WriteWithAiProps) {
   }
 
   return (
-    <section aria-labelledby="write-with-ai-heading" className="flex flex-col gap-3 rounded-control border border-border bg-bg p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 id="write-with-ai-heading" className="text-sm font-semibold">
+    <section aria-labelledby="write-with-ai-heading" className={`flex flex-col gap-3 ${mode === 'ai' ? 'border-b border-border pb-5' : ''}`}>
+      <div className="flex flex-wrap items-center">
+        <h2 id="write-with-ai-heading" className="sr-only">
           Name and describe this product
-        </h3>
+        </h2>
         <div role="group" aria-label="How to write this listing" className="flex gap-1 rounded-control border border-border bg-surface p-1">
           <button
             type="button"
             aria-pressed={mode === 'manual'}
             onClick={() => setMode('manual')}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold ${mode === 'manual' ? 'bg-brand text-on-brand' : 'text-text-secondary hover:text-text'}`}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium ${mode === 'manual' ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`}
           >
             Write it myself
           </button>
@@ -81,16 +81,12 @@ export function WriteWithAi({ storeId, draft, onUse }: WriteWithAiProps) {
             type="button"
             aria-pressed={mode === 'ai'}
             onClick={() => setMode('ai')}
-            className={`rounded-md px-3 py-1.5 text-xs font-semibold ${mode === 'ai' ? 'bg-brand text-on-brand' : 'text-text-secondary hover:text-text'}`}
+            className={`rounded-md px-3 py-1.5 text-sm font-medium ${mode === 'ai' ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`}
           >
             Write with AI
           </button>
         </div>
       </div>
-
-      {mode === 'manual' && (
-        <p className="text-xs text-text-secondary">Fill in the title and description below yourself, or switch to AI for a few suggestions to start from.</p>
-      )}
 
       {mode === 'ai' && (
         <div className="flex flex-col gap-3">

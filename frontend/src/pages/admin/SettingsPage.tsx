@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
+import { PageHeader } from '../../components/page/PageHeader'
 import { Spinner } from '../../components/ui/Spinner'
-import { formatMoney } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
 import { storeSettingsApi, type CurrencySetting } from '../../lib/storeSettingsApi'
 import { PaymentMethodsPanel } from './PaymentMethodsPanel'
@@ -63,33 +63,24 @@ export function SettingsPage() {
   const current = setting.options.find((o) => o.code === setting.currency)
 
   return (
-    <div className="flex max-w-2xl flex-col gap-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold">Settings</h1>
-        <p className="mt-1 text-sm text-text-secondary">{activeStore.name}</p>
-      </div>
+    <div className="flex max-w-3xl flex-col gap-5">
+      <PageHeader title="Settings" />
 
       {error && <Alert>{error}</Alert>}
       {saved && <Alert tone="success">{saved}</Alert>}
 
       <section aria-label="Currency" className="rounded-2xl border border-border bg-surface p-5">
         <h2 className="font-display text-base font-bold">Currency</h2>
-        <p className="mt-1 text-sm text-text-secondary">
-          The currency your prices are in, everywhere: your online store, the register, receipts and reports. For example, a product
-          priced 450 shows as {formatMoney(450, setting.currency)}.
-        </p>
 
         {setting.locked ? (
-          <div className="mt-4 flex flex-col gap-3">
-            <p className="text-sm">
-              Your store sells in <span className="font-semibold">{current ? `${current.name} (${current.code})` : setting.currency}</span>.
-            </p>
-            <Alert tone="info">{setting.reason}</Alert>
+          <div className="mt-2 flex flex-col gap-1 text-sm">
+            <p>{current ? `${current.name} (${current.code})` : setting.currency}</p>
+            <p className="text-text-secondary">{setting.reason}</p>
           </div>
         ) : (
           <form onSubmit={save} className="mt-4 flex flex-col gap-3">
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="store-currency" className="text-xs font-semibold text-text-secondary">
+              <label htmlFor="store-currency" className="text-sm font-medium text-text">
                 Currency
               </label>
               <select

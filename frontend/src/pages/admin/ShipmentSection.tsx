@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Panel } from '../../components/page/PageHeader'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
@@ -50,33 +51,33 @@ export function ShipmentSection({ order, storeId, onChanged }: ShipmentSectionPr
   }
 
   return (
-    <section aria-labelledby="shipment-heading" className="flex flex-col gap-3">
-      <div className="flex items-center justify-between">
-        <h3 id="shipment-heading" className="text-xs font-semibold text-text-secondary">Shipment</h3>
-        <span className="text-xs font-semibold">{status ? STATUS_LABEL[status] : 'Not shipped yet'}</span>
-      </div>
-      {shipment?.shippedAt && <p className="text-xs text-text-muted">Shipped {formatDateTime(shipment.shippedAt)}</p>}
-      {shipment?.deliveredAt && <p className="text-xs text-text-muted">Delivered {formatDateTime(shipment.deliveredAt)}</p>}
+    <Panel title="Shipment" action={<span className="text-sm text-text-secondary">{status ? STATUS_LABEL[status] : 'Not shipped yet'}</span>}>
+      <div className="flex flex-col gap-4">
+      {shipment?.shippedAt && <p className="text-sm text-text-secondary">Shipped {formatDateTime(shipment.shippedAt)}</p>}
+      {shipment?.deliveredAt && <p className="text-sm text-text-secondary">Delivered {formatDateTime(shipment.deliveredAt)}</p>}
       {error && <Alert>{error}</Alert>}
 
       {canEdit ? (
         <>
-          <Input id="ship-carrier" label="Carrier" value={carrier} onChange={(e) => setCarrier(e.target.value)} maxLength={100} />
-          <Input id="ship-tracking" label="Tracking number" value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={100} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input id="ship-carrier" label="Carrier" value={carrier} onChange={(e) => setCarrier(e.target.value)} maxLength={100} />
+            <Input id="ship-tracking" label="Tracking number" value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={100} />
+          </div>
           <div className="flex flex-wrap gap-2">
-            {canShip && <Button className="h-10 flex-1" disabled={busy} onClick={() => void save('shipped')}>Mark shipped</Button>}
-            {canDeliver && <Button className="h-10 flex-1" disabled={busy} onClick={() => void save('delivered')}>Mark delivered</Button>}
-            <Button variant="secondary" className="h-10 flex-1" disabled={busy || (!carrier.trim() && !tracking.trim())} onClick={() => void save()}>
+            {canShip && <Button disabled={busy} onClick={() => void save('shipped')}>Mark shipped</Button>}
+            {canDeliver && <Button disabled={busy} onClick={() => void save('delivered')}>Mark delivered</Button>}
+            <Button variant="secondary" disabled={busy || (!carrier.trim() && !tracking.trim())} onClick={() => void save()}>
               Save details
             </Button>
           </div>
         </>
       ) : (
-        <p className="text-xs text-text-secondary">
+        <p className="text-sm">
           {shipment?.carrier ?? 'No carrier'}
           {shipment?.trackingNumber ? `, tracking ${shipment.trackingNumber}` : ''}
         </p>
       )}
-    </section>
+      </div>
+    </Panel>
   )
 }

@@ -1,4 +1,4 @@
-import { ChevronUp, History, Redo2, Sparkles, Undo2 } from 'lucide-react'
+import { ChevronUp, History, Redo2, Undo2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Alert } from '../../../components/ui/Alert'
 import { Button } from '../../../components/ui/Button'
@@ -156,7 +156,7 @@ function Studio({ storeId }: { storeId: string }) {
     <div className="-m-4 flex min-h-[calc(100vh-68px)] flex-col gap-4 p-4 pb-28 lg:-m-8 lg:p-8 lg:pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-col gap-0.5">
-          <h1 className="font-display text-xl font-bold">Theme</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Theme</h1>
           <p role="status" className={`text-xs font-semibold ${state.hasUnpublishedChanges ? 'text-warning' : 'text-success'}`}>
             {status}
           </p>
@@ -175,7 +175,6 @@ function Studio({ storeId }: { storeId: string }) {
             Versions
           </Button>
           <Button variant="secondary" size="sm" onClick={() => void runPolish()} disabled={saving}>
-            <Sparkles aria-hidden="true" className="h-4 w-4" />
             Finish and polish
           </Button>
           <Button size="sm" onClick={() => void publish()} disabled={saving || !state.hasUnpublishedChanges}>
@@ -246,7 +245,7 @@ function Studio({ storeId }: { storeId: string }) {
             <p className="text-sm font-semibold text-text">{polish.summary}</p>
             {polish.fixes.length > 0 && (
               <section aria-labelledby="polish-fixed">
-                <h3 id="polish-fixed" className="mb-2 text-xs font-bold uppercase tracking-wide text-text-secondary">Fixed</h3>
+                <h3 id="polish-fixed" className="mb-2 text-sm font-semibold">Fixed</h3>
                 <ul className="flex flex-col gap-1.5">
                   {polish.fixes.map((f, i) => (
                     <li key={i} className="rounded-lg bg-success-soft px-3 py-2 text-sm text-text">
@@ -258,7 +257,7 @@ function Studio({ storeId }: { storeId: string }) {
             )}
             {polish.notes.length > 0 && (
               <section aria-labelledby="polish-notes">
-                <h3 id="polish-notes" className="mb-2 text-xs font-bold uppercase tracking-wide text-text-secondary">Worth a look</h3>
+                <h3 id="polish-notes" className="mb-2 text-sm font-semibold">Worth a look</h3>
                 <ul className="flex flex-col gap-1.5">
                   {polish.notes.map((n, i) => (
                     <li key={i} className="rounded-lg bg-subtle px-3 py-2 text-sm text-text">

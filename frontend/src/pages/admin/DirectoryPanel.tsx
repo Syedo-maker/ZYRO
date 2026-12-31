@@ -79,7 +79,7 @@ export function DirectoryPanel({ storeId }: { storeId: string }) {
         </label>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="store-description" className="text-xs font-semibold text-text-secondary">
+          <label htmlFor="store-description" className="text-sm font-medium text-text">
             One line about your shop (optional)
           </label>
           <textarea

@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
-import { Button } from '../../components/ui/Button'
+import { Button, rowActionStyles } from '../../components/ui/Button'
+import { PageHeader } from '../../components/page/PageHeader'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
 import { apiFetch } from '../../lib/apiClient'
@@ -135,17 +136,8 @@ export function TeamPage() {
   }
 
   return (
-    <div className="max-w-4xl flex flex-col gap-8">
-      <div>
-        <h1 className="font-display text-xl font-bold">Team and register</h1>
-        <p className="text-sm text-text-secondary mt-1">
-          People who work the register sign in at{' '}
-          <Link to="/pos" className="font-semibold text-brand-ink">
-            /pos
-          </Link>{' '}
-          with the email and password you set here.
-        </p>
-      </div>
+    <div className="flex max-w-3xl flex-col gap-5">
+      <PageHeader title="Team and register" />
 
       {error && <Alert>{error}</Alert>}
       <UpgradeNotice error={limitError} />
@@ -166,7 +158,7 @@ export function TeamPage() {
             {staff.map((m) => (
               <li key={m.id} className="px-5 py-3 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
-                  <div className="text-sm font-semibold truncate">{m.email}</div>
+                  <div className="truncate text-sm font-medium">{m.email}</div>
                 </div>
                 <label htmlFor={`role-${m.id}`} className="sr-only">
                   Role for {m.email}
@@ -188,7 +180,7 @@ export function TeamPage() {
                     </option>
                   ))}
                 </select>
-                <button onClick={() => void remove(m)} className="text-sm font-semibold text-danger" aria-label={`Remove ${m.email}`}>
+                <button onClick={() => void remove(m)} className={rowActionStyles('danger')} aria-label={`Remove ${m.email}`}>
                   Remove
                 </button>
               </li>
@@ -215,24 +207,31 @@ export function TeamPage() {
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
         <fieldset className="grid sm:grid-cols-2 gap-3">
-          <legend className="text-xs font-semibold text-text-secondary mb-2">Role</legend>
+          <legend className="mb-2 text-sm font-medium">Role</legend>
           {(Object.keys(ROLES) as Role[]).map((r) => (
             <label
               key={r}
               className={`rounded-xl border p-4 cursor-pointer flex flex-col gap-1 ${form.role === r ? 'border-brand-ink bg-brand-soft' : 'border-border'}`}
             >
               <span className="flex items-center gap-2 text-sm font-semibold">
-                <input type="radio" name="role" checked={form.role === r} onChange={() => setForm({ ...form, role: r })} />
+                <input type="radio" name="role" className="h-6 w-6 accent-brand-ink" checked={form.role === r} onChange={() => setForm({ ...form, role: r })} />
                 {ROLES[r].label}
               </span>
               <span className="text-xs text-text-secondary">{ROLES[r].description}</span>
             </label>
           ))}
         </fieldset>
-        <div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <Button type="submit" disabled={busy}>
             {busy ? 'Adding...' : 'Add to team'}
           </Button>
+          <p className="text-sm text-text-secondary">
+            They sign in at{' '}
+            <Link to="/pos" className="font-medium text-text underline underline-offset-4">
+              /pos
+            </Link>{' '}
+            with this email and password.
+          </p>
         </div>
       </form>
 

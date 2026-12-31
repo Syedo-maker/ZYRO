@@ -115,7 +115,7 @@ export function PaymentMethodsPanel({ storeId, currency }: { storeId: string; cu
                 />
               </div>
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="cod-band" className="text-xs font-semibold text-text-secondary">
+                <label htmlFor="cod-band" className="text-sm font-medium text-text">
                   When an order looks risky
                 </label>
                 <select id="cod-band" value={form.codBlockBand} onChange={(e) => set('codBlockBand', e.target.value)} className={fieldClass}>

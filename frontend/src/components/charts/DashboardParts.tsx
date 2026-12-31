@@ -35,9 +35,9 @@ export function StatTile({
     }
   }
   return (
-    <div className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-5">
-      <p className="text-xs font-semibold text-text-secondary">{label}</p>
-      <p className="font-display text-3xl font-bold tabular-nums text-brand-ink">{value}</p>
+    <div className="flex flex-col gap-1">
+      <p className="text-sm text-text-secondary">{label}</p>
+      <p className="text-2xl font-bold tracking-tight tabular-nums">{value}</p>
       {change && <p className={`text-xs font-medium ${change.good === null ? 'text-text-secondary' : change.good ? 'text-success' : 'text-danger'}`}>{change.text}</p>}
       {note && <p className="text-xs text-text-secondary">{note}</p>}
     </div>
@@ -48,7 +48,7 @@ export function StatTile({
 export function ChannelSplit({ data, currency }: { data: AnalyticsSummary['byChannel']; currency: string }) {
   const money = (n: number) => formatMoney(n, currency)
   const total = data.reduce((s, c) => s + Math.max(0, c.netSales), 0)
-  const label = { online: 'Online store', pos: 'In-store (POS)' } as const
+  const label = { online: 'Online', pos: 'In-store' } as const
   const swatch = { online: 'bg-series-online', pos: 'bg-series-pos' } as const
   return (
     <div className="flex flex-col gap-4">
@@ -66,7 +66,7 @@ export function ChannelSplit({ data, currency }: { data: AnalyticsSummary['byCha
             <dd className="text-right text-sm">
               <span className="font-semibold tabular-nums">{money(c.netSales)}</span>
               <span className="block text-xs text-text-secondary">
-                {c.shareOfNetSales}% · {c.orders} {c.orders === 1 ? 'order' : 'orders'}
+                {c.shareOfNetSales}%, {c.orders} {c.orders === 1 ? 'order' : 'orders'}
               </span>
             </dd>
           </div>
@@ -87,11 +87,11 @@ export function CategorySales({ categories, currency }: { categories: AnalyticsS
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="min-w-0 truncate font-semibold">{c.category}</span>
             <span className="shrink-0 text-text-secondary tabular-nums">
-              {formatMoney(c.revenue, currency)} · {total > 0 ? Math.round((c.revenue / total) * 100) : 0}% · {c.unitsSold} sold
+              {formatMoney(c.revenue, currency)}, {total > 0 ? Math.round((c.revenue / total) * 100) : 0}%
             </span>
           </div>
-          <span className="h-2 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
-            <span className="block h-full rounded-full bg-accent" style={{ width: `${(c.revenue / max) * 100}%` }} />
+          <span className="h-2 overflow-hidden rounded-sm bg-subtle" aria-hidden="true">
+            <span className="block h-full rounded-sm bg-series-online" style={{ width: `${(c.revenue / max) * 100}%` }} />
           </span>
         </li>
       ))}
@@ -112,11 +112,11 @@ export function TopProducts({ products, currency }: { products: AnalyticsSummary
               <span className="font-semibold">{p.title}</span>
             </span>
             <span className="shrink-0 text-text-secondary tabular-nums">
-              {p.unitsSold} sold · {formatMoney(p.revenue, currency)}
+              {p.unitsSold} sold, {formatMoney(p.revenue, currency)}
             </span>
           </div>
-          <span className="h-2 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
-            <span className="block h-full rounded-full bg-accent" style={{ width: `${(p.unitsSold / max) * 100}%` }} />
+          <span className="h-2 overflow-hidden rounded-sm bg-subtle" aria-hidden="true">
+            <span className="block h-full rounded-sm bg-series-online" style={{ width: `${(p.unitsSold / max) * 100}%` }} />
           </span>
         </li>
       ))}

@@ -98,7 +98,7 @@ export function TrendScoutPanel() {
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="trend-market" className="text-xs font-semibold text-text-secondary">
+            <label htmlFor="trend-market" className="text-sm font-medium text-text">
               Market
             </label>
             <select id="trend-market" value={market} onChange={(e) => setMarket(e.target.value)} className={fieldClass}>
@@ -111,7 +111,7 @@ export function TrendScoutPanel() {
           </div>
           <Input id="trend-category" label="Category" required maxLength={80} value={category} onChange={(e) => setCategory(e.target.value)} placeholder="Home and kitchen" />
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="trend-file" className="text-xs font-semibold text-text-secondary">
+            <label htmlFor="trend-file" className="text-sm font-medium text-text">
               CSV file
             </label>
             <input id="trend-file" type="file" accept=".csv,text/csv" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="w-full min-w-0 max-w-full text-sm text-text-secondary file:mr-3 file:h-10 file:cursor-pointer file:rounded-full file:border file:border-text/25 file:bg-transparent file:px-4 file:text-sm file:font-semibold file:text-text hover:file:border-text/60" />

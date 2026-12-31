@@ -1,4 +1,4 @@
-import { Palette, Send, Sparkles, Wand2 } from 'lucide-react'
+import { Contrast, Palette, Send, Wand2 } from 'lucide-react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Button } from '../../../components/ui/Button'
 import type { AiUsageQuota } from '../../../types/shop'
@@ -14,8 +14,8 @@ interface Turn {
   applied?: number
 }
 
-const QUICK: { id: QuickAction; label: string; icon: typeof Sparkles }[] = [
-  { id: 'bolder', label: 'Try a bolder look', icon: Sparkles },
+const QUICK: { id: QuickAction; label: string; icon: typeof Palette }[] = [
+  { id: 'bolder', label: 'Try a bolder look', icon: Contrast },
   { id: 'simpler', label: 'Make it simpler', icon: Wand2 },
   { id: 'logo', label: 'Match my logo colors', icon: Palette },
 ]

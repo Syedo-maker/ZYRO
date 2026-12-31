@@ -31,7 +31,7 @@ function Stars({ rating }: { rating: number }) {
 function Tile({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-2xl border border-border bg-surface p-4">
-      <p className="text-xs font-semibold uppercase tracking-wide text-text-muted">{label}</p>
+      <p className="text-sm text-text-secondary">{label}</p>
       <p className="mt-1 font-display text-2xl font-bold">{value}</p>
     </div>
   )
@@ -110,10 +110,10 @@ export function FeedbackInboxPage() {
   const anyFilter = FILTERS.some((k) => params.get(k))
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
+    <div className="flex max-w-6xl flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">Feedback</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Feedback</h1>
           <p className="mt-1 text-sm text-text-secondary">What testers sent with "Send feedback". Only platform admins can see this.</p>
         </div>
         <Button variant="secondary" onClick={() => void exportCsv()} loading={exporting}>
@@ -133,7 +133,7 @@ export function FeedbackInboxPage() {
       )}
       {s && (
         <p className="-mt-3 text-xs text-text-muted">
-          {FEEDBACK_TYPES.map((t) => `${TYPE_LABELS[t]}: ${s.byType[t]}`).join(' · ')}
+          {FEEDBACK_TYPES.map((t) => `${TYPE_LABELS[t]}: ${s.byType[t]}`).join(', ')}
         </p>
       )}
 
@@ -227,8 +227,8 @@ export function FeedbackInboxPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-text-muted">
                   <span className="min-w-0 break-all">
                     {f.pagePath}
-                    {f.accountEmail ? ' · signed in' : ''}
-                    {f.contactEmail ? ' · wants a reply' : ''}
+                    {f.accountEmail ? ', signed in' : ''}
+                    {f.contactEmail ? ', wants a reply' : ''}
                   </span>
                   <Link to={`/admin/platform/feedback/${f.id}`} className="text-sm font-semibold text-text underline underline-offset-4">
                     Open<span className="sr-only"> feedback from {formatDateTime(f.createdAt)}</span>
@@ -310,7 +310,7 @@ export function FeedbackDetailPage() {
         <>
           <div className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="font-display text-xl font-bold">{TYPE_LABELS[item.type]}</h1>
+              <h1 className="text-2xl font-bold tracking-tight">{TYPE_LABELS[item.type]}</h1>
               <Stars rating={item.rating} />
               <Badge tone={STATUS_TONE[item.status]}>{STATUS_LABELS[item.status]}</Badge>
             </div>

@@ -202,7 +202,7 @@ export function PlatformSecurityPage() {
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       <div>
-        <h1 className="font-display text-2xl font-bold">Security</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Security</h1>
         <p className="mt-1 text-sm text-text-secondary">Two-step login for this platform admin account, and every admin sign-in and change.</p>
       </div>
       {error && <Alert>{error}</Alert>}
@@ -248,8 +248,8 @@ export function PlatformSecurityPage() {
                 <span className="font-medium">{describe(e)}</span>
                 <span className="text-xs text-text-muted">
                   {formatDateTime(e.createdAt)}
-                  {e.ipPrefix ? ` · ${e.ipPrefix}` : ''}
-                  {e.userAgent ? ` · ${e.userAgent.slice(0, 60)}` : ''}
+                  {e.ipPrefix ? `, ${e.ipPrefix}` : ''}
+                  {e.userAgent ? `, ${e.userAgent.slice(0, 60)}` : ''}
                 </span>
               </li>
             ))}

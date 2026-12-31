@@ -41,7 +41,7 @@ export function CartItemRow({ item, currency, busy, onSetQuantity, onRemove }: C
             >
               −
             </button>
-            <span className="flex h-full w-8 items-center justify-center border-x border-border text-[13px] font-semibold" aria-live="polite">
+            <span className="flex h-full w-8 items-center justify-center border-x border-border text-sm font-semibold" aria-live="polite">
               {item.quantity}
             </span>
             <button
@@ -56,7 +56,7 @@ export function CartItemRow({ item, currency, busy, onSetQuantity, onRemove }: C
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-[15px] font-bold">{formatMoney(item.lineTotal, currency)}</span>
+            <span className="text-base font-bold">{formatMoney(item.lineTotal, currency)}</span>
             <button
               type="button"
               aria-label={`Remove ${item.title} from cart`}

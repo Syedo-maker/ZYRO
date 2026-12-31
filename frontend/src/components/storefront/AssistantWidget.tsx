@@ -1,4 +1,4 @@
-import { MessageCircle, SendHorizontal, Sparkles, X } from 'lucide-react'
+import { MessageCircle, SendHorizontal, X } from 'lucide-react'
 import { FIELD } from '../ui/Input'
 import { useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -84,7 +84,7 @@ export function AssistantWidget({ storeId, currency }: { storeId: string; curren
           <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
             <div className="flex items-center gap-2.5">
               <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-full bg-brand text-on-brand">
-                <Sparkles className="h-4 w-4" strokeWidth={2} />
+                <MessageCircle className="h-4 w-4" strokeWidth={2} />
               </span>
               <h2 className="text-sm font-bold">Ask us anything</h2>
             </div>
@@ -174,7 +174,7 @@ export function AssistantWidget({ storeId, currency }: { storeId: string; curren
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close shopping assistant' : 'Open shopping assistant'}
         aria-expanded={open}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-on-brand shadow-glow transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:bg-brand-hover hover:shadow-glow-lg"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-on-brand shadow-md hover:bg-brand-hover"
       >
         {open ? (
           <X aria-hidden="true" className="h-6 w-6" strokeWidth={2} />

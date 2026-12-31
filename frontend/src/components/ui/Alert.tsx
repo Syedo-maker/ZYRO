@@ -2,11 +2,10 @@ import { CircleAlert, CircleCheck, Info } from 'lucide-react'
 
 type Tone = 'error' | 'info' | 'success'
 
-// Info is neutral (black and white with a lime icon), so the lime never looks like a status.
 const TONE_CLASSES: Record<Tone, string> = {
-  error: 'bg-danger-soft text-danger border-danger/30',
+  error: 'bg-danger-soft text-danger border-transparent',
   info: 'bg-surface text-text border-border',
-  success: 'bg-success-soft text-success border-success/30',
+  success: 'bg-success-soft text-success border-transparent',
 }
 
 const ICONS = { error: CircleAlert, info: Info, success: CircleCheck }

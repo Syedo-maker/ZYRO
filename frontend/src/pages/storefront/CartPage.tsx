@@ -73,10 +73,10 @@ export function CartPage() {
         </ul>
 
         <aside className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 lg:w-80" aria-label="Order summary">
-          <h2 className="text-[15px] font-bold">Order summary</h2>
+          <h2 className="text-base font-bold">Order summary</h2>
 
           <div className="h-px bg-border" />
-          <div className="flex justify-between text-[13px] text-text-secondary">
+          <div className="flex justify-between text-sm text-text-secondary">
             <span>Subtotal</span>
             <span className="font-semibold text-text">{formatMoney(cart.subtotal, cart.currency)}</span>
           </div>
@@ -92,7 +92,7 @@ export function CartPage() {
               Proceed to checkout
             </Link>
           )}
-          <Link to={`/store/${store.id}`} className="text-center text-[13px] font-semibold text-brand-ink hover:text-brand-ink-hover">
+          <Link to={`/store/${store.id}`} className="text-center text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
             Continue shopping
           </Link>
         </aside>

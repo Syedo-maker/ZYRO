@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, rowActionStyles } from '../../components/ui/Button'
+import { PageHeader } from '../../components/page/PageHeader'
 import { Dialog } from '../../components/ui/Dialog'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
@@ -166,14 +167,10 @@ function MarketingContent() {
   if (!activeStore) return <p className="text-sm text-text-secondary">Create a store first.</p>
 
   return (
-    <div className="flex max-w-5xl flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl font-bold">Marketing</h1>
-          <p className="mt-1 text-sm text-text-secondary">Discount codes work on the online store and at the register. One code per order.</p>
-        </div>
-        <Button onClick={() => setCreating(true)}>+ New discount code</Button>
-      </div>
+    <div className="flex max-w-6xl flex-col gap-5">
+      <PageHeader title="Marketing">
+        <Button onClick={() => setCreating(true)}>Create discount code</Button>
+      </PageHeader>
 
       {error && <Alert>{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
@@ -193,29 +190,32 @@ function MarketingContent() {
           <table className="w-full text-sm">
             <caption className="sr-only">Discount codes</caption>
             <thead>
-              <tr className="border-b border-border text-left text-xs text-text-secondary">
-                <th scope="col" className="px-4 py-3 font-semibold">Code</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Discount</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Minimum spend</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Used</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Last day</th>
-                <th scope="col" className="px-4 py-3 font-semibold">Status</th>
+              <tr className="border-b border-border text-left text-text-secondary">
+                <th scope="col" className="px-4 py-2.5 font-medium">Code</th>
+                <th scope="col" className="px-4 py-2.5 font-medium">Discount</th>
+                <th scope="col" className="hidden px-4 py-2.5 font-medium lg:table-cell">Minimum spend</th>
+                <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">Used</th>
+                <th scope="col" className="hidden px-4 py-2.5 font-medium md:table-cell">Last day</th>
+                <th scope="col" className="hidden px-4 py-2.5 font-medium sm:table-cell">Status</th>
                 <th scope="col" className="px-4 py-3"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody>
               {codes.map((c) => (
                 <tr key={c.id} className="border-b border-border last:border-0">
-                  <th scope="row" className="px-4 py-3 text-left font-bold">{c.code}</th>
+                  <th scope="row" className="px-4 py-3 text-left font-semibold">
+                    {c.code}
+                    <span className="mt-1 block sm:hidden"><Badge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Badge></span>
+                  </th>
                   <td className="px-4 py-3">{c.type === 'percentage' ? `${c.value}% off` : `${formatMoney(c.value, currency)} off`}</td>
-                  <td className="px-4 py-3 text-text-secondary">{c.minSubtotal ? formatMoney(c.minSubtotal, currency) : 'None'}</td>
-                  <td className="px-4 py-3 tabular-nums">{c.usageCount} / {c.usageLimit ?? 'no limit'}</td>
-                  <td className="px-4 py-3 text-text-secondary">{c.expiresAt ? formatDate(c.expiresAt) : 'None'}</td>
-                  <td className="px-4 py-3"><Badge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Badge></td>
+                  <td className="hidden px-4 py-3 text-text-secondary lg:table-cell">{c.minSubtotal ? formatMoney(c.minSubtotal, currency) : 'None'}</td>
+                  <td className="hidden px-4 py-3 tabular-nums md:table-cell">{c.usageLimit ? `${c.usageCount} of ${c.usageLimit}` : c.usageCount}</td>
+                  <td className="hidden px-4 py-3 text-text-secondary md:table-cell">{c.expiresAt ? formatDate(c.expiresAt) : 'None'}</td>
+                  <td className="hidden px-4 py-3 sm:table-cell"><Badge tone={STATUS[c.status].tone}>{STATUS[c.status].label}</Badge></td>
                   <td className="px-4 py-3">
-                    <div className="flex justify-end gap-3 whitespace-nowrap">
-                      <button onClick={() => setEditing(c)} className="font-semibold text-brand-ink hover:text-brand-ink-hover" aria-label={`Edit ${c.code}`}>Edit</button>
-                      <button onClick={() => void toggle(c)} className="font-semibold text-brand-ink hover:text-brand-ink-hover" aria-label={`${c.active ? 'Switch off' : 'Switch on'} ${c.code}`}>
+                    <div className="flex justify-end gap-4">
+                      <button onClick={() => setEditing(c)} className={rowActionStyles()} aria-label={`Edit ${c.code}`}>Edit</button>
+                      <button onClick={() => void toggle(c)} className={rowActionStyles()} aria-label={`${c.active ? 'Switch off' : 'Switch on'} ${c.code}`}>
                         {c.active ? 'Switch off' : 'Switch on'}
                       </button>
                     </div>

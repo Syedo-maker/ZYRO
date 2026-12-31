@@ -38,7 +38,7 @@ function CartLink({ storeId }: { storeId: string }) {
       <ShoppingBag aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
       Cart
       {itemCount > 0 && (
-        <span className="min-w-5 rounded-full bg-brand px-1.5 py-0.5 text-center text-[11px] font-bold text-on-brand">{itemCount}</span>
+        <span className="min-w-5 rounded-full bg-brand px-1.5 py-0.5 text-center text-xs font-bold text-on-brand">{itemCount}</span>
       )}
     </Link>
   )

@@ -59,6 +59,7 @@ function Register() {
 
   return (
     <div className="grid lg:grid-cols-[1fr_400px] gap-0 lg:h-[calc(100vh-57px)]">
+      <h1 className="sr-only">Register</h1>
       <ProductPane
         key={gridVersion}
         searchRef={searchRef}
@@ -323,7 +324,7 @@ function ProductPane({
   return (
     <section aria-label="Products" className="flex flex-col p-5 gap-4 lg:min-h-0 lg:overflow-y-auto">
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="pos-search" className="text-xs font-semibold text-text-secondary">
+        <label htmlFor="pos-search" className="text-sm font-medium text-text">
           Scan a SKU or search products
         </label>
         <input

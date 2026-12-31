@@ -65,7 +65,7 @@ export function CookieNotice() {
       <button
         type="button"
         onClick={dismiss}
-        className="shrink-0 rounded-full border border-text/25 px-3 py-1.5 font-semibold text-text hover:border-text/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+        className="shrink-0 min-h-9 rounded-control border border-border-input px-3 font-semibold text-text hover:bg-subtle focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       >
         OK
       </button>

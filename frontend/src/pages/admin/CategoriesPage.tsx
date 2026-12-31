@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
-import { Button } from '../../components/ui/Button'
+import { Button, rowActionStyles } from '../../components/ui/Button'
+import { PageHeader } from '../../components/page/PageHeader'
 import { Input } from '../../components/ui/Input'
 import { categoriesApi } from '../../lib/categoriesApi'
 import { can } from '../../lib/permissions'
@@ -113,7 +114,7 @@ export function CategoriesPage() {
   if (!canManage) {
     return (
       <div className="flex max-w-3xl flex-col gap-5">
-        <h1 className="font-display text-xl font-bold">Categories</h1>
+        <PageHeader title="Categories" />
         <Alert tone="info">
           Categories need the Products permission, which your account does not have in this store. Ask the store owner if you need it.
         </Alert>
@@ -123,13 +124,7 @@ export function CategoriesPage() {
 
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      <div>
-        <h1 className="font-display text-xl font-bold">Categories</h1>
-        <p className="mt-1 text-sm text-text-secondary">
-          Every product goes in one of your categories, and shoppers browse your shop by them. Create them here, then choose one when you
-          add a product.
-        </p>
-      </div>
+      <PageHeader title="Categories" />
 
       <form onSubmit={handleAdd} noValidate className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4">
         <div className="flex flex-wrap items-end gap-3">
@@ -165,13 +160,12 @@ export function CategoriesPage() {
       {error && <Alert>{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
 
-      <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
-        <div className="min-w-[520px]" role="table" aria-label="Categories">
+      <div className="rounded-2xl border border-border bg-surface">
+        <div role="table" aria-label="Categories">
           <div role="rowgroup">
-            <div role="row" className="grid grid-cols-[2fr_1fr_1fr_190px] gap-3 border-b border-border px-5 py-3 text-[11px] font-bold text-text-muted">
-              <div role="columnheader">CATEGORY</div>
-              <div role="columnheader">PRODUCTS</div>
-              <div role="columnheader">STATUS</div>
+            <div role="row" className="hidden gap-3 border-b border-border px-5 py-2.5 text-sm font-medium text-text-secondary sm:grid sm:grid-cols-[minmax(0,1fr)_100px_200px]">
+              <div role="columnheader">Category</div>
+              <div role="columnheader">Products</div>
               <div role="columnheader"><span className="sr-only">Actions</span></div>
             </div>
           </div>
@@ -183,7 +177,7 @@ export function CategoriesPage() {
 
           <div role="rowgroup">
             {categories.map((c) => (
-              <div key={c.id} role="row" className="grid grid-cols-[2fr_1fr_1fr_190px] items-center gap-3 border-b border-border px-5 py-3 text-sm last:border-0">
+              <div key={c.id} role="row" className="grid items-center gap-x-3 gap-y-1 border-b border-border px-5 py-3 sm:grid-cols-[minmax(0,1fr)_100px_200px] text-sm last:border-0">
                 <div role="cell">
                   {renaming?.id === c.id ? (
                     <form onSubmit={handleRename} noValidate className="flex flex-wrap items-center gap-2">
@@ -222,15 +216,20 @@ export function CategoriesPage() {
                       )}
                     </form>
                   ) : (
-                    <span className="font-semibold">{c.name}</span>
+                    <span className="flex flex-wrap items-center gap-2 font-medium">
+                      {c.name}
+                      {!c.active && <Badge tone="neutral">Disabled</Badge>}
+                    </span>
                   )}
                 </div>
-                <div role="cell">{c.productCount}</div>
-                <div role="cell">{c.active ? <Badge tone="success">Active</Badge> : <Badge tone="neutral">Disabled</Badge>}</div>
-                <div role="cell" className="flex gap-3">
+                <div role="cell" className="text-text-secondary sm:text-text">
+                  {c.productCount}
+                  <span className="sm:hidden"> {c.productCount === 1 ? 'product' : 'products'}</span>
+                </div>
+                <div role="cell" className="flex gap-4 sm:justify-end">
                   {renaming?.id !== c.id && (
                     <>
-                      <button type="button" onClick={() => setRenaming({ id: c.id, name: c.name })} aria-label={`Rename ${c.name}`} className="text-xs font-semibold text-brand-ink">
+                      <button type="button" onClick={() => setRenaming({ id: c.id, name: c.name })} aria-label={`Rename ${c.name}`} className={rowActionStyles()}>
                         Rename
                       </button>
                       <button
@@ -245,7 +244,7 @@ export function CategoriesPage() {
                           )
                         }
                         aria-label={`${c.active ? 'Disable' : 'Enable'} ${c.name}`}
-                        className="text-xs font-semibold text-text-secondary"
+                        className={rowActionStyles()}
                       >
                         {c.active ? 'Disable' : 'Enable'}
                       </button>
@@ -257,7 +256,7 @@ export function CategoriesPage() {
                           void act(c.id, () => categoriesApi.remove(storeId, c.id), `Deleted "${c.name}".`, 'Could not delete the category.')
                         }}
                         aria-label={`Delete ${c.name}`}
-                        className="text-xs font-semibold text-danger"
+                        className={rowActionStyles('danger')}
                       >
                         Delete
                       </button>

@@ -103,9 +103,9 @@ test('an address finds the closest row', () => {
 })
 
 test('the dashboard way back comes from the table, in the same words as backLabel', () => {
-  for (const home of ['/admin/dashboard', '/admin/products', '/pos/s1']) {
-    assert.deepEqual(dashboardBack('/admin/orders', home), { to: home, label: backLabel(home) })
-  }
+  // Home and every other sidebar page are one click away already; the register is not a dashboard page.
+  for (const home of ['/admin/dashboard', '/admin/products']) assert.equal(dashboardBack('/admin/orders', home), null)
+  assert.deepEqual(dashboardBack('/admin/orders', '/pos/s1'), { to: '/pos/s1', label: backLabel('/pos/s1') })
   assert.equal(dashboardBack('/admin/dashboard', '/admin/dashboard'), null)
   assert.equal(dashboardBack('/admin/orders', null), null)
   assert.deepEqual(dashboardBack('/admin/platform/nothing', '/admin/dashboard'), { to: '/admin/platform', label: 'Back to Platform' })

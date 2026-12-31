@@ -27,7 +27,8 @@ export type WayBack =
   | { kind: 'landing' }
   /** The person's own home: Platform, the dashboard, the register, or all shops (legal pages). */
   | { kind: 'own-home' }
-  /** A store's dashboard page: the store's home for this person (the dashboard, or the register for a Cashier). */
+  /** A dashboard page that is in the sidebar, where Home is too, so it shows no link. A Cashier's home is the
+   *  register, which is not a dashboard page, so they get "Back to the register". */
   | { kind: 'store-home' }
   /** An unknown dashboard address: Platform under /admin/platform, else the store's home. */
   | { kind: 'dashboard-fallback' }
@@ -77,12 +78,16 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
 
   // ---- Store dashboard
   { path: '/admin', area: 'dashboard', title: 'Dashboard (opens Products)', back: { kind: 'none', why: 'opens Products at once' } },
-  { path: '/admin/dashboard', area: 'dashboard', title: 'Dashboard', back: STORE },
+  { path: '/admin/dashboard', area: 'dashboard', title: 'Home', back: STORE },
   { path: '/admin/products', area: 'dashboard', title: 'Products', back: STORE },
   { path: '/admin/products/new', area: 'dashboard', title: 'Add a product', back: { kind: 'fixed', to: '/admin/products', label: 'Back to products' } },
   { path: '/admin/products/:productId/edit', area: 'dashboard', title: 'Edit a product', back: { kind: 'fixed', to: '/admin/products', label: 'Back to products' } },
   { path: '/admin/categories', area: 'dashboard', title: 'Categories', back: STORE },
   { path: '/admin/orders', area: 'dashboard', title: 'Orders', back: STORE },
+  { path: '/admin/orders/:orderId', area: 'dashboard', title: 'One order', back: { kind: 'fixed', to: '/admin/orders', label: 'Back to orders' } },
+  { path: '/admin/shipping', area: 'dashboard', title: 'Shipping', back: STORE },
+  { path: '/admin/reports', area: 'dashboard', title: 'Reports', back: STORE },
+  { path: '/admin/trends', area: 'dashboard', title: 'Trends', back: STORE },
   { path: '/admin/marketing', area: 'dashboard', title: 'Marketing', back: STORE },
   { path: '/admin/reviews', area: 'dashboard', title: 'Reviews', back: STORE },
   { path: '/admin/team', area: 'dashboard', title: 'Team', back: STORE },
@@ -187,6 +192,7 @@ export function dashboardBack(pathname: string, storeHome: string | null): { to:
   const { back } = found.entry
   if (back.kind === 'fixed') return { to: fill(back.to, found.params), label: back.label }
   if (back.kind === 'dashboard-fallback' && p.startsWith('/admin/platform/')) return { to: PLATFORM.to, label: PLATFORM.label }
+  if (back.kind === 'store-home' && storeHome?.startsWith('/admin')) return null
   if (back.kind === 'store-home' || back.kind === 'dashboard-fallback') {
     if (!storeHome || p === storeHome) return null
     return { to: storeHome, label: backLabel(storeHome) }

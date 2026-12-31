@@ -1,50 +1,37 @@
-import { Package, ShoppingCart, Truck, TicketPercent, Star, ChartColumn, Users, Monitor, type LucideIcon } from 'lucide-react'
-import { Reveal } from './Reveal'
-
 /**
- * Everything that is not AI. A shop needs all of this to actually trade, and all of it is built, so
- * it is listed plainly rather than dressed up: the AI is the reason to choose us, but this is the
- * reason the shop works.
- *
- * Icons come from the one icon set the whole platform uses (lucide), at the same stroke width.
+ * What a shop gets, on every plan: only things that are built and switched on. A picture of the real
+ * dashboard sits above the list (public/landing/, taken from the demo shop; retake it when Home changes).
  */
-const ITEMS: { title: string; body: string; icon: LucideIcon }[] = [
-  { title: 'Product catalogue', body: 'Photos, sale and MRP prices, stock, SKUs, tags and your own categories.', icon: Package },
-  { title: 'Cart and checkout', body: 'Guest checkout, so a shopper can buy without making an account.', icon: ShoppingCart },
-  { title: 'Orders and shipping', body: 'Shipping zones and rates, order status, refunds and returns.', icon: Truck },
-  { title: 'Discount codes', body: 'Percentage or fixed, with limits on how often a code can be used.', icon: TicketPercent },
-  { title: 'Reviews', body: 'Shoppers rate what they bought, and you moderate what appears.', icon: Star },
-  { title: 'Analytics', body: 'Sales, best sellers, revenue by category, online against the counter.', icon: ChartColumn },
-  { title: 'Staff accounts', body: 'Give your team only what they need: selling, orders, discounts or reports.', icon: Users },
-  { title: 'Counter sales (POS)', body: 'Sell face to face from the same stock, with shifts, held sales and returns.', icon: Monitor },
+const ITEMS: { title: string; body: string }[] = [
+  { title: 'Online shop', body: 'Your own link, theme and categories. Shoppers buy without an account.' },
+  { title: 'Counter sales', body: 'Sell in person from the same stock, on a phone or tablet.' },
+  { title: 'Payments', body: 'Cash on delivery and bank transfer. You confirm every payment.' },
+  { title: 'Orders and shipping', body: 'Delivery areas, rates, tracking, refunds and returns.' },
+  { title: 'Staff accounts', body: 'Give each person only the access they need.' },
+  { title: 'Reports', body: 'Sales by day, best sellers, and online against in-store.' },
 ]
 
 export function FeatureGrid() {
   return (
-    <section className="bg-bg py-16 lg:py-24">
+    <section id="features" className="scroll-mt-16 border-y border-border bg-surface py-16 lg:py-24">
       <div className="mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        <Reveal>
-          <h2 className="max-w-2xl font-serif text-h1 font-normal tracking-tight text-text">
-            And everything else a shop <em className="italic text-accent-ink">actually needs</em>.
-          </h2>
-          <p className="mt-4 max-w-2xl text-base text-text-secondary">
-            All of it included on every plan, the free one too. One catalogue and one set of stock, whether you sell online or across a
-            counter.
-          </p>
-        </Reveal>
-
-        <ul role="list" className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {ITEMS.map((item, i) => (
+        <h2 className="font-serif text-h1 font-normal tracking-tight">Run the whole shop in one place</h2>
+        <picture>
+          <source media="(max-width: 639px)" srcSet="/landing/home-phone.webp" width={780} height={1280} />
+          <img
+            src="/landing/home.webp"
+            alt="The ZYRO dashboard: orders to ship, payments to check, and sales for the last 30 days."
+            width={2560}
+            height={1520}
+            loading="lazy"
+            className="mx-auto mt-8 h-auto w-full max-w-sm rounded-2xl border border-border sm:max-w-none"
+          />
+        </picture>
+        <ul role="list" className="mt-10 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+          {ITEMS.map((item) => (
             <li key={item.title}>
-              <Reveal delayMs={(i % 4) * 70}>
-                <div className="group flex h-full flex-col gap-3 rounded-2xl border border-border bg-surface p-5 transition-[border-color,transform] duration-200 hover:-translate-y-0.5 hover:border-accent-ink/40">
-                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-accent/10 text-accent-ink">
-                    <item.icon aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-                  </span>
-                  <h3 className="font-display text-base font-bold text-text">{item.title}</h3>
-                  <p className="text-sm leading-relaxed text-text-muted">{item.body}</p>
-                </div>
-              </Reveal>
+              <h3 className="text-base font-semibold">{item.title}</h3>
+              <p className="mt-1 text-text-secondary">{item.body}</p>
             </li>
           ))}
         </ul>
