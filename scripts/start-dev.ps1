@@ -69,6 +69,10 @@ if ($Stop) {
 
 New-Item -ItemType Directory -Force $Logs | Out-Null
 
+# The Node version ZYRO runs on in production, when an unpacked copy of it is in the tools folder.
+$NodeDir = Join-Path $ToolsDir "node-v$((Get-Content (Join-Path $Root '.node-version')).Trim())-win-x64"
+if (Test-Path $NodeDir) { $env:Path = "$NodeDir;$env:Path" }
+
 # One value from backend\.env, without printing it.
 $envLines = Get-Content (Join-Path $Backend '.env')
 function Get-EnvValue([string]$Name) {
