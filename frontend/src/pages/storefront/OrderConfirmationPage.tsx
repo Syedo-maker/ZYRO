@@ -94,7 +94,7 @@ export function OrderConfirmationPage() {
   if (view.kind === 'timeout') {
     return (
       <Card>
-        <h1 className="font-display text-xl font-bold">Still finalizing your order</h1>
+        <h1 className="title">Still finalizing your order</h1>
         <p className="text-sm leading-relaxed text-text-secondary">
           Your payment was received but the order is taking longer than usual to appear. Bookmark this page and check
           back in a minute; you have not been charged twice.
@@ -107,7 +107,7 @@ export function OrderConfirmationPage() {
   if (view.kind === 'unknown') {
     return (
       <Card>
-        <h1 className="font-display text-xl font-bold">We could not find that checkout</h1>
+        <h1 className="title">We could not find that checkout</h1>
         <p className="text-sm text-text-secondary">The link may be incomplete. If you were charged, contact the store.</p>
         {shopLink}
       </Card>
@@ -122,7 +122,7 @@ export function OrderConfirmationPage() {
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-success-soft">
           <Check aria-hidden="true" className="h-[30px] w-[30px] text-success" strokeWidth={2.4} />
         </div>
-        <h1 className="font-display text-[22px] font-bold">Order confirmed</h1>
+        <h1 className="title">Order confirmed</h1>
         <p className="text-sm leading-relaxed text-text-secondary">
           Thanks{order.shippingName ? `, ${order.shippingName.split(' ')[0]}` : ''}. Your order has been placed.
           {order.email ? ` Stripe will email a receipt to ${order.email}.` : ''}
@@ -154,7 +154,7 @@ export function OrderConfirmationPage() {
   if (state === 'refunded') {
     return (
       <Card>
-        <h1 className="font-display text-xl font-bold">Sorry, an item sold out</h1>
+        <h1 className="title">Sorry, an item sold out</h1>
         <p className="text-sm leading-relaxed text-text-secondary">
           Someone bought the last unit while you were paying, so your order could not be placed. Your payment has been
           refunded in full; it can take 5 to 10 days to show on your statement. Your cart is still saved, with the
@@ -170,7 +170,7 @@ export function OrderConfirmationPage() {
 
   return (
     <Card>
-      <h1 className="font-display text-xl font-bold">
+      <h1 className="title">
         {state === 'expired' ? 'Checkout expired' : 'Payment was not completed'}
       </h1>
       <p className="text-sm text-text-secondary">

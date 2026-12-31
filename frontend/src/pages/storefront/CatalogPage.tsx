@@ -130,7 +130,7 @@ export function CatalogPage() {
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">{heading}</h1>
+          <h1 className="title">{heading}</h1>
           <p className="mt-1 text-sm text-text-secondary" role="status" aria-live="polite">
             {result ? `${result.total} ${result.total === 1 ? 'result' : 'results'}` : 'Loading...'}
           </p>
@@ -168,7 +168,7 @@ export function CatalogPage() {
                     <button
                       onClick={() => update({ category: null })}
                       aria-pressed={!category}
-                      className={`w-full rounded-lg px-2.5 py-1.5 text-left text-sm ${!category ? 'bg-brand-soft font-semibold text-brand-ink' : 'hover:bg-bg'}`}
+                      className={`w-full rounded-full px-3.5 py-2 text-left text-sm ${!category ? 'bg-text font-semibold text-bg' : 'hover:bg-bg'}`}
                     >
                       All
                     </button>
@@ -178,10 +178,10 @@ export function CatalogPage() {
                       <button
                         onClick={() => update({ category: c.name })}
                         aria-pressed={category === c.name}
-                        className={`flex w-full justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm ${category === c.name ? 'bg-brand-soft font-semibold text-brand-ink' : 'hover:bg-bg'}`}
+                        className={`flex w-full justify-between gap-2 rounded-full px-3.5 py-2 text-left text-sm ${category === c.name ? 'bg-text font-semibold text-bg' : 'hover:bg-bg'}`}
                       >
                         <span>{c.name}</span>
-                        <span className="text-text-secondary">{c.count}</span>
+                        <span className="tabular-nums">{c.count}</span>
                       </button>
                     </li>
                   ))}
@@ -246,7 +246,7 @@ export function CatalogPage() {
               <h2 id="results-heading" className="sr-only">
                 {result.total} {result.total === 1 ? 'product' : 'products'}
               </h2>
-              <ul className="grid grid-cols-2 gap-4 xl:grid-cols-3">
+              <ul className="grid grid-cols-2 gap-x-4 gap-y-8 xl:grid-cols-3">
                 {result.products.map((p) => (
                   <ProductCard key={p.id} product={p} storeId={store.id} currency={store.currency} adding={addingId === p.id} onAdd={(x) => void addToCart(x)} />
                 ))}

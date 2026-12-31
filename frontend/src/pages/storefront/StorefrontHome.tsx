@@ -64,24 +64,24 @@ export function StorefrontHome() {
   }, [store.id, wantsReviews])
 
   const hero = (
-    <section key="hero" aria-labelledby="home-heading" className={`relative grid items-center gap-6 overflow-hidden rounded-3xl border border-border bg-surface px-6 py-12 sm:px-10 ${theme?.bannerUrl ? 'md:grid-cols-2' : ''}`}>
-      <div className="relative flex flex-col items-start gap-4">
-        <h1 id="home-heading" className="font-serif text-h1 font-normal italic tracking-tight">
+    <section key="hero" aria-labelledby="home-heading" className={`brand-block grid items-center gap-8 overflow-hidden rounded-3xl p-6 sm:p-10 lg:min-h-[28rem] lg:p-14 ${theme?.bannerUrl ? 'md:grid-cols-2' : ''}`}>
+      <div className="flex h-full flex-col items-start justify-between gap-8">
+        <h1 id="home-heading" className="font-serif text-display font-normal tracking-[-0.03em] [overflow-wrap:anywhere]">
           {theme?.heroHeadline || store.name}
         </h1>
-        {(theme?.heroText || store.description) && <p className="max-w-xl text-sm text-text-secondary">{theme?.heroText || store.description}</p>}
-        <Link to={`/store/${store.id}/products`} className={buttonStyles()}>
+        {(theme?.heroText || store.description) && <p className="max-w-xl text-lg">{theme?.heroText || store.description}</p>}
+        <Link to={`/store/${store.id}/products`} className={buttonStyles({ className: 'h-14 px-8 text-base' })}>
           Shop all products
         </Link>
       </div>
-      {theme?.bannerUrl && <img src={theme.bannerUrl} alt="" className="relative aspect-[4/3] w-full rounded-2xl object-cover" />}
+      {theme?.bannerUrl && <img src={theme.bannerUrl} alt="" className="aspect-[4/3] w-full rounded-2xl object-cover" />}
     </section>
   )
 
   const featured = (
     <section key="featured" aria-labelledby="new-heading" className="flex flex-col gap-4">
       <div className="flex items-baseline justify-between">
-        <h2 id="new-heading" className="font-display text-xl font-bold">
+        <h2 id="new-heading" className="font-serif text-4xl leading-none tracking-tight">
           New arrivals
         </h2>
         <Link to={`/store/${store.id}/products`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
@@ -92,7 +92,7 @@ export function StorefrontHome() {
       {products?.length === 0 && (
         <p className="rounded-2xl border border-border bg-surface px-6 py-12 text-center text-sm text-text-secondary">This store has no products yet. Please check back soon.</p>
       )}
-      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
         {products?.map((p) => (
           <ProductCard key={p.id} product={p} storeId={store.id} currency={store.currency} adding={addingId === p.id} onAdd={(x) => void addToCart(x)} />
         ))}
@@ -103,7 +103,7 @@ export function StorefrontHome() {
   const categoryList =
     categories.length > 0 ? (
       <section key="categories" aria-labelledby="cat-heading" className="flex flex-col gap-4">
-        <h2 id="cat-heading" className="font-display text-xl font-bold">
+        <h2 id="cat-heading" className="font-serif text-4xl leading-none tracking-tight">
           Shop by category
         </h2>
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
@@ -111,9 +111,9 @@ export function StorefrontHome() {
             <li key={c.name}>
               <Link
                 to={`/store/${store.id}/products?category=${encodeURIComponent(c.name)}`}
-                className="flex h-full flex-col gap-1 rounded-2xl border border-border bg-surface p-4 hover:bg-subtle"
+                className="flex h-full min-h-28 flex-col justify-between gap-3 rounded-2xl border border-border bg-surface p-5 hover:bg-subtle"
               >
-                <span className="text-sm font-semibold">{c.name}</span>
+                <span className="font-serif text-3xl leading-none tracking-tight">{c.name}</span>
                 <span className="text-xs text-text-secondary">
                   {c.count} {c.count === 1 ? 'product' : 'products'}
                 </span>
@@ -127,7 +127,7 @@ export function StorefrontHome() {
   const reviewList =
     reviews.length > 0 ? (
       <section key="reviews" aria-labelledby="reviews-heading" className="flex flex-col gap-4">
-        <h2 id="reviews-heading" className="font-display text-xl font-bold">
+        <h2 id="reviews-heading" className="font-serif text-4xl leading-none tracking-tight">
           What customers say
         </h2>
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -154,7 +154,7 @@ export function StorefrontHome() {
   const aboutText = theme?.aboutText || store.description
   const about = aboutText ? (
     <section key="about" aria-labelledby="about-heading" className="flex flex-col gap-3 rounded-3xl border border-border bg-surface px-6 py-10 sm:px-10">
-      <h2 id="about-heading" className="font-display text-xl font-bold">
+      <h2 id="about-heading" className="font-serif text-4xl leading-none tracking-tight">
         About {store.name}
       </h2>
       <p className="max-w-2xl whitespace-pre-line text-sm leading-relaxed text-text-secondary">{aboutText}</p>
@@ -164,7 +164,7 @@ export function StorefrontHome() {
   const blocks: Record<SectionId, React.ReactNode> = { hero, featured, categories: categoryList, reviews: reviewList, about }
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-16">
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
       {loadError && <Alert>{loadError}</Alert>}
       {sections.map((id) => (

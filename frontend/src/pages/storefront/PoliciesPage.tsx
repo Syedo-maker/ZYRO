@@ -30,7 +30,7 @@ export function PoliciesPage() {
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-10">
       <ShopBackLink className="mb-3" />
-      <h1 className="font-display text-3xl font-extrabold tracking-tight text-text">Shop policies</h1>
+      <h1 className="title">Shop policies</h1>
       <p className="mt-2 text-sm text-text-secondary">How {store.name} handles orders, delivery, returns and your details.</p>
 
       {error && (
@@ -65,7 +65,7 @@ export function PoliciesPage() {
           </nav>
           {policies.map((p) => (
             <section key={p.kind} id={p.kind} aria-labelledby={`${p.kind}-h`} className="mt-10 scroll-mt-24">
-              <h2 id={`${p.kind}-h`} className="font-display text-xl font-bold text-text">{POLICY_TITLES[p.kind]}</h2>
+              <h2 id={`${p.kind}-h`} className="font-serif text-4xl leading-none tracking-tight">{POLICY_TITLES[p.kind]}</h2>
               <p className="mt-1 text-xs text-text-muted">Last updated {new Date(p.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
               <div className="mt-3 whitespace-pre-line break-words text-base leading-relaxed text-text-secondary">{p.body}</div>
             </section>

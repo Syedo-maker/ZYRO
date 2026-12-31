@@ -39,7 +39,7 @@ export function LegalLayout({ title, intro, sections, template = true }: { title
       </header>
       <main id="main" className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
         <BackLink to={home} label={backLabel(home)} className="-mt-4 mb-3" />
-        <h1 className="font-display text-3xl font-extrabold tracking-tight text-text">{title}</h1>
+        <h1 className="title">{title}</h1>
         <p className="mt-2 text-sm text-text-muted">Last updated {LEGAL.updated}</p>
         {template && !LEGAL.reviewedByLawyer && (
           <p role="note" className="mt-4 rounded-xl border border-warning/40 bg-warning-soft px-4 py-3 text-sm text-text">
@@ -64,7 +64,7 @@ export function LegalLayout({ title, intro, sections, template = true }: { title
 
         {sections.map((s, i) => (
           <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="mt-10 scroll-mt-6">
-            <h2 id={`${s.id}-h`} className="font-display text-xl font-bold text-text">
+            <h2 id={`${s.id}-h`} className="font-serif text-4xl leading-none tracking-tight">
               {i + 1}. {s.heading}
             </h2>
             <div className="mt-3 space-y-3 text-base leading-relaxed text-text-secondary [&_li]:ml-5 [&_li]:list-disc [&_strong]:text-text">{s.body}</div>

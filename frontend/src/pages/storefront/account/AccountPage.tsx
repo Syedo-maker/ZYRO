@@ -60,7 +60,7 @@ export function AccountPage() {
       <ShopBackLink className="-mb-6" />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold">{user?.name ? `Hello, ${user.name}` : 'Your account'}</h1>
+          <h1 className="title">{user?.name ? `Hello, ${user.name}` : 'Your account'}</h1>
           <p className="mt-1 text-sm text-text-secondary">{user?.email}</p>
         </div>
         <Button
@@ -75,7 +75,7 @@ export function AccountPage() {
       </div>
 
       <section aria-labelledby="orders-heading" className="flex flex-col gap-4">
-        <h2 id="orders-heading" className="font-display text-lg font-bold">
+        <h2 id="orders-heading" className="font-serif text-4xl leading-none tracking-tight">
           Your orders
         </h2>
         {error && <Alert>{error}</Alert>}

@@ -37,7 +37,7 @@ export function CartPage() {
       <div className="flex flex-col gap-4">
       <ShopBackLink />
       <div className="rounded-2xl border border-border bg-surface px-6 py-16 text-center">
-        <h1 className="font-display text-xl font-bold">Your cart is empty</h1>
+        <h1 className="title">Your cart is empty</h1>
         <p className="mt-2 text-sm text-text-secondary">Add something you like and it will show up here.</p>
         <Link
           to={`/store/${store.id}`}
@@ -55,7 +55,7 @@ export function CartPage() {
   return (
     <div className="flex flex-col gap-6">
       <ShopBackLink className="-mb-3" />
-      <h1 className="font-display text-2xl font-bold">Your cart</h1>
+      <h1 className="title">Your cart</h1>
       {error && <Alert>{error}</Alert>}
 
       <div className="flex flex-col items-start gap-8 lg:flex-row">
@@ -72,13 +72,13 @@ export function CartPage() {
           ))}
         </ul>
 
-        <aside className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 lg:w-80" aria-label="Order summary">
+        <aside className="flex w-full flex-col gap-4 brand-block rounded-3xl p-6 sm:p-8 lg:sticky lg:top-6 lg:w-96" aria-label="Order summary">
           <h2 className="text-base font-bold">Order summary</h2>
 
           <div className="h-px bg-border" />
-          <div className="flex justify-between text-sm text-text-secondary">
+          <div className="flex items-baseline justify-between text-sm text-text-secondary">
             <span>Subtotal</span>
-            <span className="font-semibold text-text">{formatMoney(cart.subtotal, cart.currency)}</span>
+            <span className="font-serif text-4xl leading-none text-text">{formatMoney(cart.subtotal, cart.currency)}</span>
           </div>
           <p className="text-xs text-text-muted">Shipping, tax and any discount code are handled at checkout.</p>
 

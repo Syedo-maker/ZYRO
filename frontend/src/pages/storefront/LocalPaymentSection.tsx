@@ -142,8 +142,8 @@ export function LocalPaymentSection({
 
   return (
     <section aria-labelledby="pay-method-heading" className="flex flex-col gap-4">
-      <h2 id="pay-method-heading" className="text-xs font-bold text-brand-ink">
-        HOW YOU WOULD LIKE TO PAY
+      <h2 id="pay-method-heading" className="sr-only">
+        How you would like to pay
       </h2>
       <fieldset className="flex flex-col gap-2.5">
         <legend className="sr-only">Payment method</legend>

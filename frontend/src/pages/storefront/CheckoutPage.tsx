@@ -16,9 +16,9 @@ import { usePageMeta } from '../../lib/pageMeta'
 
 function TotalsRow({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
   return (
-    <div className={`flex justify-between ${strong ? 'text-base font-bold' : 'text-sm text-text-secondary'}`}>
+    <div className={`flex items-baseline justify-between gap-4 ${strong ? 'pt-1 text-lg font-bold' : 'text-sm text-text-secondary'}`}>
       <span>{label}</span>
-      <span className={strong ? '' : 'font-semibold text-text'}>{value}</span>
+      <span className={strong ? 'font-serif text-5xl font-normal leading-none tracking-tight' : 'font-semibold text-text'}>{value}</span>
     </div>
   )
 }
@@ -118,7 +118,7 @@ export function CheckoutPage() {
   return (
     <div className="flex flex-col gap-6">
       <ShopBackLink className="-mb-3" />
-      <h1 className="font-display text-2xl font-bold">Checkout</h1>
+      <h1 className="title">Checkout</h1>
       {error && (
         <Alert>
           {error} <Link to={`/store/${store.id}/cart`} className="underline">Back to cart</Link>
@@ -128,8 +128,8 @@ export function CheckoutPage() {
       <div className="flex flex-col items-start gap-8 lg:flex-row lg:gap-12">
         <div className="flex w-full flex-1 flex-col gap-8">
           <section aria-labelledby="shipping-heading">
-            <h2 id="shipping-heading" className="mb-3 text-xs font-bold text-brand-ink">
-              1. SHIPPING METHOD
+            <h2 id="shipping-heading" className="mb-3 text-lg font-bold tracking-tight">
+              Shipping method
             </h2>
             {zones.length === 0 ? (
               <p className="rounded-control border border-border bg-surface px-4 py-3.5 text-sm text-text-secondary">
@@ -156,7 +156,7 @@ export function CheckoutPage() {
                       />
                       <span>
                         <span className="block text-sm font-semibold">{z.name}</span>
-                        <span className="block text-xs text-text-muted">{z.region}</span>
+                        {z.region !== z.name && <span className="block text-xs text-text-muted">{z.region}</span>}
                       </span>
                     </span>
                     <span className="text-sm font-bold">{formatMoney(z.rateAmount, store.currency)}</span>
@@ -167,8 +167,8 @@ export function CheckoutPage() {
           </section>
 
           <section aria-labelledby="payment-heading">
-            <h2 id="payment-heading" className="mb-3 text-xs font-bold text-brand-ink">
-              2. PAYMENT
+            <h2 id="payment-heading" className="mb-3 text-lg font-bold tracking-tight">
+              Payment
             </h2>
             {showCard && (
               <p className="rounded-control border border-border bg-surface px-4 py-3.5 text-sm leading-relaxed text-text-secondary">
@@ -194,7 +194,7 @@ export function CheckoutPage() {
           </section>
         </div>
 
-        <aside className="flex w-full flex-col gap-4 rounded-lg border border-border bg-surface p-6 lg:w-[340px]" aria-label="Order summary">
+        <aside className="flex w-full flex-col gap-4 brand-block rounded-3xl p-6 sm:p-8 lg:sticky lg:top-6 lg:w-96" aria-label="Order summary">
           <h2 className="text-base font-bold">Order summary</h2>
           <ul className="flex flex-col gap-3">
             {cart.items.map((item) => (

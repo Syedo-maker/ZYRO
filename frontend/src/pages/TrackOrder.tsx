@@ -96,8 +96,8 @@ function Tracked({ order, token, onChanged, reload }: { order: TrackedOrder; tok
 
   return (
     <>
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight">{headline(order)}</h1>
+      <div className="brand-block flex min-h-52 flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8">
+        <h1 className="title">{headline(order)}</h1>
         <p className="text-text-secondary">Order #{order.orderNumber}, {formatDate(order.placedAt)}{order.city ? `, to ${order.name ? `${order.name} in ` : ''}${order.city}` : ''}</p>
       </div>
 
@@ -212,13 +212,13 @@ export function TrackOrderPage() {
     <div className="min-h-screen bg-bg text-text">
       <header className="border-b border-border">
         <div className="mx-auto flex min-h-16 max-w-2xl items-center px-4">
-          {order && <Link to={`/store/${order.storeId}`} className="min-w-0 truncate text-lg font-bold hover:underline">{order.shop.name}</Link>}
+          {order && <Link to={`/store/${order.storeId}`} className="min-w-0 truncate text-xl font-extrabold tracking-tight hover:underline">{order.shop.name}</Link>}
         </div>
       </header>
       <main className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-8">
         {failure?.missing ? (
           <>
-            <h1 className="text-2xl font-bold tracking-tight">Order not found</h1>
+            <h1 className="title">Order not found</h1>
             <p className="text-text-secondary">Check that you opened the whole link, or ask the shop to send it again.</p>
           </>
         ) : failure ? (

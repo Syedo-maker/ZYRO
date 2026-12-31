@@ -33,7 +33,7 @@ function ErrorLayout({ code, title, body }: { code: string; title: ReactNode; bo
       <div className="relative flex max-w-lg flex-col items-center gap-5 text-center">
         <Wordmark className="text-xl text-text" />
         <p aria-hidden="true" className="text-sm font-medium text-text-secondary">{code}</p>
-        <h1 className="font-display text-h2 font-bold">{title}</h1>
+        <h1 className="title">{title}</h1>
         <p className="text-text-secondary">{body}</p>
         <Link to={home.to} className={buttonStyles({ variant: 'accent', size: 'lg', className: 'mt-2' })}>
           {home.label}

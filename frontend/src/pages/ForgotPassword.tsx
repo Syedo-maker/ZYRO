@@ -37,7 +37,7 @@ export function ForgotPasswordPage() {
   return (
     <AuthShell>
       <div>
-        <h1 className={AUTH_TITLE}>Forgot your password?</h1>
+        <h1 className={`${AUTH_TITLE} title-plain`}>Forgot your password?</h1>
         <p className="mt-2 text-sm text-text-secondary">Enter the email you sign in with and we will send you a link to choose a new password.</p>
       </div>
 

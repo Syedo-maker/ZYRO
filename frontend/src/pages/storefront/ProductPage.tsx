@@ -71,7 +71,7 @@ export function ProductPage() {
   if (notFound) {
     return (
       <div className="rounded-2xl border border-border bg-surface px-6 py-16 text-center">
-        <h1 className="font-display text-xl font-bold">Product not found</h1>
+        <h1 className="title">Product not found</h1>
         <p className="mt-2 text-sm text-text-secondary">It may have been removed.</p>
         <Link to={`/store/${store.id}/products`} className="mt-4 inline-block text-sm font-semibold text-brand-ink">
           Browse all products
@@ -103,7 +103,7 @@ export function ProductPage() {
 
       <div className="grid gap-8 md:grid-cols-2 md:gap-12">
         <div className="flex flex-col gap-3">
-          <div className="aspect-square overflow-hidden rounded-2xl border border-border bg-surface">
+          <div className="aspect-square overflow-hidden rounded-3xl bg-surface">
             {product.images[image] ? (
               <img src={product.images[image]} alt={product.title} className="h-full w-full object-cover" />
             ) : (
@@ -131,7 +131,7 @@ export function ProductPage() {
         </div>
 
         <div className="flex flex-col gap-4">
-          <h1 className="font-display text-3xl font-bold">{product.title}</h1>
+          <h1 className="title title-plain">{product.title}</h1>
           <a href="#reviews" className="flex w-fit items-center gap-2 text-sm text-text-secondary hover:text-text">
             <StarRating value={product.averageRating} />
             <span>
@@ -151,7 +151,7 @@ export function ProductPage() {
                 aria-label="Decrease quantity"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                 disabled={quantity <= 1 || product.stock < 1}
-                className="h-11 w-11 rounded-l-[10px] border border-border text-lg font-semibold hover:bg-bg disabled:opacity-50"
+                className="h-11 w-11 rounded-l-full border border-border text-lg font-semibold hover:bg-bg disabled:opacity-50"
               >
                 -
               </button>
@@ -162,12 +162,12 @@ export function ProductPage() {
                 aria-label="Increase quantity"
                 onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
                 disabled={quantity >= maxQty || product.stock < 1}
-                className="h-11 w-11 rounded-r-[10px] border border-border text-lg font-semibold hover:bg-bg disabled:opacity-50"
+                className="h-11 w-11 rounded-r-full border border-border text-lg font-semibold hover:bg-bg disabled:opacity-50"
               >
                 +
               </button>
             </div>
-            <Button className="h-11 flex-1 sm:flex-none sm:px-8" disabled={product.stock < 1 || addingId === product.id} onClick={() => void addToCart(product, quantity)}>
+            <Button className="h-12 flex-1 sm:flex-none sm:px-12" disabled={product.stock < 1 || addingId === product.id} onClick={() => void addToCart(product, quantity)}>
               {product.stock < 1 ? 'Sold out' : addingId === product.id ? 'Adding...' : 'Add to cart'}
             </Button>
           </div>

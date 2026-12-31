@@ -7,7 +7,6 @@ import { StoreContext } from '../../context/StoreContext'
 import { Spinner } from '../../components/ui/Spinner'
 import { SearchBox } from '../../components/storefront/SearchBox'
 import { AssistantWidget } from '../../components/storefront/AssistantWidget'
-import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { useTheme } from '../../context/themeContext'
 import { catalogApi } from '../../lib/shopApi'
 import { brandStyle } from '../../lib/brandTheme'
@@ -91,10 +90,10 @@ function CategoryNav({ storeId, categories }: { storeId: string; categories: Cat
   const isAll = onCatalog && !current && !new URLSearchParams(search).get('q')
   const link = (active: boolean) =>
     // 44px tall so each is easy to tap on a phone (it was about 29px).
-    `inline-flex min-h-11 items-center whitespace-nowrap rounded-control px-3 text-sm font-medium ${active ? 'bg-brand-soft text-brand-ink' : 'text-text-secondary hover:text-text'}`
+    `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-medium ${active ? 'bg-text text-bg' : 'text-text-secondary hover:text-text'}`
   return (
     <nav aria-label="Categories" className="border-t border-border">
-      <ul className="mx-auto flex max-w-[1120px] gap-1 overflow-x-auto px-4 py-1 sm:px-10">
+      <ul className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-1 sm:px-10">
         <li>
           <Link to={`/store/${storeId}/products`} aria-current={isAll ? 'page' : undefined} className={link(isAll)}>
             All products
@@ -149,7 +148,7 @@ function useDocumentTheme(style: CSSProperties | undefined) {
 }
 
 /** The footer the owner chose: simple (the default), detailed (with links and their about text) or minimal. */
-function StoreFooter({ store, footer, themed }: { store: { id: string; name: string; slug?: string; description?: string | null; cardPayments?: boolean }; footer: StoreTheme['footerStyle']; themed: boolean }) {
+function StoreFooter({ store, footer }: { store: { id: string; name: string; slug?: string; description?: string | null; cardPayments?: boolean }; footer: StoreTheme['footerStyle'] }) {
   const legal = (
     <span className="flex flex-wrap gap-x-4">
       {/* Only when card payment is really offered: a cash-on-delivery-only shop must not claim it. */}
@@ -164,7 +163,7 @@ function StoreFooter({ store, footer, themed }: { store: { id: string; name: str
   if (footer === 'minimal') {
     return (
       <footer className="border-t border-border">
-        <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-text-muted sm:px-10">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 text-xs text-text-muted sm:px-10">
           <span>{store.name}, powered by ZYRO</span>
           {legal}
         </div>
@@ -174,7 +173,7 @@ function StoreFooter({ store, footer, themed }: { store: { id: string; name: str
   if (footer === 'detailed') {
     return (
       <footer className="border-t border-border bg-surface">
-        <div className="mx-auto grid max-w-[1120px] gap-8 px-4 py-10 text-sm sm:grid-cols-3 sm:px-10">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:grid-cols-3 sm:px-10">
           <div className="flex flex-col gap-2">
             <span className="font-display text-base font-bold text-text">{store.name}</span>
             {store.description && <p className="text-text-secondary">{store.description}</p>}
@@ -186,7 +185,6 @@ function StoreFooter({ store, footer, themed }: { store: { id: string; name: str
             <Link to="/shop" className="hover:text-text">All shops</Link>
           </nav>
           <div className="flex flex-col gap-2 text-xs text-text-secondary">
-            {!themed && <ThemeToggle />}
             <span>Powered by ZYRO</span>
             {legal}
           </div>
@@ -196,10 +194,8 @@ function StoreFooter({ store, footer, themed }: { store: { id: string; name: str
   }
   return (
     <footer className="border-t border-border bg-surface">
-      <div className="mx-auto flex max-w-[1120px] flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-text-secondary sm:px-10">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-xs text-text-secondary sm:px-10">
         <span className="flex items-center gap-3">
-          {/* A themed shop has one look, chosen by its owner, so the visitor's Dark/Light switch is not offered. */}
-          {!themed && <ThemeToggle />}
           {store.name}, powered by ZYRO
         </span>
         {legal}
@@ -278,7 +274,7 @@ export function StorefrontLayout() {
   if (notFound) {
     return (
       <main className="mx-auto max-w-md px-4 py-24 text-center">
-        <h1 className="font-display text-xl font-bold">Store not found</h1>
+        <h1 className="title">Store not found</h1>
         <p className="mt-2 text-sm text-text-secondary">Check the link you were given and try again.</p>
       </main>
     )
@@ -287,7 +283,7 @@ export function StorefrontLayout() {
   if (loadError) {
     return (
       <main className="mx-auto max-w-md px-4 py-24">
-        <h1 className="mb-4 font-display text-xl font-bold">This store did not load</h1>
+        <h1 className="title mb-4">This store did not load</h1>
         <LoadError message={loadError} onRetry={() => setAttempt((n) => n + 1)} />
       </main>
     )
@@ -310,8 +306,8 @@ export function StorefrontLayout() {
         <div className="flex min-h-screen flex-col bg-bg text-text" style={rootStyle}>
           <BackToDashboard storeId={store.id} />
           <header className="border-b border-border bg-surface">
-            <div className="mx-auto flex max-w-[1120px] flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-10">
-              <Link to={`/store/${store.id}`} className="flex min-h-11 items-center gap-3 font-display text-xl font-bold text-text">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-3 px-4 py-3 sm:px-10">
+              <Link to={`/store/${store.id}`} className="flex min-h-11 items-center gap-3 font-display text-2xl font-extrabold tracking-tight text-text">
                 {(published?.theme.logoUrl ?? store.logoUrl) && (
                   <img src={published?.theme.logoUrl ?? store.logoUrl ?? undefined} alt="" className="h-9 w-9 rounded-md object-cover" />
                 )}
@@ -332,13 +328,13 @@ export function StorefrontLayout() {
             </div>
             {categories.length > 0 && <CategoryNav storeId={store.id} categories={categories} />}
           </header>
-          <main className="mx-auto w-full max-w-[1120px] flex-1 px-4 py-8 sm:px-10">
+          <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-10">
             {/* Only the page area waits while a page's code loads, so the header, menu and sidebar stay put. */}
             <Suspense fallback={<div className="flex justify-center py-16"><Spinner label="Loading" /></div>}>
               <Outlet context={{ categories }} />
             </Suspense>
           </main>
-          <StoreFooter store={store} footer={published?.theme.footerStyle ?? 'simple'} themed={!!published} />
+          <StoreFooter store={store} footer={published?.theme.footerStyle ?? 'simple'} />
           <AssistantWidget storeId={store.id} currency={store.currency} />
         </div>
       </CartProvider>

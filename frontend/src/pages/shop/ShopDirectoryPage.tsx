@@ -6,7 +6,6 @@ import { Button } from '../../components/ui/Button'
 import { Input } from '../../components/ui/Input'
 import { Spinner } from '../../components/ui/Spinner'
 import { brandStyle } from '../../lib/brandTheme'
-import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { useTheme } from '../../context/themeContext'
 import { directoryApi } from '../../lib/directoryApi'
 import { errorMessage } from '../../lib/ordersApi'
@@ -74,15 +73,14 @@ export function ShopDirectoryPage() {
 
   return (
     <div className="min-h-screen bg-bg">
-      {home && <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} links={[{ to: home, label: backLabel(home) }]} inner="max-w-5xl px-4 lg:px-8" />}
+      {home && <HomeBar name="Your home" message={browsingMessage(user?.platformAdmin)} links={[{ to: home, label: backLabel(home) }]} inner="max-w-7xl px-4 lg:px-8" />}
       <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-4 px-4 py-4 lg:px-8">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-4 lg:px-8">
           {/* Signed in, the logo goes to the person's own home (dashboard, register or Platform). */}
           <Link to={signedIn ? homePath(user, myStores, activeStore) : '/'} aria-label={signedIn ? 'ZYRO, go to your home page' : 'ZYRO home'} className="text-xl">
             <Wordmark />
           </Link>
           <div className="flex items-center gap-4">
-            <ThemeToggle />
             {offerNewStore ? (
               <Link to="/register" className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
                 Open your own store
@@ -93,12 +91,12 @@ export function ShopDirectoryPage() {
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-4 py-10 lg:px-8">
+      <main className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-10 lg:px-8">
         {/* A visitor's way back to the landing page. A shopper is home here; everyone else has the bar above. */}
         {!isLoading && !isAuthenticated && <BackLink to="/" label="Back to the home page" className="-my-6" />}
         <section className="flex flex-col gap-4">
-          <h1 className="font-display text-3xl font-bold">Shops on ZYRO</h1>
-          <p className="max-w-xl text-sm text-text-secondary">
+          <h1 className="title">Shops on ZYRO</h1>
+          <p className="max-w-xl text-lg text-text-secondary">
             Each shop has its own products and its own basket. Open one to browse and buy.
           </p>
 
@@ -163,14 +161,14 @@ export function ShopDirectoryPage() {
         {stores !== null && stores.length > 0 && (
           <ul role="list" className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {stores.map((store) => (
-              <li key={store.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5">
+              <li key={store.id} className="relative flex flex-col gap-4 rounded-3xl border border-border bg-surface p-6 hover:bg-subtle">
                 <div className="flex items-center gap-3">
                   {store.logoUrl ? (
-                    <img src={store.logoUrl} alt="" className="h-10 w-10 rounded-control object-cover" />
+                    <img src={store.logoUrl} alt="" className="h-12 w-12 rounded-full object-cover" />
                   ) : (
                     <span
                       aria-hidden="true"
-                      className="flex h-10 w-10 items-center justify-center rounded-control bg-brand text-sm font-bold text-on-brand"
+                      className="flex h-12 w-12 items-center justify-center rounded-full bg-brand text-lg font-bold text-on-brand"
                       style={brandStyle(store.themeColor, theme)}
                     >
                       {store.name.slice(0, 1).toUpperCase()}
@@ -199,7 +197,7 @@ export function ShopDirectoryPage() {
                   <span className="text-xs text-text-secondary">
                     {store.productCount} {store.productCount === 1 ? 'product' : 'products'}
                   </span>
-                  <Link to={`/store/${store.id}`} className="text-sm font-semibold text-brand-ink hover:text-brand-ink-hover">
+                  <Link to={`/store/${store.id}`} className="text-sm font-semibold text-brand-ink after:absolute after:inset-0 after:rounded-3xl hover:text-brand-ink-hover">
                     Visit shop
                   </Link>
                 </div>
@@ -208,7 +206,7 @@ export function ShopDirectoryPage() {
           </ul>
         )}
       </main>
-      <footer className="mx-auto w-full max-w-5xl border-t border-border px-4 py-6 lg:px-8">
+      <footer className="mx-auto w-full max-w-7xl border-t border-border px-4 py-6 lg:px-8">
         <FeedbackButton tone="plain" />
       </footer>
     </div>

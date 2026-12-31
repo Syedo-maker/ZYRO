@@ -52,7 +52,7 @@ export function AccountOrderPage() {
   if (missing) {
     return (
       <div className="flex flex-col items-start gap-3">
-        <h1 className="font-display text-xl font-bold">Order not found</h1>
+        <h1 className="title">Order not found</h1>
         <p className="text-sm text-text-secondary">This order does not exist, or it belongs to another account.</p>
         {back}
       </div>
@@ -70,7 +70,7 @@ export function AccountOrderPage() {
       {back}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-display text-2xl font-bold">Order #{order.orderNumber}</h1>
+          <h1 className="title">Order #{order.orderNumber}</h1>
           <p className="mt-1 text-sm text-text-secondary">Placed {formatDateTime(order.createdAt)}</p>
         </div>
         <OrderStatusBadge status={order.status} />

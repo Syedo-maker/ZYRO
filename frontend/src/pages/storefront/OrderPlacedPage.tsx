@@ -50,17 +50,19 @@ export function OrderPlacedPage() {
     return (
       <div className="flex flex-col gap-4">
         <ShopBackLink className="-mb-2" />
-        <h1 className="font-display text-2xl font-bold">Order placed</h1>
+        <h1 className="title">Order placed</h1>
         {keepShopping}
       </div>
     )
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-5">
+    <div className="flex max-w-2xl flex-col gap-5">
       <ShopBackLink className="-mb-3" />
-      <h1 className="font-display text-2xl font-bold">Thank you, your order is placed</h1>
-      {saved?.savings && saved.currency ? <p className="text-sm font-semibold text-success">You saved {formatMoney(saved.savings, saved.currency)} on this order.</p> : null}
+      <div className="brand-block flex min-h-52 flex-col justify-between gap-6 rounded-3xl p-6 sm:p-8">
+        <h1 className="title">Thank you, your order is placed</h1>
+        {saved?.savings && saved.currency ? <p className="font-semibold">You saved {formatMoney(saved.savings, saved.currency)} on this order.</p> : null}
+      </div>
 
       {method === 'cod' ? (
         <Alert tone="success">Pay the courier in cash when your parcel arrives. The shop will be in touch to arrange delivery.</Alert>
