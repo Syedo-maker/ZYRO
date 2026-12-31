@@ -78,7 +78,7 @@ export function buttonStyles({
 
 /** A small text action in a list or table row (Edit, Rename, Delete): always underlined, red only when it removes something. */
 export function rowActionStyles(tone: 'default' | 'danger' = 'default') {
-  return `min-h-8 whitespace-nowrap text-sm font-medium underline underline-offset-4 disabled:opacity-45 ${tone === 'danger' ? 'text-danger' : 'text-brand-ink'}`
+  return `min-h-8 whitespace-nowrap text-sm font-medium underline underline-offset-4 disabled:opacity-45 ${tone === 'danger' ? 'text-danger' : 'text-text'}`
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

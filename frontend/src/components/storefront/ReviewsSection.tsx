@@ -22,7 +22,7 @@ function Summary({ page, filter, onFilter }: { page: ReviewPage; filter: number 
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-10">
       <div className="flex flex-col items-start gap-1">
-        <p className="font-display text-5xl font-bold">{page.averageRating === null ? '-' : page.averageRating.toFixed(1)}</p>
+        <p className="font-serif text-5xl leading-none tracking-tight">{page.averageRating === null ? '-' : page.averageRating.toFixed(1)}</p>
         <StarRating value={page.averageRating} size="lg" />
         <p className="text-sm text-text-secondary">
           {page.reviewCount} {page.reviewCount === 1 ? 'review' : 'reviews'}
@@ -129,7 +129,7 @@ export function ReviewsSection({ productId, onChanged }: { productId: string; on
 
   return (
     <section id="reviews" aria-labelledby="reviews-heading" className="flex flex-col gap-6 scroll-mt-6">
-      <h2 id="reviews-heading" className="font-display text-xl font-bold">
+      <h2 id="reviews-heading" className="font-serif text-4xl leading-none tracking-tight">
         Customer reviews
       </h2>
       {error && <Alert>{error}</Alert>}

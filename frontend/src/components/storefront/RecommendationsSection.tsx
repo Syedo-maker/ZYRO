@@ -31,7 +31,7 @@ export function RecommendationsSection({ productId, heading, headingId }: { prod
   if (products.length === 0) return null
   return (
     <section aria-labelledby={headingId} className="flex flex-col gap-4">
-      <h2 id={headingId} className="font-display text-xl font-bold">
+      <h2 id={headingId} className="font-serif text-4xl leading-none tracking-tight">
         {heading}
       </h2>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}

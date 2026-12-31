@@ -21,6 +21,9 @@
     }
     theme = light ? 'light' : 'dark'
   }
+  // Light is offered on the dashboard and the register only (offersLight in src/lib/theme.ts).
+  var path = window.location.pathname
+  if (!/^\/(admin|pos)(\/|$)/.test(path) || /^\/pos\/login\/?$/.test(path)) theme = 'dark'
   var root = document.documentElement
   root.setAttribute('data-theme', theme)
   root.style.colorScheme = theme

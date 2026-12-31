@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { readPreference, resolveTheme, THEME_COLOR, writePreference, type ThemePreference } from '../lib/theme'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
+import { offersLight, readPreference, resolveTheme, THEME_COLOR, writePreference, type ThemePreference } from '../lib/theme'
 import { ThemeContext } from './themeContext'
 
 const storage = () => window.localStorage
@@ -34,9 +35,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     return () => media.removeEventListener('change', onChange)
   }, [])
 
-  const theme = resolveTheme(preference, systemLight)
+  const { pathname } = useLocation()
+  const theme = offersLight(pathname) ? resolveTheme(preference, systemLight) : 'dark'
 
-  useEffect(() => {
+  // Before paint, so moving between a light screen and a black one never flashes.
+  useLayoutEffect(() => {
     const root = document.documentElement
     root.dataset.theme = theme
     root.style.colorScheme = theme

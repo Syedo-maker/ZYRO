@@ -1,13 +1,13 @@
 // The visitor's theme (src/lib/theme.ts and public/theme-init.js): dark by default, a saved choice
-// honoured, System following the device, storage that throws treated as nothing saved, and the
-// before-paint script agreeing with the app on every case.
+// honoured, System following the device, storage that throws treated as nothing saved, light offered
+// only on the dashboard and the register, and the before-paint script agreeing with the app throughout.
 //
 // Run: npm test
 import { describe, it } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { runInNewContext } from 'node:vm'
-import { parsePreference, readPreference, resolveTheme, THEME_COLOR, THEME_STORAGE_KEY, writePreference } from '../src/lib/theme.ts'
+import { offersLight, parsePreference, readPreference, resolveTheme, THEME_COLOR, THEME_STORAGE_KEY, writePreference } from '../src/lib/theme.ts'
 
 const memory = (initial?: string) => {
   const data = new Map<string, string>(initial === undefined ? [] : [[THEME_STORAGE_KEY, initial]])
@@ -30,6 +30,15 @@ describe('the choice', () => {
   })
 })
 
+describe('where light is offered', () => {
+  it('on the dashboard and the register', () => {
+    for (const p of ['/admin', '/admin/', '/admin/orders/abc', '/pos', '/pos/sales']) assert.equal(offersLight(p), true, p)
+  })
+  it('nowhere a visitor or shopper goes', () => {
+    for (const p of ['/', '/login', '/pos/login', '/pos/login/', '/shop', '/store/abc', '/store/abc/admin', '/administer', '/position', '/track/x']) assert.equal(offersLight(p), false, p)
+  })
+})
+
 describe('storage', () => {
   it('reads and writes the saved choice', () => {
     const s = memory()
@@ -46,11 +55,12 @@ describe('storage', () => {
 })
 
 // public/theme-init.js, run as the browser would run it, with a stand-in page.
-function runInit(storage: { getItem: (k: string) => string | null } | null, deviceLight: boolean | 'throws') {
+function runInit(storage: { getItem: (k: string) => string | null } | null, deviceLight: boolean | 'throws', pathname: string) {
   const attrs: Record<string, string> = {}
   const meta: Record<string, string> = { content: '#030407' }
   const root = { setAttribute: (k: string, v: string) => void (attrs[k] = v), style: {} as Record<string, string> }
   const window = {
+    location: { pathname },
     get localStorage() {
       if (!storage) throw new Error('SecurityError')
       return storage
@@ -78,14 +88,16 @@ describe('the before-paint script', () => {
   ]
   for (const [saved, device] of cases) {
     it(`saved ${saved ?? 'nothing'}, device ${device === true ? 'light' : device === false ? 'dark' : 'unknown'}: the same theme as the app`, () => {
-      const expected = resolveTheme(readPreference(() => memory(saved)), device === true)
-      const got = runInit(memory(saved), device)
-      assert.equal(got.theme, expected)
-      assert.equal(got.scheme, expected)
-      assert.equal(got.themeColor, THEME_COLOR[expected])
+      for (const path of ['/', '/login', '/pos/login', '/pos/login/', '/store/abc', '/administer', '/admin', '/admin/orders', '/pos', '/pos/sales']) {
+        const expected = offersLight(path) ? resolveTheme(readPreference(() => memory(saved)), device === true) : 'dark'
+        const got = runInit(memory(saved), device, path)
+        assert.equal(got.theme, expected, path)
+        assert.equal(got.scheme, expected, path)
+        assert.equal(got.themeColor, THEME_COLOR[expected], path)
+      }
     })
   }
   it('storage that throws gives the dark default, with no error', () => {
-    assert.equal(runInit(null, true).theme, 'dark')
+    assert.equal(runInit(null, true, '/admin').theme, 'dark')
   })
 })

@@ -92,8 +92,8 @@ const Loading = <div className="min-h-screen bg-bg" />
 
 export default function App() {
   return (
-    <ThemeProvider>
     <BrowserRouter>
+    <ThemeProvider>
       <ScrollToTop />
       <AuthProvider>
         <ToastProvider>
@@ -193,7 +193,7 @@ export default function App() {
         </RouteErrorBoundary>
         </ToastProvider>
       </AuthProvider>
-    </BrowserRouter>
     </ThemeProvider>
+    </BrowserRouter>
   )
 }

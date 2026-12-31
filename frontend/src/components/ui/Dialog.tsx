@@ -37,9 +37,9 @@ export function Dialog({ open, title, onClose, children, size = 'md' }: DialogPr
       ref={ref}
       onClose={onClose}
       aria-labelledby={titleId}
-      className={`m-auto max-h-[calc(100vh-32px)] overflow-y-auto rounded-2xl border border-border bg-surface p-6 text-text shadow-lg backdrop:bg-black/50 ${SIZE_CLASSES[size]}`}
+      className={`m-auto max-h-[calc(100vh-32px)] overflow-y-auto rounded-3xl border border-border bg-surface p-6 sm:p-8 text-text shadow-lg backdrop:bg-black/50 ${SIZE_CLASSES[size]}`}
     >
-      <h2 id={titleId} className="font-display text-h4 font-bold mb-4">
+      <h2 id={titleId} className="mb-5 font-serif text-3xl leading-none tracking-tight">
         {title}
       </h2>
       {children}

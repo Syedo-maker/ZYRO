@@ -174,7 +174,7 @@ export function AssistantWidget({ storeId, currency }: { storeId: string; curren
         onClick={() => setOpen((v) => !v)}
         aria-label={open ? 'Close shopping assistant' : 'Open shopping assistant'}
         aria-expanded={open}
-        className="flex h-14 w-14 items-center justify-center rounded-full bg-brand text-on-brand shadow-md hover:bg-brand-hover"
+        className="flex h-14 w-14 items-center justify-center rounded-full bg-text text-bg shadow-md hover:bg-text-secondary"
       >
         {open ? (
           <X aria-hidden="true" className="h-6 w-6" strokeWidth={2} />

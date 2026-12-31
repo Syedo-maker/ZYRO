@@ -13,8 +13,8 @@ export interface FilterTab {
  */
 export function FilterTabs({ label, tabs, current }: { label: string; tabs: FilterTab[]; current: string }) {
   return (
-    <nav aria-label={label} className="overflow-x-auto border-b border-border px-2">
-      <ul role="list" className="flex">
+    <nav aria-label={label} className="overflow-x-auto border-b border-border p-2">
+      <ul role="list" className="flex gap-1">
         {tabs.map((t) => {
           const active = t.key === current
           return (
@@ -22,12 +22,12 @@ export function FilterTabs({ label, tabs, current }: { label: string; tabs: Filt
               <Link
                 to={t.to}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-12 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-sm -outline-offset-2 ${
-                  active ? 'border-brand-ink font-semibold text-text' : 'border-transparent font-medium text-text-secondary hover:text-text'
+                className={`flex min-h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-4 text-sm -outline-offset-2 ${
+                  active ? 'bg-text font-semibold text-bg' : 'font-medium text-text-secondary hover:bg-subtle hover:text-text'
                 }`}
               >
                 {t.label}
-                {t.count !== undefined && <span className="tabular-nums text-text-muted">{t.count}</span>}
+                {t.count !== undefined && <span className="tabular-nums">{t.count}</span>}
               </Link>
             </li>
           )

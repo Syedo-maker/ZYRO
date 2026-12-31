@@ -13,6 +13,7 @@ export function StatTile({
   previous,
   note,
   invert,
+  big,
 }: {
   label: string
   value: string
@@ -21,6 +22,8 @@ export function StatTile({
   note?: string
   /** True when a rise is bad news (refunds). */
   invert?: boolean
+  /** The one figure that leads the page. */
+  big?: boolean
 }) {
   let change: { text: string; good: boolean | null } | null = null
   if (previous !== null) {
@@ -35,9 +38,9 @@ export function StatTile({
     }
   }
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-1">
       <p className="text-sm text-text-secondary">{label}</p>
-      <p className="text-2xl font-bold tracking-tight tabular-nums">{value}</p>
+      <p className={`font-serif tracking-tight ${big ? 'text-figure' : 'text-4xl leading-tight'}`}>{value}</p>
       {change && <p className={`text-xs font-medium ${change.good === null ? 'text-text-secondary' : change.good ? 'text-success' : 'text-danger'}`}>{change.text}</p>}
       {note && <p className="text-xs text-text-secondary">{note}</p>}
     </div>
@@ -90,8 +93,8 @@ export function CategorySales({ categories, currency }: { categories: AnalyticsS
               {formatMoney(c.revenue, currency)}, {total > 0 ? Math.round((c.revenue / total) * 100) : 0}%
             </span>
           </div>
-          <span className="h-2 overflow-hidden rounded-sm bg-subtle" aria-hidden="true">
-            <span className="block h-full rounded-sm bg-series-online" style={{ width: `${(c.revenue / max) * 100}%` }} />
+          <span className="h-1.5 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
+            <span className="block h-full rounded-full bg-text" style={{ width: `${(c.revenue / max) * 100}%` }} />
           </span>
         </li>
       ))}
@@ -115,8 +118,8 @@ export function TopProducts({ products, currency }: { products: AnalyticsSummary
               {p.unitsSold} sold, {formatMoney(p.revenue, currency)}
             </span>
           </div>
-          <span className="h-2 overflow-hidden rounded-sm bg-subtle" aria-hidden="true">
-            <span className="block h-full rounded-sm bg-series-online" style={{ width: `${(p.unitsSold / max) * 100}%` }} />
+          <span className="h-1.5 overflow-hidden rounded-full bg-subtle" aria-hidden="true">
+            <span className="block h-full rounded-full bg-text" style={{ width: `${(p.unitsSold / max) * 100}%` }} />
           </span>
         </li>
       ))}

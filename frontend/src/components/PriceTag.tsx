@@ -4,7 +4,7 @@ import type { Product } from '../types/api'
 
 const SIZES = {
   sm: { sale: 'text-sm font-bold', actual: 'text-xs', badge: 'px-2 py-0.5 text-xs' },
-  lg: { sale: 'font-display text-3xl font-bold', actual: 'text-base', badge: 'px-2.5 py-1 text-xs' },
+  lg: { sale: 'font-serif text-5xl leading-none tracking-tight', actual: 'text-base', badge: 'px-2.5 py-1 text-xs' },
 } as const
 
 /**

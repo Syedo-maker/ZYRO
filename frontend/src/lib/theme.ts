@@ -26,6 +26,14 @@ export function resolveTheme(preference: ThemePreference, systemPrefersLight: bo
   return preference
 }
 
+/**
+ * Light is for the screens people work in all day: the dashboard and the register. Everything a
+ * visitor sees (the front page, signing in, the shops) is ZYRO's black and lime, or the shop's own theme.
+ */
+export function offersLight(pathname: string): boolean {
+  return /^\/(admin|pos)(\/|$)/.test(pathname) && !/^\/pos\/login\/?$/.test(pathname)
+}
+
 type Store = Pick<Storage, 'getItem' | 'setItem'>
 
 /** The saved choice, or the default when there is none or storage cannot be read. */

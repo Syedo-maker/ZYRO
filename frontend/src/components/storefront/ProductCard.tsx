@@ -23,9 +23,9 @@ export function ProductCard({
 }) {
   const soldOut = product.stock < 1
   return (
-    <li className="group/card flex flex-col overflow-hidden rounded-2xl border border-border bg-surface hover:border-border-input">
-      <Link to={`/store/${storeId}/products/${product.id}`} className="group flex flex-1 flex-col gap-2 p-3 outline-offset-[-2px]">
-        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-subtle">
+    <li className="flex flex-col">
+      <Link to={`/store/${storeId}/products/${product.id}`} className="group flex flex-1 flex-col gap-2 rounded-2xl">
+        <div className="relative mb-1 aspect-square overflow-hidden rounded-2xl bg-surface">
           {product.images[0] ? (
             <img src={product.images[0]} alt="" loading="lazy" className="h-full w-full object-cover" />
           ) : (
@@ -34,15 +34,15 @@ export function ProductCard({
             </span>
           )}
           {soldOut && (
-            <span className="absolute left-2 top-2 rounded-md bg-surface px-2 py-1 text-xs font-semibold text-text">Sold out</span>
+            <span className="absolute left-2 top-2 rounded-full bg-text px-3 py-1 text-xs font-semibold text-bg">Sold out</span>
           )}
         </div>
-        <h3 className="text-sm font-semibold leading-snug group-hover:text-brand-ink">{product.title}</h3>
+        <h3 className="text-base font-semibold leading-snug group-hover:text-brand-ink">{product.title}</h3>
         {!!product.reviewCount && <StarRating value={product.averageRating} count={product.reviewCount} size="sm" />}
         <PriceTag product={product} currency={currency} />
       </Link>
-      <div className="px-3 pb-3">
-        <Button variant="secondary" className="h-10 w-full" disabled={soldOut || adding} onClick={() => onAdd(product)}>
+      <div className="pt-3">
+        <Button variant="secondary" className="h-11 w-full" disabled={soldOut || adding} onClick={() => onAdd(product)}>
           {soldOut ? 'Sold out' : adding ? 'Adding...' : 'Add to cart'}
         </Button>
       </div>

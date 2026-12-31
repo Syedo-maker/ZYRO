@@ -124,10 +124,13 @@
   --font-serif: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
 
   /* The type scale: display, h1 to h4, body, small and caption. */
-  --text-display: clamp(2.75rem, 1.8rem + 3.6vw, 5rem);
-  --text-display--line-height: 1.02;
-  --text-h1: clamp(2rem, 1.5rem + 1.8vw, 3rem);
-  --text-h1--line-height: 1.1;
+  --text-display: clamp(3.25rem, 1.1rem + 8.6vw, 8.5rem);
+  --text-display--line-height: 0.92;
+  /* The one big number of a screen (sales, a total to pay), in the serif. */
+  --text-figure: clamp(3rem, 2.1rem + 3.6vw, 5.25rem);
+  --text-figure--line-height: 0.95;
+  --text-h1: clamp(2.5rem, 1.7rem + 3.4vw, 4.5rem);
+  --text-h1--line-height: 1;
   --text-h2: clamp(1.625rem, 1.3rem + 1.1vw, 2.25rem);
   --text-h2--line-height: 1.15;
   --text-h3: 1.375rem;
@@ -210,12 +213,12 @@
   --radius-sm: 0.375rem;
   --radius-md: 0.5rem;
   --radius-lg: 0.625rem;
-  --radius-xl: 0.75rem;
-  --radius-2xl: 0.75rem;
-  --radius-3xl: 1rem;
-  --radius-control: 0.625rem;
-  /* Buttons match the fields beside them. A store theme may make them a pill or square (Store Themes). */
-  --radius-button: 0.625rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 2rem;
+  --radius-control: 0.75rem;
+  /* Buttons are pills. A store theme may make them rounded or square (Store Themes). */
+  --radius-button: 9999px;
 
   /* Shadows. Tailwind copies a shadow's value into each shadow-* utility when it builds, so the
      values themselves live in --shadow-depth-* (below :root, and the light theme's block), read at
@@ -364,6 +367,102 @@
   --shadow-depth-sm: 0 1px 2px rgb(3 4 7 / 0.08);
   --shadow-depth-md: 0 8px 24px -10px rgb(3 4 7 / 0.18), 0 0 0 1px rgb(3 4 7 / 0.05);
   --shadow-depth-lg: 0 24px 60px -24px rgb(3 4 7 / 0.28), 0 0 0 1px rgb(3 4 7 / 0.06);
+}
+
+/*
+ * The two things that make a screen ZYRO's.
+ *
+ *   .title        A page's name: the display serif, large, closing with the wordmark's lime full stop.
+ *                 The stop is drawn, not written, so it is never read out, copied or searched for.
+ *                 `title-plain` leaves it off (a question, a shop's or product's own name).
+ *   .brand-block  One solid block of the brand colour, for the thing that matters most on a screen: at
+ *                 most one per view. Everything inside is drawn in the ink that belongs on that colour,
+ *                 so any component can sit in it unchanged. In a shop it wears the shop's own colour.
+ */
+@layer components {
+  .title {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-size: clamp(2.5rem, 2.05rem + 1.8vw, 3.5rem);
+    line-height: 1;
+    letter-spacing: -0.02em;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+  }
+  .title:not(.title-plain)::after {
+    content: ".";
+    content: "." / "";
+    color: var(--color-accent-ink);
+  }
+
+  /* The landing page's crossing bands slide as they pass through the screen, never by themselves.
+     A browser without scroll-driven animation, or a visitor asking for less motion, sees them still. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .band-track {
+        animation: band-slide linear both;
+        animation-timeline: view();
+      }
+      /* The landing page's sections lift into place as they arrive. Without support they are simply there. */
+      .rise {
+        animation: rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 60%;
+      }
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(48px);
+    }
+  }
+  @keyframes band-slide {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-28%);
+    }
+  }
+
+  .brand-block {
+    --block-fill: var(--color-brand);
+    --block-ink: var(--color-on-brand);
+    background-color: var(--block-fill);
+    color: var(--block-ink);
+  }
+  .brand-block > * {
+    --color-bg: var(--block-fill);
+    --color-surface: var(--block-fill);
+    --color-surface-2: var(--block-fill);
+    --color-subtle: color-mix(in srgb, var(--block-ink) 10%, var(--block-fill));
+    --color-border: color-mix(in srgb, var(--block-ink) 24%, var(--block-fill));
+    --color-border-input: var(--block-ink);
+    --color-text: var(--block-ink);
+    --color-text-secondary: var(--block-ink);
+    --color-text-muted: var(--block-ink);
+    --color-brand: var(--block-ink);
+    --color-brand-hover: var(--block-ink);
+    --color-on-brand: var(--block-fill);
+    --color-brand-ink: var(--block-ink);
+    --color-brand-ink-hover: var(--block-ink);
+    --color-accent: var(--block-ink);
+    --color-accent-hover: var(--block-ink);
+    --color-accent-pressed: var(--block-ink);
+    --color-on-accent: var(--block-fill);
+    --color-accent-ink: var(--block-ink);
+    --color-ring: var(--block-ink);
+    --color-success: var(--block-ink);
+    --color-warning: var(--block-ink);
+    --color-danger: var(--block-ink);
+    --color-success-soft: color-mix(in srgb, var(--block-ink) 10%, var(--block-fill));
+    --color-warning-soft: color-mix(in srgb, var(--block-ink) 10%, var(--block-fill));
+    --color-danger-soft: color-mix(in srgb, var(--block-ink) 10%, var(--block-fill));
+    --color-star: var(--block-ink);
+    --color-series-online: var(--block-ink);
+    --color-series-pos: color-mix(in srgb, var(--block-ink) 45%, var(--block-fill));
+  }
 }
 
 /* A visitor who asked for less motion gets none: no fades, slides or glides, anywhere. */
