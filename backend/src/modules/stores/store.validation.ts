@@ -48,7 +48,6 @@ export const updateDomainSchema = z.object({
     .regex(HOSTNAME, "Enter a domain such as shop.example.com (no https://, port or path)")
     .nullable(),
 });
-export type UpdateDomainInput = z.infer<typeof updateDomainSchema>;
 
 /** The tax rate on the store's taxable products, and whether its prices already hold it. */
 export const taxSchema = z.object({ taxRate: z.number().min(0).max(100), pricesIncludeTax: z.boolean() });

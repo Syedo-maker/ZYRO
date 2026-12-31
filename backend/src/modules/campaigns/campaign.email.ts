@@ -1,11 +1,10 @@
-import { env } from "../../config/env";
+import { shopUrl, type ShopAddress } from "../../lib/shopUrl";
 import type { EmailMessage } from "../../lib/email";
 import { emailHtml, type EmailBlock } from "../../lib/emailLayout";
 import { offerText, type Offer } from "../discounts/discount.text";
 
-export interface CampaignShop {
+export interface CampaignShop extends ShopAddress {
   name: string;
-  slug: string;
   currency: string;
   contactEmail: string | null;
 }
@@ -18,7 +17,7 @@ export function renderCampaign(
   links?: { page: string; oneClick: string }
 ): Omit<EmailMessage, "to"> & { html: string } {
   const paragraphs = campaign.body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
-  const url = `${env.storefrontUrl.replace(/\/+$/, "")}/store/${shop.slug}`;
+  const url = shopUrl(shop);
   const offer = discount && offerText(discount, shop.currency);
   const blocks: EmailBlock[] = [
     ...paragraphs.map((p) => ({ p })),

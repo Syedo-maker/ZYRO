@@ -1,3 +1,4 @@
+import { SHOP_URL_FIELDS, shopSite, siteUrl } from "../../lib/shopUrl";
 import type { OutboxEmail } from "@prisma/client";
 import { env } from "../../config/env";
 import { formatPrice } from "../../lib/currencies";
@@ -12,8 +13,6 @@ import type { EmailKind } from "./outbox.service";
  * is one line and cut short.
  */
 
-const site = () => env.storefrontUrl.replace(/\/+$/, "");
-export const trackingUrl = (token: string) => `${site()}/track/${token}`;
 const clean = (value: string | null | undefined, max = 120) => (value ?? "").replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 function toText(blocks: Block[], footer: string): string {
@@ -30,7 +29,7 @@ export async function renderOrderEmail(row: Pick<OutboxEmail, "orderId" | "kind"
       payments: true,
       shipments: { include: { items: true } },
       returnRequests: { orderBy: { createdAt: "desc" } },
-      tenant: { select: { name: true, contactEmail: true, contactPhone: true, paymentSettings: true } },
+      tenant: { select: { ...SHOP_URL_FIELDS, name: true, contactEmail: true, contactPhone: true, paymentSettings: true } },
     },
   });
   if (!order) return null;
@@ -41,8 +40,8 @@ export async function renderOrderEmail(row: Pick<OutboxEmail, "orderId" | "kind"
   const number = `#${order.orderNumber}`;
   const money = (n: { toString(): string } | number) => formatPrice(Number(n.toString()), order.currency);
   const method = order.payments[0]?.method;
-  const track: Block = { button: "Track your order", url: trackingUrl(order.trackingToken) };
-  const manage: Block = { button: "Open the order", url: `${site()}/admin/orders/${order.id}` };
+  const track: Block = { button: "Track your order", url: `${shopSite(order.tenant)}/track/${order.trackingToken}` };
+  const manage: Block = { button: "Open the order", url: `${siteUrl()}/admin/orders/${order.id}` };
   const itemLines = order.items.map((i) => ({ label: `${i.quantity} × ${clean(i.productTitleSnapshot)}`, value: money(i.lineTotal) }));
   const totals = [
     ...(Number(order.discountAmount) > 0 ? [{ label: "Discount", value: `-${money(order.discountAmount)}` }] : []),

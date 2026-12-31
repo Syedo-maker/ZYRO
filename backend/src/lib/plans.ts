@@ -23,6 +23,7 @@ export interface PlanDefinition {
   marketingEmailsPerMonth: number;
   /** Longest window one analytics request may cover, in days. */
   analyticsMaxDays: number;
+  /** The shop at its own domain. Offered only where the web host can serve one (lib/domainHost.ts). */
   customDomain: boolean;
 }
 
@@ -55,7 +56,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     aiChatMessagesPerMonth: 700,
     marketingEmailsPerMonth: 500,
     analyticsMaxDays: 90,
-    customDomain: false,
+    customDomain: true,
   },
   BUSINESS: {
     tier: "BUSINESS",
@@ -69,8 +70,7 @@ export const PLANS: Record<PlanTier, PlanDefinition> = {
     aiChatMessagesPerMonth: 2500,
     marketingEmailsPerMonth: 1000,
     analyticsMaxDays: 366, // the longest window analytics accepts at all (MAX_RANGE_DAYS)
-    // No plan includes one until shops are really served on their own domain (Launch_Plan.md, phase 8).
-    customDomain: false,
+    customDomain: true,
   },
 };
 

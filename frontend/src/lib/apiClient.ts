@@ -14,7 +14,11 @@ import {
   type FailureKind,
 } from './requestErrors'
 
-export const API_BASE_URL = import.meta.env.VITE_API_URL ?? '/api/v1'
+export let API_BASE_URL: string = import.meta.env.VITE_API_URL ?? '/api/v1'
+/** On a shop's own domain the API is reached through that same domain, or the login cookie would not be sent. */
+export function callThisSite() {
+  API_BASE_URL = '/api/v1'
+}
 
 // Whether any request has been waiting long enough to explain the wait (lib/requestErrors.ts).
 // The WakingNotice component listens, so every screen gets the same message.

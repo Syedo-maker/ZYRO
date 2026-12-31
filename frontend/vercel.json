@@ -13,11 +13,20 @@
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "SAMEORIGIN",
         "Referrer-Policy": "strict-origin-when-cross-origin",
-        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Strict-Transport-Security": "max-age=31536000",
         "Permissions-Policy": "camera=(self), geolocation=(), payment=(), microphone=(self)",
         "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'"
       },
       "continue": true
+    },
+    {
+      "src": "^/((?!api/|assets/|demo-assets/|store/)[^.]*)$",
+      "has": [
+        { "type": "host", "value": "(?<host>(?!.*\\.vercel\\.app$).+)" },
+        { "type": "header", "key": "user-agent", "value": ".*(facebookexternalhit|facebookcatalog|meta-externalagent|WhatsApp|Twitterbot|Slackbot|TelegramBot|LinkedInBot|Discordbot|Pinterestbot|SkypeUriPreview|redditbot|Embedly|Viber).*" }
+      ],
+      "dest": "https://zyro-api-knul.onrender.com/api/v1/seo/preview?host=$host&path=/$1",
+      "transforms": [{ "type": "request.headers", "op": "set", "target": { "key": "x-zyro-edge" }, "args": "$EDGE_PROXY_SECRET", "env": ["EDGE_PROXY_SECRET"] }]
     },
     { "handle": "filesystem" },
     {
@@ -27,12 +36,14 @@
     },
     {
       "src": "^/robots\\.txt$",
-      "dest": "https://zyro-api-knul.onrender.com/api/v1/seo/robots.txt",
+      "has": [{ "type": "host", "value": "(?<host>.+)" }],
+      "dest": "https://zyro-api-knul.onrender.com/api/v1/seo/robots.txt?host=$host",
       "transforms": [{ "type": "request.headers", "op": "set", "target": { "key": "x-zyro-edge" }, "args": "$EDGE_PROXY_SECRET", "env": ["EDGE_PROXY_SECRET"] }]
     },
     {
       "src": "^/sitemap\\.xml$",
-      "dest": "https://zyro-api-knul.onrender.com/api/v1/seo/sitemap.xml",
+      "has": [{ "type": "host", "value": "(?<host>.+)" }],
+      "dest": "https://zyro-api-knul.onrender.com/api/v1/seo/sitemap.xml?host=$host",
       "transforms": [{ "type": "request.headers", "op": "set", "target": { "key": "x-zyro-edge" }, "args": "$EDGE_PROXY_SECRET", "env": ["EDGE_PROXY_SECRET"] }]
     },
     {

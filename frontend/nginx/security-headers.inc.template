@@ -9,7 +9,8 @@ add_header X-Content-Type-Options "nosniff" always;
 # site (Store Themes); no other site may frame any page (clickjacking).
 add_header X-Frame-Options "SAMEORIGIN" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
-add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+# Without includeSubDomains: on a shop's own domain, its other names (its mail, say) are not ours to decide about.
+add_header Strict-Transport-Security "max-age=31536000" always;
 # The microphone is for merchants' voice notes and the camera reads barcodes at the register; nothing else may use a device.
 add_header Permissions-Policy "camera=(self), geolocation=(), payment=(), microphone=(self)" always;
 # Scripts only from ZYRO itself (the build has no inline script). Inline style attributes are

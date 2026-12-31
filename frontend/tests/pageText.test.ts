@@ -27,7 +27,7 @@ test('search engines get each option with its own price and stock, and stars onl
     id: 'p1', title: 'Shirt', description: '', images: ['/a.jpg'], category: 'Clothes', salePrice: 900, stock: 2, sku: null, reviewCount: 0, averageRating: null,
     variants: [{ id: 'v1', salePrice: 900, stock: 0, sku: 'S1' }, { id: 'v2', salePrice: 950.5, stock: 2, sku: null }],
   } as never
-  const [product, crumbs] = productData(shirt, { name: 'Shop', currency: 'PKR', slug: 'shop' }, 'https://x.pk')['@graph'] as Record<string, never>[]
+  const [product, crumbs] = productData(shirt, { name: 'Shop', currency: 'PKR' }, 'https://x.pk/store/shop')['@graph'] as Record<string, never>[]
   const offers = product.offers as { price: string; availability: string; url: string }[]
   assert.deepEqual(offers.map((o) => [o.price, o.availability.split('/').pop(), o.url]), [
     ['900.00', 'OutOfStock', 'https://x.pk/store/shop/products/p1?variant=v1'],

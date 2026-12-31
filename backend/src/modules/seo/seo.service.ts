@@ -6,6 +6,9 @@ import { logger } from "../../lib/logger";
 import { Collection } from "../../models/Collection.model";
 import { FOR_SALE, Product, sellablesOf } from "../../models/Product.model";
 import { Errors } from "../../errors/AppError";
+import { liveDomain, SHOP_URL_FIELDS, shopUrl, siteUrl, type ShopAddress } from "../../lib/shopUrl";
+import { addressService } from "../stores/address.service";
+import { domainService } from "../stores/domain.service";
 import { collectionService } from "../collections/collection.service";
 import { inventoryService } from "../inventory/inventory.service";
 import { directoryService } from "../stores/directory.service";
@@ -25,7 +28,7 @@ import { directoryService } from "../stores/directory.service";
  *   those apps here (frontend/nginx/default.conf.template); people get the normal app.
  */
 
-const base = () => env.storefrontUrl.replace(/\/+$/, "");
+const base = siteUrl;
 const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const clamp = (text: string, max = 200) => {
   const flat = text.replace(/\s+/g, " ").trim();
@@ -38,10 +41,18 @@ const absolute = (url: string | null | undefined) => (!url ? null : /^https?:\/\
 /** A page's words without the marks for headings and lists. */
 const plainText = (body: string) => body.replace(/^(#+|-)\s+/gm, "");
 
-export function robotsTxt(): string {
+/** The shop whose own domain this is, or null on ZYRO's own site. `host` is the name the page was asked for at. */
+async function shopAt(host: unknown) {
+  const at = typeof host === "string" ? await domainService.shopAt(host) : null;
+  return at?.live ? prismaUnscoped.tenant.findUnique({ where: { id: at.id }, select: { id: true, isOpen: true, ...SHOP_URL_FIELDS } }) : null;
+}
+
+export async function robotsTxt(host?: unknown): Promise<string> {
   if (env.appEnv !== "production") {
     return ["# Not the live site: nothing here should be in search results.", "User-agent: *", "Disallow: /", ""].join("\n");
   }
+  const shop = await shopAt(host);
+  if (shop) return ["User-agent: *", "Disallow: /api/", "Disallow: /cart", "Disallow: /checkout", "Disallow: /account", "Disallow: /track", "Allow: /", "", `Sitemap: ${shopUrl(shop, "/sitemap.xml")}`, ""].join("\n");
   return [
     "User-agent: *",
     "Disallow: /admin",
@@ -65,52 +76,62 @@ const MAX_URLS = 45_000;
 let cached: { xml: string; at: number } | null = null;
 const CACHE_MS = 60 * 60 * 1000;
 
-export async function sitemapXml(): Promise<string> {
-  if (cached && Date.now() - cached.at < CACHE_MS) return cached.xml;
+type SitemapShop = ShopAddress & { id: string; updatedAt: Date };
 
-  const urls: { loc: string; lastmod?: Date }[] = ["/", "/shop", "/register", "/terms", "/privacy", "/contact"].map((p) => ({ loc: `${base()}${p === "/" ? "/" : p}` }));
-
-  const shops: { id: string }[] = [];
-  for (let offset = 0; ; offset += 60) {
-    const page = await directoryService.list({ limit: 60, offset, withPhotos: false });
-    shops.push(...page.stores);
-    if (offset + 60 >= page.total) break;
-  }
-  const tenants = await prismaUnscoped.tenant.findMany({ where: { id: { in: shops.map((s) => s.id) } }, select: { id: true, slug: true, updatedAt: true } });
-  const slugOf = new Map(tenants.map((t) => [t.id, t.slug]));
-  const policies = await prismaUnscoped.storePolicy.groupBy({ by: ["tenantId"], where: { tenantId: { in: shops.map((s) => s.id) } }, _max: { updatedAt: true } });
-  const policyDate = new Map(policies.map((p) => [p.tenantId, p._max.updatedAt]));
-  for (const t of tenants) {
-    urls.push({ loc: `${base()}/store/${t.slug}`, lastmod: t.updatedAt }, { loc: `${base()}/store/${t.slug}/products` });
-    const policiesUpdated = policyDate.get(t.id);
-    if (policiesUpdated) urls.push({ loc: `${base()}/store/${t.slug}/policies`, lastmod: policiesUpdated });
-  }
-
-  if (shops.length > 0) {
-    const ids = shops.map((s) => s.id);
-    const [pages, collections] = await Promise.all([
-      prismaUnscoped.storePage.findMany({ where: { tenantId: { in: ids }, visible: true }, select: { tenantId: true, slug: true, updatedAt: true } }),
-      Collection.find({ storeId: { $in: ids }, visible: true }).select("storeId updatedAt").lean<{ _id: unknown; storeId: string; updatedAt?: Date }[]>(),
-    ]);
-    for (const c of collections) urls.push({ loc: `${base()}/store/${slugOf.get(c.storeId)}/collections/${String(c._id)}`, lastmod: c.updatedAt });
-    for (const p of pages) urls.push({ loc: `${base()}/store/${slugOf.get(p.tenantId)}/pages/${p.slug}`, lastmod: p.updatedAt });
-    const products = await Product.aggregate<{ _id: unknown; storeId: string; updatedAt?: Date }>([
-      { $match: { storeId: { $in: shops.map((s) => s.id) }, ...FOR_SALE } },
+/** Every page of these shops worth finding. */
+async function shopPages(shops: SitemapShop[]) {
+  if (shops.length === 0) return [];
+  const ids = shops.map((s) => s.id);
+  const urlOf = new Map(shops.map((s) => [s.id, shopUrl(s)]));
+  const [policies, pages, collections, products] = await Promise.all([
+    prismaUnscoped.storePolicy.groupBy({ by: ["tenantId"], where: { tenantId: { in: ids } }, _max: { updatedAt: true } }),
+    prismaUnscoped.storePage.findMany({ where: { tenantId: { in: ids }, visible: true }, select: { tenantId: true, slug: true, updatedAt: true } }),
+    Collection.find({ storeId: { $in: ids }, visible: true }).select("storeId updatedAt").lean<{ _id: unknown; storeId: string; updatedAt?: Date }[]>(),
+    Product.aggregate<{ _id: unknown; storeId: string; updatedAt?: Date }>([
+      { $match: { storeId: { $in: ids }, ...FOR_SALE } },
       { $sort: { updatedAt: -1 } },
       { $limit: MAX_URLS },
       { $project: { _id: 1, storeId: 1, updatedAt: 1 } },
-    ]);
-    for (const p of products) urls.push({ loc: `${base()}/store/${slugOf.get(p.storeId) ?? p.storeId}/products/${String(p._id)}`, lastmod: p.updatedAt });
-  }
+    ]),
+  ]);
+  return [
+    ...shops.flatMap((s) => [{ loc: shopUrl(s), lastmod: s.updatedAt }, { loc: shopUrl(s, "/products") }]),
+    ...policies.map((p) => ({ loc: `${urlOf.get(p.tenantId)}/policies`, lastmod: p._max.updatedAt ?? undefined })),
+    ...collections.map((c) => ({ loc: `${urlOf.get(c.storeId)}/collections/${String(c._id)}`, lastmod: c.updatedAt })),
+    ...pages.map((p) => ({ loc: `${urlOf.get(p.tenantId)}/pages/${p.slug}`, lastmod: p.updatedAt })),
+    ...products.map((p) => ({ loc: `${urlOf.get(p.storeId)}/products/${String(p._id)}`, lastmod: p.updatedAt })),
+  ];
+}
+
+function urlSet(urls: { loc: string; lastmod?: Date }[]): string {
   if (urls.length > MAX_URLS) {
     logger.warn({ urls: urls.length, max: MAX_URLS }, "the sitemap is full; some products are left out until a sitemap index is added");
     urls.length = MAX_URLS;
   }
-
   const body = urls
     .map((u) => `  <url><loc>${escape(u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod.toISOString().slice(0, 10)}</lastmod>` : ""}</url>`)
     .join("\n");
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
+}
+
+/** On a shop's own domain, that shop alone. A sitemap may only name pages of its own site, so ZYRO's leaves such a shop out. */
+export async function sitemapXml(host?: unknown): Promise<string> {
+  const fields = { id: true, updatedAt: true, ...SHOP_URL_FIELDS } as const;
+  const own = await shopAt(host);
+  if (own) return urlSet(own.isOpen ? await shopPages(await prismaUnscoped.tenant.findMany({ where: { id: own.id }, select: fields })) : []);
+  if (cached && Date.now() - cached.at < CACHE_MS) return cached.xml;
+
+  const shops: string[] = [];
+  for (let offset = 0; ; offset += 60) {
+    const page = await directoryService.list({ limit: 60, offset, withPhotos: false });
+    shops.push(...page.stores.map((s) => s.id));
+    if (offset + 60 >= page.total) break;
+  }
+  const listed = await prismaUnscoped.tenant.findMany({ where: { id: { in: shops } }, select: fields });
+  const xml = urlSet([
+    ...["/", "/shop", "/register", "/terms", "/privacy", "/contact"].map((p) => ({ loc: `${base()}${p}` })),
+    ...(await shopPages(listed.filter((s) => liveDomain(s) === null))),
+  ]);
   cached = { xml, at: Date.now() };
   return xml;
 }
@@ -129,16 +150,21 @@ const PLATFORM = {
 };
 
 /** The link-preview page for a shared address: the shop or product's own title, text and photo. */
-export async function previewHtml(path: unknown): Promise<string> {
-  const p = typeof path === "string" ? path : "/";
+export async function previewHtml(path: unknown, host?: unknown): Promise<string> {
+  const asked = typeof path === "string" ? path : "/";
+  const own = await shopAt(host);
+  const p = own ? `/store/${own.slug}${asked === "/" ? "" : asked}` : asked;
   let card = { ...PLATFORM, url: `${base()}/`, type: "website" };
+  let site = "ZYRO";
   const match = SHOP_PATH.exec(p);
   if (match) {
     const [, shop, kind, id] = match;
-    const select = { id: true, slug: true, name: true, description: true, logoUrl: true, currency: true, isOpen: true };
-    const store = (await prismaUnscoped.tenant.findUnique({ where: { id: shop }, select })) ?? (await prismaUnscoped.tenant.findUnique({ where: { slug: shop }, select }));
+    const select = { id: true, name: true, description: true, logoUrl: true, currency: true, isOpen: true, ...SHOP_URL_FIELDS };
+    const at = await addressService.find(shop);
+    const store = at && (await prismaUnscoped.tenant.findUnique({ where: { id: at }, select }));
     if (store) {
-      card = { title: store.name, description: clamp(store.description || `Shop ${store.name} online on ZYRO.`), image: store.logoUrl ?? PLATFORM.image, url: `${base()}/store/${store.slug}`, type: "website" };
+      if (own) site = store.name;
+      card = { title: store.name, description: clamp(store.description || `Shop ${store.name} online.`), image: store.logoUrl ?? PLATFORM.image, url: shopUrl(store), type: "website" };
       // A closed shop shows its name, and nothing of what it sells.
       if (kind === "products" && /^[a-f0-9]{24}$/.test(id) && store.isOpen) {
         const product = await Product.findOne({ storeId: store.id, _id: id, ...FOR_SALE }).select({ title: 1, description: 1, images: 1, salePrice: 1 }).lean();
@@ -148,18 +174,18 @@ export async function previewHtml(path: unknown): Promise<string> {
             title: `${product.title} | ${store.name}`,
             description: clamp(`${price ? `${price}. ` : ""}${product.description ?? ""}`) || `${product.title} at ${store.name}.`,
             image: product.images?.[0] ?? card.image,
-            url: `${base()}/store/${store.slug}/products/${id}`,
+            url: shopUrl(store, `/products/${id}`),
             type: "product",
           };
         }
       }
       if (kind === "collections" && store.isOpen) {
         const c = (await collectionService.listPublic(store.id)).find((x) => x.id === id);
-        if (c) card = { title: `${c.title} | ${store.name}`, description: clamp(c.description || `${c.title} at ${store.name}.`), image: c.image ?? card.image, url: `${base()}/store/${store.slug}/collections/${id}`, type: "website" };
+        if (c) card = { title: `${c.title} | ${store.name}`, description: clamp(c.description || `${c.title} at ${store.name}.`), image: c.image ?? card.image, url: shopUrl(store, `/collections/${id}`), type: "website" };
       }
       if (kind === "pages" && store.isOpen) {
         const page = await prismaUnscoped.storePage.findFirst({ where: { tenantId: store.id, slug: id, visible: true } });
-        if (page) card = { ...card, title: `${page.title} | ${store.name}`, description: clamp(plainText(page.body)), url: `${base()}/store/${store.slug}/pages/${page.slug}` };
+        if (page) card = { ...card, title: `${page.title} | ${store.name}`, description: clamp(plainText(page.body)), url: shopUrl(store, `/pages/${page.slug}`) };
       }
     }
   }
@@ -169,7 +195,7 @@ export async function previewHtml(path: unknown): Promise<string> {
     ["property", "og:description", card.description],
     ["property", "og:type", card.type],
     ["property", "og:url", card.url],
-    ["property", "og:site_name", "ZYRO"],
+    ["property", "og:site_name", site],
     ...(image ? [["property", "og:image", image]] : []),
     ["name", "twitter:card", image ? "summary_large_image" : "summary"],
     ["name", "description", card.description],
@@ -204,12 +230,13 @@ export function isBarcode(sku: string | null): boolean {
 }
 
 export async function productFeed(slug: string): Promise<string> {
-  const store = await prismaUnscoped.tenant.findUnique({ where: { slug }, select: { id: true, slug: true, name: true, currency: true, isOpen: true, description: true } });
-  if (!store?.isOpen) throw Errors.notFound("Shop");
+  const at = await addressService.find(slug);
+  const store = at && (await prismaUnscoped.tenant.findUnique({ where: { id: at }, select: { id: true, name: true, currency: true, isOpen: true, description: true, ...SHOP_URL_FIELDS } }));
+  if (!store || !store.isOpen) throw Errors.notFound("Shop");
   const products = await Product.find({ storeId: store.id, ...FOR_SALE }).sort({ createdAt: -1 }).limit(MAX_FEED);
   const lines = products.flatMap((p) => sellablesOf(p).map((s) => ({ p, s })));
   const stock = await tenantContext.run(store.id, async () => await inventoryService.getVariantTotals(prisma, store.id, lines.map((l) => l.s.variantId)));
-  const home = `${base()}/store/${store.slug}`;
+  const home = shopUrl(store);
   const money = (n: number) => `${n.toFixed(2)} ${store.currency}`;
   const items = lines.map(({ p, s }) => {
     const image = absolute(s.image);

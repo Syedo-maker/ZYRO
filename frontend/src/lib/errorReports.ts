@@ -1,5 +1,6 @@
 import { ApiError, API_BASE_URL } from './apiClient'
 import { findRoute } from './routeMap'
+import { appPath } from './shopDomain'
 
 /**
  * Tells ZYRO when a page breaks in someone's browser, so it is fixed without waiting for a complaint.
@@ -19,7 +20,7 @@ export function reportError(error: unknown) {
   const stack = error instanceof Error ? (error.stack ?? '').slice(0, 4000) : ''
   if (!worthReporting(message, stack) || sent.has(message) || sent.size >= MOST_PER_VISIT) return
   sent.add(message)
-  const page = findRoute(window.location.pathname)?.entry.path ?? '/unknown'
+  const page = findRoute(appPath())?.entry.path ?? '/unknown'
   void fetch(`${API_BASE_URL}/client-errors`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

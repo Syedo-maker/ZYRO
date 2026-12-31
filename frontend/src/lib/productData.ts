@@ -1,9 +1,8 @@
 import type { Product } from '../types/api'
 
 /** A product in schema.org's words, for search engines: each option with its price and whether it can be bought. */
-export function productData(product: Product, shop: { name: string; currency: string; slug: string }, origin: string) {
-  const base = `${origin}/store/${shop.slug}`
-  const url = `${base}/products/${product.id}`
+export function productData(product: Product, shop: { name: string; currency: string }, home: string) {
+  const url = `${home}/products/${product.id}`
   const offer = (o: { price: number; stock: number; url: string; sku?: string | null }) => ({
     '@type': 'Offer',
     price: o.price.toFixed(2),
@@ -15,8 +14,8 @@ export function productData(product: Product, shop: { name: string; currency: st
     seller: { '@type': 'Organization', name: shop.name },
   })
   const crumbs = [
-    { name: shop.name, item: base },
-    ...(product.category ? [{ name: product.category, item: `${base}/products?category=${encodeURIComponent(product.category)}` }] : []),
+    { name: shop.name, item: home },
+    ...(product.category ? [{ name: product.category, item: `${home}/products?category=${encodeURIComponent(product.category)}` }] : []),
     { name: product.title, item: url },
   ]
   return {
@@ -27,7 +26,7 @@ export function productData(product: Product, shop: { name: string; currency: st
         '@id': url,
         name: product.title,
         ...(product.description ? { description: product.description } : {}),
-        ...(product.images.length ? { image: product.images.map((i) => new URL(i, origin).href) } : {}),
+        ...(product.images.length ? { image: product.images.map((i) => new URL(i, home).href) } : {}),
         ...(product.sku ? { sku: product.sku } : {}),
         brand: { '@type': 'Brand', name: shop.name },
         offers: product.variants.length

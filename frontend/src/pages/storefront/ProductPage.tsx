@@ -14,6 +14,7 @@ import { deliverySummary } from '../../lib/delivery'
 import { useDeliveryAreas } from '../../lib/useDeliveryAreas'
 import { formatMoney } from '../../lib/format'
 import { productData } from '../../lib/productData'
+import { shopHomeUrl } from '../../lib/shopDomain'
 import { rememberViewed } from '../../lib/recentlyViewed'
 import { ApiError } from '../../lib/apiClient'
 import { errorMessage } from '../../lib/ordersApi'
@@ -58,7 +59,7 @@ export function ProductPage() {
           description: clampDescription(product.seoDescription?.trim() || product.description?.trim() || `${product.title} at ${store.name}.`),
           type: 'product',
           image: product.images[0],
-          data: productData(product, store, window.location.origin),
+          data: productData(product, store, shopHomeUrl(store.slug)),
         }
       : null
   )

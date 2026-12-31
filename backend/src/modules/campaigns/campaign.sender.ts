@@ -1,3 +1,4 @@
+import { SHOP_URL_FIELDS } from "../../lib/shopUrl";
 import { prismaUnscoped } from "../../lib/prisma";
 import { emailStatus, getEmailGateway } from "../../lib/email";
 import { errorMessage, logger } from "../../lib/logger";
@@ -30,7 +31,7 @@ export async function sendCampaignEmails(now = new Date()): Promise<{ sent: numb
   counts.failed += (await db.updateMany({ where: { status: "PENDING", createdAt: { lt: new Date(now.getTime() - TOO_OLD_MS) } }, data: { status: "FAILED", lastError: "Too old to send" } })).count;
 
   const load = (id: string) =>
-    prismaUnscoped.campaign.findUnique({ where: { id }, include: { discountCode: true, tenant: { select: { name: true, slug: true, currency: true, contactEmail: true, isOpen: true } } } });
+    prismaUnscoped.campaign.findUnique({ where: { id }, include: { discountCode: true, tenant: { select: { name: true, ...SHOP_URL_FIELDS, currency: true, contactEmail: true, isOpen: true } } } });
   const campaigns = new Map<string, ReturnType<typeof load>>();
 
   const sendOne = async (row: { id: string; campaignId: string; tenantId: string; attempts: number }) => {

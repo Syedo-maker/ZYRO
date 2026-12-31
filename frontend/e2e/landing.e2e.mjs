@@ -136,7 +136,7 @@ await step('pricing matches the real plans', page, async () => {
   }
   check('the rupee figure is marked as a conversion, not as the charged price', /at Rs [\d,]+ to the dollar/i.test(text))
   check('the free plan says no card is needed', /no card needed/i.test(text))
-  check('no plan promises a custom domain while shops cannot use one', !/own domain/i.test(text))
+  check('a plan promises its own domain only when the server can give one', /own domain/i.test(text) === plans.plans.some((x) => x.customDomain))
 })
 
 // ---- The FAQ, with a keyboard -------------------------------------------------------------------

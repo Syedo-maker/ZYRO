@@ -34,6 +34,8 @@ const count = (list: unknown, one: string) => (Array.isArray(list) ? `${list.len
 /** The changes an owner would ask "who did that?" about: money, access, products and what customers see. */
 const RULES: Rule[] = [
   { method: "PATCH", path: /^\/branding$/, what: () => "changed the shop's details" },
+  { method: "PUT", path: /^\/address$/, what: ({ got }) => `changed the shop's address to${named(got.slug)}` },
+  { method: "PATCH", path: /^\/domain$/, what: ({ sent }) => (sent.customDomain ? `set the domain${named(sent.customDomain)}` : "removed the shop's domain") },
   { method: "PUT", path: /^\/contact$/, what: () => "changed the contact details" },
   { method: "PATCH", path: /^\/currency$/, what: ({ got }) => `changed the currency to${named(got.currency)}` },
   { method: "PUT", path: /^\/tax$/, what: ({ got }) => `set the tax to ${got.taxRate}%` },

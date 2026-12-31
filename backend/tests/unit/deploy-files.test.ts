@@ -11,7 +11,7 @@ const read = (file: string) => readFileSync(path.join(root, file), "utf8").repla
 const render = read("render.yaml");
 type Transform = { type: string; op: string; target: { key: string }; args: string; env?: string[] };
 const vercel = JSON.parse(read("frontend/vercel.json")) as {
-  routes: { src?: string; dest?: string; headers?: Record<string, string>; continue?: boolean; handle?: string; transforms?: Transform[] }[];
+  routes: { src?: string; dest?: string; has?: { type: string; key?: string; value: string }[]; headers?: Record<string, string>; continue?: boolean; handle?: string; transforms?: Transform[] }[];
 };
 
 /** Every entry under envVars: its name, and its literal value if the file sets one. */
@@ -74,12 +74,14 @@ describe("render.yaml", () => {
 
 describe("frontend/vercel.json", () => {
   const forwards = vercel.routes.filter((r) => r.dest !== undefined);
+  const ownDomainPreview = forwards.find((r) => r.dest!.includes("preview?host="))!;
 
   it("serves files first, then sends the API first and every other address to the app last", () => {
     const filesystem = vercel.routes.findIndex((r) => r.handle === "filesystem");
     expect(filesystem).toBeGreaterThan(0);
-    expect(vercel.routes.slice(0, filesystem).every((r) => r.continue === true && r.dest === undefined)).toBe(true);
-    expect(new RegExp(forwards[0].src!).test("/api/v1/stores/abc")).toBe(true);
+    // Before the files: only a link-preview app on a shop's own domain, whose home page would otherwise be index.html.
+    expect(vercel.routes.slice(0, filesystem).filter((r) => r.continue !== true).map((r) => r.dest)).toEqual([ownDomainPreview.dest]);
+    expect(new RegExp(vercel.routes[filesystem + 1].src!).test("/api/v1/stores/abc")).toBe(true);
     const last = forwards[forwards.length - 1];
     expect(last.dest).toBe("/index.html");
     expect(new RegExp(last.src!).test("/store/abc/products/1")).toBe(true);
@@ -88,10 +90,22 @@ describe("frontend/vercel.json", () => {
 
   it("marks every request it forwards to the API with the secret from the EDGE_PROXY_SECRET setting", () => {
     const toApi = forwards.filter((r) => r.dest!.startsWith("https://"));
-    expect(toApi.length).toBe(4);
+    expect(toApi.length).toBe(5);
     for (const route of toApi) {
       expect(route.transforms).toEqual([{ type: "request.headers", op: "set", target: { key: "x-zyro-edge" }, args: "$EDGE_PROXY_SECRET", env: ["EDGE_PROXY_SECRET"] }]);
     }
+  });
+
+  it("shows link-preview apps the shop on its own domain, and leaves ZYRO's address and files alone", () => {
+    const [host, app] = ownDomainPreview.has!;
+    const on = (name: string) => new RegExp(`^${host.value}$`).exec(name)?.groups?.host;
+    expect([on("yourshop.com"), on("zyro-abc.vercel.app")]).toEqual(["yourshop.com", undefined]);
+    expect(new RegExp(`^${app.value}$`).test("facebookexternalhit/1.1 (+http://www.facebook.com)")).toBe(true);
+    const page = new RegExp(ownDomainPreview.src!);
+    expect(["/", "/products/65f0", "/pages/about"].every((p) => page.test(p))).toBe(true);
+    expect(["/api/v1/health", "/assets/index-a1.js", "/og-image.png", "/store/my-shop"].some((p) => page.test(p))).toBe(false);
+    // robots.txt and the sitemap are about the site they are asked on.
+    for (const file of ["robots.txt", "sitemap.xml"]) expect(forwards.find((r) => r.dest!.includes(`/seo/${file}`))!.dest).toMatch(/\?host=\$host$/);
   });
 
   it("keeps the site's security headers and holds no secret", () => {

@@ -2,7 +2,8 @@ import { CookieNotice } from './components/CookieNotice'
 import { WakingNotice } from './components/ui/RequestStates'
 import { StoreLoadingScreen } from './pages/storefront/StoreLoadingScreen'
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, BrowserRouter, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { ShopRouter } from './components/ShopRouter'
 import { ScrollToTop } from './components/nav/ScrollToTop'
 import { AuthProvider } from './context/AuthContext'
 import { LandingPage } from './pages/landing/LandingPage'
@@ -110,7 +111,7 @@ const Loading = <div className="min-h-screen bg-bg" />
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <ShopRouter>
     <ThemeProvider>
       <ScrollToTop />
       <AuthProvider>
@@ -234,6 +235,6 @@ export default function App() {
         </ToastProvider>
       </AuthProvider>
     </ThemeProvider>
-    </BrowserRouter>
+    </ShopRouter>
   )
 }

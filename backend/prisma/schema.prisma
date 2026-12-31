@@ -302,9 +302,11 @@ model Tenant {
   /// One-off AI top-up packs: credits spent only after the month's plan allowance runs out.
   aiTopUpGenerations    Int       @default(0)
   aiTopUpChatMessages   Int       @default(0)
-  /// A domain the store is served on (Business plan feature). Stored and unique; routing by
-  /// domain is not built yet.
+  /// The shop's own domain (modules/stores/domain.service.ts): it opens the shop from domainReadyAt on,
+  /// while the plan includes one. domainFailingAt: it has not reached the shop since then.
   customDomain          String?   @unique
+  domainReadyAt         DateTime?
+  domainFailingAt       DateTime?
   /// Weekly growth tips on the dashboard (Part C). The owner can switch them off.
   growthTipsEnabled     Boolean   @default(true)
   /// Whether this shop appears in the public directory at /shop. On by default; the owner may opt out.
@@ -376,6 +378,7 @@ model Tenant {
   campaigns         Campaign[]
   campaignEmails    CampaignEmail[]
   activity          ShopActivity[]
+  oldAddresses      OldShopAddress[]
 
   @@index([ownerId])
   @@index([deleteAt])
@@ -1720,6 +1723,16 @@ model PlanAuditEvent {
 
 /// Who changed what in a shop: money, access, products and what customers see (modules/activity). Shown to
 /// its owner. Kept for a year.
+model OldShopAddress {
+  /// An address the shop had before. Links to it go on opening the shop, so no other shop can have it.
+  slug      String   @id
+  tenantId  String
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+}
+
 model ShopActivity {
   id        String   @id @default(cuid())
   tenantId  String

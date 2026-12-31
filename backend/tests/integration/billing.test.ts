@@ -155,7 +155,7 @@ async function main() {
     await handleStripeEvent({ type: "checkout.session.completed", data: { object: { id: "cs_sub2", mode: "subscription", payment_status: "paid", amount_total: 3900, currency: "usd", customer: "cus_1", subscription: "sub_2", metadata: { purpose: "subscription", tenantId: A.storeId, plan: "BUSINESS" } } } } as any);
     check("resubscribe: Business after a lapse", (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json.plan.tier === "BUSINESS");
     check("out of order: a late 'deleted' about the OLD subscription is ignored", (await handleStripeEvent({ type: "customer.subscription.deleted", data: { object: { id: "sub_1" } } } as any)) === "ignored" && (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json.plan.tier === "BUSINESS");
-    check("business: a custom domain is refused too while shops cannot use one, and a bad name is a 400", (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "shop.example.com" } })).status === 402 && (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "https://x.com/path" } })).status === 400);
+    check("business: a custom domain is refused while the platform cannot serve one, and a bad name is a 400", (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "shop.example.com" } })).status === 409 && (await api("PATCH", `/stores/${A.storeId}/domain`, { token: A.token, body: { customDomain: "https://x.com/path" } })).status === 400);
     // lazy expiry with no webhook at all
     await prismaUnscoped.tenant.update({ where: { id: A.storeId }, data: { planExpiresAt: new Date(Date.now() - 3 * day) } });
     const lapsed = (await api("GET", `/stores/${A.storeId}/billing`, { token: A.token })).json;
@@ -266,7 +266,7 @@ declare([
   "free again: over the limit means no new products, existing ones stay",
   "resubscribe: Business after a lapse",
   "out of order: a late 'deleted' about the OLD subscription is ignored",
-  "business: a custom domain is refused too while shops cannot use one, and a bad name is a 400",
+  "business: a custom domain is refused while the platform cannot serve one, and a bad name is a 400",
   "expiry: past the paid period plus grace the shop is Free even with no webhook, and says what it lapsed from",
   "expiry: inside the 24 hour grace the paid plan still works",
   "top-up: returns a Checkout URL priced by the server",

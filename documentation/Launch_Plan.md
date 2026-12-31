@@ -230,7 +230,7 @@ Each phase ends with something you can open and try. Size compares the phases wi
 - Email campaigns to customer groups, only to people who agreed, with unsubscribe (done 2027-01-01: 50, 500 or 1,000 emails a month by plan; each email shows the orders its readers placed in the week after)
 - Pages and menus (done 2027-01-01: the owner writes pages and picks the links under the header; left alone, the menu is the categories)
 - Simpler theme editing with ready-made themes (done 2027-01-01: the Theme page opens on ten looks; Homepage, Style and Assistant are the other tabs)
-- SEO titles and product data for Google (done 2027-01-01: each product's price, stock and stars for search results, collections and pages at their own address and in the sitemap, and a product link for Google Merchant Center and Meta). Addresses never change, so redirects are only needed when a shop brings its own domain: they move to phase 8 with it
+- SEO titles and product data for Google (done 2027-01-01: each product's price, stock and stars for search results, collections and pages at their own address and in the sitemap, and a product link for Google Merchant Center and Meta). Redirects came with phase 8: an old link, or the ZYRO address of a shop with its own domain, leads to the same page
 
 ### Phase 7: Register (medium)
 
@@ -257,7 +257,7 @@ Each phase ends with something you can open and try. Size compares the phases wi
 - Verified email, staff invited by email (both done 2026-12-31), two-step login and the list of logged-in devices (done 2027-01-01, for everyone who runs a shop)
 - Activity log for important changes (done 2027-01-01: Settings, Activity)
 - Export shop data, delete the shop, answer customer data requests (done 2027-01-01). A shop is deleted 30 days after its owner asks, by a job that runs every six hours. Anyone can download their own data and delete their account.
-- Shop's own domain with automatic HTTPS. Only then does the plan sell it again.
+- Shop's own domain with automatic HTTPS (done 2027-01-01: Settings, Web address; on Pro and Business, and shown on the price list only where `VERCEL_TOKEN` is set). The owner adds the DNS records they are shown; one of them proves the domain is theirs. Changing the shop's link at ZYRO is there too, and old links go on working.
 
 ### Phase 9: ZYRO's own side (medium)
 

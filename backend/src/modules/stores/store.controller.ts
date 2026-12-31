@@ -1,6 +1,6 @@
 import { RequestHandler } from "express";
 import { storeService } from "./store.service";
-import { updateBrandingSchema, updateCurrencySchema, updateDomainSchema, updateTrendSharingSchema } from "./store.validation";
+import { updateBrandingSchema, updateCurrencySchema, updateTrendSharingSchema } from "./store.validation";
 import { Errors } from "../../errors/AppError";
 import { STORE_CURRENCIES } from "../../lib/currencies";
 import { problemText } from "../../lib/problems";
@@ -10,16 +10,6 @@ export const storeController = {
     try {
       const store = await storeService.getPublicProfile(req.params.storeId);
       res.status(200).json(store);
-    } catch (err) {
-      next(err);
-    }
-  }) satisfies RequestHandler,
-
-  updateDomain: (async (req, res, next) => {
-    const parsed = updateDomainSchema.safeParse(req.body);
-    if (!parsed.success) return next(Errors.validation(problemText(parsed.error)));
-    try {
-      res.status(200).json(await storeService.updateDomain(req.params.storeId, parsed.data));
     } catch (err) {
       next(err);
     }

@@ -18,6 +18,7 @@ import type { CategoryCount } from '../../types/shop'
 import { LoadError } from '../../components/ui/RequestStates'
 import { ApiError } from '../../lib/apiClient'
 import { errorMessage } from '../../lib/ordersApi'
+import { appPath, ownDomain, setOwnDomain } from '../../lib/shopDomain'
 import { ownStore } from '../../lib/navigation'
 import { ClosedShop } from './ClosedShop'
 import { FRAME } from '../../components/frame/frame'
@@ -54,7 +55,7 @@ function useDocumentTheme(style: CSSProperties | undefined) {
     // hides the shop for a moment (a page of the shop still downloading); stripping the colours then
     // flashed Zyro's. A change of theme needs no cleanup: the effect clears the old one first, above.
     return () => {
-      if (!/^\/store\//.test(window.location.pathname)) clearDocumentTheme(root)
+      if (!/^\/store\//.test(appPath())) clearDocumentTheme(root)
     }
   }, [style])
 }
@@ -68,8 +69,8 @@ export interface ShopOutlet {
 
 /**
  * Header, category navigation, search and footer shared by every storefront page under /store/:storeId.
- * That part of the address is the shop's short name. An older link holding its id still opens the shop,
- * and its address is changed to the name.
+ * That part of the address is the shop's short name. An older link, holding its id or a name it had before, still
+ * opens the shop, and its address is changed to the name. A shop with its own domain is opened there.
  */
 export function StorefrontLayout() {
   const { theme } = useTheme()
@@ -124,7 +125,15 @@ export function StorefrontLayout() {
       .getStore(storeId)
       .then((s) => {
         if (cancelled) return
-        if (!inPreview) writeCachedTokens(s.slug, s.theme?.tokens ?? null)
+        if (!inPreview) {
+          writeCachedTokens(s.slug, s.theme?.tokens ?? null)
+          // public/theme-init.js knows a shop on its own domain only by the domain.
+          const own = ownDomain()
+          if (own) {
+            writeCachedTokens(window.location.hostname, s.theme?.tokens ?? null)
+            setOwnDomain({ ...own, slug: s.slug }) // renamed since the last visit
+          }
+        }
         loaded.current = { store: s, attempt }
         loadThemeFont(s.theme?.theme.font)
         setStore(s)
@@ -139,7 +148,7 @@ export function StorefrontLayout() {
     }
   }, [storeId, inPreview, attempt])
 
-  const setTrail = useCallback((steps: TrailStep[]) => setTrailAt({ path: window.location.pathname, steps }), [])
+  const setTrail = useCallback((steps: TrailStep[]) => setTrailAt({ path: appPath(), steps }), [])
 
   const shopId = store?.id
   useEffect(() => {
@@ -151,10 +160,16 @@ export function StorefrontLayout() {
     }
   }, [shopId])
 
-  const byId = Boolean(store && !inPreview && storeId === store.id && store.slug !== store.id)
+  const old = Boolean(store && !inPreview && storeId !== store.slug)
   useEffect(() => {
-    if (byId) navigate({ pathname: location.pathname.replace(`/store/${storeId}`, `/store/${store!.slug}`), search: location.search, hash: location.hash }, { replace: true, state: location.state })
-  }, [byId, navigate, location, storeId, store])
+    if (old) navigate({ pathname: location.pathname.replace(`/store/${storeId}`, `/store/${store!.slug}`), search: location.search, hash: location.hash }, { replace: true, state: location.state })
+  }, [old, navigate, location, storeId, store])
+
+  // Its team stays: they are logged in here, not there.
+  const elsewhere = store?.domain && !inPreview && !ownDomain() && !checkingSession && !ownStore(stores, store.id) ? `https://${store.domain}` : null
+  useEffect(() => {
+    if (elsewhere) window.location.replace(`${elsewhere}${location.pathname.replace(/^\/store\/[^/]+/, '')}${location.search}${location.hash}`)
+  }, [elsewhere, location])
 
   const published = previewTheme ?? store?.theme ?? null
   const shownStore = useMemo(() => (store && previewTheme ? { ...store, theme: previewTheme } : store), [store, previewTheme])
@@ -184,7 +199,7 @@ export function StorefrontLayout() {
   // Its team sees the shop as it will be; anyone else only what is about orders already placed.
   const shut = closed && !inPreview && !ownStore(stores, store.id) && !/^\/store\/[^/]+\/(account|policies|checkout\/(success|placed))/.test(location.pathname)
 
-  if (!store || byId || (shut && checkingSession)) {
+  if (!store || old || elsewhere || ((shut || store.domain) && checkingSession)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-bg text-text" style={rootStyle}>
         <Spinner label="Loading shop" />

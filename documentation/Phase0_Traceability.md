@@ -62,7 +62,8 @@ These were added in later phases; the screen itself was designed in code.
 | Team and register settings | Phase 2.5 | store_staff_list, store_staff_create, store_staff_update_role, store_staff_delete, store_staff_invites_list, store_staff_invite, store_staff_invite_cancel, auth_invite_read, auth_invite_accept, pos_session, pos_settings_update |
 | Reviews moderation | Phase 3 | reviews_moderation_list, reviews_moderate |
 | Store branding | Phase 1 | store_branding_update, stores_get |
-| Plan and billing | Part A | billing_overview, billing_subscribe, billing_top_up, billing_portal, plans_list, store_domain_update |
+| Plan and billing | Part A | billing_overview, billing_subscribe, billing_top_up, billing_portal, plans_list |
+| The shop's address, also after it changes, and its own domain | Phase 8 (launch) | store_address_set, store_domain_get, store_domain_update, stores_by_domain |
 | Platform, with the Trend Scout panel (Part D) | Part A | platform_summary, platform_tenants, platform_trends_list, platform_trends_imports_list, platform_trends_import, platform_trends_run, platform_product_scout_refresh |
 | Settings: currency, and the Ways to pay page | After Part C | store_currency_get, store_currency_update, payments_settings_get, payments_settings_update |
 | Shipping: delivery areas by city | Launch phase 4 | shipping_zones_manage_list, shipping_zones_create, shipping_zones_update, shipping_zones_delete |

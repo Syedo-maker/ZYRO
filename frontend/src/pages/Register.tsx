@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Navigate, Link, useNavigate } from 'react-router-dom'
 import { homePath } from '../lib/navigation'
 import { useAuth } from '../context/AuthContext'
@@ -9,18 +9,9 @@ import { AuthShell, AUTH_LINK, AUTH_TITLE } from '../components/ui/AuthShell'
 import { authErrorMessage } from '../lib/apiClient'
 import { DEFAULT_STORE_CURRENCY, STORE_CURRENCIES } from '../lib/currencies'
 import { usePageMeta } from '../lib/pageMeta'
-import { directoryApi } from '../lib/directoryApi'
-import { cleanSlugInput, isValidSlug, slugify, storeLink } from '../lib/storeSlug'
-
-/** What the address field says about the address typed so far. */
-type SlugCheck = 'idle' | 'short' | 'checking' | 'available' | 'taken' | 'invalid'
-const SLUG_MESSAGES: Record<Exclude<SlugCheck, 'idle'>, { text: string; className: string }> = {
-  short: { text: 'Use at least 3 letters, numbers or dashes.', className: 'text-text-secondary' },
-  checking: { text: 'Checking…', className: 'text-text-secondary' },
-  available: { text: 'available', className: 'text-success' },
-  taken: { text: 'already taken', className: 'text-danger' },
-  invalid: { text: 'This address cannot be used. Try another.', className: 'text-danger' },
-}
+import { ShopLinkField } from '../components/shop/ShopLinkField'
+import { useSlugCheck } from '../lib/useSlugCheck'
+import { isValidSlug, slugify, storeLink } from '../lib/storeSlug'
 
 export function RegisterPage() {
   usePageMeta({ title: 'Start your free shop | ZYRO', description: 'Open a free online shop on ZYRO, with AI built in.' })
@@ -35,7 +26,6 @@ export function RegisterPage() {
   const [slugTouched, setSlugTouched] = useState(false)
   // The link and the currency are filled in already; the fields open on request, or when the link needs one.
   const [details, setDetails] = useState(false)
-  const [slugCheck, setSlugCheck] = useState<{ slug: string; state: SlugCheck }>({ slug: '', state: 'idle' })
   const [currency, setCurrency] = useState<string>(DEFAULT_STORE_CURRENCY)
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -45,27 +35,7 @@ export function RegisterPage() {
     if (!slugTouched) setStoreSlug(slugify(value))
   }
 
-  // Availability, checked a moment after typing stops. Registering checks again on the server, so this
-  // is only a hint; an answer for an address the owner has since changed is ignored.
-  useEffect(() => {
-    if (!isValidSlug(storeSlug)) return
-    let cancelled = false
-    const timer = window.setTimeout(() => {
-      directoryApi.slugAvailability(storeSlug).then(
-        (r) => {
-          if (cancelled) return
-          setSlugCheck({ slug: storeSlug, state: r.available ? 'available' : r.reason === 'taken' ? 'taken' : 'invalid' })
-          if (!r.available) setDetails(true)
-        },
-        () => !cancelled && setSlugCheck({ slug: storeSlug, state: 'idle' }),
-      )
-    }, 400)
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [storeSlug])
-  const slugState: SlugCheck = !storeSlug ? 'idle' : !isValidSlug(storeSlug) ? (storeSlug.length < 3 ? 'short' : 'invalid') : slugCheck.slug === storeSlug ? slugCheck.state : 'checking'
+  const slugState = useSlugCheck(storeSlug, () => setDetails(true))
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault()
@@ -131,29 +101,14 @@ export function RegisterPage() {
           />
           {details ? (
             <>
-              <div className="flex flex-col gap-1.5">
-                <Input
-                  id="storeSlug"
-                  label="Shop link"
-                  required
-                  pattern="[a-z0-9\-]{3,50}"
-                  title="3-50 lowercase letters, digits, or hyphens"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  aria-describedby="storeSlug-link storeSlug-status"
-                  value={storeSlug}
-                  onChange={(e) => {
-                    setSlugTouched(true)
-                    setStoreSlug(cleanSlugInput(e.target.value))
-                  }}
-                />
-                <span id="storeSlug-link" className="break-all text-xs text-text-secondary" aria-label="Web address">
-                  {storeLink(window.location.origin, storeSlug || 'your-shop')}
-                </span>
-                <span id="storeSlug-status" role="status" aria-live="polite" className={`text-xs font-semibold ${slugState === 'idle' ? '' : SLUG_MESSAGES[slugState].className}`}>
-                  {slugState === 'idle' ? '' : SLUG_MESSAGES[slugState].text}
-                </span>
-              </div>
+              <ShopLinkField
+                value={storeSlug}
+                state={slugState}
+                onChange={(slug) => {
+                  setSlugTouched(true)
+                  setStoreSlug(slug)
+                }}
+              />
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="currency" className="text-sm font-medium text-text">
                   Currency

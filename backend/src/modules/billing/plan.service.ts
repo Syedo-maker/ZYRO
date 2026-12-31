@@ -147,7 +147,7 @@ export const planService = {
     const plan = await getTenantPlan(tenantId);
     if (!plan.definition.customDomain) {
       throw Errors.planLimit(
-        "Shops cannot use their own domain name yet.",
+        `The ${plan.definition.name} plan does not include your own domain name.`,
         upgradeFor(plan, (p) => p.customDomain, "custom_domain")
       );
     }

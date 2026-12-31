@@ -39,8 +39,8 @@
 ;(function () {
   try {
     var match = /^\/store\/([A-Za-z0-9_-]{1,64})(\/|$)/.exec(window.location.pathname)
-    if (!match) return
-    var raw = window.localStorage.getItem('zyro-store-theme:' + match[1])
+    // A shop on its own domain has no name in its address: there the domain is the key.
+    var raw = window.localStorage.getItem('zyro-store-theme:' + (match ? match[1] : window.location.hostname))
     if (!raw) return
     var tokens = JSON.parse(raw)
     if (!tokens || typeof tokens !== 'object') return

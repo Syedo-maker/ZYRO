@@ -1,3 +1,5 @@
+import { addressService } from "./address.service";
+import { domainService } from "./domain.service";
 import { Router } from "express";
 import { z } from "zod";
 import { Errors } from "../../errors/AppError";
@@ -43,7 +45,7 @@ directoryRouter.get("/slug-availability", async (req, res, next) => {
   const format = registerSchema.shape.storeSlug.safeParse(slug);
   if (!format.success) return res.status(200).json({ slug, available: false, reason: "invalid" });
   try {
-    const taken = await prismaUnscoped.tenant.findUnique({ where: { slug }, select: { id: true } });
+    const taken = await addressService.taken(slug);
     res.status(200).json({ slug, available: !taken, ...(taken ? { reason: "taken" } : {}) });
   } catch (err) {
     next(err);
@@ -54,9 +56,20 @@ directoryRouter.get("/slug-availability", async (req, res, next) => {
 directoryRouter.get("/by-slug/:slug", async (req, res, next) => {
   if (!/^[a-z0-9-]{3,50}$/.test(req.params.slug)) return next(Errors.notFound("Store"));
   try {
-    const store = await prismaUnscoped.tenant.findUnique({ where: { slug: req.params.slug }, select: { id: true } });
-    if (!store) return next(Errors.notFound("Store"));
-    res.status(200).json({ id: store.id });
+    const id = await addressService.find(req.params.slug);
+    if (!id) return next(Errors.notFound("Store"));
+    res.status(200).json({ id });
+  } catch (err) {
+    next(err);
+  }
+});
+
+/** The shop at a domain of its own. The web app asks when it is opened on a name that is not ZYRO's. */
+directoryRouter.get("/by-domain/:domain", async (req, res, next) => {
+  try {
+    const shop = await domainService.shopAt(req.params.domain);
+    if (!shop) return next(Errors.notFound("Store"));
+    res.status(200).json(shop);
   } catch (err) {
     next(err);
   }

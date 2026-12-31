@@ -108,6 +108,12 @@ export const env = {
   edgeProxySecret: process.env.EDGE_PROXY_SECRET?.trim() ?? "",
   /** Encrypts platform admins' two-step login secrets: 32 random bytes as base64 (modules/adminSecurity). Unset: two-step login cannot be turned on. */
   twoFactorKey: process.env.TWO_FACTOR_KEY?.trim() ?? "",
+  /** The web host's API, so a shop can use its own domain (lib/domainHost.ts). Unset: no plan offers it. */
+  domains: {
+    token: process.env.VERCEL_TOKEN?.trim() ?? "",
+    project: process.env.VERCEL_PROJECT_ID?.trim() ?? "",
+    team: process.env.VERCEL_TEAM_ID?.trim() ?? "",
+  },
   /** Redirect plain HTTP to https on PUBLIC_URL's host (middleware/httpsOnly.middleware.ts). Off by default. */
   forceHttps: process.env.FORCE_HTTPS === "true",
   /** Largest JSON (and Stripe webhook) body accepted. Express's own default, made explicit. */

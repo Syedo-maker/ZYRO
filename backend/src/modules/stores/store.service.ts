@@ -1,13 +1,14 @@
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { Errors } from "../../errors/AppError";
-import { planService } from "../billing/plan.service";
+import { liveDomain } from "../../lib/shopUrl";
+import { addressService } from "./address.service";
 import { FOR_SALE, Product } from "../../models/Product.model";
 import { MIN_PRODUCTS, NEW_STORE_BELOW } from "./directory.service";
 import { menuService } from "../site/menu.service";
 import { pageService } from "../site/page.service";
 import { themeService } from "../themes/theme.service";
 import { shopperCardsAvailable } from "../../lib/stripe";
-import type { TaxInput, UpdateBrandingInput, UpdateContactInput, UpdateCurrencyInput, UpdateDomainInput, UpdateTrendSharingInput } from "./store.validation";
+import type { TaxInput, UpdateBrandingInput, UpdateContactInput, UpdateCurrencyInput, UpdateTrendSharingInput } from "./store.validation";
 
 const toPublicProfile = (t: {
   id: string;
@@ -30,9 +31,10 @@ const toPublicProfile = (t: {
 });
 
 export const storeService = {
-  /** By id, or by the short name in the shop's address. An id always wins, so no shop can take another's by its name. */
+  /** By id, or by the short name in the shop's address, also one it had before. */
   async getPublicProfile(idOrSlug: string) {
-    const tenant = (await prisma.tenant.findUnique({ where: { id: idOrSlug } })) ?? (await prisma.tenant.findUnique({ where: { slug: idOrSlug.toLowerCase() } }));
+    const id = await addressService.find(idOrSlug);
+    const tenant = id && (await prisma.tenant.findUnique({ where: { id } }));
     if (!tenant) throw Errors.notFound("Store");
     // Store Themes: the published theme only (never the owner's draft), or null for the default look.
     const [theme, menu, pages] = await Promise.all([themeService.publishedFor(tenant.id), menuService.shown(tenant.id, tenant.menu), pageService.links(tenant.id)]);
@@ -45,6 +47,8 @@ export const storeService = {
       // Stripe" only then.
       cardPayments: shopperCardsAvailable(),
       open: tenant.isOpen,
+      /** The shop's own domain; its ZYRO address leads there. */
+      domain: liveDomain(tenant),
     };
   },
 
@@ -141,21 +145,5 @@ export const storeService = {
     }
     const tenant = await prisma.tenant.update({ where: { id: storeId }, data: { currency: input.currency } });
     return { ...toPublicProfile(tenant), currencyLocked: (await this.currencyLock(storeId)).locked };
-  },
-
-  /**
-   * Sets or clears the store's custom domain. Setting one needs a plan that includes it (none does yet);
-   * clearing one is always allowed, so a store that lapses to Free can still remove its domain.
-   * Only the name is stored: serving the storefront on that domain is not built yet.
-   */
-  async updateDomain(storeId: string, input: UpdateDomainInput) {
-    if (input.customDomain !== null) await planService.assertCustomDomainAllowed(storeId);
-    try {
-      const tenant = await prisma.tenant.update({ where: { id: storeId }, data: { customDomain: input.customDomain } });
-      return { customDomain: tenant.customDomain };
-    } catch (err) {
-      if ((err as { code?: string }).code === "P2002") throw Errors.conflict("That domain is already used by another shop");
-      throw err;
-    }
   },
 };

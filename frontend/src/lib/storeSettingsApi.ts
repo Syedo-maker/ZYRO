@@ -22,6 +22,27 @@ export interface StoreTax {
   pricesIncludeTax: boolean
 }
 
+export interface DnsRecord {
+  type: 'A' | 'CNAME' | 'TXT'
+  /** As a domain company asks for it: "@" for the domain itself. */
+  name: string
+  value: string
+  found: boolean
+  /** The shop opens without it. */
+  optional?: boolean
+}
+
+export interface ShopDomain {
+  /** Whether ZYRO can serve a shop on its own domain here at all. */
+  available: boolean
+  /** Whether the shop's plan includes one. */
+  included: boolean
+  /** Addresses at ZYRO the shop had before; they still open it. */
+  oldAddresses: string[]
+  /** `records` are what is left to add where the domain was bought. */
+  domain: { name: string; ready: boolean; records: DnsRecord[] } | null
+}
+
 /** The owner's store settings (Settings page). */
 export const storeSettingsApi = {
   currency: (storeId: string) => apiFetch<CurrencySetting>(`/stores/${storeId}/currency`),
@@ -31,6 +52,10 @@ export const storeSettingsApi = {
   /** How customers reach the shop; null when not set. */
   contact: (storeId: string) => apiFetch<StoreContact>(`/stores/${storeId}/contact`),
   setContact: (storeId: string, body: StoreContact) => apiFetch<StoreContact>(`/stores/${storeId}/contact`, { method: 'PUT', body }),
+
+  setAddress: (storeId: string, slug: string) => apiFetch<{ slug: string }>(`/stores/${storeId}/address`, { method: 'PUT', body: { slug } }),
+  domain: (storeId: string) => apiFetch<ShopDomain>(`/stores/${storeId}/domain`),
+  setDomain: (storeId: string, customDomain: string | null) => apiFetch<ShopDomain>(`/stores/${storeId}/domain`, { method: 'PATCH', body: { customDomain } }),
 
   tax: (storeId: string) => apiFetch<StoreTax>(`/stores/${storeId}/tax`),
   setTax: (storeId: string, body: StoreTax) => apiFetch<StoreTax>(`/stores/${storeId}/tax`, { method: 'PUT', body }),

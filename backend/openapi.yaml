@@ -1140,6 +1140,33 @@ paths:
                   id: { type: string }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /stores/by-domain/{domain}:
+    parameters:
+      - name: domain
+        in: path
+        required: true
+        schema: { type: string, maxLength: 253 }
+    get:
+      tags: [stores]
+      operationId: stores_by_domain
+      summary: The shop at a domain of its own
+      description: Public. The web app asks when it is opened on a name that is not ZYRO's. With or without `www.`.
+      security: []
+      responses:
+        "200":
+          description: The shop
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, slug, live, site]
+                properties:
+                  id: { type: string }
+                  slug: { type: string }
+                  live: { type: boolean, description: "False when the plan no longer includes a domain: send the visitor to `site`/store/`slug`." }
+                  site: { type: string, description: "ZYRO's own web address." }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /stores/{storeId}:
     parameters:
       - $ref: "#/components/parameters/StoreId"
@@ -6607,16 +6634,62 @@ paths:
               schema: { $ref: "#/components/schemas/CheckoutUrl" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "409": { description: "The store has no Stripe customer yet (it never paid)" }
+  /stores/{storeId}/address:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    put:
+      tags: [stores]
+      operationId: store_address_set
+      summary: Change the shop's address at ZYRO
+      description: |
+        Owner-only. The address it had before goes on opening the shop, and no other shop can take it. A shop
+        keeps up to 5 earlier addresses; it can always go back to one of them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slug]
+              additionalProperties: false
+              properties:
+                slug: { type: string, pattern: "^[a-z0-9-]{3,50}$" }
+      responses:
+        "200":
+          description: Changed
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [slug]
+                properties:
+                  slug: { type: string }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
   /stores/{storeId}/domain:
     parameters:
       - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: store_domain_get
+      summary: The shop's own domain, and what is left to do for it
+      description: Owner-only. A domain that is not working yet is looked at now, and starts opening the shop as soon as its records are right.
+      responses:
+        "200":
+          description: The domain
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ShopDomain" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "503": { description: "The web host did not answer" }
     patch:
       tags: [stores]
       operationId: store_domain_update
-      summary: Set or clear the store's custom domain
+      summary: Set or remove the shop's own domain
       description: |
-        Owner-only. No plan includes a custom domain yet, because serving the storefront on one is not
-        built: setting one answers `402`. Clearing (`null`) is always allowed.
+        Owner-only. Setting one needs a plan that includes it (`402` otherwise), and a platform that can serve one.
+        `www.` in front is left out: the shop answers at both. Removing it (`null`) is always allowed.
       requestBody:
         required: true
         content:
@@ -6631,14 +6704,12 @@ paths:
           description: Updated
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  customDomain: { type: [string, "null"],  }
-        "400": { description: "Not a valid host name" }
+              schema: { $ref: "#/components/schemas/ShopDomain" }
+        "400": { $ref: "#/components/responses/ValidationError" }
         "402": { $ref: "#/components/responses/PlanLimit" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "409": { description: "Another store already uses that domain" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "503": { description: "The web host did not answer" }
   /stores/{storeId}/currency:
     parameters:
       - $ref: "#/components/parameters/StoreId"
@@ -9115,6 +9186,7 @@ components:
         themeColor: { type: [string, "null"], description: "The merchant's colour, #RRGGBB. Storefronts adjust it for contrast; see the frontend's lib/brandTheme.ts." }
         currency: { type: string, description: "The store's currency (ISO code), used to format prices." }
         open: { type: boolean, description: "Whether the shop takes orders. Only on the public profile (GET /stores/{storeId})." }
+        domain: { type: [string, "null"], description: "The shop's own domain while it works; its ZYRO address leads there. Only on the public profile." }
         cardPayments: { type: boolean, description: "Whether shoppers can pay by card (switched on for this platform, and Stripe is set up). Only on the public profile (GET /stores/{storeId})." }
         menu:
           type: [array, "null"]
@@ -9237,6 +9309,32 @@ components:
         hasUnpublishedChanges: { type: boolean }
         canUndo: { type: boolean }
         canRedo: { type: boolean }
+
+    ShopDomain:
+      type: object
+      required: [available, included, oldAddresses, domain]
+      properties:
+        available: { type: boolean, description: "Whether this platform can serve a shop on its own domain at all." }
+        included: { type: boolean, description: "Whether the shop's plan includes one." }
+        oldAddresses: { type: array, items: { type: string }, description: "Addresses at ZYRO the shop had before; they still open it." }
+        domain:
+          type: [object, "null"]
+          required: [name, ready, records]
+          properties:
+            name: { type: string }
+            ready: { type: boolean, description: "The shop opens there." }
+            records:
+              type: array
+              description: "The DNS records to add where the domain was bought. Empty once it is ready."
+              items:
+                type: object
+                required: [type, name, value, found]
+                properties:
+                  type: { type: string, enum: [A, CNAME, TXT] }
+                  name: { type: string, description: "As a domain company asks for it: @ for the domain itself." }
+                  value: { type: string }
+                  found: { type: boolean }
+                  optional: { type: boolean, description: "The shop opens without it." }
 
     DirectoryStore:
       type: object

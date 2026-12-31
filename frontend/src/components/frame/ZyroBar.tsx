@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { backLabel, homePath, ownStore, shopHome } from '../../lib/navigation'
+import { ownDomain } from '../../lib/shopDomain'
 import { isStudioPreview } from '../../lib/themePreview'
 import { Wordmark } from '../ui/Wordmark'
 import { FRAME } from './frame'
@@ -16,6 +17,8 @@ export function ZyroBar({ storeId, closed = false }: { storeId?: string; closed?
   const signedIn = !isLoading && isAuthenticated
   const home = !signedIn || isStudioPreview() ? null : storeId ? shopHome(user, stores, activeStore, storeId) : homePath(user, stores, activeStore)
   const mine = home !== null && ownStore(stores, storeId) !== null
+  // On its own domain a shop is only itself; its team keeps the way back.
+  if (ownDomain() && !mine) return null
   const link = 'inline-flex min-h-11 items-center whitespace-nowrap font-semibold text-text-secondary hover:text-text'
   return (
     <nav aria-label="ZYRO" className="zyro-bar print:hidden">

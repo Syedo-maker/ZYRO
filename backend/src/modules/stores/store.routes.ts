@@ -4,7 +4,9 @@ import { requireOwner } from "../../middleware/requireOwner.middleware";
 import { withTenantContext } from "../../middleware/tenantContext.middleware";
 import { answer, parse } from "../../lib/http";
 import { storeService } from "./store.service";
-import { openSchema, taxSchema, updateContactSchema } from "./store.validation";
+import { addressSchema, addressService } from "./address.service";
+import { domainService } from "./domain.service";
+import { openSchema, taxSchema, updateContactSchema, updateDomainSchema } from "./store.validation";
 import { storeController } from "./store.controller";
 import { policyController } from "./policy.controller";
 import { pageService } from "../site/page.service";
@@ -23,7 +25,10 @@ export const storeRouter = Router({ mergeParams: true });
 
 storeRouter.get("/", storeController.get); // public: no auth, per openapi.yaml
 storeRouter.patch("/branding", requireAuth, requireOwner, storeController.updateBranding);
-storeRouter.patch("/domain", requireAuth, requireOwner, storeController.updateDomain);
+// The shop's address at ZYRO, and its own domain.
+storeRouter.put("/address", requireAuth, requireOwner, answer((req) => addressService.change(req.params.storeId, parse(addressSchema, req.body).slug)));
+storeRouter.get("/domain", requireAuth, requireOwner, answer((req) => domainService.view(req.params.storeId)));
+storeRouter.patch("/domain", requireAuth, requireOwner, answer((req) => domainService.set(req.params.storeId, parse(updateDomainSchema, req.body).customDomain)));
 storeRouter.get("/directory-listing", requireAuth, requireOwner, storeController.getDirectoryListing);
 storeRouter.get("/currency", requireAuth, requireOwner, storeController.getCurrency);
 // "Include my shop's sales in shared platform trends": the owner's alone, like the shop's other settings.

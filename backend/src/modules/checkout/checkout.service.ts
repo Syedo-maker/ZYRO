@@ -1,3 +1,4 @@
+import { shopUrl } from "../../lib/shopUrl";
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { getStripeGateway, shopperCardsAvailable } from "../../lib/stripe";
 import { minChargeMinor } from "../../lib/currencies";
@@ -140,8 +141,8 @@ export const checkoutService = {
             : undefined,
         // The address typed here is the one that was priced; the card page asks for one only without it.
         shippingCountries: delivery ? null : env.shippingCountries,
-        successUrl: `${env.storefrontUrl}/store/${tenant.slug}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,
-        cancelUrl: `${env.storefrontUrl}/store/${tenant.slug}/cart`,
+        successUrl: shopUrl(tenant, "/checkout/success?session_id={CHECKOUT_SESSION_ID}"),
+        cancelUrl: shopUrl(tenant, "/cart"),
         expiresAt,
       });
 

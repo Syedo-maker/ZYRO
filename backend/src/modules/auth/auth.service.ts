@@ -1,3 +1,4 @@
+import { addressService } from "../stores/address.service";
 import { Prisma } from "@prisma/client";
 import { env } from "../../config/env";
 import { prisma, prismaUnscoped } from "../../lib/prisma";
@@ -49,8 +50,7 @@ export const authService = {
     const existingEmail = await prisma.user.findUnique({ where: { email: input.email } });
     if (existingEmail) throw Errors.emailTaken();
 
-    const existingSlug = await prisma.tenant.findUnique({ where: { slug: input.storeSlug } });
-    if (existingSlug) throw Errors.slugTaken();
+    if (await addressService.taken(input.storeSlug)) throw Errors.slugTaken();
 
     const passwordHash = await passwordLib.hash(input.password);
 

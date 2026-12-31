@@ -9,6 +9,7 @@ import { useAuth } from '../../context/AuthContext'
 import { advisorApi } from '../../lib/advisorApi'
 import { errorMessage } from '../../lib/ordersApi'
 import { storeSettingsApi, type CurrencySetting } from '../../lib/storeSettingsApi'
+import { AddressPanel } from './AddressPanel'
 import { OwnerOnly } from './OwnerOnly'
 import { ShopDataPanel } from './ShopDataPanel'
 import { ShopStatusPanel } from './ShopStatusPanel'
@@ -180,6 +181,7 @@ export function SettingsPage() {
       {(shop) => (
         <>
           <ShopStatusPanel storeId={shop.id} />
+          <AddressPanel shop={shop} />
           <SettingsForm key={shop.id} storeId={shop.id} />
           <ShopDataPanel shop={shop} />
         </>

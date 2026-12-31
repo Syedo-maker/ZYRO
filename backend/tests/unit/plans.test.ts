@@ -50,8 +50,8 @@ describe("the catalog", () => {
     }
   });
 
-  it("no plan sells a custom domain while shops cannot be served on one", () => {
-    expect(PLAN_ORDER.filter((t) => PLANS[t].customDomain)).toEqual([]);
+  it("every paid plan includes the shop's own domain", () => {
+    expect(PLAN_ORDER.filter((t) => PLANS[t].customDomain)).toEqual(["PRO", "BUSINESS"]);
   });
 
   it("Business's product limit matches the recommendation service's per-shop cap (5000)", () => {

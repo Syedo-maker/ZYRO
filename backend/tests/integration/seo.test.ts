@@ -63,11 +63,11 @@ describe("robots.txt", () => {
     expect(res.text).not.toMatch(/Sitemap:/);
   });
 
-  it("in production, keeps private pages out and points to the sitemap", () => {
+  it("in production, keeps private pages out and points to the sitemap", async () => {
     const before = env.appEnv;
     (env as { appEnv: string }).appEnv = "production";
     try {
-      const text = seo.robotsTxt();
+      const text = await seo.robotsTxt();
       for (const path of ["/admin", "/pos", "/api/", "/store/*/cart", "/store/*/checkout", "/store/*/account", "/unsubscribe"]) expect(text).toContain(`Disallow: ${path}\n`);
       expect(text).not.toMatch(/^Disallow: \/$/m);
       expect(text).toMatch(/^Sitemap: https?:\/\/\S+\/sitemap\.xml$/m);

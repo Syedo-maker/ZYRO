@@ -2,6 +2,7 @@ import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { env } from "../../config/env";
 import { planPaymentsConfigured } from "../../config/planPayments";
 import { Errors } from "../../errors/AppError";
+import { domainHost } from "../../lib/domainHost";
 import { getStripeGateway } from "../../lib/stripe";
 import { BILLING_CURRENCY, PLANS, PLAN_ORDER, TOP_UP_PACKS, findTopUpPack, planEconomics } from "../../lib/plans";
 import { getOrCreateQuota, getTopUpBalance } from "../ai/ai.quota.service";
@@ -31,7 +32,7 @@ const publicPlan = (p: (typeof PLANS)[keyof typeof PLANS]) => ({
   aiChatMessagesPerMonth: p.aiChatMessagesPerMonth,
   marketingEmailsPerMonth: p.marketingEmailsPerMonth,
   analyticsMaxDays: p.analyticsMaxDays,
-  customDomain: p.customDomain,
+  customDomain: p.customDomain && domainHost() !== null,
 });
 
 export const billingService = {

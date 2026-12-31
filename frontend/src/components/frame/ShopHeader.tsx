@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext'
 import { useCart } from '../../context/CartContext'
 import { useStore } from '../../context/StoreContext'
 import { ownStore } from '../../lib/navigation'
+import { ownDomain } from '../../lib/shopDomain'
 import type { CategoryCount } from '../../types/shop'
 import { AccountMenu } from '../nav/AccountMenu'
 import { SearchBox } from '../storefront/SearchBox'
@@ -157,7 +158,7 @@ export function ShopHeader({ logoUrl, categories, quiet }: { logoUrl: string | n
             {/* A page that is in the menu above is not named twice. */}
             {(store.pages ?? []).filter((p) => !store.menu?.some((l) => l.path === `/pages/${p.slug}`)).map((p) => <li key={p.slug}><Link to={`${base}/pages/${p.slug}`} className={DRAWER_SMALL_LINK}>{p.title}</Link></li>)}
             <li><Link to={`${base}/policies`} className={DRAWER_SMALL_LINK}>Shop policies</Link></li>
-            <li><Link to="/shop" className={DRAWER_SMALL_LINK}>Browse shops</Link></li>
+            {!ownDomain() && <li><Link to="/shop" className={DRAWER_SMALL_LINK}>Browse shops</Link></li>}
           </ul>
         </nav>
       </Drawer>

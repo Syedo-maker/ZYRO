@@ -3,6 +3,7 @@ import { prismaUnscoped } from "../../lib/prisma";
 import { getRedis } from "../../lib/redis";
 import { getStorage } from "../../lib/storage";
 import { Errors } from "../../errors/AppError";
+import { domainService } from "../stores/domain.service";
 import { shippable } from "../orders/order.shippable";
 import { Product } from "../../models/Product.model";
 import { Category } from "../../models/Category.model";
@@ -166,8 +167,9 @@ export async function clearStoreRedis(storeId: string): Promise<number> {
 }
 
 export async function deleteStore(storeId: string) {
-  const store = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { id: true } });
+  const store = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { id: true, customDomain: true } });
   if (!store) throw new Error(`No shop ${storeId}`);
+  if (store.customDomain) await domainService.release(store.customDomain);
   const mongo = {
     products: (await Product.deleteMany({ storeId })).deletedCount,
     categories: (await Category.deleteMany({ storeId })).deletedCount,

@@ -13,7 +13,8 @@ What turns the free demo into a site real shops can rely on. The software is rea
 | 7 | Email from your own domain: add the DNS records Brevo shows | Brevo and the registrar | Free to start |
 | 8 | Error alerts: create a project, set `SENTRY_DSN` | Sentry | Free to start |
 | 9 | Uptime alerts: check `https://api.<domain>/ready` every minute and the home page every five, alert by phone | Any uptime service | Free to start |
-| 10 | Company name, address and contact email; Terms and Privacy read by a lawyer | `Public_Site_Details_To_Add.md` | |
+| 10 | Shops on their own domain: an access token (Account settings, Tokens) and the project's id (Project settings), set as `VERCEL_TOKEN` and `VERCEL_PROJECT_ID` on Render | Vercel | Hobby allows 50 domains, and is not for commercial use: Pro from the first paying shop |
+| 11 | Company name, address and contact email; Terms and Privacy read by a lawyer | `Public_Site_Details_To_Add.md` | |
 
 The background jobs run inside the API, which is enough for the first shops. When the job queue grows, run `npm run start:worker` as a second Render service and set `RUN_WORKERS_IN_API=false`.
 
@@ -24,7 +25,17 @@ Put the web app on `www.<domain>` (Vercel) and the API on `api.<domain>` (Render
 - Vercel: `VITE_API_URL=https://api.<domain>/api/v1`, and add `https://api.<domain>` to `connect-src` in `frontend/vercel.json`
 - Render: `PUBLIC_URL=https://api.<domain>`, `CORS_ORIGIN` and `STOREFRONT_URL` set to `https://www.<domain>`
 
+Also set `VITE_SITE_URL=https://www.<domain>` on Vercel, so ZYRO's own visitors never wait while the app asks whose address they are on.
+
 Both are one site to the browser, so staying logged in works as today. It also ends the known limit in `Deployment_Render_Vercel.md`: limits on wrong passwords then count each visitor, because Render sees their real address. Check it with the `RateLimit` test in that document.
+
+## Shops on their own domain
+
+With step 10 done, the price list offers it by itself. Try it once with a spare domain before telling anyone, on a Vercel preview of this branch or on the test copy, because three rules in `frontend/vercel.json` could only be checked here against Vercel's own tool, not on Vercel:
+
+1. Add the domain in Settings, Web address, put the records in, and wait until the page says it opens the shop.
+2. Open `https://<domain>/robots.txt` and `/sitemap.xml`: both must name that domain, not ZYRO's.
+3. Send the domain's address to yourself in WhatsApp: the card must show the shop.
 
 ## Before opening sign-up
 

@@ -1,3 +1,4 @@
+import { SHOP_URL_FIELDS, shopUrl } from "../../lib/shopUrl";
 import { getRedis } from "../../lib/redis";
 import { prismaUnscoped } from "../../lib/prisma";
 import { tenantContext } from "../../lib/tenantContext";
@@ -78,7 +79,7 @@ async function recoverOneInContext(storeId: string, userId: string, key: string)
 
   // Before the cart is read: a cart outlives a deleted store in Redis (up to its 7-day TTL), and
   // reading it would fail with "Store not found" on every scan until then.
-  const tenant = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { name: true, currency: true, slug: true, isOpen: true } });
+  const tenant = await prismaUnscoped.tenant.findUnique({ where: { id: storeId }, select: { name: true, currency: true, isOpen: true, ...SHOP_URL_FIELDS } });
   if (!tenant?.isOpen) return "skipped"; // a closed shop has nothing to come back to
 
   const owner: CartOwner = { kind: "user", id: userId };
@@ -135,7 +136,7 @@ async function recoverOneInContext(storeId: string, userId: string, key: string)
 
   try {
     const links = unsubscribeLinks(storeId, userId);
-    const cartUrl = `${env.storefrontUrl.replace(/\/+$/, "")}/store/${tenant.slug}/cart`;
+    const cartUrl = shopUrl(tenant, "/cart");
     const why = `You are getting this because you have an account at ${tenant.name}.`;
     await email.send({
       to: user.email,

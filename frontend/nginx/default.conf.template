@@ -65,12 +65,12 @@ server {
 
     # robots.txt and the sitemap come from the API, which knows the shops (backend/src/modules/seo).
     location = /robots.txt {
-        proxy_pass ${API_UPSTREAM}/api/v1/seo/robots.txt;
+        proxy_pass ${API_UPSTREAM}/api/v1/seo/robots.txt?host=$host;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
     }
     location = /sitemap.xml {
-        proxy_pass ${API_UPSTREAM}/api/v1/seo/sitemap.xml;
+        proxy_pass ${API_UPSTREAM}/api/v1/seo/sitemap.xml?host=$host;
         proxy_http_version 1.1;
         proxy_set_header Connection "";
     }
@@ -94,6 +94,11 @@ server {
 
     # Everything else is the single-page app; index.html is always revalidated so a release shows at once.
     location / {
+        # On a shop's own domain its pages are not under /store/ (backend/src/modules/seo). Pages only, never a file.
+        set $zyro_preview "$zyro_preview_bot$uri";
+        if ($zyro_preview ~ "^1/[^.]*$") {
+            rewrite ^ /api/v1/seo/preview?path=$uri&host=$host? last;
+        }
         include /etc/nginx/conf.d/security-headers.inc;
         add_header Cache-Control "no-cache" always;
         try_files $uri $uri/ /index.html;

@@ -47,6 +47,7 @@ export const SECRET_NAMES = [
   "METRICS_TOKEN",
   "EDGE_PROXY_SECRET",
   "TWO_FACTOR_KEY",
+  "VERCEL_TOKEN",
 ] as const;
 
 export interface EnvProblem {

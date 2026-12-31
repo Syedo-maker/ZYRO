@@ -29,7 +29,7 @@ const DEFAULT_SECTIONS: SectionId[] = ['hero', 'featured', 'categories']
  */
 export function StorefrontHome() {
   const store = useStore()
-  usePageMeta({ title: store.name, description: clampDescription(store.description || `Shop ${store.name} online on ZYRO.`), image: store.logoUrl ?? undefined })
+  usePageMeta({ title: store.name, description: clampDescription(store.description || `Shop ${store.name} online.`), image: store.logoUrl ?? undefined })
   const theme = store.theme?.theme ?? null
   const { categories } = useOutletContext<ShopOutlet>()
   const { addingId, addToCart } = useAddToCart()

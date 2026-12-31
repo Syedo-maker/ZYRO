@@ -14,6 +14,8 @@
  *                                 and with suffix "showcase" the shop directory's showcase demo store)
  *                                 screenshots: a reading object, or "fail" for an unavailable AI
  *
+ *   POST /__e2e/dns        { domain }  the domain's DNS records are in place from now on
+ *
  * These routes exist only in this script, never in the real app. They need no login (make-admin
  * grants super admin by email), so the server listens on this machine's loopback only and refuses
  * to start in production (audit 2026-11).
@@ -235,6 +237,26 @@ async function main() {
     },
   });
 
+  // The web host for a shop's own domain (frontend/e2e/shop-domain.e2e.mjs). The DNS records of a domain are there
+  // once the test says so with POST /__e2e/dns { domain }.
+  const pointed = new Set<string>();
+  (await import("../src/lib/domainHost")).setDomainHost({
+    async add() {},
+    async remove(domain) {
+      pointed.delete(domain);
+    },
+    async state(domain) {
+      const found = pointed.has(domain);
+      return { ready: found, apex: domain, records: [{ type: "A", name: domain, value: "203.0.113.10", found }, { type: "CNAME", name: `www.${domain}`, value: "e2e.dns.example", found: false, optional: true }] };
+    },
+    async txt(name) {
+      const domain = name.replace("_zyro.", "");
+      const shop = await prismaUnscoped.tenant.findUnique({ where: { customDomain: domain }, select: { id: true } });
+      const { proof } = await import("../src/modules/stores/domain.service");
+      return shop && pointed.has(domain) ? [proof(shop.id, domain)] : [];
+    },
+  });
+
   // Product Scout's demo snapshot, rebuilt now with the fake AI above: the demo stores' sales are moved
   // up to yesterday first (lib/demoDates.ts), so the browser test sees the demo whenever it was seeded.
   if ((await prismaUnscoped.tenant.count({ where: { slug: { startsWith: "demo-scout-" } } })) > 0) {
@@ -329,6 +351,10 @@ async function main() {
     const slug = `demo-scout-verify-${String(req.body.suffix).toLowerCase().replace(/[^a-z0-9-]/g, "")}`;
     await prismaUnscoped.tenant.update({ where: { id: String(req.body.storeId) }, data: { slug } });
     res.json({ slug });
+  });
+  outer.post("/__e2e/dns", express.json(), (req, res) => {
+    pointed.add(String(req.body.domain));
+    res.json({ ok: true });
   });
   outer.post("/__e2e/make-admin", express.json(), async (req, res) => {
     await prismaUnscoped.user.update({ where: { email: String(req.body.email) }, data: { platformRole: "SUPER_ADMIN" } });

@@ -10,6 +10,8 @@ export interface StoreProfile extends Store {
   cardPayments?: boolean
   /** False: only its own team sees it, and it takes no orders. */
   open?: boolean
+  /** The shop's own domain while it works; its ZYRO address leads there. */
+  domain?: string | null
   /** The links the owner chose for the menu; null shows the categories. `path` follows the shop's own address. */
   menu?: { title: string; path: string }[] | null
   /** The pages the shop wrote. */

@@ -1,3 +1,4 @@
+import { SHOP_URL_FIELDS } from "../../lib/shopUrl";
 import { Prisma } from "@prisma/client";
 import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { emailStatus, getEmailGateway } from "../../lib/email";
@@ -83,7 +84,7 @@ async function usableDiscount(tenantId: string, id: string | null | undefined) {
   return d;
 }
 
-const shopOf = (tenantId: string) => prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { name: true, slug: true, currency: true, contactEmail: true, isOpen: true, owner: { select: { emailVerifiedAt: true } } } });
+const shopOf = (tenantId: string) => prisma.tenant.findUniqueOrThrow({ where: { id: tenantId }, select: { name: true, ...SHOP_URL_FIELDS, currency: true, contactEmail: true, isOpen: true, owner: { select: { emailVerifiedAt: true } } } });
 
 export const campaignService = {
   async list(tenantId: string) {
