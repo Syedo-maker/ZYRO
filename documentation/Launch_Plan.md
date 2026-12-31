@@ -259,6 +259,8 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 ### Phase 10: Launch (medium)
 
+**Software part done, 2026-12-31:** no security warning left in the packages that run in production, browser errors reported, password checks moved off the main thread after the load test, database restore practised. What is left needs accounts, payments or people: `Go_Live.md`.
+
 - Always-on hosting, managed Redis, permanent file storage, own domain and staging copy
 - Correct visitor limits behind the proxy
 - Clear the backend's remaining security warnings (5 high, 8 moderate, none critical). They need major version upgrades: zod 4 and Prisma 7 first.

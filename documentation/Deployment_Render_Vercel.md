@@ -102,7 +102,7 @@ by mistake, treat the password as known to others:
   visitor's requests can be spread over several counters, and visitors who reach the same Vercel
   server can share one. Nobody can fake an address: a made-up `X-Forwarded-For` or `X-Real-IP` is
   ignored on both paths, and the `x-zyro-edge` secret cannot be guessed. At demo traffic the effect
-  is small. This is planned to be revisited before launch.
+  is small. It ends when the site gets its own domain (`Go_Live.md`).
 
 ## Free-plan limits
 
