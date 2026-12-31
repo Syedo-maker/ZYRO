@@ -11,6 +11,7 @@ import type {
   ReturnInput,
   Sale,
   SaleInput,
+  SaleLineInput,
   SaleListResponse,
 } from '../types/pos'
 
@@ -44,7 +45,7 @@ export const posApi = {
   closeShift: (storeId: string, body: { countedCash: number; note?: string }) =>
     apiFetch<PosShift>(`${base(storeId)}/shift/close`, { method: 'POST', body }),
 
-  quote: (storeId: string, items: { productId: string; quantity: number }[], discount: ManualDiscount | null) =>
+  quote: (storeId: string, items: SaleLineInput[], discount: ManualDiscount | null) =>
     apiFetch<PosQuote>(`${base(storeId)}/quote`, { method: 'POST', body: { items, discount } }),
   createSale: (storeId: string, body: SaleInput) =>
     apiFetch<Sale>(`${base(storeId)}/sales`, { method: 'POST', body }),
@@ -57,7 +58,7 @@ export const posApi = {
   listHeld: (storeId: string) => apiFetch<HeldSale[]>(`${base(storeId)}/held`),
   holdSale: (
     storeId: string,
-    body: { items: { productId: string; quantity: number }[]; discount: ManualDiscount | null; customerId?: string; label?: string }
+    body: { items: SaleLineInput[]; discount: ManualDiscount | null; customerId?: string; label?: string }
   ) => apiFetch<HeldSale>(`${base(storeId)}/held`, { method: 'POST', body }),
   resumeHeld: (storeId: string, heldId: string) =>
     apiFetch<HeldSale>(`${base(storeId)}/held/${heldId}/resume`, { method: 'POST' }),

@@ -10,7 +10,7 @@ import { can, type StorePermission } from '../../lib/permissions'
  * or buttons, no empty tables, and no request for data they would only be refused. The server
  * refuses them either way; this keeps the page from showing anything beyond that.
  */
-export function NeedsPermission({ permission, title, what, children }: { permission: StorePermission; title: string; what: string; children: ReactNode }) {
+export function NeedsPermission({ permission, title, what, children }: { permission: StorePermission | readonly StorePermission[]; title: string; what: string; children: ReactNode }) {
   const { activeStore } = useAuth()
   if (can(activeStore, permission)) return <>{children}</>
   return (

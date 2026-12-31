@@ -16,12 +16,13 @@ export const storefrontApi = {
 
 export const cartApi = {
   get: (storeId: string) => apiFetch<Cart>(`/stores/${storeId}/cart`, { headers: guest() }),
-  add: (storeId: string, productId: string, quantity: number) =>
-    apiFetch<Cart>(`/stores/${storeId}/cart/items`, { method: 'POST', body: { productId, quantity }, headers: guest() }),
-  setQuantity: (storeId: string, productId: string, quantity: number) =>
-    apiFetch<Cart>(`/stores/${storeId}/cart/items/${productId}`, { method: 'PATCH', body: { quantity }, headers: guest() }),
-  remove: (storeId: string, productId: string) =>
-    apiFetch<Cart>(`/stores/${storeId}/cart/items/${productId}`, { method: 'DELETE', headers: guest() }),
+  /** `variantId` for a product with options, and only then. */
+  add: (storeId: string, item: { productId: string; variantId?: string }, quantity: number) =>
+    apiFetch<Cart>(`/stores/${storeId}/cart/items`, { method: 'POST', body: { ...item, quantity }, headers: guest() }),
+  setQuantity: (storeId: string, itemId: string, quantity: number) =>
+    apiFetch<Cart>(`/stores/${storeId}/cart/items/${encodeURIComponent(itemId)}`, { method: 'PATCH', body: { quantity }, headers: guest() }),
+  remove: (storeId: string, itemId: string) =>
+    apiFetch<Cart>(`/stores/${storeId}/cart/items/${encodeURIComponent(itemId)}`, { method: 'DELETE', headers: guest() }),
   /** Signed in: brings this browser's guest cart into the account's cart. */
   merge: (storeId: string) => apiFetch<Cart>(`/stores/${storeId}/cart/merge`, { method: 'POST', headers: guest() }),
 }

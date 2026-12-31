@@ -16,16 +16,25 @@ import { formatMoney } from '../../lib/format'
 import { errorMessage, ordersApi } from '../../lib/ordersApi'
 import { productsApi } from '../../lib/productsApi'
 import { storefrontApi } from '../../lib/storefrontApi'
+import type { Product } from '../../types/api'
 import type { Customer, DraftInput, DraftOrder, DraftPayment } from '../../types/customers'
 import { NeedsPermission } from './NeedsPermission'
 
 interface Line {
   productId: string
+  /** The product's own id when it has no options. */
+  variantId: string
   title: string | null
   unitPrice: number
   stock: number
   quantity: string
 }
+
+/** A product as what can be put in an order: each of its options, or itself. */
+const choices = (p: Product) =>
+  p.variants.length
+    ? p.variants.map((v) => ({ id: v.id, productId: p.id, title: `${p.title} (${v.title})`, unitPrice: v.salePrice, stock: v.stock }))
+    : [{ id: p.id, productId: p.id, title: p.title, unitPrice: p.salePrice, stock: p.stock }]
 
 const EMPTY_ADDRESS = { line1: '', line2: '', city: '', state: '', postalCode: '', country: 'PK' }
 const PAYMENTS: { value: DraftPayment; label: string }[] = [
@@ -59,7 +68,7 @@ function fromDraft(d: DraftOrder): Form {
     email: d.email ?? '',
     phone: d.phone ?? '',
     address: { line1: a?.line1 ?? '', line2: a?.line2 ?? '', city: a?.city ?? '', state: a?.state ?? '', postalCode: a?.postalCode ?? '', country: a?.country ?? 'PK' },
-    lines: d.items.map((i) => ({ productId: i.productId, title: i.title, unitPrice: i.unitPrice, stock: i.stock, quantity: String(i.quantity) })),
+    lines: d.items.map((i) => ({ productId: i.productId, variantId: i.variantId, title: i.title, unitPrice: i.unitPrice, stock: i.stock, quantity: String(i.quantity) })),
     shipping: d.shippingAmount ? String(d.shippingAmount) : '',
     discount: d.discountAmount ? String(d.discountAmount) : '',
     discountReason: d.discountReason ?? '',
@@ -74,7 +83,7 @@ const toInput = (f: Form): DraftInput => ({
   email: f.email.trim(),
   phone: f.phone.trim(),
   address: f.address.line1.trim() || f.address.city.trim() ? { ...f.address, country: f.address.country.trim() || 'PK' } : null,
-  items: f.lines.map((l) => ({ productId: l.productId, quantity: Math.max(1, Math.floor(Number(l.quantity) || 1)) })),
+  items: f.lines.map((l) => ({ productId: l.productId, variantId: l.variantId, quantity: Math.max(1, Math.floor(Number(l.quantity) || 1)) })),
   shippingAmount: Number(f.shipping) || 0,
   discountAmount: Number(f.discount) || 0,
   discountReason: f.discountReason.trim(),
@@ -101,7 +110,7 @@ function DraftForm({ storeId, currency, draft, customer }: { storeId: string; cu
 
   const money = (n: number) => formatMoney(n, currency)
   const set = (changes: Partial<Form>) => setForm((f) => ({ ...f, ...changes }))
-  const setLine = (productId: string, quantity: string) => set({ lines: form.lines.map((l) => (l.productId === productId ? { ...l, quantity } : l)) })
+  const setLine = (variantId: string, quantity: string) => set({ lines: form.lines.map((l) => (l.variantId === variantId ? { ...l, quantity } : l)) })
   const subtotal = form.lines.reduce((s, l) => s + l.unitPrice * (Number(l.quantity) || 0), 0)
   const missing = form.lines.filter((l) => l.title === null)
 
@@ -138,29 +147,29 @@ function DraftForm({ storeId, currency, draft, customer }: { storeId: string; cu
               label="Add a product"
               placeholder="Search by name"
               nothing="No product matches."
-              search={(q) => productsApi.list(storeId, { q, limit: 8 }).then((r) => r.data)}
+              search={(q) => productsApi.list(storeId, { q, limit: 8 }).then((r) => r.data.flatMap(choices))}
               row={(p) => (
                 <>
                   <span className="min-w-0 flex-1 truncate">{p.title}</span>
                   <span className={`shrink-0 ${p.stock > 0 ? 'text-text-secondary' : 'text-danger'}`}>{p.stock > 0 ? `${p.stock} in stock` : 'Sold out'}</span>
-                  <span className="shrink-0 tabular-nums">{money(p.salePrice)}</span>
+                  <span className="shrink-0 tabular-nums">{money(p.unitPrice)}</span>
                 </>
               )}
               onPick={(p) => {
-                const line = form.lines.find((l) => l.productId === p.id)
+                const line = form.lines.find((l) => l.variantId === p.id)
                 if (line) setLine(p.id, String((Number(line.quantity) || 0) + 1))
-                else set({ lines: [...form.lines, { productId: p.id, title: p.title, unitPrice: p.salePrice, stock: p.stock, quantity: '1' }] })
+                else set({ lines: [...form.lines, { productId: p.productId, variantId: p.id, title: p.title, unitPrice: p.unitPrice, stock: p.stock, quantity: '1' }] })
               }}
             />
             {form.lines.length > 0 && (
               <ul role="list" className="mt-5 flex flex-col divide-y divide-border text-sm">
                 {form.lines.map((l) => (
-                  <li key={l.productId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
+                  <li key={l.variantId} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                     <span className="min-w-0 flex-1 basis-40 break-words">
                       {l.title ?? 'Deleted product'}
                       {l.title !== null && (Number(l.quantity) || 0) > l.stock && <span className="block text-danger">Only {l.stock} in stock</span>}
                     </span>
-                    <input type="number" inputMode="numeric" min={1} aria-label={`Quantity of ${l.title ?? 'deleted product'}`} value={l.quantity} onChange={(e) => setLine(l.productId, e.target.value)} className={`h-11 w-20 border-border-input text-right tabular-nums ${FIELD}`} />
+                    <input type="number" inputMode="numeric" min={1} aria-label={`Quantity of ${l.title ?? 'deleted product'}`} value={l.quantity} onChange={(e) => setLine(l.variantId, e.target.value)} className={`h-11 w-20 border-border-input text-right tabular-nums ${FIELD}`} />
                     <span className="min-w-20 text-right tabular-nums">{money(l.unitPrice * (Number(l.quantity) || 0))}</span>
                     <button type="button" className={rowActionStyles('danger')} aria-label={`Remove ${l.title ?? 'deleted product'}`} onClick={() => set({ lines: form.lines.filter((x) => x !== l) })}>Remove</button>
                   </li>

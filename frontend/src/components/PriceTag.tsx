@@ -19,7 +19,7 @@ export function PriceTag({
   size = 'sm',
   badge = true,
 }: {
-  product: Pick<Product, 'salePrice' | 'actualPrice' | 'discountType' | 'discountValue' | 'discountAmount'>
+  product: Partial<Pick<Product, 'priceVaries'>> & Pick<Product, 'salePrice' | 'actualPrice' | 'discountType' | 'discountValue' | 'discountAmount'>
   currency: string
   size?: keyof typeof SIZES
   /** The "15% off" badge, for shoppers. The admin list goes without it. */
@@ -27,12 +27,14 @@ export function PriceTag({
 }) {
   const s = SIZES[size]
   const discounted = product.discountType !== null && product.discountValue !== null && product.discountAmount > 0
-  if (!discounted) return <p className={s.sale}>{formatMoney(product.salePrice, currency)}</p>
+  // Options at different prices: the lowest, said to be that. A chosen option shows its own price.
+  const from = product.priceVaries ? <span className="font-sans text-sm font-medium tracking-normal text-text-secondary">From </span> : null
+  if (!discounted) return <p className={s.sale}>{from}{formatMoney(product.salePrice, currency)}</p>
   const saving = product.discountType === 'percent' ? `${percentLabel(product.discountValue!)}% off` : `${formatMoney(product.discountAmount, currency)} off`
   return (
     <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
       <span className={s.sale}>
-        <span className="sr-only">Now </span>
+        {from ?? <span className="sr-only">Now </span>}
         {formatMoney(product.salePrice, currency)}
       </span>
       <s className={`${s.actual} text-text-muted`}>

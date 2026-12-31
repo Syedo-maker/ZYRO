@@ -1,9 +1,11 @@
 import { useEffect, useState, Suspense } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import {
+  Boxes,
   ChartColumn,
   CreditCard,
   House,
+  LayoutGrid,
   Megaphone,
   Menu,
   Mic,
@@ -28,7 +30,7 @@ import {
 import { Wordmark } from '../../components/ui/Wordmark'
 import { ThemeToggle } from '../../components/ui/ThemeToggle'
 import { useAuth } from '../../context/AuthContext'
-import { can, type StorePermission } from '../../lib/permissions'
+import { can, MAY_STOCK, type StorePermission } from '../../lib/permissions'
 import { usePageMeta } from '../../lib/pageMeta'
 import { FeedbackButton } from '../../components/feedback/FeedbackButton'
 import { SessionPending } from '../../components/ui/RequestStates'
@@ -44,7 +46,7 @@ interface NavItem {
   to: string
   icon: LucideIcon
   /** Shown only to someone with this permission in the store (the page would only refuse them). */
-  needs?: StorePermission
+  needs?: StorePermission | readonly StorePermission[]
   /** Spending money and changing the store itself are the owner's alone. */
   owner?: boolean
 }
@@ -57,7 +59,9 @@ const NAV_GROUPS: NavItem[][] = [
     { label: 'Returns', to: '/admin/returns', icon: Undo2, needs: 'orders_write' },
     { label: 'Customers', to: '/admin/customers', icon: UserRound, needs: 'orders_write' },
     { label: 'Products', to: '/admin/products', icon: Package },
+    { label: 'Collections', to: '/admin/collections', icon: LayoutGrid, needs: 'products_write' },
     { label: 'Categories', to: '/admin/categories', icon: Tags, needs: 'products_write' },
+    { label: 'Stock', to: '/admin/stock', icon: Boxes, needs: MAY_STOCK },
     { label: 'Payments', to: '/admin/payments', icon: Wallet, needs: 'orders_write' },
     { label: 'Shipping', to: '/admin/shipping', icon: Truck, needs: 'orders_write' },
   ],

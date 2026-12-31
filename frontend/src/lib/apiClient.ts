@@ -136,6 +136,8 @@ async function restoreSession(): Promise<boolean> {
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   const { body, _isRetry, headers, ...rest } = options
   const isFormData = body instanceof FormData
+  // Text goes as it is (a CSV file); the caller names its type.
+  const isText = typeof body === 'string'
 
   const res = await send(`${API_BASE_URL}${path}`, {
     ...rest,
@@ -145,7 +147,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
       ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       ...headers,
     },
-    body: body === undefined ? undefined : isFormData ? (body as FormData) : JSON.stringify(body),
+    body: body === undefined ? undefined : isFormData || isText ? (body as FormData | string) : JSON.stringify(body),
   })
 
   if (res.status === 401 && !_isRetry) {

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '../lib/apiClient'
 import { posApi } from '../lib/posApi'
-import type { CartLine, HeldSale, ManualDiscount, PosCustomer, PosProduct, PosQuote, PosSession, PosShift } from '../types/pos'
+import type { CartLine, HeldSale, ManualDiscount, PosCustomer, PosProduct, PosQuote, PosSession, PosShift, SaleLineInput } from '../types/pos'
 
 interface PosContextValue {
   storeId: string
@@ -17,9 +17,10 @@ interface PosContextValue {
   quoteError: string | null
   quoting: boolean
 
-  addProduct: (product: PosProduct) => void
-  setQuantity: (productId: string, quantity: number) => void
-  removeLine: (productId: string) => void
+  /** `variantId` for a product with options. */
+  addProduct: (product: PosProduct, variantId?: string) => void
+  setQuantity: (variantId: string, quantity: number) => void
+  removeLine: (variantId: string) => void
   setDiscount: (discount: ManualDiscount | null) => void
   setCustomer: (customer: PosCustomer | null) => void
   clearCart: () => void
@@ -36,11 +37,16 @@ interface PersistedCart {
 
 // The cart survives a page reload (a cashier bumping F5 must not lose a customer's basket),
 // but not closing the tab. Storage can be unavailable, so every access is guarded.
+export const saleItems = (cart: CartLine[]): SaleLineInput[] => cart.map(({ productId, variantId, quantity }) => ({ productId, variantId, quantity }))
 const cartKey = (storeId: string) => `zyro-pos-cart:${storeId}`
 function readCart(storeId: string): PersistedCart {
   try {
     const raw = sessionStorage.getItem(cartKey(storeId))
-    if (raw) return JSON.parse(raw) as PersistedCart
+    if (raw) {
+      const saved = JSON.parse(raw) as PersistedCart
+      // A line kept by a page from before products had options names only its product.
+      return { ...saved, cart: saved.cart.map((l) => ({ ...l, variantId: l.variantId ?? l.productId })) }
+    }
   } catch {
     /* fall through to an empty cart */
   }
@@ -87,7 +93,7 @@ export function PosProvider({
     setQuoting(true)
     const timer = setTimeout(() => {
       posApi
-        .quote(storeId, cart.map((l) => ({ productId: l.productId, quantity: l.quantity })), discount)
+        .quote(storeId, saleItems(cart), discount)
         .then((q) => {
           if (mine !== seq.current) return
           setQuote(q)
@@ -122,26 +128,30 @@ export function PosProvider({
       quote,
       quoteError,
       quoting,
-      addProduct: (p) =>
+      addProduct: (p, variantId) =>
         setState((s) => {
-          const existing = s.cart.find((l) => l.productId === p.id)
+          const v = p.variants.find((x) => x.id === variantId)
+          const line = v
+            ? { productId: p.id, variantId: v.id, title: `${p.title} (${v.title})`, unitPrice: v.price, stock: v.stock, image: v.image }
+            : { productId: p.id, variantId: p.id, title: p.title, unitPrice: p.price, stock: p.stock, image: p.image }
+          const existing = s.cart.some((l) => l.variantId === line.variantId)
           const cartNext = existing
-            ? s.cart.map((l) => (l.productId === p.id ? { ...l, quantity: l.quantity + 1, stock: p.stock } : l))
-            : [...s.cart, { productId: p.id, title: p.title, quantity: 1, unitPrice: p.price, stock: p.stock, image: p.image }]
+            ? s.cart.map((l) => (l.variantId === line.variantId ? { ...l, quantity: l.quantity + 1, stock: line.stock } : l))
+            : [...s.cart, { ...line, quantity: 1 }]
           return { ...s, cart: cartNext }
         }),
-      setQuantity: (productId, quantity) =>
+      setQuantity: (variantId, quantity) =>
         setState((s) => ({
           ...s,
-          cart: quantity < 1 ? s.cart.filter((l) => l.productId !== productId) : s.cart.map((l) => (l.productId === productId ? { ...l, quantity } : l)),
+          cart: quantity < 1 ? s.cart.filter((l) => l.variantId !== variantId) : s.cart.map((l) => (l.variantId === variantId ? { ...l, quantity } : l)),
         })),
-      removeLine: (productId) => setState((s) => ({ ...s, cart: s.cart.filter((l) => l.productId !== productId) })),
+      removeLine: (variantId) => setState((s) => ({ ...s, cart: s.cart.filter((l) => l.variantId !== variantId) })),
       setDiscount: (d) => setState((s) => ({ ...s, discount: d })),
       setCustomer: (c) => setState((s) => ({ ...s, customer: c })),
       clearCart: () => setState({ cart: [], discount: null, customer: null }),
       loadHeld: (held) =>
         setState({
-          cart: held.items.map((i) => ({ productId: i.productId, title: i.title, quantity: i.quantity, unitPrice: null, stock: null, image: null })),
+          cart: held.items.map((i) => ({ productId: i.productId, variantId: i.variantId, title: i.title, quantity: i.quantity, unitPrice: null, stock: null, image: null })),
           discount: held.discount,
           customer: held.customerId ? { id: held.customerId, name: held.customerName, email: null, phone: null } : null,
         }),

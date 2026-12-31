@@ -66,8 +66,8 @@ export function CartPage() {
               item={item}
               currency={cart.currency}
               busy={busy}
-              onSetQuantity={(q) => void run(() => setQuantity(item.productId, q))}
-              onRemove={() => void run(() => remove(item.productId))}
+              onSetQuantity={(q) => void run(() => setQuantity(item.id, q))}
+              onRemove={() => void run(() => remove(item.id))}
             />
           ))}
         </ul>

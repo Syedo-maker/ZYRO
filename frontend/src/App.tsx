@@ -29,6 +29,12 @@ import { ThemeProvider } from './context/ThemeProvider'
 
 const AdminLayout = lazy(() => import('./pages/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })))
 const ProductsPage = lazy(() => import('./pages/admin/ProductsPage').then((m) => ({ default: m.ProductsPage })))
+const ProductImportPage = lazy(() => import('./pages/admin/ProductImportPage').then((m) => ({ default: m.ProductImportPage })))
+const CollectionsPage = lazy(() => import('./pages/admin/CollectionsPage').then((m) => ({ default: m.CollectionsPage })))
+const CollectionPage = lazy(() => import('./pages/admin/CollectionPage').then((m) => ({ default: m.CollectionPage })))
+const StockPage = lazy(() => import('./pages/admin/StockPage').then((m) => ({ default: m.StockPage })))
+const StockHistoryPage = lazy(() => import('./pages/admin/StockHistoryPage').then((m) => ({ default: m.StockHistoryPage })))
+const LocationsPage = lazy(() => import('./pages/admin/LocationsPage').then((m) => ({ default: m.LocationsPage })))
 const CategoriesPage = lazy(() => import('./pages/admin/CategoriesPage').then((m) => ({ default: m.CategoriesPage })))
 const OrdersPage = lazy(() => import('./pages/admin/OrdersPage').then((m) => ({ default: m.OrdersPage })))
 const OrderPage = lazy(() => import('./pages/admin/OrderPage').then((m) => ({ default: m.OrderPage })))
@@ -116,7 +122,14 @@ export default function App() {
               {/* The product form has its own address, so a refresh, a new tab and the back button all work. */}
               <Route path="products/new" element={<ProductFormPage />} />
               <Route path="products/:productId/edit" element={<ProductFormPage />} />
+              <Route path="products/import" element={<ProductImportPage />} />
+              <Route path="collections" element={<CollectionsPage />} />
+              <Route path="collections/new" element={<CollectionPage />} />
+              <Route path="collections/:collectionId" element={<CollectionPage />} />
               <Route path="categories" element={<CategoriesPage />} />
+              <Route path="stock" element={<StockPage />} />
+              <Route path="stock/history" element={<StockHistoryPage />} />
+              <Route path="stock/locations" element={<LocationsPage />} />
               <Route path="orders" element={<OrdersPage />} />
               <Route path="orders/drafts" element={<DraftsPage />} />
               <Route path="orders/drafts/new" element={<DraftPage />} />

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { ShopWayBack } from '../../components/nav/ShopWayBack'
 import { useShopBack } from '../../components/nav/useShopBack'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -15,8 +15,9 @@ import { ApiError } from '../../lib/apiClient'
 import { errorMessage } from '../../lib/ordersApi'
 import { catalogApi } from '../../lib/shopApi'
 import { useAddToCart } from '../../lib/useAddToCart'
+import { chosenVariant, valueState } from '../../lib/variants'
 import { clampDescription, usePageMeta } from '../../lib/pageMeta'
-import type { Product } from '../../types/api'
+import type { Product, ProductVariant } from '../../types/api'
 
 function stockNote(stock: number): { text: string; tone: string } {
   if (stock < 1) return { text: 'Sold out', tone: 'text-danger' }
@@ -24,12 +25,17 @@ function stockNote(stock: number): { text: string; tone: string } {
   return { text: 'In stock', tone: 'text-success' }
 }
 
+/** The one to show first: the one the link names, else the first that can be bought. */
+const firstVariant = (p: Product, asked: string | null): ProductVariant | null =>
+  p.variants.find((v) => v.id === asked) ?? p.variants.find((v) => v.stock > 0) ?? p.variants[0] ?? null
+
 export function ProductPage() {
   const store = useStore()
   // The breadcrumb's "Shop home" is this page's parent in the route map.
   const crumbHome = useShopBack()?.to ?? '/shop'
   const { productId = '' } = useParams()
-  const { addingId, message, addToCart } = useAddToCart()
+  const { addingId, message, addToCart, clearMessage } = useAddToCart()
+  const [params, setParams] = useSearchParams()
   const [product, setProduct] = useState<Product | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -68,6 +74,16 @@ export function ProductPage() {
     void load()
   }, [load])
 
+  // The picture of the option the page opens on.
+  const loadedId = product?.id
+  useEffect(() => {
+    if (!product) return
+    const own = firstVariant(product, params.get('variant'))?.image
+    setImage(Math.max(0, own ? product.images.indexOf(own) : 0))
+    // Only when another product arrives: choosing an option sets its own picture.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loadedId])
+
   if (notFound) {
     return (
       <div className="rounded-2xl border border-border bg-surface px-6 py-16 text-center">
@@ -82,8 +98,30 @@ export function ProductPage() {
   if (error) return <Alert>{error}</Alert>
   if (!product) return <Spinner label="Loading product" />
 
-  const note = stockNote(product.stock)
-  const maxQty = Math.max(1, product.stock)
+  // The option chosen is in the address, so a link to the red one opens on the red one.
+  const variant = firstVariant(product, params.get('variant'))
+  const chosen = variant?.values ?? []
+  const stock = variant ? variant.stock : product.stock
+  const priced = variant
+    ? { ...product, actualPrice: variant.actualPrice, salePrice: variant.salePrice, discountAmount: Math.round((variant.actualPrice - variant.salePrice) * 100) / 100, priceVaries: false }
+    : product
+  const note = stockNote(stock)
+  const maxQty = Math.max(1, stock)
+
+  function choose(option: number, value: string) {
+    if (!product) return
+    const wanted = chosen.map((c, i) => (i === option ? value : c))
+    // Not every size comes in every colour: go to the nearest one that is sold, in stock if there is one.
+    const withValue = product.variants.filter((v) => v.values[option] === value)
+    const next = chosenVariant(product.variants, wanted) ?? withValue.find((v) => v.stock > 0) ?? withValue[0]
+    const p = new URLSearchParams(params)
+    p.set('variant', next.id)
+    setParams(p, { replace: true, preventScrollReset: true })
+    setQuantity((q) => Math.min(q, Math.max(1, next.stock)))
+    clearMessage()
+    const at = next.image ? product.images.indexOf(next.image) : -1
+    if (at >= 0) setImage(at)
+  }
 
   return (
     <div className="flex flex-col gap-10">
@@ -139,9 +177,32 @@ export function ProductPage() {
               {product.reviewCount ?? 0} {product.reviewCount === 1 ? 'review' : 'reviews'}
             </span>
           </a>
-          <PriceTag product={product} currency={store.currency} size="lg" />
+          <PriceTag product={priced} currency={store.currency} size="lg" />
           <p className={`text-sm font-semibold ${note.tone}`}>{note.text}</p>
           {product.description && <p className="whitespace-pre-line text-sm leading-relaxed text-text-secondary">{product.description}</p>}
+
+          {product.options.map((o, i) => (
+            <fieldset key={o.name} className="flex flex-col gap-2">
+              <legend className="mb-2 text-sm font-semibold">{o.name}</legend>
+              <div className="flex flex-wrap gap-2">
+                {o.values.map((value) => {
+                  const state = valueState(product.variants, chosen, i, value)
+                  return (
+                    <label
+                      key={value}
+                      className={`relative flex min-h-11 min-w-12 cursor-pointer items-center justify-center rounded-full border px-4 text-sm font-semibold focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-ring ${
+                        chosen[i] === value ? 'border-text bg-text text-bg' : 'border-border-input hover:bg-subtle'
+                      } ${state === 'ok' ? '' : 'line-through decoration-1'} ${state !== 'ok' && chosen[i] !== value ? 'text-text-secondary' : ''}`}
+                    >
+                      <input type="radio" name={`option-${i}`} value={value} checked={chosen[i] === value} onChange={() => choose(i, value)} className="absolute inset-0 cursor-pointer opacity-0" />
+                      {value}
+                      {state === 'out' && <span className="sr-only">, sold out</span>}
+                    </label>
+                  )
+                })}
+              </div>
+            </fieldset>
+          ))}
 
           {message && <Alert tone={message.tone}>{message.text}</Alert>}
 
@@ -150,25 +211,25 @@ export function ProductPage() {
               <button
                 aria-label="Decrease quantity"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                disabled={quantity <= 1 || product.stock < 1}
+                disabled={quantity <= 1 || stock < 1}
                 className="h-11 w-11 rounded-l-full border border-border text-lg font-semibold hover:bg-bg disabled:opacity-50"
               >
                 -
               </button>
               <output aria-live="polite" className="flex h-11 w-14 items-center justify-center border-y border-border text-sm font-semibold">
-                {product.stock < 1 ? 0 : quantity}
+                {stock < 1 ? 0 : quantity}
               </output>
               <button
                 aria-label="Increase quantity"
                 onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
-                disabled={quantity >= maxQty || product.stock < 1}
+                disabled={quantity >= maxQty || stock < 1}
                 className="h-11 w-11 rounded-r-full border border-border text-lg font-semibold hover:bg-bg disabled:opacity-50"
               >
                 +
               </button>
             </div>
-            <Button className="h-12 flex-1 sm:flex-none sm:px-12" disabled={product.stock < 1 || addingId === product.id} onClick={() => void addToCart(product, quantity)}>
-              {product.stock < 1 ? 'Sold out' : addingId === product.id ? 'Adding...' : 'Add to cart'}
+            <Button className="h-12 flex-1 sm:flex-none sm:px-12" disabled={stock < 1 || addingId === product.id} onClick={() => void addToCart(product, quantity, variant ?? undefined)}>
+              {stock < 1 ? 'Sold out' : addingId === product.id ? 'Adding...' : 'Add to cart'}
             </Button>
           </div>
         </div>

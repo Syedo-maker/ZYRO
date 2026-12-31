@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
-import { Button } from '../ui/Button'
+import { Button, buttonStyles } from '../ui/Button'
 import { StarRating } from '../StarRating'
 import { PriceTag } from '../PriceTag'
 import type { Product } from '../../types/api'
 
 /**
  * A product in a grid: the picture, name, rating and price open the product page; "Add to cart"
- * is its own button next to the link (never nested inside it) so both work from the keyboard.
+ * is its own button next to the link (never nested inside it) so both work from the keyboard. A product
+ * with sizes or colours says "Choose options" instead.
  */
 export function ProductCard({
   product,
@@ -42,9 +43,16 @@ export function ProductCard({
         <PriceTag product={product} currency={currency} />
       </Link>
       <div className="pt-3">
-        <Button variant="secondary" className="h-11 w-full" disabled={soldOut || adding} onClick={() => onAdd(product)}>
-          {soldOut ? 'Sold out' : adding ? 'Adding...' : 'Add to cart'}
-        </Button>
+        {product.variants.length > 0 && !soldOut ? (
+          // Which one is a choice made on its page, where its price and picture show.
+          <Link to={`/store/${storeId}/products/${product.id}`} aria-label={`Choose options for ${product.title}`} className={buttonStyles({ variant: 'secondary', className: 'h-11 w-full' })}>
+            Choose options
+          </Link>
+        ) : (
+          <Button variant="secondary" className="h-11 w-full" disabled={soldOut || adding} onClick={() => onAdd(product)}>
+            {soldOut ? 'Sold out' : adding ? 'Adding...' : 'Add to cart'}
+          </Button>
+        )}
       </div>
     </li>
   )

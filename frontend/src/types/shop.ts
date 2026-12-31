@@ -7,6 +7,8 @@ export type ProductSort = 'relevance' | 'newest' | 'price_asc' | 'price_desc' | 
 export interface ProductQuery {
   q?: string
   category?: string
+  /** A collection's id. */
+  collection?: string
   minPrice?: number
   maxPrice?: number
   inStock?: boolean

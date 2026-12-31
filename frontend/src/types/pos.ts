@@ -20,6 +20,10 @@ export interface PosProduct {
   category: string
   image: string | null
   stock: number
+  /** The options it is sold in; empty for a product sold in one form. */
+  variants: { id: string; title: string; price: number; sku: string | null; image: string | null; stock: number }[]
+  /** The option a scanned code belongs to. */
+  variantId: string | null
 }
 
 export interface PosCustomer {
@@ -35,10 +39,16 @@ export interface ManualDiscount {
   reason?: string
 }
 
-export interface CartLine {
+/** What a sale asks the server for. */
+export interface SaleLineInput {
   productId: string
-  title: string
+  /** The product's own id when it has no options. */
+  variantId: string
   quantity: number
+}
+
+export interface CartLine extends SaleLineInput {
+  title: string
   /** Known when the item was added from search; a resumed held sale learns it from the quote. */
   unitPrice: number | null
   stock: number | null
@@ -48,13 +58,13 @@ export interface CartLine {
 export interface PosQuote {
   currency: string
   taxRate: number
-  lines: { productId: string; title: string; unitPrice: number; quantity: number; taxable: boolean; lineTotal: number }[]
+  lines: { productId: string; variantId: string; title: string; unitPrice: number; quantity: number; taxable: boolean; lineTotal: number }[]
   subtotal: number
   discountAmount: number
   discountPercent: number
   taxAmount: number
   total: number
-  shortages: { productId: string; requested: number; available: number }[]
+  shortages: { productId: string; variantId: string; requested: number; available: number }[]
 }
 
 export interface ShiftTotals {
@@ -124,7 +134,7 @@ export interface SaleListResponse {
 }
 
 export interface SaleInput {
-  items: { productId: string; quantity: number }[]
+  items: SaleLineInput[]
   discount?: ManualDiscount | null
   customerId?: string
   payments: { method: TenderMethod; amount: number; tendered?: number }[]
@@ -145,7 +155,7 @@ export interface HeldSale {
   customerName: string | null
   cashierName: string | null
   itemCount: number
-  items: { productId: string; title: string; quantity: number }[]
+  items: { productId: string; variantId: string; title: string; quantity: number }[]
   discount: ManualDiscount | null
   createdAt: string
 }

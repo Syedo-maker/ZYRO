@@ -1,5 +1,5 @@
 import { apiFetch } from './apiClient'
-import type { Product } from '../types/api'
+import type { Product, ShopCollection } from '../types/api'
 import type {
   AnalyticsSummary,
   CartRecoveryPerformance,
@@ -34,6 +34,8 @@ export const catalogApi = {
   suggest: (storeId: string, q: string) =>
     apiFetch<Suggestion[]>(`/stores/${storeId}/products/suggest${qs({ q })}`),
   categories: (storeId: string) => apiFetch<CategoryCount[]>(`/stores/${storeId}/products/categories`),
+  /** The shop's visible collections that have something in them. */
+  collections: (storeId: string) => apiFetch<ShopCollection[]>(`/stores/${storeId}/collections`),
   /** "Products like this one" (Phase 6); an empty list when the recommendation service has nothing or is unavailable. */
   recommendations: (storeId: string, productId: string, limit = 4) =>
     apiFetch<{ data: Product[] }>(`/stores/${storeId}/products/${productId}/recommendations${qs({ limit })}`),

@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { usePos } from '../../context/PosContext'
+import { saleItems, usePos } from '../../context/PosContext'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
@@ -60,7 +60,7 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
     setBusy(true)
     try {
       const sale = await posApi.createSale(storeId, {
-        items: cart.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+        items: saleItems(cart),
         discount,
         customerId: customer?.id,
         payments: rows.map((r) => ({

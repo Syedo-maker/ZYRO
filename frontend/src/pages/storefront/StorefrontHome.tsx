@@ -13,7 +13,7 @@ import { catalogApi } from '../../lib/shopApi'
 import { storefrontApi } from '../../lib/storefrontApi'
 import { visibleSections, type SectionId } from '../../lib/storeTheme'
 import { useAddToCart } from '../../lib/useAddToCart'
-import type { Product } from '../../types/api'
+import type { Product, ShopCollection } from '../../types/api'
 import type { CategoryCount, Review } from '../../types/shop'
 import { clampDescription, usePageMeta } from '../../lib/pageMeta'
 
@@ -39,6 +39,8 @@ export function StorefrontHome() {
   const viewedId = lastViewed(store.id)
   const sections = theme ? visibleSections(theme) : DEFAULT_SECTIONS
   const wantsReviews = sections.includes('reviews')
+  const wantsCollections = sections.includes('categories')
+  const [collections, setCollections] = useState<ShopCollection[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -62,6 +64,15 @@ export function StorefrontHome() {
       cancelled = true
     }
   }, [store.id, wantsReviews])
+
+  useEffect(() => {
+    if (!wantsCollections) return
+    let cancelled = false
+    catalogApi.collections(store.id).then((c) => !cancelled && setCollections(c)).catch(() => undefined) // the page is whole without them
+    return () => {
+      cancelled = true
+    }
+  }, [store.id, wantsCollections])
 
   const hero = (
     <section key="hero" aria-labelledby="home-heading" className={`brand-block grid items-center gap-8 overflow-hidden rounded-3xl p-6 sm:p-10 lg:min-h-[28rem] lg:p-14 ${theme?.bannerUrl ? 'md:grid-cols-2' : ''}`}>
@@ -99,6 +110,27 @@ export function StorefrontHome() {
       </ul>
     </section>
   )
+
+  const collectionList =
+    collections.length > 0 ? (
+      <section aria-labelledby="col-heading" className="flex flex-col gap-4">
+        <h2 id="col-heading" className="font-serif text-4xl leading-none tracking-tight">
+          Collections
+        </h2>
+        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {collections.slice(0, 6).map((c) => (
+            <li key={c.id}>
+              <Link to={`/store/${store.id}/products?collection=${c.id}`} className="group flex h-full flex-col gap-3 rounded-2xl">
+                <span className="block aspect-[4/3] overflow-hidden rounded-2xl bg-surface">
+                  {c.image && <img src={c.image} alt="" loading="lazy" className="h-full w-full object-cover" />}
+                </span>
+                <span className="font-serif text-3xl leading-none tracking-tight group-hover:text-brand-ink">{c.title}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ) : null
 
   const categoryList =
     categories.length > 0 ? (
@@ -161,7 +193,7 @@ export function StorefrontHome() {
     </section>
   ) : null
 
-  const blocks: Record<SectionId, React.ReactNode> = { hero, featured, categories: categoryList, reviews: reviewList, about }
+  const blocks: Record<SectionId, React.ReactNode> = { hero, featured, categories: <>{collectionList}{categoryList}</>, reviews: reviewList, about }
 
   return (
     <div className="flex flex-col gap-16">

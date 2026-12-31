@@ -47,7 +47,14 @@ export interface Product {
   discountPercent: number | null
   /** The sale price under its name from before the three prices. Prefer salePrice. */
   price: number
+  /** Units the shop can send now, of all its options together. */
   stock: number
+  status: ProductStatus
+  /** What the shopper chooses between; empty for a product sold in one form. */
+  options: ProductOption[]
+  variants: ProductVariant[]
+  /** The options have different prices, and the product's own is the lowest: show "From". */
+  priceVaries: boolean
   sku?: string | null
   taxable?: boolean
   /** The store's category; null only for a product listed before categories existed and not yet migrated. */
@@ -65,6 +72,37 @@ export interface Product {
   aiDescriptionStatus: 'draft' | 'published' | null
 }
 
+/** Only an active product is shown to shoppers and at the register. */
+export type ProductStatus = 'active' | 'draft' | 'archived'
+
+export interface ProductOption {
+  name: string
+  values: string[]
+}
+
+/** One combination that is sold, such as "Red, L". */
+export interface ProductVariant {
+  id: string
+  title: string
+  /** One value for each option, in the options' order. */
+  values: string[]
+  actualPrice: number
+  salePrice: number
+  sku: string | null
+  /** One of the product's pictures. */
+  image: string | null
+  stock: number
+}
+
+/** A product as the shop's own team sees it. */
+export interface OwnerProduct extends Omit<Product, 'variants'> {
+  variants: (ProductVariant & { costPrice: number | null; stockElsewhere: number })[]
+  costPrice: number | null
+  /** Units at the shop's other locations. */
+  stockElsewhere: number
+  updatedAt: string
+}
+
 export interface ProductInput {
   title: string
   description?: string
@@ -74,9 +112,16 @@ export interface ProductInput {
   discountType: 'amount' | 'percent' | null
   /** At least 0 and less than the MRP (or under 100%); the selling price must stay above zero. */
   discountValue: number | null
-  stock: number
-  /** Scanned at the register; unique per store. */
-  sku?: string
+  /** Left out: unchanged. */
+  stock?: number
+  status?: ProductStatus
+  /** Two empty lists for a product sold in one form. */
+  options?: ProductOption[]
+  variants?: { id?: string; values: string[]; actualPrice: number; sku: string | null; costPrice: number | null; image?: string; stock?: number }[]
+  /** What it costs the shop; null for not known. */
+  costPrice?: number | null
+  /** Scanned at the register; unique per store. Null removes it. */
+  sku?: string | null
   taxable?: boolean
   /** One of the store's active categories, chosen from the dropdown; never typed. */
   categoryId: string
@@ -105,4 +150,39 @@ export interface PaginationInfo {
 export interface ProductListResponse {
   data: Product[]
   pagination: PaginationInfo
+}
+
+export type CollectionField = 'category' | 'tag' | 'title' | 'price_below' | 'price_above' | 'discounted'
+
+/** Products grouped for shoppers. */
+export interface ShopCollection {
+  id: string
+  title: string
+  description: string
+  image: string | null
+  productCount: number
+}
+
+/** A collection as the shop's team sees it: with how it is put together. */
+export interface OwnerCollection extends ShopCollection {
+  /** Its own picture; `image` falls back to a product's. */
+  ownImage: string | null
+  kind: 'chosen' | 'rules'
+  productIds: string[]
+  /** The chosen products; only when one collection is asked for. */
+  products?: { id: string; title: string; image: string | null }[]
+  match: 'all' | 'any'
+  rules: { field: CollectionField; value: string | null }[]
+  visible: boolean
+}
+
+export interface CollectionInput {
+  title: string
+  description: string
+  image: string | null
+  kind: 'chosen' | 'rules'
+  productIds: string[]
+  match: 'all' | 'any'
+  rules: { field: CollectionField; value: string | null }[]
+  visible: boolean
 }

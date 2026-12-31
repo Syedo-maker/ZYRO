@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { usePos } from '../../context/PosContext'
+import { saleItems, usePos } from '../../context/PosContext'
 import { Alert } from '../../components/ui/Alert'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
@@ -13,6 +13,7 @@ import { DiscountDialog } from './DiscountDialog'
 import { HeldSalesDialog } from './HeldSalesDialog'
 import { PaymentDialog } from './PaymentDialog'
 import { SaleCompleteDialog } from './SaleCompleteDialog'
+import { VariantDialog } from './VariantDialog'
 import { OpenShiftCard } from './ShiftPanels'
 
 type Dialogs = 'none' | 'discount' | 'customer' | 'held' | 'payment'
@@ -31,6 +32,8 @@ function Register() {
   const [dialog, setDialog] = useState<Dialogs>('none')
   const [completed, setCompleted] = useState<Sale | null>(null)
   const [heldCount, setHeldCount] = useState(0)
+  /** A product with options, while the cashier says which one. */
+  const [choosing, setChoosing] = useState<PosProduct | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   // Bumped after each sale so the product grid reloads with the new stock levels.
   const [gridVersion, setGridVersion] = useState(0)
@@ -65,8 +68,10 @@ function Register() {
         searchRef={searchRef}
         notice={notice}
         onAdd={(p) => {
-          addProduct(p)
-          setNotice(`Added ${p.title}`)
+          const scanned = p.variants.find((v) => v.id === p.variantId)
+          if (p.variants.length > 0 && !scanned) return setChoosing(p)
+          addProduct(p, scanned?.id)
+          setNotice(`Added ${scanned ? `${p.title} (${scanned.title})` : p.title}`)
         }}
         onNotice={setNotice}
       />
@@ -100,11 +105,11 @@ function Register() {
           ) : (
             <ul className="divide-y divide-border">
               {cart.map((line) => {
-                const priced = quote?.lines.find((l) => l.productId === line.productId)
+                const priced = quote?.lines.find((l) => l.variantId === line.variantId)
                 const unit = priced?.unitPrice ?? line.unitPrice
-                const short = quote?.shortages.find((s) => s.productId === line.productId)
+                const short = quote?.shortages.find((s) => s.variantId === line.variantId)
                 return (
-                  <li key={line.productId} className="py-3 flex flex-col gap-2">
+                  <li key={line.variantId} className="py-3 flex flex-col gap-2">
                     <div className="flex justify-between gap-3">
                       <span className="text-sm font-semibold">{line.title}</span>
                       <span className="text-sm font-semibold tabular-nums">{priced ? money(priced.lineTotal) : unit !== null ? money(unit * line.quantity) : '...'}</span>
@@ -113,7 +118,7 @@ function Register() {
                       <div className="flex items-center gap-1" role="group" aria-label={`Quantity of ${line.title}`}>
                         <button
                           aria-label={`Decrease ${line.title}`}
-                          onClick={() => setQuantity(line.productId, line.quantity - 1)}
+                          onClick={() => setQuantity(line.variantId, line.quantity - 1)}
                           className="h-10 w-10 rounded-control border border-border text-lg font-semibold hover:bg-bg"
                         >
                           -
@@ -123,14 +128,14 @@ function Register() {
                         </span>
                         <button
                           aria-label={`Increase ${line.title}`}
-                          onClick={() => setQuantity(line.productId, line.quantity + 1)}
+                          onClick={() => setQuantity(line.variantId, line.quantity + 1)}
                           className="h-10 w-10 rounded-control border border-border text-lg font-semibold hover:bg-bg"
                         >
                           +
                         </button>
                       </div>
                       <span className="text-xs text-text-secondary">{unit !== null ? `${money(unit)} each` : ''}</span>
-                      <button onClick={() => removeLine(line.productId)} className="text-xs font-semibold text-danger" aria-label={`Remove ${line.title}`}>
+                      <button onClick={() => removeLine(line.variantId)} className="text-xs font-semibold text-danger" aria-label={`Remove ${line.title}`}>
                         Remove
                       </button>
                     </div>
@@ -198,7 +203,7 @@ function Register() {
               onClick={async () => {
                 try {
                   await posApi.holdSale(storeId, {
-                    items: cart.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+                    items: saleItems(cart),
                     discount,
                     customerId: customer?.id,
                     label: customer?.name ?? undefined,
@@ -221,6 +226,22 @@ function Register() {
         </div>
       </aside>
 
+      {choosing && (
+        <VariantDialog
+          product={choosing}
+          money={money}
+          onClose={() => {
+            setChoosing(null)
+            refocus()
+          }}
+          onChoose={(v) => {
+            addProduct(choosing, v.id)
+            setNotice(`Added ${choosing.title} (${v.title})`)
+            setChoosing(null)
+            refocus()
+          }}
+        />
+      )}
       {dialog === 'discount' && <DiscountDialog onClose={closeDialog} />}
       {dialog === 'customer' && <CustomerDialog onClose={closeDialog} />}
       {dialog === 'held' && <HeldSalesDialog onClose={closeDialog} onChanged={refreshHeld} />}
@@ -304,14 +325,19 @@ function ProductPane({
     try {
       const exact = await posApi.searchProducts(storeId, { code })
       if (exact.length === 1) {
-        if (exact[0].stock < 1) {
-          onNotice(`${exact[0].title} is out of stock`)
+        const v = exact[0].variants.find((x) => x.id === exact[0].variantId)
+        if ((v ?? exact[0]).stock < 1) {
+          onNotice(`${exact[0].title}${v ? ` (${v.title})` : ''} is out of stock`)
         } else {
           onAdd(exact[0])
           setText('')
         }
-      } else if (products.length === 1 && products[0].stock > 0) {
-        onAdd(products[0])
+        return
+      }
+      // Looked up again: the products on screen may still be those of the search before this one.
+      const named = await posApi.searchProducts(storeId, { q: code })
+      if (named.length === 1 && named[0].stock > 0) {
+        onAdd(named[0])
         setText('')
       } else {
         onNotice(`No product with the code "${code}"`)
@@ -373,7 +399,7 @@ function ProductPane({
                     <span aria-hidden="true" className="h-28 w-full rounded-xl bg-bg mb-1" />
                   )}
                   <span className="text-sm font-semibold leading-tight">{p.title}</span>
-                  <span className="text-sm tabular-nums">{money(p.price)}</span>
+                  <span className="text-sm tabular-nums">{p.variants.some((v) => v.price !== p.price) && 'From '}{money(p.price)}</span>
                   <span className={`text-xs font-medium ${out ? 'text-danger' : p.stock <= 5 ? 'text-warning' : 'text-text-secondary'}`}>
                     {out ? 'Out of stock' : `${p.stock} in stock`}
                   </span>

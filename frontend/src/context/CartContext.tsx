@@ -9,9 +9,10 @@ interface CartContextValue {
   isLoading: boolean
   itemCount: number
   reload: () => Promise<void>
-  add: (productId: string, quantity?: number) => Promise<void>
-  setQuantity: (productId: string, quantity: number) => Promise<void>
-  remove: (productId: string) => Promise<void>
+  add: (item: { productId: string; variantId?: string }, quantity?: number) => Promise<void>
+  /** By the line's own id: one product can be there in two sizes. */
+  setQuantity: (itemId: string, quantity: number) => Promise<void>
+  remove: (itemId: string) => Promise<void>
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -52,9 +53,9 @@ export function CartProvider({ storeId, children }: { storeId: string; children:
       itemCount: cart?.items.reduce((sum, item) => sum + item.quantity, 0) ?? 0,
       reload,
       // Mutations return the updated cart, so there is no second request to refetch it.
-      add: async (productId, quantity = 1) => setCart(await cartApi.add(storeId, productId, quantity)),
-      setQuantity: async (productId, quantity) => setCart(await cartApi.setQuantity(storeId, productId, quantity)),
-      remove: async (productId) => setCart(await cartApi.remove(storeId, productId)),
+      add: async (item, quantity = 1) => setCart(await cartApi.add(storeId, item, quantity)),
+      setQuantity: async (itemId, quantity) => setCart(await cartApi.setQuantity(storeId, itemId, quantity)),
+      remove: async (itemId) => setCart(await cartApi.remove(storeId, itemId)),
     }),
     [cart, isLoading, reload, storeId]
   )

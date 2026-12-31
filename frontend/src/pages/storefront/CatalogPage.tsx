@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
 import { ShopBackLink } from '../../components/nav/ShopBackLink'
 import { useShopBack } from '../../components/nav/useShopBack'
 import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
@@ -11,7 +11,7 @@ import { ProductGridSkeleton } from '../../components/storefront/ProductGridSkel
 import { errorMessage } from '../../lib/ordersApi'
 import { catalogApi } from '../../lib/shopApi'
 import { useAddToCart } from '../../lib/useAddToCart'
-import type { Product } from '../../types/api'
+import type { Product, ShopCollection } from '../../types/api'
 import type { SearchInterpretation } from '../../types/shop'
 import { SearchNote } from './SearchNote'
 import type { CategoryCount, ProductSort } from '../../types/shop'
@@ -27,8 +27,30 @@ const SORT_LABELS: Record<ProductSort, string> = {
   title: 'Name: A to Z',
 }
 
+/** One choice of several, with how many products each has. */
+function FilterList({ title, items, chosen, onChoose }: { title: string; items: { key: string; label: string; count: number }[]; chosen: string; onChoose: (key: string | null) => void }) {
+  const id = useId()
+  const style = (on: boolean) => `flex w-full justify-between gap-2 rounded-full px-3.5 py-2 text-left text-sm ${on ? 'bg-text font-semibold text-bg' : 'hover:bg-bg'}`
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="mb-2 text-sm font-medium">{title}</h2>
+      <ul className="flex flex-col gap-1">
+        <li><button onClick={() => onChoose(null)} aria-pressed={!chosen} className={style(!chosen)}>All</button></li>
+        {items.map((c) => (
+          <li key={c.key}>
+            <button onClick={() => onChoose(c.key)} aria-pressed={chosen === c.key} className={style(chosen === c.key)}>
+              <span>{c.label}</span>
+              <span className="tabular-nums">{c.count}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 /**
- * Browse and search. Everything the shopper chooses (search words, category, price, in stock,
+ * Browse and search. Everything the shopper chooses (search words, collection, category, price, in stock,
  * sort, page) lives in the address, so a result page can be bookmarked, shared and reached with
  * the back button.
  */
@@ -36,7 +58,6 @@ export function CatalogPage() {
   const store = useStore()
   // The breadcrumb's "Shop home" is this page's parent in the route map.
   const crumbHome = useShopBack()?.to ?? '/shop'
-  usePageMeta({ title: `All products | ${store.name}`, description: `Browse every product at ${store.name}.` })
   const { categories } = useOutletContext<{ categories: CategoryCount[] }>()
   const [params, setParams] = useSearchParams()
   const { addingId, message, addToCart } = useAddToCart()
@@ -48,12 +69,23 @@ export function CatalogPage() {
   const q = params.get('q') ?? ''
   const exact = params.get('exact') === '1'
   const category = params.get('category') ?? ''
+  const collectionId = params.get('collection') ?? ''
+  const [collections, setCollections] = useState<ShopCollection[]>([])
+  const collection = collections.find((c) => c.id === collectionId)
   const minPrice = params.get('minPrice') ?? ''
   const maxPrice = params.get('maxPrice') ?? ''
   const inStock = params.get('inStock') === 'true'
-  const sort = (params.get('sort') as ProductSort | null) ?? (q ? 'relevance' : 'newest')
+  const sort = (params.get('sort') as ProductSort | null) ?? (q || collectionId ? 'relevance' : 'newest')
   const page = Math.max(1, Number(params.get('page')) || 1)
-  const filtered = Boolean(category || minPrice || maxPrice || inStock)
+  const filtered = Boolean(category || collectionId || minPrice || maxPrice || inStock)
+
+  useEffect(() => {
+    let cancelled = false
+    catalogApi.collections(store.id).then((c) => !cancelled && setCollections(c)).catch(() => undefined) // browsing works without them
+    return () => {
+      cancelled = true
+    }
+  }, [store.id])
 
   const key = params.toString()
   useEffect(() => {
@@ -64,6 +96,7 @@ export function CatalogPage() {
       .list(store.id, {
         q: q || undefined,
         category: category || undefined,
+        collection: collectionId || undefined,
         minPrice: minPrice ? Number(minPrice) : undefined,
         maxPrice: maxPrice ? Number(maxPrice) : undefined,
         inStock,
@@ -112,9 +145,14 @@ export function CatalogPage() {
     [params, store.id]
   )
 
-  const heading = q ? `Results for "${q}"` : category || 'All products'
+  const heading = q ? `Results for "${q}"` : collection?.title || category || 'All products'
+  usePageMeta({
+    title: `${q ? 'Search' : heading} | ${store.name}`,
+    description: collection?.description || (category ? `${category} at ${store.name}.` : `Browse every product at ${store.name}.`),
+    image: collection?.image ?? undefined,
+  })
   const pageCount = result ? Math.ceil(result.total / PAGE_SIZE) : 0
-  const sorts = (q ? ['relevance', 'newest', 'price_asc', 'price_desc', 'title'] : ['newest', 'price_asc', 'price_desc', 'title']) as ProductSort[]
+  const sorts = (q || collectionId ? ['relevance', 'newest', 'price_asc', 'price_desc', 'title'] : ['newest', 'price_asc', 'price_desc', 'title']) as ProductSort[]
 
   return (
     <div className="flex flex-col gap-6">
@@ -125,12 +163,13 @@ export function CatalogPage() {
           Shop home
         </Link>
         <span aria-hidden="true"> / </span>
-        <span>{category || (q ? 'Search' : 'All products')}</span>
+        <span>{q ? 'Search' : heading}</span>
       </nav>
 
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="title">{heading}</h1>
+          {collection?.description && !q && <p className="mt-3 max-w-prose whitespace-pre-line text-text-secondary">{collection.description}</p>}
           <p className="mt-1 text-sm text-text-secondary" role="status" aria-live="polite">
             {result ? `${result.total} ${result.total === 1 ? 'result' : 'results'}` : 'Loading...'}
           </p>
@@ -147,7 +186,7 @@ export function CatalogPage() {
           >
             {sorts.map((s) => (
               <option key={s} value={s}>
-                {SORT_LABELS[s]}
+                {s === 'relevance' && !q ? 'Featured' : SORT_LABELS[s]}
               </option>
             ))}
           </select>
@@ -158,35 +197,11 @@ export function CatalogPage() {
         <details className="rounded-2xl border border-border bg-surface lg:w-60 lg:shrink-0 lg:[&>summary]:hidden" open={typeof window !== 'undefined' && window.innerWidth >= 1024}>
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Filters{filtered ? ' (active)' : ''}</summary>
           <div className="flex flex-col gap-6 px-4 pb-4 pt-1 lg:pt-4">
+            {collections.length > 0 && (
+              <FilterList title="Collection" items={collections.map((c) => ({ key: c.id, label: c.title, count: c.productCount }))} chosen={collectionId} onChoose={(id) => update({ collection: id })} />
+            )}
             {categories.length > 0 && (
-              <section aria-labelledby="filter-cat">
-                <h2 id="filter-cat" className="mb-2 text-sm font-medium">
-                  Category
-                </h2>
-                <ul className="flex flex-col gap-1">
-                  <li>
-                    <button
-                      onClick={() => update({ category: null })}
-                      aria-pressed={!category}
-                      className={`w-full rounded-full px-3.5 py-2 text-left text-sm ${!category ? 'bg-text font-semibold text-bg' : 'hover:bg-bg'}`}
-                    >
-                      All
-                    </button>
-                  </li>
-                  {categories.map((c) => (
-                    <li key={c.name}>
-                      <button
-                        onClick={() => update({ category: c.name })}
-                        aria-pressed={category === c.name}
-                        className={`flex w-full justify-between gap-2 rounded-full px-3.5 py-2 text-left text-sm ${category === c.name ? 'bg-text font-semibold text-bg' : 'hover:bg-bg'}`}
-                      >
-                        <span>{c.name}</span>
-                        <span className="tabular-nums">{c.count}</span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
+              <FilterList title="Category" items={categories.map((c) => ({ key: c.name, label: c.name, count: c.count }))} chosen={category} onChoose={(name) => update({ category: name })} />
             )}
 
             <form key={`${minPrice}|${maxPrice}|${inStock}`} onSubmit={applyPrice} className="flex flex-col gap-3" aria-label="Price and availability">

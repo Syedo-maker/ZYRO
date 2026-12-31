@@ -170,9 +170,9 @@ export function AiToolsPanel({ storeId, productId, onApplyDescription, onApplyCa
   if (!loaded) return <p className="text-xs text-text-muted">Loading AI tools…</p>
 
   return (
-    <div className="flex flex-col gap-5 rounded-control border border-border bg-bg p-4">
+    <div className="flex flex-col gap-5 rounded-2xl border border-border bg-surface p-5">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-sm font-bold">AI tools</h2>
+        <h2 className="text-lg font-bold tracking-tight">AI tools</h2>
         <QuotaLine usage={usage} />
       </div>
       {error && <Alert>{error}</Alert>}

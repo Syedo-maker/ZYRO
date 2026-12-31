@@ -40,7 +40,7 @@ export interface DraftInput {
   email?: string | null
   phone?: string | null
   address?: { line1: string; line2: string; city: string; state: string; postalCode: string; country: string } | null
-  items: { productId: string; quantity: number }[]
+  items: { productId: string; variantId?: string | null; quantity: number }[]
   shippingAmount: number
   discountAmount: number
   discountReason?: string | null
@@ -54,7 +54,7 @@ export interface DraftOrder extends Omit<DraftInput, 'address' | 'items' | 'tags
   orderId: string | null
   address: Partial<ShippingAddress> | null
   /** Priced as they would sell now; `title` is null for a product that was deleted. */
-  items: { productId: string; quantity: number; title: string | null; image: string | null; unitPrice: number; stock: number; available: boolean; lineTotal: number }[]
+  items: { productId: string; variantId: string; quantity: number; title: string | null; image: string | null; unitPrice: number; stock: number; available: boolean; lineTotal: number }[]
   tags: string[]
   subtotal: number
   taxAmount: number

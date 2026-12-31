@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { PageHeader } from '../../components/page/PageHeader'
 import { Alert } from '../../components/ui/Alert'
-import { Button } from '../../components/ui/Button'
+import { Button, buttonStyles } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { Spinner } from '../../components/ui/Spinner'
 import { useToast } from '../../components/ui/useToast'
 import { errorMessage } from '../../lib/ordersApi'
 import type { ScoutPrefill } from '../../lib/productScoutApi'
-import { productsApi } from '../../lib/productsApi'
+import { ownerCatalogApi, productsApi } from '../../lib/productsApi'
 import { storefrontApi } from '../../lib/storefrontApi'
-import type { Product, ProductInput } from '../../types/api'
+import type { OwnerProduct, ProductInput } from '../../types/api'
 import { NeedsPermission } from './NeedsPermission'
 import { ProductForm } from './ProductForm'
 
@@ -27,7 +27,7 @@ function ProductFormContent() {
   const state = location.state as { fromList?: boolean; scoutPrefill?: ScoutPrefill } | null
   const [currency, setCurrency] = useState<string | null>(null)
   /** Undefined while loading; null when this store has no such product. */
-  const [product, setProduct] = useState<Product | null | undefined>(undefined)
+  const [product, setProduct] = useState<OwnerProduct | null | undefined>(undefined)
   const [deleting, setDeleting] = useState<'no' | 'ask' | 'busy'>('no')
   const [error, setError] = useState<string | null>(null)
 
@@ -41,7 +41,7 @@ function ProductFormContent() {
     setProduct(undefined)
     if (!productId || !storeId) return
     let current = true
-    productsApi
+    ownerCatalogApi
       .get(storeId, productId)
       .then((p) => current && setProduct(p))
       .catch(() => current && setProduct(null))
@@ -93,26 +93,25 @@ function ProductFormContent() {
   if (!currency || (productId && !product)) return <div className="flex justify-center py-16"><Spinner label="Loading product" /></div>
 
   return (
-    <div className="flex max-w-3xl flex-col gap-5">
+    <div className="flex flex-col gap-5">
       <PageHeader title={product ? `Edit ${product.title}` : 'Add product'}>
+        {product?.status === 'active' && <Link to={`/store/${storeId}/products/${product.id}`} className={buttonStyles({ variant: 'secondary' })}>View in shop</Link>}
         {product && <Button variant="danger" onClick={() => setDeleting('ask')}>Delete product</Button>}
       </PageHeader>
       {error && <Alert>{error}</Alert>}
-      <div className="rounded-2xl border border-border bg-surface p-4 sm:p-6">
-        <ProductForm
-          key={product ? product.id : `new-${state?.scoutPrefill?.id ?? ''}`}
-          storeId={storeId}
-          currency={currency}
-          initial={product ?? undefined}
-          prefill={product ? undefined : state?.scoutPrefill}
-          onSubmit={save}
-          onCancel={close}
-        />
-      </div>
+      <ProductForm
+        key={product ? product.id : `new-${state?.scoutPrefill?.id ?? ''}`}
+        storeId={storeId}
+        currency={currency}
+        initial={product ?? undefined}
+        prefill={product ? undefined : state?.scoutPrefill}
+        onSubmit={save}
+        onCancel={close}
+      />
       {product && (
         <Dialog open={deleting !== 'no'} onClose={() => setDeleting('no')} title={`Delete "${product.title}"?`}>
           <div className="flex flex-col gap-5">
-            <p className="text-text-secondary">Shoppers can no longer buy it. Past orders keep it. This cannot be undone.</p>
+            <p className="text-text-secondary">Past orders keep it, but this cannot be undone. To take it off sale for now, archive it instead.</p>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" onClick={() => setDeleting('no')} disabled={deleting === 'busy'}>Keep product</Button>
               <Button variant="danger" onClick={() => void remove()} loading={deleting === 'busy'}>Delete</Button>

@@ -7,7 +7,7 @@ export interface StoreToDo {
   cashToCollect: number
   returnsToAnswer: number
   products: number
-  lowStock: { total: number; items: { productId: string; title: string; quantity: number; daysOfSupply: number | null }[] }
+  lowStock: { total: number; items: { productId: string; variantId: string; title: string; quantity: number; daysOfSupply: number | null }[] }
 }
 
 export const todoApi = {

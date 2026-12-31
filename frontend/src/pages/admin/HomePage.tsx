@@ -8,7 +8,7 @@ import { LoadError } from '../../components/ui/RequestStates'
 import { Spinner } from '../../components/ui/Spinner'
 import { formatMoney } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
-import { can } from '../../lib/permissions'
+import { can, MAY_STOCK } from '../../lib/permissions'
 import { salesWindows } from '../../lib/salesPeriod'
 import { analyticsApi } from '../../lib/shopApi'
 import { todoApi, type StoreToDo } from '../../lib/todoApi'
@@ -100,7 +100,7 @@ function HomeContent() {
         )}
       </Panel>
 
-        <Panel title="Running out">
+        <Panel title="Running out" action={can(activeStore, MAY_STOCK) && <Link to="/admin/stock" className={LINK}>See stock</Link>}>
           {!todo ? (
             <Spinner label="Loading your stock" />
           ) : todo.lowStock.total === 0 ? (
@@ -119,7 +119,7 @@ function HomeContent() {
                   )
                   const box = 'flex min-h-12 items-center gap-3 px-5'
                   return (
-                    <li key={i.productId} className="border-b border-border">
+                    <li key={i.variantId} className="border-b border-border">
                       {mayEdit ? (
                         <Link to={`/admin/products/${i.productId}/edit`} className={`${box} -outline-offset-2 hover:bg-subtle`}>
                           {row}

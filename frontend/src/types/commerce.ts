@@ -12,8 +12,12 @@ export interface StoreProfile extends Store {
 }
 
 export interface CartItem {
+  /** The line: the product, or the product with the option chosen. */
   id: string
   productId: string
+  variantId: string
+  variantTitle: string | null
+  /** With the option: "Cotton shirt (Red, L)". */
   title: string
   imageUrl: string | null
   quantity: number
