@@ -9,16 +9,7 @@ import { Spinner } from '../../components/ui/Spinner'
 import { formatDate, formatMoney } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
 import { unavailableReason } from '../../lib/planButtons'
-import { planPaymentsApi, priceLabel, type OwnerPlanRequest, type PlanPaymentOverview } from '../../lib/planPaymentsApi'
-
-const STATUS: Record<OwnerPlanRequest['status'], { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
-  awaiting_proof: { label: 'Waiting for your payment', tone: 'neutral' },
-  pending: { label: 'Being reviewed', tone: 'warning' },
-  approved: { label: 'Approved', tone: 'success' },
-  rejected: { label: 'Rejected', tone: 'danger' },
-  revoked: { label: 'Ended', tone: 'danger' },
-  cancelled: { label: 'Cancelled', tone: 'neutral' },
-}
+import { planPaymentsApi, priceLabel, type PlanPaymentOverview } from '../../lib/planPaymentsApi'
 
 /**
  * Upgrade to Pro by bank or wallet transfer (Pro plan payments, 2026-11). The owner sees the price in
@@ -191,23 +182,6 @@ export function UpgradeProPage() {
               </p>
             </div>
           )}
-        </section>
-      )}
-
-      {data.history.length > 0 && (
-        <section aria-label="Past payments" className="rounded-2xl border border-border bg-surface p-5">
-          <h2 className="mb-3 font-display text-lg font-bold">Past payments</h2>
-          <ul className="flex flex-col gap-2 text-sm">
-            {data.history.map((r) => (
-              <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border pb-2 last:border-0">
-                <span className="font-mono">{r.referenceCode}</span>
-                <span>{priceLabel(r.amountMinor, r.currency, formatMoney)}</span>
-                <Badge tone={STATUS[r.status].tone}>{STATUS[r.status].label}</Badge>
-                {r.periodEnd && r.status === 'approved' && <span className="text-text-secondary">until {formatDate(r.periodEnd)}</span>}
-                {r.reason && <span className="w-full text-text-secondary">Reason: {r.reason}</span>}
-              </li>
-            ))}
-          </ul>
         </section>
       )}
     </div>

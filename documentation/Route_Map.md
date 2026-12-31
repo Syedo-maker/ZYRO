@@ -97,6 +97,7 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | `/admin/reviews` | Reviews | None: it is in the sidebar, where Home is too |
 | `/admin/team` | Team | None: it is in the sidebar, where Home is too |
 | `/admin/billing` | Plan and billing | None: it is in the sidebar, where Home is too |
+| `/admin/billing/receipts/:id` | Receipt | "Back to plan and billing" (/admin/billing) |
 | `/admin/payments` | Payments | None: it is in the sidebar, where Home is too |
 | `/admin/voice-notes` | Voice notes | None: it is in the sidebar, where Home is too |
 | `/admin/account` | Your account | None: it is in the sidebar, where Home is too |

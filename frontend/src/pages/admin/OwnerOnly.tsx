@@ -10,7 +10,7 @@ export function OwnerOnly({ title, children }: { title: string; children: (shop:
   const { activeStore } = useAuth()
   return (
     <div className="flex max-w-3xl flex-col gap-5">
-      <PageHeader title={title} />
+      <div className="print:hidden"><PageHeader title={title} /></div>
       {!activeStore ? (
         <p className="text-sm text-text-secondary">Create a shop first.</p>
       ) : activeStore.role !== 'owner' ? (

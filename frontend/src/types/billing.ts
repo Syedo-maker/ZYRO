@@ -46,6 +46,8 @@ export interface BillingOverview {
     lapsedFrom: string | null
     paidUntil: string | null
     canManageSubscription: boolean
+    /** By itself, through Stripe. A plan paid by transfer ends on its last day. */
+    renews: boolean
   }
   limits: PlanInfo
   usage: {

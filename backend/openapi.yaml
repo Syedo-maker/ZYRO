@@ -8681,7 +8681,7 @@ components:
           properties:
             plan:
               type: object
-              required: [tier, name, status, lapsedFrom, paidUntil, canManageSubscription]
+              required: [tier, name, status, lapsedFrom, paidUntil, canManageSubscription, renews]
               properties:
                 tier: { type: string, enum: [FREE, PRO, BUSINESS], description: "The plan the store can use right now." }
                 name: { type: string }
@@ -8689,6 +8689,7 @@ components:
                 lapsedFrom: { type: [string, "null"], description: "The paid plan that ended, when the store is back on Free." }
                 paidUntil: { type: [string, "null"], format: date-time,  }
                 canManageSubscription: { type: boolean }
+                renews: { type: boolean, description: "By itself, through Stripe. A plan paid by transfer ends on its last day." }
             limits: { $ref: "#/components/schemas/PlanInfo" }
             usage:
               type: object

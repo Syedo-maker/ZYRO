@@ -2,15 +2,16 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { Alert } from '../../components/ui/Alert'
-import { PageHeader } from '../../components/page/PageHeader'
+import { PageHeader, Panel } from '../../components/page/PageHeader'
 import { Badge } from '../../components/ui/Badge'
 import { Button, buttonStyles } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
+import { PlanPaymentList } from '../../components/billing/PlanPaymentList'
 import { UsageBar } from '../../components/billing/UsageBar'
 import { billingApi, formatPlanPrice } from '../../lib/billingApi'
 import { formatDate } from '../../lib/format'
 import { errorMessage } from '../../lib/ordersApi'
-import { planPaymentsApi } from '../../lib/planPaymentsApi'
+import { planPaymentsApi, type OwnerPlanRequest } from '../../lib/planPaymentsApi'
 import { packButton, planButton, type PlanButton } from '../../lib/planButtons'
 import type { BillingOverview, PlanInfo } from '../../types/billing'
 
@@ -87,11 +88,16 @@ export function BillingPage() {
   const startTopUp = useRef<number | null>(null)
   // Paying for Pro by bank or wallet transfer, approved by a person (Pro plan payments), when it is set up.
   const [transfer, setTransfer] = useState(false)
+  const [paid, setPaid] = useState<OwnerPlanRequest[]>([])
   useEffect(() => {
     if (!storeId || !isOwner) return
     let cancelled = false
     planPaymentsApi.overview(storeId).then(
-      (o) => !cancelled && setTransfer(o.configured),
+      (o) => {
+        if (cancelled) return
+        setTransfer(o.configured)
+        setPaid(o.history)
+      },
       () => undefined,
     )
     return () => {
@@ -185,10 +191,10 @@ export function BillingPage() {
       {notice && <Alert tone={notice.tone === 'error' ? 'error' : notice.tone}>{notice.text}</Alert>}
       {!billingConfigured && transfer && (
         <Alert tone="info">
-          Card payments are not set up on this server, but you can pay for Pro by bank or wallet transfer. <Link to="/admin/upgrade" className="underline underline-offset-4">Upgrade to Pro</Link>
+          You can pay for Pro by bank or wallet transfer. <Link to="/admin/upgrade" className="underline underline-offset-4">Upgrade to Pro</Link>
         </Alert>
       )}
-      {!billingConfigured && !transfer && <Alert tone="info">Plan upgrades and AI packs will be available soon. Payments are not set up yet. You can still see what each plan includes.</Alert>}
+      {!billingConfigured && !transfer && <Alert tone="info">Paid plans and AI packs are coming soon.</Alert>}
 
       <section aria-label="Your plan" className="rounded-2xl border border-border bg-surface p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -204,11 +210,10 @@ export function BillingPage() {
         </div>
         {plan.paidUntil && !onFree && (
           <p className="mb-4 text-sm text-text-secondary">
-            {plan.status === 'grace' ? 'Your last payment period ended ' : 'Paid until '}
-            {formatDate(plan.paidUntil)}. It renews automatically unless you cancel in Manage subscription.
+            {plan.renews ? (plan.status === 'grace' ? 'It was due to renew on' : 'Renews on') : plan.status === 'grace' ? 'Ended on' : 'Ends on'} {formatDate(plan.paidUntil)}.
           </p>
         )}
-        {transfer && !billingConfigured && plan.tier === 'PRO' && (
+        {transfer && !plan.renews && plan.tier === 'PRO' && (
           <p className="mb-4 text-sm">
             <Link to="/admin/upgrade" className="font-semibold underline underline-offset-4">
               Renew Pro by transfer
@@ -262,6 +267,8 @@ export function BillingPage() {
           })}
         </ul>
       </section>
+
+      {paid.length > 0 && <Panel title="Payments"><PlanPaymentList payments={paid} /></Panel>}
 
       <section aria-label="AI packs" className="flex flex-col gap-4">
         <div>

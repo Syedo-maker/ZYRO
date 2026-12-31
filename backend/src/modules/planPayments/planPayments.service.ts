@@ -75,7 +75,7 @@ export const planPaymentsService = {
     const configured = planPaymentsConfigured(settings());
     const billing = await billingCurrencyFor(ownerId, store.currency);
     const tier = effectiveTier(store);
-    const requests = await prismaUnscoped.planPaymentRequest.findMany({ where: { tenantId: storeId }, orderBy: { createdAt: "desc" }, take: 10 });
+    const requests = await prismaUnscoped.planPaymentRequest.findMany({ where: { tenantId: storeId }, orderBy: { createdAt: "desc" }, take: 60 });
     const open = requests.find((r) => r.status === "awaiting_proof" || r.status === "pending") ?? null;
     const price = billing.currency ? settings().pricesMinor[PLAN]?.[billing.currency] ?? null : null;
     return {

@@ -69,6 +69,7 @@ export const billingService = {
         lapsedFrom: plan.tier === "FREE" && plan.paidTier !== "FREE" ? PLANS[plan.paidTier].name : null,
         paidUntil: plan.expiresAt,
         canManageSubscription: plan.hasStripeCustomer,
+        renews: plan.hasSubscription,
       },
       limits: publicPlan(plan.definition),
       usage: {

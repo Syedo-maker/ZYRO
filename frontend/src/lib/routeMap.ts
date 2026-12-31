@@ -106,6 +106,7 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { path: '/admin/reviews', area: 'dashboard', title: 'Reviews', back: SIDEBAR },
   { path: '/admin/team', area: 'dashboard', title: 'Team', back: SIDEBAR },
   { path: '/admin/billing', area: 'dashboard', title: 'Plan and billing', back: SIDEBAR },
+  { path: '/admin/billing/receipts/:id', area: 'dashboard', title: 'Receipt', back: { kind: 'fixed', to: '/admin/billing', label: 'Back to plan and billing' } },
   { path: '/admin/payments', area: 'dashboard', title: 'Payments', back: SIDEBAR },
   { path: '/admin/voice-notes', area: 'dashboard', title: 'Voice notes', back: SIDEBAR },
   { path: '/admin/account', area: 'dashboard', title: 'Your account', back: SIDEBAR },

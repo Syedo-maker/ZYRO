@@ -122,7 +122,13 @@ try {
 
   await ownerPage.reload()
   check('the owner now sees Pro, active', await visible(ownerPage.getByRole('heading', { name: 'Pro plan' })))
-  check('and the payment in their history as approved', await visible(ownerPage.getByRole('region', { name: 'Past payments' }).getByText('Approved')))
+  await ownerPage.goto(`${WEB}/admin/billing`)
+  const payments = ownerPage.getByRole('region', { name: 'Payments', exact: true })
+  check('and the payment on Plan and billing, which ends and does not renew by itself', (await visible(payments.getByText('Paid', { exact: true }))) && (await ownerPage.getByText(/^Ends on /).isVisible()))
+  await payments.getByRole('link', { name: 'Receipt' }).click()
+  const receipt = ownerPage.getByRole('article', { name: `Receipt ${reference}` })
+  check('with a receipt to print', (await visible(receipt)) && /Total paid[\s\S]*3,000/.test(await receipt.innerText()) && (await receipt.innerText()).includes(pkr.email))
+  if (process.env.SHOTS) await ownerPage.screenshot({ path: `${process.env.SHOTS}/plan-receipt.png` })
   check('the owner gets an emailed receipt', /Pro until/.test((await lastEmail(pkr.email))?.text ?? ''))
   await ownerPage.context().close()
 
@@ -159,12 +165,13 @@ try {
   await ap2.getByLabel(/Reason, if you reject/).fill('Only Rs 2,000 arrived')
   await ap2.getByRole('button', { name: 'Reject' }).click()
   await visible(ap2.getByText('Done: rejected.'))
-  await rejPage.reload()
+  await rejPage.goto(`${WEB}/admin/billing`)
   check('the owner sees the payment rejected, with the reason', await visible(rejPage.getByText('Reason: Only Rs 2,000 arrived')))
   check('and stays on Free', (await rejPage.getByRole('heading', { name: 'Pro plan' }).count()) === 0)
   check('the owner is emailed refund instructions', /returned|refund/i.test((await lastEmail(rej.email))?.text ?? ''))
 
   // ---- 5: a transaction ID used before ----
+  await rejPage.goto(`${WEB}/admin/upgrade`)
   await rejPage.getByRole('button', { name: 'Get my reference code' }).click()
   await rejPage.getByLabel('Payment screenshot').setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: png })
   await rejPage.getByLabel('Transaction ID (from your receipt)').fill(`PKR-TRX-${suffix}`)
