@@ -1,5 +1,5 @@
 /**
- * A store's own categories (the supervisor's product-listing change): one name per store whatever
+ * A store's own categories (the product-listing change): one name per store whatever
  * the capitals or spacing, nothing visible or changeable from another store, a rename that reaches
  * every product in the category, and no deleting a category that still has products.
  */

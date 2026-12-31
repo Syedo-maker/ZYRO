@@ -33,7 +33,7 @@ shop (not a stored preference) decides where they go, exactly as `lib/experience
 | 10 | `TrustSection` | dark green | Isolation, Stripe, hashed passwords, AI with no authority. |
 | 11 | `FaqAccordion` | cream | Eight questions on `<details>`/`<summary>`. |
 | 12 | `FinalCta` | orange | One band, two buttons. |
-| 13 | `LandingFooter` | dark green | Links, contact, and the university project note. |
+| 13 | `LandingFooter` | dark green | Links and contact. |
 
 ---
 
@@ -99,7 +99,6 @@ The brief forbade invented numbers, and a few things had to be settled rather th
 | **Testimonials, user counts, ratings** | We have none. | None shown. The store directory preview uses **real** listed shops and hides itself entirely below three, rather than padding the page with placeholders. |
 | **Competitors** | We have not audited anyone's current pricing. | The comparison names nobody and says "a typical hosted store platform", with a line on the page explaining why. |
 | **Social links** | We have no accounts. | No social icons. An icon that goes nowhere is worse than an absent one. |
-| **It is a student project** | True. | Said plainly in the footer, with both authors and the supervisor. Somebody deciding whether to put their livelihood on a platform is entitled to know. |
 
 Every feature shown is built and working. Nothing is labelled "coming soon" except the custom domain.
 

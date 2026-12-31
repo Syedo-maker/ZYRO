@@ -1,4 +1,4 @@
-// The three prices, in a real browser (the supervisor's product-listing change, discount modes
+// The three prices, in a real browser (the product-listing change, discount modes
 // 2026-10-23): the owner types the price (MRP) and an optional discount in Rs or %, with a switch
 // that converts the value rather than clearing it, and the selling price customers pay fills in as
 // the third, read-only field; a discount that breaks the rules is refused; the admin list, the shop's

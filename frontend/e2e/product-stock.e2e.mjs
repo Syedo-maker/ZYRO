@@ -1,4 +1,4 @@
-// The quick stock control, in a real browser (the supervisor's product-listing change): on the products
+// The quick stock control, in a real browser (the product-listing change): on the products
 // list an owner changes a product's stock (11 to 7) with the minus button or by typing, and saves it
 // without opening the product; Escape puts the saved count back; the edit form has the same control.
 //

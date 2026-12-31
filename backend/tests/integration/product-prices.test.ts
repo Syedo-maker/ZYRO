@@ -1,5 +1,5 @@
 /**
- * The three prices (the supervisor's product-listing change, discount modes 2026-10-23): the owner
+ * The three prices (the product-listing change, discount modes 2026-10-23): the owner
  * sets the actual price (the MRP) and optionally a discount, as an amount (Rs off) or a percentage;
  * the selling price is MRP minus the discount and is what the cart, the register and every order
  * charge. Older products are converted by the migration without changing what customers pay. An

@@ -1,5 +1,5 @@
 /**
- * The three prices of a product (the supervisor's product-listing change, discount modes 2026-10-23).
+ * The three prices of a product (the product-listing change, discount modes 2026-10-23).
  *
  * The owner types the actual price (MRP) and, optionally, a discount: an amount off ("Rs 200 off")
  * or a percentage off ("15% off"). The selling price customers pay is worked out from the two and is

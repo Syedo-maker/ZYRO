@@ -1,5 +1,5 @@
 /**
- * Moves products listed before the supervisor's product-listing change onto its fields.
+ * Moves products listed before the product-listing change onto its fields.
  *
  * Prices (product.migration.ts): a product with only the single `price` gets it as its actual price
  * and its sale price, with no discount; a product with the discounted price from before the discount

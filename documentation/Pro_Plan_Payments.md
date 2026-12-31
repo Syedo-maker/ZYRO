@@ -121,7 +121,7 @@ person, and it writes to the same audit log.
 - **AI controls:** the screenshot check respects the AI kill switch and the platform's daily AI limit.
   The platform pays for it, so a failed call never touches the store's AI allowance.
 
-## For the viva
+## Why it is safe
 
 Owners pay by ordinary transfer, so there is no gateway fee and nothing to integrate. The system makes
 that safe without the platform owner being online all the time:

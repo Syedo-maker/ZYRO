@@ -2,7 +2,7 @@ import { Schema, model } from "mongoose";
 import { tenantScopePlugin } from "./plugins/tenantScope.plugin";
 
 /**
- * A store's own product category (the supervisor's product-listing change, 2026-10-21).
+ * A store's own product category (the product-listing change, 2026-10-21).
  *
  * Each store defines its categories before listing products, and a product points at one by id, so
  * renaming a category renames it everywhere. `storeId` is the tenant (Tenant.id from Postgres), as on

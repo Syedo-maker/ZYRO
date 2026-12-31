@@ -99,7 +99,7 @@ async function main() {
     const p2 = (await api("POST", `/stores/${A.storeId}/products`, { token: A.token, body: { title: "Gadget", price: 10.5, stock: 5, category: "t", taxable: false } })).json.id as string;
     const byCode = await api("GET", P(`/products?code=SKU-W-${suffix}`), { token: cashier.token });
     check("products: an exact SKU finds the product with its stock", byCode.status === 200 && byCode.json.length === 1 && byCode.json[0].id === p1 && byCode.json[0].stock === 50);
-    // The barcode field was removed (the supervisor's product-listing change): one sent by an older
+    // The barcode field was removed (the product-listing change): one sent by an older
     // caller is ignored, never stored, so it finds nothing and is not in what the register gets back.
     check("products: a barcode sent with a product is not stored, so it finds nothing", (await api("GET", P(`/products?code=BC-W-${suffix}`), { token: cashier.token })).json.length === 0 && !("barcode" in byCode.json[0]));
     check("products: part of a title finds it, case-insensitively", (await api("GET", P("/products?q=widg"), { token: cashier.token })).json.some((p: { id: string }) => p.id === p1));

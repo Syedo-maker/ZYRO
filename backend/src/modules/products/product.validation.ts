@@ -6,7 +6,7 @@ export const productInputSchema = z.object({
   title: z.string().min(1, "Give the product a title").max(200, "The title can be at most 200 characters"),
   description: z.string().max(5000, "The description can be at most 5000 characters").optional().default(""),
   /**
-   * Prices (the supervisor's product-listing change). The owner sets the actual price (the MRP) and,
+   * Prices (the product-listing change). The owner sets the actual price (the MRP) and,
    * optionally, a discount: an amount off or a percentage off. The selling price the customer pays is
    * computed from them (lib/prices.ts), never sent.
    */

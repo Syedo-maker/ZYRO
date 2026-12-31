@@ -1,5 +1,5 @@
 /**
- * The quick stock control (the supervisor's product-listing change): an owner changes a product's
+ * The quick stock control (the product-listing change): an owner changes a product's
  * stock alone, for example 11 to 7, from the products list. The count is recorded as an adjustment,
  * and the shop and the cart use the new number at once. Nobody else can change it.
  */

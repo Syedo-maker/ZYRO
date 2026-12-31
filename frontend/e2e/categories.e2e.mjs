@@ -1,4 +1,4 @@
-// Categories, in a real browser (the supervisor's product-listing change): the sidebar entry, the
+// Categories, in a real browser (the product-listing change): the sidebar entry, the
 // Categories page (create, duplicate refused, rename, disable, blocked delete), and the product form's
 // category dropdown, including its prompt when the store has no categories yet.
 //

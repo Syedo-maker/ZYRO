@@ -1,6 +1,6 @@
 /**
  * Part G voice notes end to end on real Postgres, MongoDB and Redis: **a voice note only ever makes
- * a draft the merchant must confirm.** (Part G's bargaining was removed by the supervisor's
+ * a draft the merchant must confirm.** (Part G's bargaining was removed by the
  * product-listing change, and its tests with it.)
  *
  * The fake AI here is deliberately hostile: it is told to claim a change was applied. That must have

@@ -3,7 +3,7 @@
 ZYRO has one platform admin: the person who runs the platform itself. It is a separate account with
 no shop. This guide says how it is made, how it is protected, and how to get back in.
 
-## Platform admin and store owner, in short (for the viva)
+## Platform admin and store owner, in short
 
 - **A store owner** runs one shop. Everything they can see and change belongs to their own shop:
   products, orders, customers, staff. Every request checks, on the server, that the shop in the address

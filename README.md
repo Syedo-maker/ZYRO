@@ -10,8 +10,8 @@ A merchant runs an online store and a shop-floor register from one catalogue, on
 set of orders, with AI built in: product descriptions, tags and SEO text, marketing copy, review
 summaries, a shopping assistant, "products like this one", abandoned-cart emails, business insights,
 a weekly growth tip, and title suggestions built on what shoppers really search for. Shoppers pay by
-cash on delivery or bank transfer (card payments through Stripe are built but switched off on the
-hosted demo), and a receipt for a transfer is read by AI and accepted by a
+cash on delivery or bank transfer (card payments through Stripe are built but switched off, because
+the money would not reach the shop yet), and a receipt for a transfer is read by AI and accepted by a
 person. Each store can have its own look, designed in the Theme Studio by hand or with an AI design
 assistant, and published only when the owner is ready. Each store is isolated from every other store. Stores start free. Pro and
 Business exist, but paid plans are not on sale online yet; AI is capped per plan so its cost is known in advance.
@@ -182,6 +182,7 @@ Sentry-compatible service when `SENTRY_DSN` is set, without request bodies or pe
 | `documentation/Send_Feedback.md` | Send feedback: the button, what is stored and who reads it, the abuse protection, the admin inbox |
 | `documentation/Store_Themes.md` | Store Themes and the Theme Studio: the AI design assistant, the theme schema, contrast rules, endpoints, permissions, drafts and versions, tests |
 | `scripts/demo-videos/README.md` | The walkthrough videos (Owner, Manager, Cashier, Customer): how to film them again from the running app |
+| `documentation/Launch_Plan.md` | What is being built now, in order, to open ZYRO to real shops |
 | `documentation/Implementation_Plan.md` | The original plan, and the record of what was built |
 
 The Terms of Service and the Privacy Policy are pages in the app (`/terms`, `/privacy`).
@@ -192,12 +193,7 @@ React · TypeScript · Tailwind CSS · Node.js/Express · PostgreSQL (Prisma) ·
 Redis + BullMQ · Stripe (Checkout and Billing) · Anthropic Claude API · Python + FastAPI · Docker ·
 Azure Container Apps · Bicep · GitHub Actions
 
-## Project
+## Authors
 
-Built as a Final Year Project at Shifa Tameer-e-Millat University, where it is registered under the
-academic title **ShopMind AI**.
-
-- **Muhammad Ibrahim**, BSAI-23F-0048
-- **Syed Sikander Gillani**, BSAI-23F-0062
-- **Supervisor:** Mr. Saad Ilyas
-- Bachelor of Science in Artificial Intelligence
+- **Muhammad Ibrahim**
+- **Syed Sikander Gillani**

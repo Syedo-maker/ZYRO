@@ -19,7 +19,7 @@ export interface ProductDocument {
   description: string;
   aiDescriptionId?: Types.ObjectId; // ref -> AiGeneratedContent, set once a draft/published description exists
   /**
-   * Three prices (the supervisor's product-listing change). The owner sets the actual price (the MRP)
+   * Three prices (the product-listing change). The owner sets the actual price (the MRP)
    * and, optionally, a discount: an amount off or a percentage off (`discountType`, `discountValue`,
    * 2026-10-23). The sale price is what the customer pays, MRP minus the discount, computed by the
    * server (lib/prices.ts) and stored, so the three can never disagree and cart, checkout and orders

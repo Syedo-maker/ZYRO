@@ -72,7 +72,7 @@ export function StockStepper({
 
 /**
  * The quick stock control on a products-list row: change the count and save it alone, without
- * opening the product (the supervisor's product-listing change). Enter saves, Escape puts the saved
+ * opening the product (the product-listing change). Enter saves, Escape puts the saved
  * count back. The shop, the cart and the register read stock live, so the new count applies at once.
  */
 export function QuickStock({

@@ -1,5 +1,5 @@
 // Browser test for Part G voice notes. The merchant's Voice notes page shows a draft and nothing
-// changes until they confirm it. Part G's bargaining was removed by the supervisor's product-listing
+// changes until they confirm it. Part G's bargaining was removed by the product-listing
 // change, so this also checks that no trace of it is left: no offer box on a product page, and no
 // haggling floor or barcode on the product form.
 //

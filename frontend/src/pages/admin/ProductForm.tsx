@@ -34,7 +34,7 @@ interface ProductFormProps {
 export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onCancel }: ProductFormProps) {
   const [title, setTitle] = useState(initial?.title ?? prefill?.title ?? '')
   const [description, setDescription] = useState(initial?.description ?? prefill?.description ?? '')
-  // The three prices (the supervisor's product-listing change): the owner types the actual price (MRP)
+  // The three prices (the product-listing change): the owner types the actual price (MRP)
   // and, optionally, a discount in money or as a percentage; the selling price customers pay is MRP
   // minus the discount, worked out as they type (lib/prices.ts, the server's rule) and shown as the
   // third, read-only field.
@@ -50,7 +50,7 @@ export function ProductForm({ storeId, currency, initial, prefill, onSubmit, onC
     setSwitchMemo(next.memo)
   }
   const [stock, setStock] = useState(initial?.stock.toString() ?? '')
-  // Chosen from the store's own categories, never typed (the supervisor's product-listing change).
+  // Chosen from the store's own categories, never typed (the product-listing change).
   const [categories, setCategories] = useState<Category[] | null>(null)
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? '')
   const [categoryHint, setCategoryHint] = useState<string | null>(null)

@@ -1,5 +1,5 @@
 /**
- * The three prices on their own (the supervisor's product-listing change, discount modes 2026-10-23):
+ * The three prices on their own (the product-listing change, discount modes 2026-10-23):
  * the selling price as MRP minus a discount given as an amount (Rs off) or a percentage, the Rs / %
  * conversion the form's switch uses, the rules the API checks, products stored in older shapes, and
  * the MRP and discount an order line keeps. No database.
