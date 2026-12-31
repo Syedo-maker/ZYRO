@@ -9,6 +9,8 @@
  * see what was actually verified rather than trusting a green tick.
  */
 
+import { currencyOnReceipt } from "../../lib/currencies";
+
 export type Severity = "ok" | "warning" | "problem";
 
 export interface ProofFinding {
@@ -84,6 +86,7 @@ export function checkProof(extracted: ExtractedProof | null, ctx: ProofContext):
   }
 
   // ---- What the AI read, compared with the order ----
+  const receiptCurrency = currencyOnReceipt(extracted.currency, ctx.currency);
   if (extracted.amount === null) {
     add("amount_not_found", "warning", "No amount could be read from the screenshot.");
   } else if (cents(extracted.amount) !== cents(ctx.orderTotal)) {
@@ -91,14 +94,14 @@ export function checkProof(extracted: ExtractedProof | null, ctx: ProofContext):
     add(
       "amount_mismatch",
       "problem",
-      `The screenshot shows ${money(extracted.amount, extracted.currency ?? ctx.currency)}, which is ${short ? "less" : "more"} than the ${money(ctx.orderTotal, ctx.currency)} this order comes to.`
+      `The screenshot shows ${money(extracted.amount, receiptCurrency ?? ctx.currency)}, which is ${short ? "less" : "more"} than the ${money(ctx.orderTotal, ctx.currency)} this order comes to.`
     );
   } else {
     add("amount_matches", "ok", `The amount on the screenshot matches the order total, ${money(ctx.orderTotal, ctx.currency)}.`);
   }
 
-  if (extracted.currency && extracted.currency.toUpperCase() !== ctx.currency.toUpperCase()) {
-    add("currency_mismatch", "problem", `The screenshot is in ${extracted.currency.toUpperCase()}, but this order is in ${ctx.currency.toUpperCase()}.`);
+  if (receiptCurrency && receiptCurrency !== ctx.currency.toUpperCase()) {
+    add("currency_mismatch", "problem", `The screenshot is in ${receiptCurrency}, but this order is in ${ctx.currency.toUpperCase()}.`);
   }
 
   if (extracted.reference && ctx.declaredReference && extracted.reference.replace(/\s/g, "").toLowerCase() !== ctx.declaredReference.replace(/\s/g, "").toLowerCase()) {

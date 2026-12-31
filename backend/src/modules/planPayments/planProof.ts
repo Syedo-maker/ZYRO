@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { currencyOnReceipt } from "../../lib/currencies";
 import type { PaymentMethodDetails } from "../../config/planPayments";
 
 /**
@@ -108,8 +109,9 @@ export function checkPlanProof(reading: PlanProofReading | null, ctx: PlanProofC
   if (!reading.readable) add("unreadable", "problem", "The screenshot is not a readable payment receipt.");
 
   const expected = (ctx.amountMinor / 100).toFixed(2);
-  if (reading.currency && reading.currency.toUpperCase() !== ctx.currency) add("currency_mismatch", "problem", `Paid in ${reading.currency.toUpperCase()}, the price is in ${ctx.currency}.`);
-  else if (!reading.currency) add("currency_unclear", "warning", "The currency could not be read.");
+  const paidIn = currencyOnReceipt(reading.currency, ctx.currency);
+  if (paidIn && paidIn !== ctx.currency) add("currency_mismatch", "problem", `Paid in ${paidIn}, the price is in ${ctx.currency}.`);
+  else if (!paidIn) add("currency_unclear", "warning", "The currency could not be read.");
   else add("currency_matches", "ok", `Paid in ${ctx.currency}.`);
   if (reading.amount === null) add("amount_unclear", "warning", "The amount could not be read.");
   else if (Math.round(reading.amount * 100) !== ctx.amountMinor) add("amount_mismatch", "problem", `The screenshot shows ${reading.amount.toFixed(2)}, the price is ${expected}.`);

@@ -201,6 +201,11 @@ describe("checking a payment screenshot", () => {
 
   it("the wrong currency is a problem", () => {
     expect(codes(checkProof({ ...good, currency: "USD" }, ctx))).toContain("currency_mismatch");
+    expect(codes(checkProof({ ...good, currency: "$" }, ctx))).toContain("currency_mismatch");
+    // Pakistani banks print "Rs", not "PKR".
+    for (const currency of ["Rs", "RS.", "Rs. ", "₨", "Rupees", "pkr"]) {
+      expect(codes(checkProof({ ...good, currency }, ctx))).not.toContain("currency_mismatch");
+    }
   });
 
   it("a reference on the image that differs from the typed one is a warning for the merchant to read", () => {

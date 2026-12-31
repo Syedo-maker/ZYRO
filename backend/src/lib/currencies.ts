@@ -44,3 +44,32 @@ export function formatPrice(amount: number, currency: string): string {
     return `${currency} ${amount.toFixed(2)}`; // a code Intl does not know still names the currency
   }
 }
+
+/** How receipts print a currency, and every currency that sign can stand for. */
+const RECEIPT_SIGNS: Record<string, readonly string[]> = {
+  RS: ["PKR", "INR", "LKR", "NPR"],
+  RUPEE: ["PKR", "INR", "LKR", "NPR"],
+  RUPEES: ["PKR", "INR", "LKR", "NPR"],
+  "₨": ["PKR", "INR", "LKR", "NPR"],
+  "₹": ["INR"],
+  "৳": ["BDT"],
+  TK: ["BDT"],
+  DHS: ["AED"],
+  SR: ["SAR"],
+  $: ["USD", "CAD", "AUD"],
+  "£": ["GBP"],
+  "€": ["EUR"],
+};
+
+/**
+ * The currency a payment receipt is in, given what was read from it. Most Pakistani banks print "Rs"
+ * and never "PKR", so a sign that can stand for the expected currency means the expected currency.
+ * Anything else comes back in capitals, to be compared (and shown) as it is.
+ */
+export function currencyOnReceipt(read: string | null | undefined, expected: string): string | null {
+  const sign = (read ?? "").trim().toUpperCase().replace(/[.\s/-]+$/, "");
+  if (!sign) return null;
+  const meanings = RECEIPT_SIGNS[sign];
+  if (!meanings) return sign;
+  return meanings.includes(expected.toUpperCase()) ? expected.toUpperCase() : meanings[0];
+}

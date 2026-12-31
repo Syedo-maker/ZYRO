@@ -53,6 +53,10 @@ it.each([
   expect(codes({ ...good, ...over } as PlanProofReading)).toContain(code);
 });
 
+it("reads Rs on a Pakistani receipt as PKR", () => {
+  expect(codes({ ...good, currency: "Rs" })).toContain("currency_matches:ok");
+});
+
 it("flags a reused transaction ID whatever the screenshot says", () => {
   expect(codes(good, { transactionIdIsNew: false })).toContain("transaction_id_reused:problem");
 });
