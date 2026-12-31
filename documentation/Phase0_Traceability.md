@@ -25,10 +25,10 @@ Design-only files (no screen of their own) are marked as such: `NavigationFlow` 
 | NavigationFlow.dc.html | Design only: how the screens connect | none |
 | ComponentInventory.dc.html | Design only: shared components | none |
 | pos/POSLogin.dc.html | Register sign in | auth_login, users_me_stores_list, pos_session |
-| pos/Main.dc.html | Register (selling) | pos_session, pos_shift_current, pos_shift_open, pos_shift_close, pos_products_search, pos_quote, pos_held_list, pos_held_create, pos_held_resume, pos_held_discard |
+| pos/Main.dc.html | Register (selling) | pos_session, pos_shift_current, pos_shift_open, pos_shift_close, pos_products_search, pos_offline_get, pos_quote, pos_held_list, pos_held_create, pos_held_resume, pos_held_discard |
 | pos/POSCustomerPicker.dc.html | Choose a customer at the register | pos_customers_search, pos_customers_create |
-| pos/POSPayment.dc.html | Take payment | pos_quote, pos_sale_create |
-| pos/POSSaleComplete.dc.html | Sale complete | pos_sale_get |
+| pos/POSPayment.dc.html | Take payment | pos_quote, pos_sale_create, pos_offline_sale_create |
+| pos/POSSaleComplete.dc.html | Sale complete | pos_sale_get, pos_sale_receipt |
 | pos/POSReceipt.dc.html | Printable receipt | pos_sale_get |
 | pos/POSHistory.dc.html | Sales history | pos_sales_list, pos_sale_get |
 | pos/POSReturn.dc.html | Return items | pos_sale_get, pos_sale_return |

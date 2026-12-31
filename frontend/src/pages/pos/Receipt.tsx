@@ -1,4 +1,6 @@
+import type { ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { readDevice } from '../../lib/registerStore'
 import { formatDateTime, formatMoney } from '../../lib/format'
 import type { Sale } from '../../types/pos'
 
@@ -8,28 +10,48 @@ import type { Sale } from '../../types/pos'
  * the paper gets just the receipt whatever dialog is open. Render it while a sale is shown.
  */
 export function ReceiptPrintCopy({ sale }: { sale: Sale }) {
-  return createPortal(
-    <div className="print-only" aria-hidden="true">
+  return (
+    <PrintCopy storeId={sale.storeId}>
       <Receipt sale={sale} />
+    </PrintCopy>
+  )
+}
+
+/** Anything for the receipt printer, as wide as this register's paper. */
+export function PrintCopy({ storeId, children }: { storeId: string; children: ReactNode }) {
+  const { paper } = readDevice(storeId)
+  return createPortal(
+    <div className={`print-only ${paper === 58 ? 'print-narrow' : ''}`} aria-hidden="true">
+      {children}
     </div>,
     document.body
   )
 }
 
-const METHOD_LABEL: Record<string, string> = { cash: 'Cash', card: 'Card', other: 'Other', stripe: 'Online card' }
+export const METHOD_LABEL: Record<string, string> = { cash: 'Cash', card: 'Card', other: 'Other', stripe: 'Online card' }
 
-/**
- * The receipt, laid out for an 80mm roll.
- */
+/** The receipt as a message: short lines, so it reads well on a phone. */
+export function receiptText(sale: Sale): string {
+  const money = (n: number) => formatMoney(n, sale.currency).replace(/\u00a0/g, ' ')
+  return [
+    `${sale.store.name}, receipt #${sale.orderNumber}`,
+    ...sale.items.map((i) => `${i.quantity} x ${i.productTitleSnapshot}: ${money(i.lineTotal)}`),
+    ...(sale.discountAmount > 0 ? [`Discount: -${money(sale.discountAmount)}`] : []),
+    `Total: ${money(sale.total)}`,
+    'Thank you for shopping with us.',
+  ].join('\n')
+}
+
+/** The receipt, laid out for a paper roll. */
 export function Receipt({ sale }: { sale: Sale }) {
   const money = (n: number) => formatMoney(n, sale.currency)
   const returned = sale.returns.reduce((s, r) => s + r.amount, 0)
 
   return (
-    <article aria-label={`Receipt for sale ${sale.orderNumber}`} className="mx-auto w-full max-w-[340px] bg-surface text-text font-mono text-[13px] leading-relaxed">
+    <article aria-label={`Receipt for sale ${sale.offlineRef ?? sale.orderNumber}`} className="mx-auto w-full max-w-[340px] bg-surface text-text font-mono text-[13px] leading-relaxed">
       <header className="text-center pb-3 border-b border-dashed border-text/40">
         <div className="font-display text-lg font-bold">{sale.store.name}</div>
-        <div>Sale #{sale.orderNumber}</div>
+        <div>Sale {sale.offlineRef ?? `#${sale.orderNumber}`}</div>
         <div>{formatDateTime(sale.createdAt)}</div>
         {sale.cashier && <div>Served by {sale.cashier.name}</div>}
         {sale.customer && <div>Customer: {sale.customer.name ?? sale.customer.email}</div>}

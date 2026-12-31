@@ -11,7 +11,7 @@ export interface StockItem {
 }
 
 /** Why a person changed a count by hand. Kept as text, so a new reason needs no migration. */
-export const STOCK_REASONS = ["count", "received", "damaged", "lost", "given_away", "transfer", "product_edit", "import", "options_changed", "other"] as const;
+export const STOCK_REASONS = ["count", "received", "damaged", "lost", "given_away", "transfer", "product_edit", "import", "options_changed", "offline_sale", "other"] as const;
 export type StockReason = (typeof STOCK_REASONS)[number];
 
 /** One line a variant, in the order rows are locked. */
@@ -147,6 +147,20 @@ export const inventoryService = {
       data: { tenantId, locationId, productId, variantId, type: args.type, quantityChange: by, quantityAfter: level.quantity, createdByUserId: args.userId, reason: args.reason, note: args.note },
     });
     return level.quantity;
+  },
+
+  /**
+   * Before recording goods that have already left the shop (a sale made while the register was offline): where
+   * the count is lower than what was sold, it was wrong, so it is raised first, with a line that says why.
+   */
+  async cover(tx: PrismaTx, args: { tenantId: string; locationId: string; items: StockItem[]; userId?: string }): Promise<void> {
+    const { tenantId, locationId, userId } = args;
+    for (const { productId, variantId, quantity } of mergedByVariant(args.items)) {
+      const [row] = await tx.$queryRaw<{ quantity: number }[]>`
+        SELECT "quantity" FROM "InventoryLevel" WHERE "tenantId" = ${tenantId} AND "locationId" = ${locationId} AND "variantId" = ${variantId} FOR UPDATE`;
+      const missing = quantity - (row?.quantity ?? 0);
+      if (missing > 0) await this.change(tx, { tenantId, locationId, productId, variantId, by: missing, type: "ADJUSTMENT", reason: "offline_sale", userId });
+    }
   },
 
   /** Puts returned or cancelled quantities back on the shelf, recorded as RETURN movements. */

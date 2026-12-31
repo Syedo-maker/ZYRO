@@ -59,6 +59,12 @@ export class ApiError extends Error {
   }
 }
 
+/** Whether the request got no answer from ZYRO at all: no internet, a time limit, or a sleeping server. */
+export function isUnreachable(err: unknown): boolean {
+  if (err instanceof ApiError) return /\/errors\/(network|timeout|gateway)$/.test(err.type)
+  return err instanceof DOMException && (err.name === 'TimeoutError' || err.name === 'AbortError')
+}
+
 async function parseErrorBody(res: Response): Promise<ApiError> {
   try {
     const body = await res.json()

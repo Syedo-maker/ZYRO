@@ -2,6 +2,8 @@ import { apiFetch } from './apiClient'
 import type {
   HeldSale,
   ManualDiscount,
+  OfflineCatalog,
+  OfflineSaleInput,
   PosCustomer,
   PosDailyReport,
   PosProduct,
@@ -32,23 +34,28 @@ export const posApi = {
       body: { maxCashierDiscountPercent },
     }),
 
-  searchProducts: (storeId: string, query: { q?: string; code?: string }) =>
+  searchProducts: (storeId: string, query: { q?: string; code?: string; locationId: string }) =>
     apiFetch<PosProduct[]>(`${base(storeId)}/products${qs(query)}`),
+  offline: (storeId: string, locationId: string) => apiFetch<OfflineCatalog>(`${base(storeId)}/offline${qs({ locationId })}`),
+  sendOfflineSale: (storeId: string, body: OfflineSaleInput) => apiFetch<Sale>(`${base(storeId)}/offline-sales`, { method: 'POST', body, signal: AbortSignal.timeout(20_000) }),
   searchCustomers: (storeId: string, q?: string) =>
     apiFetch<PosCustomer[]>(`${base(storeId)}/customers${qs({ q })}`),
   createCustomer: (storeId: string, body: { name?: string; email?: string; phone?: string }) =>
     apiFetch<PosCustomer>(`${base(storeId)}/customers`, { method: 'POST', body }),
 
-  currentShift: (storeId: string) => apiFetch<PosShift | null>(`${base(storeId)}/shift`),
-  openShift: (storeId: string, openingFloat: number) =>
-    apiFetch<PosShift>(`${base(storeId)}/shift/open`, { method: 'POST', body: { openingFloat } }),
-  closeShift: (storeId: string, body: { countedCash: number; note?: string }) =>
+  currentShift: (storeId: string, locationId?: string) => apiFetch<PosShift | null>(`${base(storeId)}/shift${qs({ locationId })}`),
+  openShift: (storeId: string, body: { openingFloat: number; locationId: string }) =>
+    apiFetch<PosShift>(`${base(storeId)}/shift/open`, { method: 'POST', body }),
+  closeShift: (storeId: string, body: { countedCash: number; note?: string; locationId: string }) =>
     apiFetch<PosShift>(`${base(storeId)}/shift/close`, { method: 'POST', body }),
 
-  quote: (storeId: string, items: SaleLineInput[], discount: ManualDiscount | null) =>
-    apiFetch<PosQuote>(`${base(storeId)}/quote`, { method: 'POST', body: { items, discount } }),
+  quote: (storeId: string, items: SaleLineInput[], discount: ManualDiscount | null, locationId: string) =>
+    apiFetch<PosQuote>(`${base(storeId)}/quote`, { method: 'POST', body: { items, discount, locationId }, signal: AbortSignal.timeout(20_000) }),
   createSale: (storeId: string, body: SaleInput) =>
-    apiFetch<Sale>(`${base(storeId)}/sales`, { method: 'POST', body }),
+    // Sent again with the same clientRequestId it is the same sale, so a time limit is safe here.
+    apiFetch<Sale>(`${base(storeId)}/sales`, { method: 'POST', body, signal: AbortSignal.timeout(20_000) }),
+  emailReceipt: (storeId: string, orderId: string, email: string) =>
+    apiFetch<void>(`${base(storeId)}/sales/${orderId}/receipt`, { method: 'POST', body: { email } }),
   listSales: (storeId: string, query: { q?: string; from?: string; to?: string; limit?: number; offset?: number }) =>
     apiFetch<SaleListResponse>(`${base(storeId)}/sales${qs(query)}`),
   getSale: (storeId: string, orderId: string) => apiFetch<Sale>(`${base(storeId)}/sales/${orderId}`),

@@ -5,6 +5,7 @@ import { hasStorePermission } from "../../lib/permissions";
 import { Errors } from "../../errors/AppError";
 import { posCatalogService } from "./catalog.service";
 import { heldSaleService } from "./held.service";
+import { recordOfflineSale } from "./offline.service";
 import { posReportService } from "./report.service";
 import { returnService } from "./return.service";
 import { saleService } from "./sale.service";
@@ -17,10 +18,13 @@ import {
   dailyReportQuerySchema,
   holdSaleSchema,
   listSalesQuerySchema,
+  locationQuerySchema,
+  offlineSaleSchema,
   openShiftSchema,
   posSettingsSchema,
   productSearchSchema,
   quoteSchema,
+  receiptSchema,
   returnSchema,
 } from "./pos.validation";
 import { problemText } from "../../lib/problems";
@@ -49,13 +53,14 @@ export const posController = {
   session: route(async (req, res) => {
     const tenantId = storeId(req);
     const userId = req.userId!;
-    const [tenant, user, sell, refunds, analytics, discounts] = await Promise.all([
+    const [tenant, user, sell, refunds, analytics, discounts, locations] = await Promise.all([
       prisma.tenant.findUnique({ where: { id: tenantId } }),
       prismaUnscoped.user.findUnique({ where: { id: req.userId! }, select: { id: true, name: true, email: true } }),
       hasStorePermission(userId, tenantId, "POS_SELL"),
       hasStorePermission(userId, tenantId, "REFUNDS"),
       hasStorePermission(userId, tenantId, "ANALYTICS_READ"),
       hasStorePermission(userId, tenantId, "DISCOUNTS_WRITE"),
+      prisma.location.findMany({ where: { tenantId }, select: { id: true, name: true, isDefault: true }, orderBy: [{ isDefault: "desc" }, { name: "asc" }] }),
     ]);
     if (!tenant) throw Errors.notFound("Store");
     res.status(200).json({
@@ -64,6 +69,7 @@ export const posController = {
       permissions: { sell, refunds, analytics, unlimitedDiscounts: discounts },
       store: { id: tenant.id, name: tenant.name, currency: tenant.currency, taxRate: Number(tenant.taxRate.toString()) },
       settings: { maxCashierDiscountPercent: Number(tenant.posMaxDiscountPercent.toString()) },
+      locations,
     });
   }),
 
@@ -80,6 +86,20 @@ export const posController = {
     res.status(200).json(await posCatalogService.searchProducts(storeId(req), parse(productSearchSchema, req.query)));
   }),
 
+  offline: route(async (req, res) => {
+    res.status(200).json(await posCatalogService.offline(storeId(req), parse(locationQuerySchema, req.query).locationId));
+  }),
+
+  recordOfflineSale: route(async (req, res) => {
+    const { sale, replayed } = await recordOfflineSale(storeId(req), req.userId!, parse(offlineSaleSchema, req.body));
+    res.status(replayed ? 200 : 201).json(sale);
+  }),
+
+  emailReceipt: route(async (req, res) => {
+    await saleService.emailReceipt(storeId(req), req.params.orderId, parse(receiptSchema, req.body).email);
+    res.status(204).send();
+  }),
+
   searchCustomers: route(async (req, res) => {
     res.status(200).json(await posCatalogService.searchCustomers(storeId(req), parse(customerSearchSchema, req.query).q));
   }),
@@ -89,12 +109,12 @@ export const posController = {
   }),
 
   currentShift: route(async (req, res) => {
-    res.status(200).json(await shiftService.current(storeId(req)));
+    res.status(200).json(await shiftService.current(storeId(req), parse(locationQuerySchema, req.query).locationId));
   }),
 
   openShift: route(async (req, res) => {
     const input = parse(openShiftSchema, req.body);
-    res.status(201).json(await shiftService.open(storeId(req), req.userId!, input.openingFloat));
+    res.status(201).json(await shiftService.open(storeId(req), req.userId!, input.openingFloat, input.locationId));
   }),
 
   closeShift: route(async (req, res) => {
@@ -105,7 +125,7 @@ export const posController = {
 
   quote: route(async (req, res) => {
     const input = parse(quoteSchema, req.body);
-    const { view } = await saleService.quote(storeId(req), req.userId!, input.items, input.discount, input.discountCode);
+    const { view } = await saleService.quote(storeId(req), req.userId!, input.items, input.discount, input.discountCode, input.locationId);
     res.status(200).json(view);
   }),
 

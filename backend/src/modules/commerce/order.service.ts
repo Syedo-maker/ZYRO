@@ -77,6 +77,10 @@ export interface OrderItemInput {
 export interface CreateOrderInput {
   tenantId: string;
   channel: OrderChannel;
+  /** When it was sold, for a sale the register made while offline. Defaults to now. */
+  createdAt?: Date;
+  /** The goods have already left the shop, so a stock count that is too low is corrected instead of refusing the order. */
+  alreadyTaken?: boolean;
   /** Defaults to the tenant's default location. */
   locationId?: string;
   /** POS only: the user who rang up the sale. */
@@ -230,6 +234,7 @@ export async function createOrder(input: CreateOrderInput, outerTx?: PrismaTx) {
       data: {
         tenantId: input.tenantId,
         orderNumber: orderCounter,
+        createdAt: input.createdAt,
         channel: input.channel,
         locationId,
         cashierUserId: input.cashierUserId,
@@ -291,19 +296,15 @@ export async function createOrder(input: CreateOrderInput, outerTx?: PrismaTx) {
       await discountService.redeem(tx, { tenantId: input.tenantId, codeId: input.discountCodeId, mode: input.redeem ?? "strict", orderId: order.id, who: { customerId: input.customerId, email: input.guestEmail, phone: input.shipping?.address.phone } });
     }
 
-    await inventoryService.deduct(tx, {
-      tenantId: input.tenantId,
-      locationId,
-      orderId: order.id,
-      items: lines.map((l) => ({ productId: l.productId, variantId: l.variantId ?? l.productId, quantity: l.quantity })),
-      userId: input.cashierUserId,
-    });
+    const taken = lines.map((l) => ({ productId: l.productId, variantId: l.variantId ?? l.productId, quantity: l.quantity }));
+    if (input.alreadyTaken) await inventoryService.cover(tx, { tenantId: input.tenantId, locationId, items: taken, userId: input.cashierUserId });
+    await inventoryService.deduct(tx, { tenantId: input.tenantId, locationId, orderId: order.id, items: taken, userId: input.cashierUserId });
 
     // The store's monthly counters (Part B), in this same transaction. An order still waiting for its cash or
     // transfer counts when the money arrives (cod.service.ts, proof.service.ts).
     if (input.payments.some((p) => (p.status ?? "SUCCEEDED") === "SUCCEEDED")) await usageService.recordOrder(tx, order);
 
-    await recordEvent(tx, { tenantId: input.tenantId, orderId: order.id, type: "placed", userId: input.placedByUserId ?? input.cashierUserId });
+    await recordEvent(tx, { tenantId: input.tenantId, orderId: order.id, type: "placed", userId: input.placedByUserId ?? input.cashierUserId, data: input.alreadyTaken ? { offline: true } : undefined });
     if (input.channel === "ONLINE") {
       await queueEmail(tx, { order, kind: "order_placed", dedupe: order.id });
       if (!input.placedByUserId) await queueMerchantEmail(tx, { order, kind: "new_order", dedupe: order.id });

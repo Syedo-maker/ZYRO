@@ -5,6 +5,7 @@ import { Button } from '../../components/ui/Button'
 import { Dialog } from '../../components/ui/Dialog'
 import { errorMessage } from '../../lib/ordersApi'
 import { formatMoney } from '../../lib/format'
+import { isUnreachable } from '../../lib/apiClient'
 import { newRequestId, posApi } from '../../lib/posApi'
 import type { PosQuote, Sale, TenderMethod } from '../../types/pos'
 
@@ -23,18 +24,20 @@ const METHODS: { value: TenderMethod; label: string }[] = [
 
 const cents = (v: string) => Math.round(Number(v) * 100)
 
-/** Notes a customer might hand over for a given amount: exact, then the next round figures. */
+/** Notes a customer might hand over for a given amount: exact, then the next round figures, leaving out notes too small to matter. */
 function cashShortcuts(amountCents: number): number[] {
   const out = new Set<number>([amountCents])
-  for (const step of [500, 1000, 2000, 5000, 10000]) {
+  for (const step of [5, 10, 20, 50, 100, 500, 1000, 5000].map((note) => note * 100).filter((note) => note * 50 >= amountCents)) {
     const up = Math.ceil(amountCents / step) * step
     if (up > amountCents) out.add(up)
   }
   return [...out].slice(0, 4)
 }
 
-export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote; onClose: () => void; onCompleted: (sale: Sale) => void }) {
-  const { storeId, cart, discount, customer } = usePos()
+export function PaymentDialog({ quote: priced, onClose, onCompleted }: { quote: PosQuote; onClose: () => void; onCompleted: (sale: Sale) => void }) {
+  const { storeId, cart, discount, customer, locationId, online, goOffline, sellOffline } = usePos()
+  // The price said aloud to the customer does not change while they pay.
+  const [quote] = useState(priced)
   const money = (n: number) => formatMoney(n, quote.currency)
   const totalCents = Math.round(quote.total * 100)
 
@@ -58,6 +61,17 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
   async function charge() {
     setError(null)
     setBusy(true)
+    const cash = rows.filter((r) => r.method === 'cash')
+    const finishOffline = async () => {
+      const tendered = cash.reduce((s, r) => s + (r.tendered !== '' ? Number(r.tendered) : Number(r.amount)), 0)
+      try {
+        onCompleted(await sellOffline({ quote, tendered, clientRequestId: requestId.current }))
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'The sale could not be kept.')
+        setBusy(false)
+      }
+    }
+    if (!online) return finishOffline()
     try {
       const sale = await posApi.createSale(storeId, {
         items: saleItems(cart),
@@ -69,10 +83,17 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
           ...(r.method === 'cash' && r.tendered !== '' ? { tendered: Number(r.tendered) } : {}),
         })),
         clientRequestId: requestId.current,
+        locationId,
       })
       onCompleted(sale)
     } catch (err) {
-      setError(errorMessage(err))
+      if (isUnreachable(err)) {
+        goOffline()
+        // The same id goes with it: if the first try did arrive, ZYRO answers with that sale.
+        if (cash.length === rows.length) return finishOffline()
+        setRows([{ id: nextRow.current++, method: 'cash', amount: quote.total.toFixed(2), tendered: '' }])
+        setError('ZYRO did not answer. Take cash, or go back and wait for the internet.')
+      } else setError(errorMessage(err))
       setBusy(false)
     }
   }
@@ -90,7 +111,7 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
             <li key={r.id} className="rounded-xl border border-border p-4 flex flex-col gap-3">
               <div className="flex items-center gap-2">
                 <div role="group" aria-label={`Payment ${index + 1} method`} className="flex gap-2 flex-1">
-                  {METHODS.map((m) => (
+                  {METHODS.filter((m) => online || m.value === 'cash').map((m) => (
                     <button
                       key={m.value}
                       type="button"
@@ -173,7 +194,7 @@ export function PaymentDialog({ quote, onClose, onCompleted }: { quote: PosQuote
         <div className="flex items-center justify-between text-sm">
           <button
             type="button"
-            disabled={dueCents <= 0 || rows.length >= 6}
+            disabled={dueCents <= 0 || rows.length >= 6 || !online}
             onClick={() =>
               setRows((cur) => [...cur, { id: nextRow.current++, method: 'card', amount: (dueCents / 100).toFixed(2), tendered: '' }])
             }

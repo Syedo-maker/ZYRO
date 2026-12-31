@@ -12,6 +12,7 @@ import { posApi } from '../../lib/posApi'
 import type { Sale, SaleSummary } from '../../types/pos'
 import { Receipt, ReceiptPrintCopy } from './Receipt'
 import { ReturnDialog } from './ReturnDialog'
+import { SendReceipt } from './SendReceipt'
 
 const PAGE = 20
 
@@ -68,7 +69,7 @@ export function HistoryPage() {
         <h1 className="title">Sales history</h1>
         <div className="flex flex-col gap-1.5 w-full sm:w-80">
           <label htmlFor="sales-search" className="text-sm font-medium text-text">
-            Find a sale by number, customer name or email
+            Find a sale by number, customer or receipt code
           </label>
           <input
             id="sales-search"
@@ -159,6 +160,7 @@ function SaleDialog({ sale, onClose, onChanged }: { sale: Sale; onClose: () => v
           <div className="max-h-[55vh] overflow-y-auto rounded-xl border border-border py-4 px-3">
             <Receipt sale={sale} />
           </div>
+          <SendReceipt sale={sale} />
           {sale.status === 'refunded' && <Alert tone="info">Every item of this sale has been returned.</Alert>}
           {canReturn(sale) && !session.permissions.refunds && (
             <p className="text-sm text-text-secondary">Returns need a manager: ask someone with refund permission to take items back.</p>

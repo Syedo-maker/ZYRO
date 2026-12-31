@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { smallPhoto } from '../../components/storefront/ProductPhoto'
 import { saleItems, usePos } from '../../context/PosContext'
 import { Alert } from '../../components/ui/Alert'
+import { ScanBarcode } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { Button } from '../../components/ui/Button'
 import { Spinner } from '../../components/ui/Spinner'
@@ -9,6 +10,7 @@ import { errorMessage } from '../../lib/ordersApi'
 import { formatMoney } from '../../lib/format'
 import { posApi } from '../../lib/posApi'
 import type { PosProduct, Sale } from '../../types/pos'
+import { canScan, CameraScanDialog } from './CameraScanDialog'
 import { CustomerDialog } from './CustomerDialog'
 import { DiscountDialog } from './DiscountDialog'
 import { HeldSalesDialog } from './HeldSalesDialog'
@@ -26,7 +28,7 @@ export function RegisterPage() {
 }
 
 function Register() {
-  const { storeId, session, cart, quote, quoteError, quoting, discount, customer } = usePos()
+  const { storeId, session, cart, quote, quoteError, quoting, discount, customer, online } = usePos()
   const { addProduct, setQuantity, removeLine, setDiscount, setCustomer, clearCart } = usePos()
   const money = (n: number) => formatMoney(n, session.store.currency)
 
@@ -42,8 +44,9 @@ function Register() {
 
   const refocus = useCallback(() => setTimeout(() => searchRef.current?.focus(), 0), [])
   const refreshHeld = useCallback(() => {
+    if (!online) return
     posApi.listHeld(storeId).then((h) => setHeldCount(h.length)).catch(() => undefined)
-  }, [storeId])
+  }, [storeId, online])
   useEffect(refreshHeld, [refreshHeld])
 
   // A status line such as "Sale held" only matters for a moment; leaving it up looks stale.
@@ -62,7 +65,7 @@ function Register() {
   }
 
   return (
-    <div className="grid lg:grid-cols-[1fr_400px] gap-0 lg:h-[calc(100vh-57px)]">
+    <div className="grid lg:grid-cols-[1fr_400px] gap-0 lg:h-[calc(100vh-var(--pos-top))]">
       <h1 className="sr-only">Register</h1>
       <ProductPane
         key={gridVersion}
@@ -83,9 +86,11 @@ function Register() {
             Current sale {itemCount > 0 && <span className="text-text-secondary font-medium">({itemCount} items)</span>}
           </h2>
           <div className="flex gap-3 text-sm font-semibold">
-            <button onClick={() => setDialog('held')} className="text-brand-ink hover:text-brand-ink-hover">
-              Held{heldCount > 0 ? ` (${heldCount})` : ''}
-            </button>
+            {online && (
+              <button onClick={() => setDialog('held')} className="text-brand-ink hover:text-brand-ink-hover">
+                Held{heldCount > 0 ? ` (${heldCount})` : ''}
+              </button>
+            )}
             {cart.length > 0 && (
               <button
                 onClick={() => {
@@ -152,7 +157,8 @@ function Register() {
           <div className="flex gap-2 text-sm">
             <button
               onClick={() => setDialog('customer')}
-              className="flex-1 rounded-control border border-border px-3 py-2.5 text-left hover:bg-bg"
+              disabled={!online}
+              className="flex-1 rounded-control border border-border px-3 py-2.5 text-left hover:bg-bg disabled:opacity-50"
             >
               <span className="block text-xs text-text-secondary">Customer</span>
               <span className="font-semibold">{customer ? (customer.name ?? customer.email ?? customer.phone ?? 'Customer') : 'Walk-in'}</span>
@@ -200,7 +206,7 @@ function Register() {
             <Button
               variant="secondary"
               className="h-14"
-              disabled={cart.length === 0}
+              disabled={cart.length === 0 || !online}
               onClick={async () => {
                 try {
                   await posApi.holdSale(storeId, {
@@ -283,8 +289,9 @@ function ProductPane({
   onAdd: (p: PosProduct) => void
   onNotice: (message: string | null) => void
 }) {
-  const { storeId, session } = usePos()
+  const { session, online, findProducts } = usePos()
   const money = (n: number) => formatMoney(n, session.store.currency)
+  const [scanning, setScanning] = useState(false)
   const [text, setText] = useState('')
   const [products, setProducts] = useState<PosProduct[]>([])
   const [loading, setLoading] = useState(true)
@@ -296,8 +303,7 @@ function ProductPane({
     setLoading(true)
     const timer = setTimeout(
       () => {
-        posApi
-          .searchProducts(storeId, { q: text.trim() || undefined })
+        findProducts({ q: text.trim() || undefined })
           .then((p) => {
             if (cancelled) return
             setProducts(p)
@@ -316,18 +322,30 @@ function ProductPane({
       cancelled = true
       clearTimeout(timer)
     }
-  }, [storeId, text])
+  }, [findProducts, text])
+
+  // A scanner types: wherever the focus is, its first letter goes to the search, and the rest follow.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement
+      if (e.key.length !== 1 || e.key === ' ' || e.ctrlKey || e.metaKey || e.altKey) return
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || document.querySelector('dialog[open]')) return
+      searchRef.current?.focus()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [searchRef])
 
   // A scanner (or the cashier) types the SKU and presses Enter: an exact SKU match goes
   // straight into the sale.
-  async function handleEnter() {
-    const code = text.trim()
+  async function handleEnter(typed = text) {
+    const code = typed.trim()
     if (!code) return
     try {
-      const exact = await posApi.searchProducts(storeId, { code })
+      const exact = await findProducts({ code })
       if (exact.length === 1) {
         const v = exact[0].variants.find((x) => x.id === exact[0].variantId)
-        if ((v ?? exact[0]).stock < 1) {
+        if (online && (v ?? exact[0]).stock < 1) {
           onNotice(`${exact[0].title}${v ? ` (${v.title})` : ''} is out of stock`)
         } else {
           onAdd(exact[0])
@@ -336,8 +354,8 @@ function ProductPane({
         return
       }
       // Looked up again: the products on screen may still be those of the search before this one.
-      const named = await posApi.searchProducts(storeId, { q: code })
-      if (named.length === 1 && named[0].stock > 0) {
+      const named = await findProducts({ q: code })
+      if (named.length === 1 && (!online || named[0].stock > 0)) {
         onAdd(named[0])
         setText('')
       } else {
@@ -354,6 +372,7 @@ function ProductPane({
         <label htmlFor="pos-search" className="text-sm font-medium text-text">
           Scan a SKU or search products
         </label>
+        <div className="flex gap-2">
         <input
           id="pos-search"
           ref={searchRef}
@@ -368,8 +387,14 @@ function ProductPane({
             }
           }}
           placeholder="SKU or product name"
-          className="h-14 rounded-control border border-border-input bg-surface px-4 text-base outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30"
+          className="h-14 min-w-0 flex-1 rounded-control border border-border-input bg-surface px-4 text-base outline-none focus:border-brand-ink focus:ring-2 focus:ring-brand-ink/30"
         />
+        {canScan && (
+          <Button type="button" variant="secondary" className="h-14 w-14 px-0" aria-label="Scan with the camera" onClick={() => setScanning(true)}>
+            <ScanBarcode aria-hidden="true" className="h-6 w-6" />
+          </Button>
+        )}
+        </div>
         <div className="min-h-5 text-sm" role="status" aria-live="polite">
           {notice && <span className="font-medium text-text-secondary">{notice}</span>}
         </div>
@@ -383,7 +408,8 @@ function ProductPane({
       ) : (
         <ul className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3">
           {products.map((p) => {
-            const out = p.stock < 1
+            // Offline the count may be old, and the cashier can see the shelf.
+            const out = online && p.stock < 1
             return (
               <li key={p.id}>
                 <button
@@ -394,7 +420,7 @@ function ProductPane({
                   disabled={out}
                   className="w-full h-full text-left rounded-2xl border border-border bg-surface p-3 flex flex-col gap-1 hover:bg-subtle disabled:opacity-60 disabled:hover:border-border"
                 >
-                  {p.image ? (
+                  {p.image && online ? (
                     <img src={smallPhoto(p.image)} alt="" className="h-28 w-full object-cover rounded-xl mb-1" />
                   ) : (
                     <span aria-hidden="true" className="mb-1 grid h-28 w-full place-items-center rounded-xl bg-subtle font-serif text-5xl text-text-secondary">{p.title.slice(0, 1).toUpperCase()}</span>
@@ -402,13 +428,22 @@ function ProductPane({
                   <span className="text-sm font-semibold leading-tight">{p.title}</span>
                   <span className="text-sm tabular-nums">{p.variants.some((v) => v.price !== p.price) && 'From '}{money(p.price)}</span>
                   <span className={`text-xs font-medium ${out ? 'text-danger' : p.stock <= 5 ? 'text-warning' : 'text-text-secondary'}`}>
-                    {out ? 'Out of stock' : `${p.stock} in stock`}
+                    {out ? 'Out of stock' : `${Math.max(0, p.stock)} in stock`}
                   </span>
                 </button>
               </li>
             )
           })}
         </ul>
+      )}
+      {scanning && (
+        <CameraScanDialog
+          onClose={() => setScanning(false)}
+          onCode={(code) => {
+            setScanning(false)
+            void handleEnter(code)
+          }}
+        />
       )}
     </section>
   )

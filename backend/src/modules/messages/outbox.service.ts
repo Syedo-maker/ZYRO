@@ -12,7 +12,7 @@ import { errorMessage, logger } from "../../lib/logger";
  * leaves it claimed, and it is sent again ten minutes later.
  */
 
-export type ShopperEmail = "order_placed" | "payment_received" | "shipped" | "delivered" | "refunded" | "cancelled" | "return_approved" | "return_declined";
+export type ShopperEmail = "order_placed" | "payment_received" | "shipped" | "delivered" | "refunded" | "cancelled" | "return_approved" | "return_declined" | "receipt";
 export type MerchantEmail = "new_order" | "return_requested";
 export type EmailKind = ShopperEmail | MerchantEmail;
 
@@ -43,6 +43,10 @@ async function add(tx: PrismaTx, to: string | null | undefined, { order, kind, d
 
 /** An email to the customer. An order with no email address (a phone order, say) simply has none. */
 export const queueEmail = (tx: PrismaTx, args: QueueArgs<ShopperEmail>) => add(tx, args.order.customer?.email ?? args.order.guestEmail, args);
+
+/** The receipt of a sale at the register, to the address the customer gives. Asked for twice in a minute, it goes once. */
+export const queueReceipt = (tx: PrismaTx, order: { id: string; tenantId: string }, to: string) =>
+  add(tx, to, { order, kind: "receipt", dedupe: `${order.id}:${to}:${Math.floor(Date.now() / 60_000)}` });
 
 /** An email to the shop: its contact address, or the owner's when it has not set one. */
 export async function queueMerchantEmail(tx: PrismaTx, args: QueueArgs<MerchantEmail>) {

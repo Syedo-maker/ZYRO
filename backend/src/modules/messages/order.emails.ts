@@ -83,6 +83,11 @@ export async function renderOrderEmail(row: Pick<OutboxEmail, "orderId" | "kind"
       ];
       break;
     }
+    case "receipt":
+      heading = `Your receipt from ${shop}`;
+      subject = `Receipt ${number} from ${shop}`;
+      blocks = [{ lines: [...itemLines, ...totals] }, { p: `Paid on ${order.createdAt.toISOString().slice(0, 10)}. Thank you for shopping with us.` }];
+      break;
     case "payment_received":
       heading = "Payment received";
       subject = `Payment received for order ${number}`;

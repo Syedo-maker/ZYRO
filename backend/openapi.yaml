@@ -3991,8 +3991,9 @@ paths:
       description: |
         `code` matches a SKU exactly (what a scanner or the cashier types). `q` matches part of a
         title or SKU, ignoring case; characters such as `(` and `*` are plain text. Each result
-        carries on-hand stock at the store's location.
+        carries on-hand stock at the register's location.
       parameters:
+        - { $ref: "#/components/parameters/RegisterLocation" }
         - { name: q, in: query, schema: { type: string, maxLength: 100 } }
         - { name: code, in: query, schema: { type: string, maxLength: 100 } }
         - { name: limit, in: query, schema: { type: integer, default: 30, maximum: 60 } }
@@ -4005,6 +4006,59 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/PosProduct" }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /stores/{storeId}/pos/offline:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [pos]
+      operationId: pos_offline_get
+      summary: What a register keeps so it can sell for cash without the internet
+      description: Up to 5000 products with their prices and stock here, the tax settings, and the automatic discounts that need nothing but the cart.
+      parameters:
+        - { $ref: "#/components/parameters/RegisterLocation" }
+      responses:
+        "200":
+          description: The catalogue to keep
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PosOffline" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/pos/offline-sales:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    post:
+      tags: [pos]
+      operationId: pos_offline_sale_create
+      summary: Record a cash sale made while the register was offline
+      description: |
+        The sale has already happened, so it is recorded as charged. Its items, discount and tax must add up
+        to its total. Stock that was counted too low is corrected in the same step, with a line in the stock
+        history. A shift that has been closed since gets the cash added to what it expected. The order is
+        tagged `offline`, and also `check price` when it was charged less than today's price, gave more
+        discount than a cashier may, or holds a product that is gone. Sent again with the same
+        `clientRequestId` it returns the first order (200).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfflineSaleInput" }
+      responses:
+        "201":
+          description: Recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sale" }
+        "200":
+          description: It was already recorded
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Sale" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
 
   /stores/{storeId}/pos/customers:
     parameters:
@@ -4053,6 +4107,8 @@ paths:
       tags: [pos]
       operationId: pos_shift_current
       summary: The open shift at this register, with live totals
+      parameters:
+        - { $ref: "#/components/parameters/RegisterLocation" }
       responses:
         "200":
           description: The open shift, or null when none is open
@@ -4081,6 +4137,7 @@ paths:
               required: [openingFloat]
               properties:
                 openingFloat: { type: number, minimum: 0 }
+                locationId: { type: string, description: "Where the register works; the shop's default when left out." }
       responses:
         "201":
           description: Shift opened
@@ -4121,6 +4178,7 @@ paths:
               properties:
                 countedCash: { type: number, minimum: 0 }
                 note: { type: string, maxLength: 500 }
+                locationId: { type: string }
       responses:
         "200":
           description: Closed shift with its frozen totals
@@ -4164,6 +4222,7 @@ paths:
                   items: { $ref: "#/components/schemas/PosCartItem" }
                 discount: { oneOf: [{ $ref: "#/components/schemas/ManualDiscount" }, { type: "null" }] }
                 discountCode: { type: string, maxLength: 30, description: "A store discount code instead of a manual discount; the two cannot be combined (400). Set by the merchant, so not held to the cashier's manual-discount limit." }
+                locationId: { type: string }
       responses:
         "200":
           description: Priced cart
@@ -4275,6 +4334,32 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Sale" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/pos/sales/{orderId}/receipt:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - name: orderId
+        in: path
+        required: true
+        schema: { type: string }
+    post:
+      tags: [pos]
+      operationId: pos_sale_receipt
+      summary: Email the receipt to the customer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email]
+              properties:
+                email: { type: string, format: email }
+      responses:
+        "204": { description: On its way }
+        "400": { $ref: "#/components/responses/ValidationError" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
@@ -7841,6 +7926,11 @@ components:
       name: X-Guest-Session-Id
 
   parameters:
+    RegisterLocation:
+      name: locationId
+      in: query
+      description: Where the register works; the shop's default when left out.
+      schema: { type: string, maxLength: 64 }
     StoreId:
       name: storeId
       in: path
@@ -9565,6 +9655,16 @@ components:
           type: object
           properties:
             maxCashierDiscountPercent: { type: number }
+        locations:
+          type: array
+          description: Where a register can work, the shop's default first.
+          items:
+            type: object
+            required: [id, name, isDefault]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              isDefault: { type: boolean }
 
     PosProduct:
       type: object
@@ -9632,6 +9732,7 @@ components:
         subtotal: { type: number }
         discountAmount: { type: number }
         discountCode: { type: [string, "null"], description: "The store code or the automatic discount applied, if any." }
+        discountId: { type: [string, "null"] }
         discountPercent: { type: number }
         taxAmount: { type: number }
         taxIncluded: { type: boolean }
@@ -9670,6 +9771,67 @@ components:
               amount: { type: number, exclusiveMinimum: 0 }
               tendered: { type: number, description: Cash only; at least `amount`. }
         clientRequestId: { type: string, minLength: 8, maxLength: 80 }
+        locationId: { type: string, description: "Where the register works; the shop's default when left out." }
+
+    OfflineSaleInput:
+      type: object
+      required: [clientRequestId, shiftId, soldAt, cashierUserId, items, discountAmount, taxRate, taxIncluded, total, tendered]
+      properties:
+        clientRequestId: { type: string, minLength: 8, maxLength: 80 }
+        shiftId: { type: string, description: The shift that was open when it was sold. }
+        soldAt: { type: string, format: date-time }
+        cashierUserId: { type: string }
+        customerId: { type: [string, "null"] }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 200
+          items:
+            type: object
+            required: [productId, variantId, title, unitPrice, quantity, taxable]
+            properties:
+              productId: { type: string }
+              variantId: { type: string }
+              title: { type: string, maxLength: 300 }
+              unitPrice: { type: number, minimum: 0, description: What was charged. }
+              quantity: { type: integer, minimum: 1 }
+              taxable: { type: boolean }
+        discountAmount: { type: number, minimum: 0 }
+        discountReason: { type: [string, "null"], maxLength: 200 }
+        discountId: { type: [string, "null"], description: "The automatic discount that applied, so its use is counted." }
+        taxRate: { type: number, minimum: 0, maximum: 100 }
+        taxIncluded: { type: boolean }
+        total: { type: number, exclusiveMinimum: 0 }
+        tendered: { type: number }
+
+    PosOffline:
+      type: object
+      required: [savedAt, locationId, taxRate, taxIncluded, complete, products, discounts]
+      properties:
+        savedAt: { type: string, format: date-time }
+        locationId: { type: string }
+        taxRate: { type: number }
+        taxIncluded: { type: boolean }
+        complete: { type: boolean, description: False when the shop has more than 5000 products and only the first ones by name are here. }
+        products:
+          type: array
+          items: { $ref: "#/components/schemas/PosProduct" }
+        discounts:
+          type: array
+          items:
+            type: object
+            required: [id, name, type, value]
+            properties:
+              id: { type: string }
+              name: { type: string }
+              type: { type: string, enum: [percentage, fixed, buy_x_get_y] }
+              value: { type: number }
+              minSubtotal: { type: [number, "null"] }
+              startsAt: { type: [string, "null"], format: date-time }
+              expiresAt: { type: [string, "null"], format: date-time }
+              buyQuantity: { type: [integer, "null"] }
+              getQuantity: { type: [integer, "null"] }
+              productIds: { type: array, items: { type: string } }
 
     Sale:
       description: An Order (channel pos) plus what a receipt needs.

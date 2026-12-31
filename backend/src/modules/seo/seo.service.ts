@@ -196,6 +196,13 @@ const MAX_FEED = 5000;
  * Every product for sale, each option on its own, as an RSS feed with Google's product fields. Google Merchant
  * Center and Meta's catalogue both read it from its address, every day.
  */
+/** Whether a SKU is the number under a real barcode: 8, 12, 13 or 14 digits whose last one checks the rest. */
+export function isBarcode(sku: string | null): boolean {
+  if (!sku || !/^(\d{8}|\d{12,14})$/.test(sku)) return false;
+  const digits = [...sku].map(Number).reverse();
+  return digits.reduce((sum, d, i) => sum + d * (i % 2 ? 3 : 1), 0) % 10 === 0;
+}
+
 export async function productFeed(slug: string): Promise<string> {
   const store = await prismaUnscoped.tenant.findUnique({ where: { slug }, select: { id: true, slug: true, name: true, currency: true, isOpen: true, description: true } });
   if (!store?.isOpen) throw Errors.notFound("Shop");
@@ -218,6 +225,7 @@ export async function productFeed(slug: string): Promise<string> {
       ["g:sale_price", s.unitPrice < s.unitMrp && money(s.unitPrice)],
       ["g:condition", "new"],
       ["g:brand", store.name],
+      ["g:gtin", isBarcode(s.sku) && s.sku],
       ["g:mpn", s.sku],
       // Most small shops' goods have no barcode of their own; without this line Google asks for one.
       ["g:identifier_exists", !s.sku && "no"],

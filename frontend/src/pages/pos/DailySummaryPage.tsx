@@ -8,7 +8,10 @@ import { Spinner } from '../../components/ui/Spinner'
 import { errorMessage } from '../../lib/ordersApi'
 import { formatDateTime, formatMoney } from '../../lib/format'
 import { posApi } from '../../lib/posApi'
-import type { PosDailyReport } from '../../types/pos'
+import type { PosDailyReport, PosShift } from '../../types/pos'
+import { Dialog } from '../../components/ui/Dialog'
+import { METHOD_LABEL } from './Receipt'
+import { ShiftReport } from './ShiftPanels'
 
 /** Today as YYYY-MM-DD in the browser's own time zone (toISOString would give the UTC date). */
 function localToday(): string {
@@ -23,13 +26,12 @@ function dayWindow(date: string): [Date, Date] {
   return [new Date(y, m - 1, d), new Date(y, m - 1, d + 1)]
 }
 
-const METHOD_LABEL: Record<string, string> = { cash: 'Cash', card: 'Card', other: 'Other', stripe: 'Online card' }
-
 export function DailySummaryPage() {
   const { storeId, session } = usePos()
   const [date, setDate] = useState(localToday)
   const [report, setReport] = useState<PosDailyReport | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [opened, setOpened] = useState<PosShift | null>(null)
   const money = (n: number) => formatMoney(n, session.store.currency)
 
   useEffect(() => {
@@ -127,7 +129,11 @@ export function DailySummaryPage() {
             <Table title="Shifts" head={['Opened by', 'Time', 'Expected', 'Counted', 'Difference']}>
               {report.shifts.map((s) => (
                 <tr key={s.id}>
-                  <td>{s.openedBy.name ?? 'Unknown'}</td>
+                  <td>
+                    <button type="button" onClick={() => setOpened(s)} className="min-h-9 text-left font-semibold text-brand-ink" aria-label={`Shift report, ${s.openedBy.name ?? 'Unknown'}, ${formatDateTime(s.openedAt)}`}>
+                      {s.openedBy.name ?? 'Unknown'}
+                    </button>
+                  </td>
                   <td>
                     {formatDateTime(s.openedAt)}
                     {s.status === 'open' && (
@@ -147,6 +153,11 @@ export function DailySummaryPage() {
             </Table>
           </div>
         </>
+      )}
+      {opened && (
+        <Dialog open title="Shift report" onClose={() => setOpened(null)} size="lg">
+          <ShiftReport shift={opened} currency={session.store.currency} onDone={() => setOpened(null)} />
+        </Dialog>
       )}
     </div>
   )

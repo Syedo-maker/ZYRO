@@ -223,6 +223,8 @@ async function main() {
   // Emails to customers go out here at once, instead of in the worker program.
   const { sendCampaignEmails, setCampaignWake } = await import("../src/modules/campaigns/campaign.sender");
   setCampaignWake(() => void setTimeout(() => void sendCampaignEmails().catch(console.error), 200));
+  const { sendDueEmails, setEmailWake } = await import("../src/modules/messages/outbox.service");
+  setEmailWake(() => void setTimeout(() => void sendDueEmails().catch(console.error), 200));
 
   // Email: a fake gateway that keeps what it would have sent, so a browser test can open a reset link.
   const outbox: { to: string; subject: string; text: string; at: number }[] = [];

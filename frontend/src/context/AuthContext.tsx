@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { ApiError, apiFetch, restoreSession, setAccessToken } from '../lib/apiClient'
 import { MESSAGES } from '../lib/requestErrors'
 import { writeSessionHint } from '../lib/sessionHint'
+import { registerStore } from '../lib/registerStore'
 import { forgetConversation } from '../lib/assistantId'
 import { ACTIVE_STORE_KEY, pickActiveStore } from '../lib/navigation'
 import type { AuthSession, User } from '../types/api'
@@ -188,6 +189,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function logout() {
     choosePicked(null)
+    void registerStore.forget()
     forgetConversation() // the next person on this browser starts their own chat, even if the request below fails
     await apiFetch('/auth/logout', { method: 'POST' })
     setAccessToken(null)

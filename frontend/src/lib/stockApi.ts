@@ -91,6 +91,7 @@ const REASON_WORDS: Record<string, string> = {
   product_edit: 'Product edited',
   import: 'Imported',
   options_changed: 'Option removed',
+  offline_sale: 'Sold while offline, count was too low',
 }
 const TYPE_WORDS: Record<string, string> = { initial: 'First stock', sale: 'Sold', return: 'Returned', restock: 'Put back in stock', adjustment: 'Changed by hand' }
 

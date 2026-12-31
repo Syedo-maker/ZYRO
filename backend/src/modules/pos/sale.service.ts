@@ -3,6 +3,7 @@ import { prisma, prismaUnscoped } from "../../lib/prisma";
 import { hasStorePermission } from "../../lib/permissions";
 import { Errors } from "../../errors/AppError";
 import { inventoryService } from "../inventory/inventory.service";
+import { canReceive, queueReceipt } from "../messages/outbox.service";
 import { createOrder, priceFromCatalog, OrderSnapshot, type OrderItemInput } from "../commerce/order.service";
 import { calculateTotals, taxOf } from "../commerce/pricing.service";
 import { amountOff, discountService, type ResolvedDiscount } from "../discounts/discount.service";
@@ -45,7 +46,8 @@ export const saleService = {
     userId: string,
     items: OrderItemInput[],
     discount?: ManualDiscount | null,
-    discountCode?: string
+    discountCode?: string,
+    at?: string
   ) {
     if (discount && discountCode) throw Errors.validation("Use either a discount code or a manual discount, not both");
     const tenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
@@ -98,7 +100,7 @@ export const saleService = {
       }
     }
 
-    const locationId = await inventoryService.getDefaultLocationId(prisma, tenantId);
+    const locationId = await shiftService.locationOf(prisma, tenantId, at);
     const wanted = new Map<string, { productId: string; variantId: string; title: string; requested: number }>();
     for (const l of priced.lines) {
       const variantId = l.variantId ?? l.productId;
@@ -127,6 +129,7 @@ export const saleService = {
         subtotal: Number(t.subtotal),
         discountAmount: Number(t.discountAmount),
         discountCode: code?.code ?? null,
+        discountId: code?.codeId ?? null,
         discountPercent,
         taxAmount: Number(t.taxAmount),
         taxIncluded: tenant.pricesIncludeTax,
@@ -142,10 +145,10 @@ export const saleService = {
       : null;
     if (existing) return { sale: await presentSale(tenantId, existing.id), replayed: true };
 
-    const shift = await shiftService.getOpen(prisma, tenantId);
+    const shift = await shiftService.getOpen(prisma, tenantId, input.locationId);
     if (!shift) throw Errors.conflict("Open a shift (count the starting cash) before selling");
 
-    const { priced, view, code } = await this.quote(tenantId, userId, input.items, input.discount, input.discountCode);
+    const { priced, view, code } = await this.quote(tenantId, userId, input.items, input.discount, input.discountCode, shift.locationId);
     if (view.shortages.length > 0) {
       const s = view.shortages[0];
       throw Errors.insufficientStock(
@@ -214,6 +217,14 @@ export const saleService = {
     }
   },
 
+  /** Emails the receipt to whoever the customer says. */
+  async emailReceipt(tenantId: string, orderId: string, email: string) {
+    const order = await prisma.order.findFirst({ where: { id: orderId, tenantId, channel: "POS" }, select: { id: true, tenantId: true } });
+    if (!order) throw Errors.notFound("Sale");
+    if (!canReceive(email)) throw Errors.validation("That address cannot receive email");
+    await prisma.$transaction((tx) => queueReceipt(tx, order, email));
+  },
+
   async list(tenantId: string, q: ListSalesQuery) {
     const where: Prisma.OrderWhereInput = { tenantId, channel: "POS" };
     if (q.from || q.to) where.createdAt = { ...(q.from ? { gte: q.from } : {}), ...(q.to ? { lte: q.to } : {}) };
@@ -221,6 +232,8 @@ export const saleService = {
       const asNumber = /^\d+$/.test(q.q) ? Number(q.q) : null;
       where.OR = [
         ...(asNumber !== null ? [{ orderNumber: asNumber }] : []),
+        // The code on a receipt printed while offline is the end of the sale's own key.
+        ...(/^[0-9a-f]{6}$/i.test(q.q) ? [{ clientRequestId: { endsWith: q.q.toLowerCase() } }] : []),
         { customer: { is: { email: { contains: q.q, mode: "insensitive" as const } } } },
         { customer: { is: { name: { contains: q.q, mode: "insensitive" as const } } } },
       ];

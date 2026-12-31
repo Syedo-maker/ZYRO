@@ -8,10 +8,12 @@ import { errorMessage } from '../../lib/ordersApi'
 import { formatDateTime, formatMoney } from '../../lib/format'
 import { posApi } from '../../lib/posApi'
 import type { PosShift } from '../../types/pos'
+import { LocationSelect } from './DeviceDialog'
+import { PrintCopy } from './Receipt'
 
 /** Shown instead of the register until someone counts the drawer and opens a shift. */
 export function OpenShiftCard() {
-  const { storeId, session, setShift } = usePos()
+  const { storeId, session, setShift, locationId, device, setDevice, online } = usePos()
   const [float, setFloat] = useState('0')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -21,7 +23,7 @@ export function OpenShiftCard() {
     setError(null)
     setBusy(true)
     try {
-      setShift(await posApi.openShift(storeId, Number(float)))
+      setShift(await posApi.openShift(storeId, { openingFloat: Number(float), locationId }))
     } catch (err) {
       setError(errorMessage(err))
     } finally {
@@ -36,6 +38,9 @@ export function OpenShiftCard() {
         <p className="text-sm text-text-secondary">
           Count the cash in the drawer and enter it as the starting float. Sales can be rung up once a shift is open.
         </p>
+        {session.locations.length > 1 && (
+          <LocationSelect value={locationId} onChange={(id) => void setDevice({ ...device, locationId: id }).catch((err: unknown) => setError(errorMessage(err)))} />
+        )}
         <Input
           id="float"
           label={`Starting cash (${session.store.currency})`}
@@ -48,7 +53,7 @@ export function OpenShiftCard() {
           onChange={(e) => setFloat(e.target.value)}
         />
         {error && <Alert>{error}</Alert>}
-        <Button type="submit" disabled={busy} className="h-12">
+        <Button type="submit" disabled={busy || !online} className="h-12">
           {busy ? 'Opening...' : 'Open shift'}
         </Button>
       </form>
@@ -61,20 +66,19 @@ export function OpenShiftCard() {
  * reveals the expected cash and the difference.
  */
 export function CloseShiftDialog({ onClose }: { onClose: () => void }) {
-  const { storeId, session, shift, setShift } = usePos()
+  const { storeId, session, shift, setShift, locationId } = usePos()
   const [counted, setCounted] = useState('')
   const [note, setNote] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<PosShift | null>(null)
-  const money = (n: number) => formatMoney(n, session.store.currency)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
     setError(null)
     setBusy(true)
     try {
-      const closed = await posApi.closeShift(storeId, { countedCash: Number(counted), note: note.trim() || undefined })
+      const closed = await posApi.closeShift(storeId, { countedCash: Number(counted), note: note.trim() || undefined, locationId })
       setResult(closed)
       setShift(null)
     } catch (err) {
@@ -87,28 +91,7 @@ export function CloseShiftDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog open title={result ? 'Shift closed' : 'Close shift'} onClose={onClose} size="lg">
       {result ? (
-        <div className="flex flex-col gap-4">
-          <dl className="grid grid-cols-[1fr_auto] gap-y-2 text-sm">
-            <dt className="text-text-secondary">Starting float</dt>
-            <dd className="text-right font-semibold">{money(result.openingFloat)}</dd>
-            <dt className="text-text-secondary">Sales in this shift</dt>
-            <dd className="text-right font-semibold">
-              {result.totals.salesCount} ({money(result.totals.grossSales)})
-            </dd>
-            <dt className="text-text-secondary">Cash sales</dt>
-            <dd className="text-right font-semibold">{money(result.totals.cashSales)}</dd>
-            <dt className="text-text-secondary">Cash paid back</dt>
-            <dd className="text-right font-semibold">{money(result.totals.cashRefunds)}</dd>
-            <dt className="text-text-secondary">Expected in drawer</dt>
-            <dd className="text-right font-semibold">{money(result.expectedCash)}</dd>
-            <dt className="text-text-secondary">Counted</dt>
-            <dd className="text-right font-semibold">{money(result.countedCash ?? 0)}</dd>
-          </dl>
-          <VarianceLine variance={result.variance ?? 0} money={money} />
-          <Button onClick={onClose} className="h-12">
-            Done
-          </Button>
-        </div>
+        <ShiftReport shift={result} currency={session.store.currency} onDone={onClose} />
       ) : (
         <form onSubmit={submit} className="flex flex-col gap-4">
           <p className="text-sm text-text-secondary">
@@ -148,5 +131,53 @@ export function VarianceLine({ variance, money }: { variance: number; money: (n:
     <Alert>The drawer is short by {money(Math.abs(variance))}.</Alert>
   ) : (
     <Alert tone="info">The drawer is over by {money(variance)}.</Alert>
+  )
+}
+
+/** Everything one shift took and paid back, and whether the drawer agreed. Also what the printer gets. */
+export function ShiftReport({ shift, currency, onDone }: { shift: PosShift; currency: string; onDone: () => void }) {
+  const { storeId, session } = usePos()
+  const money = (n: number) => formatMoney(n, currency)
+  const t = shift.totals
+  const where = session.locations.length > 1 ? session.locations.find((l) => l.id === shift.locationId)?.name : null
+  const lines: [string, string][] = [
+    ['Opened', `${formatDateTime(shift.openedAt)}${shift.openedBy.name ? `, ${shift.openedBy.name}` : ''}`],
+    ...(shift.closedAt ? [['Closed', `${formatDateTime(shift.closedAt)}${shift.closedBy?.name ? `, ${shift.closedBy.name}` : ''}`] as [string, string]] : []),
+    ...(where ? [['Location', where] as [string, string]] : []),
+    ['Sales in this shift', `${t.salesCount} (${money(t.grossSales)})`],
+    ['Cash sales', money(t.cashSales)],
+    ...(t.cardSales ? [['Card sales', money(t.cardSales)] as [string, string]] : []),
+    ...(t.otherSales ? [['Other sales', money(t.otherSales)] as [string, string]] : []),
+    ['Paid back', money(t.refundsTotal)],
+    ['Starting cash', money(shift.openingFloat)],
+    ['Cash paid back', money(t.cashRefunds)],
+    ['Expected in drawer', money(shift.expectedCash)],
+    ...(shift.countedCash === null ? [] : [['Counted', money(shift.countedCash)] as [string, string]]),
+    ...(shift.variance ? [['Difference', money(shift.variance)] as [string, string]] : []),
+    ...(shift.note ? [['Note', shift.note] as [string, string]] : []),
+  ]
+  const table = (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      {lines.map(([label, value]) => (
+        <div key={label} className="contents">
+          <dt className="text-text-secondary">{label}</dt>
+          <dd className="text-right font-semibold tabular-nums">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+  return (
+    <div className="flex flex-col gap-4">
+      {table}
+      {shift.variance !== null && <VarianceLine variance={shift.variance} money={money} />}
+      <div className="flex gap-3">
+        <Button variant="secondary" className="h-12" onClick={() => window.print()}>Print</Button>
+        <Button onClick={onDone} className="h-12 flex-1">Done</Button>
+      </div>
+      <PrintCopy storeId={storeId}>
+        <p className="pb-3 text-center text-base font-bold">{session.store.name}, shift report</p>
+        {table}
+      </PrintCopy>
+    </div>
   )
 }

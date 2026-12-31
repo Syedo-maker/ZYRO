@@ -90,18 +90,26 @@ export async function toShiftView(db: Db, shift: ShiftRow) {
 }
 
 export const shiftService = {
+  /** The location a register works at: the one it names, or the shop's default. */
+  async locationOf(db: Db, tenantId: string, locationId?: string): Promise<string> {
+    if (!locationId) return inventoryService.getDefaultLocationId(db, tenantId);
+    const row = await db.location.findFirst({ where: { id: locationId, tenantId }, select: { id: true } });
+    if (!row) throw Errors.notFound("Location");
+    return row.id;
+  },
+
   async getOpen(db: Db, tenantId: string, locationId?: string): Promise<ShiftRow | null> {
-    const location = locationId ?? (await inventoryService.getDefaultLocationId(db, tenantId));
+    const location = await this.locationOf(db, tenantId, locationId);
     return db.posShift.findFirst({ where: { tenantId, locationId: location, status: "OPEN" } });
   },
 
-  async current(tenantId: string) {
-    const shift = await this.getOpen(prisma, tenantId);
+  async current(tenantId: string, locationId?: string) {
+    const shift = await this.getOpen(prisma, tenantId, locationId);
     return shift ? toShiftView(prisma, shift) : null;
   },
 
-  async open(tenantId: string, userId: string, openingFloat: number) {
-    const locationId = await inventoryService.getDefaultLocationId(prisma, tenantId);
+  async open(tenantId: string, userId: string, openingFloat: number, at?: string) {
+    const locationId = await this.locationOf(prisma, tenantId, at);
     try {
       const shift = await prisma.posShift.create({
         data: { tenantId, locationId, openedByUserId: userId, openingFloat: openingFloat.toFixed(2) },
@@ -122,8 +130,8 @@ export const shiftService = {
    * already in flight finish (they hold a share lock on the shift) and are counted, and
    * any sale that starts afterwards is refused because the shift is no longer open.
    */
-  async close(tenantId: string, userId: string, isOwner: boolean, input: { countedCash: number; note?: string }) {
-    const open = await this.getOpen(prisma, tenantId);
+  async close(tenantId: string, userId: string, isOwner: boolean, input: { countedCash: number; note?: string; locationId?: string }) {
+    const open = await this.getOpen(prisma, tenantId, input.locationId);
     if (!open) throw Errors.conflict("There is no open shift to close");
     if (!isOwner && open.openedByUserId !== userId) {
       throw Errors.forbidden("Only the person who opened the shift, or the shop owner, can close it");
@@ -152,6 +160,16 @@ export const shiftService = {
       return row!;
     });
     return toShiftView(prisma, closed);
+  },
+
+  /**
+   * Adds the cash of a sale made while offline to a shift that has been counted since: the money was in the
+   * drawer when it was counted, so what was expected, and the difference, were wrong until now.
+   */
+  async addLateCash(tx: PrismaTx, tenantId: string, shiftId: string, cashCents: number): Promise<void> {
+    await tx.$executeRaw`
+      UPDATE "PosShift" SET "expectedCash" = "expectedCash" + ${money(cashCents)}::numeric, "variance" = "variance" - ${money(cashCents)}::numeric
+      WHERE "id" = ${shiftId} AND "tenantId" = ${tenantId} AND "status" = 'CLOSED'`;
   },
 
   /** Takes a share lock on the shift so it cannot close underneath a sale being written. */

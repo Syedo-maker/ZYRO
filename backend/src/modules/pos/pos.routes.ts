@@ -18,6 +18,8 @@ posRouter.get("/session", sell, posController.session);
 posRouter.put("/settings", requireOwner, posController.updateSettings);
 
 posRouter.get("/products", sell, posController.searchProducts);
+posRouter.get("/offline", sell, posController.offline);
+posRouter.post("/offline-sales", sell, posController.recordOfflineSale);
 posRouter.get("/customers", sell, posController.searchCustomers);
 posRouter.post("/customers", sell, posController.createCustomer);
 
@@ -29,6 +31,7 @@ posRouter.post("/quote", sell, posController.quote);
 posRouter.post("/sales", sell, posController.createSale);
 posRouter.get("/sales", sell, posController.listSales);
 posRouter.get("/sales/:orderId", sell, posController.getSale);
+posRouter.post("/sales/:orderId/receipt", sell, posController.emailReceipt);
 posRouter.post("/sales/:orderId/returns", requirePermission("REFUNDS"), posController.createReturn);
 
 posRouter.post("/held", sell, posController.holdSale);

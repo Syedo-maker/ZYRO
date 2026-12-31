@@ -234,6 +234,13 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 ### Phase 7: Register (medium)
 
+**Done 2027-01-01.** Tested in `backend/tests/integration/pos-register.test.ts` and `frontend/e2e/pos-offline.e2e.mjs`: sales made offline survive a reload and each arrives once, also when only the answer to a sale was lost.
+
+- Offline is for cash only. The register keeps up to 5,000 products, the tax settings and the automatic discounts on the device. Codes, customers, held sales, returns and closing the shift wait for the internet.
+- An offline sale is recorded as it was charged. It is tagged `offline`, and `check price` when it was sold for less than today's price. A stock count that was too low is corrected, with a line in the stock history.
+- The register's page is kept by a service worker that covers `/pos` only (`frontend/public/register-sw.js`).
+- Barcodes: a scanner works anywhere on the page; the camera works in browsers that can read barcodes themselves (Chrome on Android). The barcode number goes in the SKU, and Google gets it as the GTIN.
+
 - Variants, SKU search and barcode scanning
 - Choose location, print to receipt printers, send receipts by email or WhatsApp
 - Shift report for the manager

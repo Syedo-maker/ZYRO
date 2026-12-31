@@ -9,6 +9,8 @@ export interface PosSession {
   permissions: { sell: boolean; refunds: boolean; analytics: boolean; unlimitedDiscounts: boolean }
   store: { id: string; name: string; currency: string; taxRate: number }
   settings: { maxCashierDiscountPercent: number }
+  /** Where a register can work, the shop's default first. */
+  locations: { id: string; name: string; isDefault: boolean }[]
 }
 
 export interface PosProduct {
@@ -63,11 +65,55 @@ export interface PosQuote {
   discountAmount: number
   /** The shop's automatic discount that was applied, by name. */
   discountCode: string | null
+  discountId: string | null
   discountPercent: number
   taxAmount: number
   taxIncluded: boolean
   total: number
   shortages: { productId: string; variantId: string; requested: number; available: number }[]
+}
+
+/** An automatic discount the register can work out by itself. */
+export interface OfflineDiscount {
+  id: string
+  name: string
+  type: 'percentage' | 'fixed' | 'buy_x_get_y'
+  value: number
+  minSubtotal: number | null
+  startsAt: string | null
+  expiresAt: string | null
+  buyQuantity: number | null
+  getQuantity: number | null
+  productIds: string[]
+}
+
+/** What the register keeps so it can sell without the internet. */
+export interface OfflineCatalog {
+  savedAt: string
+  locationId: string
+  taxRate: number
+  taxIncluded: boolean
+  /** False when the shop has more products than are kept. */
+  complete: boolean
+  products: PosProduct[]
+  discounts: OfflineDiscount[]
+}
+
+/** A cash sale made offline, as it is kept and then sent. */
+export interface OfflineSaleInput {
+  clientRequestId: string
+  shiftId: string
+  soldAt: string
+  cashierUserId: string
+  customerId: string | null
+  items: { productId: string; variantId: string; title: string; unitPrice: number; quantity: number; taxable: boolean }[]
+  discountAmount: number
+  discountReason: string | null
+  discountId: string | null
+  taxRate: number
+  taxIncluded: boolean
+  total: number
+  tendered: number
 }
 
 export interface ShiftTotals {
@@ -126,6 +172,8 @@ export interface Sale extends Omit<Order, 'items' | 'payments'> {
   store: { name: string; currency: string }
   cashier: { id: string; name: string } | null
   changeDue: number
+  /** Printed instead of a number on a sale made offline, which has none yet. */
+  offlineRef?: string
 }
 
 /** A sale as the history list returns it: the order, without the receipt extras (store, cashier, change). */
@@ -142,6 +190,7 @@ export interface SaleInput {
   customerId?: string
   payments: { method: TenderMethod; amount: number; tendered?: number }[]
   clientRequestId: string
+  locationId?: string
 }
 
 export interface ReturnInput {
