@@ -20,7 +20,8 @@ export function displayName(name: string | null | undefined): string {
   const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return "Customer";
   const first = parts[0].slice(0, 30);
-  return parts.length > 1 ? `${first} ${parts[parts.length - 1][0].toUpperCase()}.` : first;
+  const last = parts.slice(1).filter((p) => /^\p{L}/u.test(p)).pop();
+  return last ? `${first} ${[...last][0].toUpperCase()}.` : first;
 }
 
 /** What shoppers see of a review. The reviewer's id and email are never part of it. */

@@ -179,7 +179,7 @@ async function main() {
     const r3 = await api("POST", R(mug), { token: shopper3.token, body: { rating: 4 } });
     check("reviews: an order that was refunded does not count as a purchase; no name means 'Customer'", r3.status === 201 && r3.json.verifiedPurchase === false && r3.json.authorName === "Customer");
     check("reviews: a rating-only review (no text) is fine", r3.json.comment === null && r3.json.title === null);
-    check("names: display name rules", displayName("Sam Okafor") === "Sam O." && displayName("  ana maria  lopez ") === "ana L." && displayName("Riley") === "Riley" && displayName("") === "Customer" && displayName(null) === "Customer");
+    check("names: display name rules", displayName("Sam Okafor") === "Sam O." && displayName("  ana maria  lopez ") === "ana L." && displayName("Riley") === "Riley" && displayName("Hamza (demo)") === "Hamza" && displayName("") === "Customer" && displayName(null) === "Customer");
 
     // ---- Reading reviews and the rating ----
     const list = await api("GET", R(mug));
