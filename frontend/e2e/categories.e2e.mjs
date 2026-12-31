@@ -41,7 +41,7 @@ try {
   await page.locator('aside a', { hasText: 'Categories' }).waitFor({ timeout: 15000 })
   const labels = await page.locator('aside a').allInnerTexts()
   const at = (l) => labels.findIndex((x) => x.trim() === l)
-  check('the sidebar has Categories, right after Products', at('Products') >= 0 && at('Categories') === at('Products') + 1, labels.join(' | '))
+  check('the sidebar has Categories, with Products and Collections', at('Products') >= 0 && at('Collections') === at('Products') + 1 && at('Categories') === at('Products') + 2, labels.join(' | '))
 
   // ---- A store with no categories: the form says what to do
   await page.goto(`${WEB}/admin/products`)

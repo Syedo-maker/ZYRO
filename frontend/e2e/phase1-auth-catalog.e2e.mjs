@@ -176,7 +176,7 @@ await step('create a product with an image', async () => {
   check('products: the uploaded image actually loads in the list', loaded === true)
   const left = async (loc) => (await loc.boundingBox()).x
   const header = (name) => page.getByRole('columnheader', { name, exact: true })
-  const cellWith = (text) => mugRow.getByRole('cell').filter({ hasText: text })
+  const cellWith = (text) => mugRow.getByRole('cell').filter({ hasText: text }).last()
   const headerX = [await left(header('Price')), await left(header('Category'))]
   const cellX = [await left(cellWith('$24.50')), await left(cellWith('outdoors'))]
   check('products: Price and Category headers line up with their values', Math.abs(headerX[0] - cellX[0]) < 4 && Math.abs(headerX[1] - cellX[1]) < 4, `header=${headerX.map(Math.round)} cells=${cellX.map(Math.round)}`)

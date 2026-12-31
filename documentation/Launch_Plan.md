@@ -190,6 +190,8 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 ### Phase 3: Products and stock (large)
 
+**Done, 2026-12-31.** 500 products in 3,000 sizes and colours import in under half a minute and sell online and at the register. Known gaps: the register sells only from the default location (phase 7), and collection pages are not in the sitemap (phase 6).
+
 - Options and variants everywhere: product page, cart, checkout, orders, register, reports, CSV
 - Full-page product editor with draft, active and archived
 - Collections, chosen by hand or by rule
