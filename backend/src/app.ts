@@ -27,6 +27,7 @@ import { storeSearchRouter } from "./modules/search/storeSearch.routes";
 import { trackingRouter } from "./modules/tracking/tracking.routes";
 import { shippingRouter } from "./modules/shipping/shipping.routes";
 import { posRouter } from "./modules/pos/pos.routes";
+import { siteRouter } from "./modules/site/site.routes";
 import { campaignRouter } from "./modules/campaigns/campaign.routes";
 import { discountRouter } from "./modules/discounts/discount.routes";
 import { analyticsRouter } from "./modules/analytics/analytics.routes";
@@ -187,6 +188,7 @@ v1.use("/stores/:storeId/payments", paymentsRouter);
 v1.use("/stores/:storeId/voice-notes", voiceRouter);
 v1.use("/stores/:storeId/product-ideas", ideasRouter);
 v1.use("/stores/:storeId/theme", themeRouter);
+v1.use("/stores/:storeId/site", siteRouter);
 v1.use("/stores/:storeId/plan-payments", planPaymentsRouter);
 // Public shop directory (Issue 2). Before the /stores/:storeId router, so "/" and "/categories"
 // are not read as a store id.

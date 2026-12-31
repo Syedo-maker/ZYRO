@@ -11,6 +11,8 @@ export interface PageMeta {
   image?: string
   /** "noindex" keeps a page out of search results (a private or one-off page). Indexed when left out. */
   robots?: 'noindex'
+  /** What the page is about, for search engines (schema.org), so a product shows with its price and stars. */
+  data?: object
 }
 
 /** Search engines show about 160 characters of a description; a longer one is cut at a word. */
@@ -37,6 +39,7 @@ export function usePageMeta(meta: PageMeta | null) {
   const type = meta?.type ?? 'website'
   const image = meta?.image
   const robots = meta?.robots
+  const data = meta?.data && JSON.stringify(meta.data)
 
   useEffect(() => {
     if (title === undefined || description === undefined) return
@@ -81,9 +84,17 @@ export function usePageMeta(meta: PageMeta | null) {
       else canonical.remove()
     })
 
+    if (data) {
+      const tag = document.createElement('script')
+      tag.type = 'application/ld+json'
+      tag.textContent = data
+      document.head.appendChild(tag)
+      restore.push(() => tag.remove())
+    }
+
     return () => {
       document.title = previousTitle
       for (const undo of restore.reverse()) undo()
     }
-  }, [title, description, type, image, robots])
+  }, [title, description, type, image, robots, data])
 }

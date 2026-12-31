@@ -39,6 +39,7 @@ export function useTestApp() {
   }, 60_000);
   afterAll(async () => {
     await (await import("../../src/models/Product.model")).Product.deleteMany({ storeId: { $in: shops } });
+    await (await import("../../src/models/Collection.model")).Collection.deleteMany({ storeId: { $in: shops } });
     await db.tenant.deleteMany({ where: { id: { in: shops } } });
     await db.user.deleteMany({ where: { email: { endsWith: `-${suffix}@mail.zyro-tests.pk` } } });
     await (await import("../../src/lib/redis")).closeRedis();

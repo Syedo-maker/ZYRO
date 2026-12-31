@@ -76,6 +76,7 @@ These were added in later phases; the screen itself was designed in code.
 | Landing page (marketing homepage at /) | Landing page | demo_product_ideas, demo_product_ideas_examples, plans_list, stores_directory_list |
 | Theme Studio (store theme: draft, publish, versions, undo), and the storefront wearing it | Store Themes | store_theme_get, store_theme_options, store_theme_draft_save, store_theme_undo, store_theme_redo, store_theme_publish, store_theme_versions, store_theme_restore, store_theme_assistant, store_theme_polish, ai_usage_get, stores_get, uploads_image_create, reviews_featured |
 | Shop policies: written on Settings, Policies; read on the storefront | Production readiness | store_policies_list, store_policy_set |
+| Pages and Menu: written and chosen by the owner, shown on the storefront | Launch phase 6 | site_pages_list, site_pages_create, site_page_get, site_page_update, site_page_delete, site_menu_get, site_menu_set, store_page_read |
 | Marketing, Emails: write to customers who agreed, preview, test, send, results | Launch phase 6 | campaigns_list, campaigns_create, campaigns_groups, campaigns_preview, campaigns_get, campaigns_update, campaigns_delete, campaigns_test, campaigns_send |
 | Unsubscribe from a shop's cart reminders and offers (the link in the email, and the email app's one-click button) | Production readiness | unsubscribe_status, unsubscribe_confirm, unsubscribe_undo |
 | Demo-only notice beside upload controls, on a host with a temporary disk | Deployment | site_info |
@@ -90,4 +91,4 @@ These were added in later phases; the screen itself was designed in code.
 
 `webhooks_stripe_handle` is called by Stripe, never by the app.
 
-`seo_robots`, `seo_sitemap` and `seo_preview` are read by search engines and link-preview apps (WhatsApp, Facebook); the web server serves them at `/robots.txt`, `/sitemap.xml` and, for those apps only, on `/store/...` addresses.
+`seo_product_feed` is read every day by Google Merchant Center or Meta, from the address the owner copies on Marketing. `seo_robots`, `seo_sitemap` and `seo_preview` are read by search engines and link-preview apps (WhatsApp, Facebook); the web server serves them at `/robots.txt`, `/sitemap.xml` and, for those apps only, on `/store/...` addresses.

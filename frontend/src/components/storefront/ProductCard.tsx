@@ -25,7 +25,8 @@ export function ProductCard({
   const { slug } = useStore()
   // Opened from a list, the product's way back returns to that list as it was (lib/routeMap.ts).
   const { pathname, search } = useLocation()
-  const from = pathname === `/store/${slug}/products` ? { list: search } : undefined
+  const list = pathname.slice(`/store/${slug}`.length) + search
+  const from = /^\/(products\?.|collections\/)/.test(list) ? { list } : undefined
   const soldOut = product.stock < 1
   return (
     <li className="flex flex-col">

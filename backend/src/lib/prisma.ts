@@ -39,6 +39,7 @@ export const TENANT_SCOPED_MODELS = new Set([
   "StoreTheme",
   "StoreThemeVersion",
   "StorePolicy",
+  "StorePage",
   "EmailOptOut",
   "PlanPaymentRequest",
   "PlanAuditEvent",

@@ -76,7 +76,10 @@ const SECTIONS: NavSection[] = [
     label: 'Reports', to: '/admin/reports', icon: ChartColumn, needs: 'analytics_read',
     pages: [{ label: 'Money', to: '/admin/reports/money', needs: 'analytics_read' }],
   },
-  { label: 'Theme', to: '/admin/theme', icon: Paintbrush, owner: true },
+  {
+    label: 'Theme', to: '/admin/theme', icon: Paintbrush, owner: true,
+    pages: [{ label: 'Pages and menu', to: '/admin/pages', owner: true }],
+  },
   {
     label: 'Settings', to: '/admin/settings', icon: Settings, owner: true,
     pages: [

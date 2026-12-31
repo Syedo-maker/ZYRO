@@ -90,7 +90,7 @@ function CollectionForm({ storeId, initial }: { storeId: string; initial: OwnerC
   return (
     <form onSubmit={save} className="flex flex-col gap-5">
       <PageHeader title={initial ? initial.title : 'Create collection'}>
-        {initial?.visible && initial.productCount > 0 && <Link to={`/store/${activeStore?.slug}/products?collection=${initial.id}`} className={buttonStyles({ variant: 'secondary' })}>View in shop</Link>}
+        {initial?.visible && initial.productCount > 0 && <Link to={`/store/${activeStore?.slug}/collections/${initial.id}`} className={buttonStyles({ variant: 'secondary' })}>View in shop</Link>}
         {initial && <Button type="button" variant="danger" onClick={() => setDeleting(true)}>Delete</Button>}
         <Button type="submit" loading={busy === 'save'} disabled={busy !== null}>Save</Button>
       </PageHeader>

@@ -71,6 +71,9 @@ const TrendsPage = lazy(() => import('./pages/admin/TrendsPage').then((m) => ({ 
 const ShippingPage = lazy(() => import('./pages/admin/ShippingPage').then((m) => ({ default: m.ShippingPage })))
 const EmailsPage = lazy(() => import('./pages/admin/EmailsPage').then((m) => ({ default: m.EmailsPage })))
 const EmailPage = lazy(() => import('./pages/admin/EmailPage').then((m) => ({ default: m.EmailPage })))
+const PagesPage = lazy(() => import('./pages/admin/PagesPage').then((m) => ({ default: m.PagesPage })))
+const PageEditorPage = lazy(() => import('./pages/admin/PageEditorPage').then((m) => ({ default: m.PageEditorPage })))
+const ShopPage = lazy(() => import('./pages/storefront/ShopPage').then((m) => ({ default: m.ShopPage })))
 const MarketingPage = lazy(() => import('./pages/admin/MarketingPage').then((m) => ({ default: m.MarketingPage })))
 const ReviewsAdminPage = lazy(() => import('./pages/admin/ReviewsAdminPage').then((m) => ({ default: m.ReviewsAdminPage })))
 const ThemeStudioPage = lazy(() => import('./pages/admin/theme/ThemeStudioPage').then((m) => ({ default: m.ThemeStudioPage })))
@@ -154,6 +157,9 @@ export default function App() {
               <Route path="reports" element={<ReportsPage />} />
               <Route path="reports/money" element={<MoneyPage />} />
               <Route path="trends" element={<TrendsPage />} />
+              <Route path="pages" element={<PagesPage />} />
+              <Route path="pages/new" element={<PageEditorPage />} />
+              <Route path="pages/:pageId" element={<PageEditorPage />} />
               <Route path="marketing" element={<MarketingPage />} />
               <Route path="marketing/emails" element={<EmailsPage />} />
               <Route path="marketing/emails/new" element={<EmailPage />} />
@@ -193,6 +199,8 @@ export default function App() {
               <Route index element={<StorefrontHome />} />
               <Route path="products" element={<CatalogPage />} />
               <Route path="products/:productId" element={<ProductPage />} />
+              <Route path="collections/:collectionId" element={<CatalogPage />} />
+              <Route path="pages/:slug" element={<ShopPage />} />
               <Route path="account" element={<AccountPage />} />
               <Route path="account/login" element={<CustomerAuthPage mode="login" />} />
               <Route path="account/register" element={<CustomerAuthPage mode="register" />} />

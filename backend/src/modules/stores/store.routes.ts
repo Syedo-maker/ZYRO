@@ -7,6 +7,7 @@ import { storeService } from "./store.service";
 import { openSchema, taxSchema, updateContactSchema } from "./store.validation";
 import { storeController } from "./store.controller";
 import { policyController } from "./policy.controller";
+import { pageService } from "../site/page.service";
 import { setupService } from "./setup.service";
 
 // Mounted at /stores/:storeId; see app.ts. Registered after the more specific
@@ -35,3 +36,5 @@ storeRouter.put("/open", requireAuth, requireOwner, withTenantContext, answer((r
 // The shop's own policy pages: anyone may read them; only the owner writes them.
 storeRouter.get("/policies", policyController.list);
 storeRouter.put("/policies/:kind", requireAuth, requireOwner, policyController.set);
+// A page the shop wrote itself (modules/site).
+storeRouter.get("/pages/:slug", answer((req) => pageService.read(req.params.storeId, req.params.slug)));

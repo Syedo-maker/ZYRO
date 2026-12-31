@@ -1,5 +1,5 @@
 import { Router, type RequestHandler } from "express";
-import { previewHtml, robotsTxt, sitemapXml } from "./seo.service";
+import { previewHtml, productFeed, robotsTxt, sitemapXml } from "./seo.service";
 
 /**
  * Public, under /api/v1/seo. The web server serves robots.txt and sitemap.xml at the site's root from
@@ -27,6 +27,13 @@ seoRouter.get(
   "/sitemap.xml",
   wrap(async (_req, res) => {
     res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(await sitemapXml());
+  })
+);
+// The address a shop's owner gives to Google Merchant Center or Meta.
+seoRouter.get(
+  "/shops/:slug/products.xml",
+  wrap(async (req, res) => {
+    res.type("application/xml").set("Cache-Control", "public, max-age=3600").send(await productFeed(req.params.slug));
   })
 );
 seoRouter.get(

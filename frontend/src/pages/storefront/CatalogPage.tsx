@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
-import { Link, useOutletContext, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom'
 import { useStore } from '../../context/StoreContext'
 import { Alert } from '../../components/ui/Alert'
 import { Button } from '../../components/ui/Button'
@@ -49,7 +49,7 @@ function FilterList({ title, items, chosen, onChoose }: { title: string; items: 
 }
 
 /**
- * Browse and search. Everything the shopper chooses (search words, collection, category, price, in stock,
+ * Browse and search. A collection has an address of its own. Everything else the shopper chooses (search words, category, price, in stock,
  * sort, page) lives in the address, so a result page can be bookmarked, shared and reached with
  * the back button.
  */
@@ -57,6 +57,8 @@ export function CatalogPage() {
   const store = useStore()
   const { categories } = useOutletContext<ShopOutlet>()
   const [params, setParams] = useSearchParams()
+  const { collectionId = '' } = useParams()
+  const navigate = useNavigate()
   const { addingId, addToCart } = useAddToCart()
   const [result, setResult] = useState<{ products: Product[]; total: number; interpretation?: SearchInterpretation } | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -66,7 +68,6 @@ export function CatalogPage() {
   const q = params.get('q') ?? ''
   const exact = params.get('exact') === '1'
   const category = params.get('category') ?? ''
-  const collectionId = params.get('collection') ?? ''
   const [collections, setCollections] = useState<ShopCollection[]>([])
   const collection = collections.find((c) => c.id === collectionId)
   const minPrice = params.get('minPrice') ?? ''
@@ -84,7 +85,7 @@ export function CatalogPage() {
     }
   }, [store.id])
 
-  const key = params.toString()
+  const key = `${collectionId}?${params.toString()}`
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -122,6 +123,14 @@ export function CatalogPage() {
     setParams(next)
   }
 
+  const placeOf = (id: string) => `/store/${store.slug}/${id ? `collections/${id}` : 'products'}`
+  /** To another collection, or out of it, with the other filters kept. */
+  function chooseCollection(id: string | null) {
+    const next = new URLSearchParams(params)
+    next.delete('page')
+    navigate({ pathname: placeOf(id ?? ''), search: next.toString() })
+  }
+
   function applyPrice(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
@@ -137,9 +146,9 @@ export function CatalogPage() {
       const next = new URLSearchParams(params)
       if (p <= 1) next.delete('page')
       else next.set('page', String(p))
-      return `/store/${store.slug}/products?${next.toString()}`
+      return `/store/${store.slug}/${collectionId ? `collections/${collectionId}` : 'products'}?${next.toString()}`
     },
-    [params, store.slug]
+    [params, store.slug, collectionId]
   )
 
   const heading = q ? `Results for "${q}"` : collection?.title || category || 'All products'
@@ -148,6 +157,14 @@ export function CatalogPage() {
     description: collection?.description || (category ? `${category} at ${store.name}.` : `Browse every product at ${store.name}.`),
     image: collection?.image ?? undefined,
   })
+  // How a collection was linked to before it had an address of its own.
+  const old = params.get('collection')
+  if (old) {
+    const rest = new URLSearchParams(params)
+    rest.delete('collection')
+    return <Navigate to={{ pathname: placeOf(old), search: rest.toString() }} replace />
+  }
+
   const pageCount = result ? Math.ceil(result.total / PAGE_SIZE) : 0
   const sorts = (q || collectionId ? ['relevance', 'newest', 'price_asc', 'price_desc', 'title'] : ['newest', 'price_asc', 'price_desc', 'title']) as ProductSort[]
 
@@ -185,7 +202,7 @@ export function CatalogPage() {
           <summary className="cursor-pointer px-4 py-3 text-sm font-semibold">Filters{filtered ? ' (active)' : ''}</summary>
           <div className="flex flex-col gap-6 px-4 pb-4 pt-1 lg:pt-4">
             {collections.length > 0 && (
-              <FilterList title="Collection" items={collections.map((c) => ({ key: c.id, label: c.title, count: c.productCount }))} chosen={collectionId} onChoose={(id) => update({ collection: id })} />
+              <FilterList title="Collection" items={collections.map((c) => ({ key: c.id, label: c.title, count: c.productCount }))} chosen={collectionId} onChoose={chooseCollection} />
             )}
             {categories.length > 0 && (
               <FilterList title="Category" items={categories.map((c) => ({ key: c.name, label: c.name, count: c.count }))} chosen={category} onChoose={(name) => update({ category: name })} />

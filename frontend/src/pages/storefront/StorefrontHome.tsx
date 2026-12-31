@@ -133,7 +133,7 @@ export function StorefrontHome() {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {collections.slice(0, 6).map((c) => (
             <li key={c.id}>
-              <Link to={`/store/${store.slug}/products?collection=${c.id}`} className="group flex h-full flex-col gap-3 rounded-2xl">
+              <Link to={`/store/${store.slug}/collections/${c.id}`} className="group flex h-full flex-col gap-3 rounded-2xl">
                 <span className="@container block aspect-[4/3] overflow-hidden rounded-2xl bg-surface">
                   <ProductPhoto small src={c.image} title={c.title} />
                 </span>

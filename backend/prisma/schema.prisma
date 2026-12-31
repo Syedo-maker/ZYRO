@@ -318,6 +318,9 @@ model Tenant {
   contactEmail          String?
   contactPhone          String?
 
+  /// The links in the shop's menu, as the owner put them (modules/site/menu.service.ts); null shows the categories.
+  menu                  Json?
+
   createdAt             DateTime @default(now())
   updatedAt             DateTime @updatedAt
 
@@ -354,6 +357,7 @@ model Tenant {
   storeTheme        StoreTheme?
   storeThemeVersions StoreThemeVersion[]
   policies          StorePolicy[]
+  pages             StorePage[]
   emailOptOuts      EmailOptOut[]
   planRequests      PlanPaymentRequest[]
   orderEvents       OrderEvent[]
@@ -1563,6 +1567,23 @@ model StoreThemeVersion {
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
   @@index([tenantId, createdAt])
+}
+
+/// A page the shop writes itself: about, size guide, questions. Plain text, never HTML. Its address (`slug`) is
+/// made from its first title and never changes, so a shared link keeps working.
+model StorePage {
+  id        String   @id @default(cuid())
+  tenantId  String
+  slug      String
+  title     String
+  body      String
+  visible   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, slug])
 }
 
 enum StorePolicyKind {

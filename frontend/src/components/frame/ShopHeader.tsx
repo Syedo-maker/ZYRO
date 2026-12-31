@@ -11,7 +11,7 @@ import { SearchBox } from '../storefront/SearchBox'
 import { Drawer, DRAWER_LINK, DRAWER_SMALL_LINK } from '../ui/Drawer'
 import { BAR, FRAME, ICON_BUTTON } from './frame'
 
-/** How many categories the row under the header names; the menu and the product list have them all. */
+/** How many links the row under the header has; the menu on a phone has them all. */
 const IN_ROW = 8
 
 function CartLink() {
@@ -52,33 +52,39 @@ function AccountLink() {
   )
 }
 
-/** Where the shopper is in the shop's own list: a category, every product, or neither (a search, another page). */
-function usePlace() {
-  const { slug } = useStore()
+interface MenuLink { title: string; to: string; here: boolean; count?: number }
+
+/** The shop's menu: what its owner chose, or its categories. All products always come first, on their own. */
+function useMenu(categories: CategoryCount[]): { all: MenuLink; links: MenuLink[] } {
+  const store = useStore()
   const { pathname, search } = useLocation()
+  const base = `/store/${store.slug}`
   const params = new URLSearchParams(search)
-  const inList = pathname === `/store/${slug}/products`
-  const category = inList ? params.get('category') : null
-  return { category, all: inList && !category && !params.get('q') && !params.get('collection') }
+  const category = pathname === `${base}/products` ? params.get('category') : null
+  const chosen = store.menu ?? categories.map((c) => ({ title: c.name, path: `/products?category=${encodeURIComponent(c.name)}`, count: c.count }))
+  return {
+    all: { title: 'All products', to: `${base}/products`, here: pathname === `${base}/products` && !category && !params.get('q') },
+    links: chosen.map((l) => {
+      const [path, query] = l.path.split('?')
+      return { ...l, to: base + l.path, here: query ? category !== null && category === new URLSearchParams(query).get('category') : pathname === base + path }
+    }),
+  }
 }
 
-/** The categories in one row under the header, the one being browsed marked. It slides sideways on a phone. */
-export function CategoryRow({ categories }: { categories: CategoryCount[] }) {
-  const { slug } = useStore()
-  const place = usePlace()
+/** The menu in one row under the header, where the shopper is marked. It slides sideways on a phone. */
+export function MenuRow({ categories }: { categories: CategoryCount[] }) {
+  const { menu } = useStore()
+  const { all, links } = useMenu(categories)
   // One category is the same list as every product: nothing to choose, so no row.
-  if (categories.length < 2) return null
+  if (menu ? links.length === 0 : links.length < 2) return null
   const link = (active: boolean) =>
     `inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold ${active ? 'bg-text text-bg' : 'text-text-secondary hover:bg-subtle hover:text-text'}`
   return (
-    <nav aria-label="Categories" className="border-b border-border bg-surface print:hidden">
+    <nav aria-label={menu ? 'Main menu' : 'Categories'} className="border-b border-border bg-surface print:hidden">
       <ul role="list" className={`${FRAME} flex gap-1 overflow-x-auto py-1 [scrollbar-width:none]`}>
-        <li className="-ml-1 sm:-ml-4"><Link to={`/store/${slug}/products`} aria-current={place.all ? 'page' : undefined} className={link(place.all)}>All products</Link></li>
-        {categories.slice(0, IN_ROW).map((c) => (
-          <li key={c.name}>
-            <Link to={`/store/${slug}/products?category=${encodeURIComponent(c.name)}`} aria-current={place.category === c.name ? 'page' : undefined} className={link(place.category === c.name)}>
-              {c.name}
-            </Link>
+        {[all, ...links.slice(0, IN_ROW)].map((l, i) => (
+          <li key={l.to} className={i === 0 ? '-ml-1 sm:-ml-4' : undefined}>
+            <Link to={l.to} aria-current={l.here ? 'page' : undefined} className={link(l.here)}>{l.title}</Link>
           </li>
         ))}
       </ul>
@@ -105,12 +111,12 @@ function useStepsAside(): boolean {
 
 /**
  * The one header of a shop: its name, a search that is always in reach, the account and the cart, in that
- * order on every page. On a small screen the menu holds the categories, products first. `quiet` is for
+ * order on every page. On a small screen the menu holds the shop's links, products first. `quiet` is for
  * checkout: the shop's name and the cart, and nothing to wander off to.
  */
 export function ShopHeader({ logoUrl, categories, quiet }: { logoUrl: string | null; categories: CategoryCount[]; quiet: boolean }) {
   const store = useStore()
-  const place = usePlace()
+  const { all, links } = useMenu(categories)
   const [open, setOpen] = useState(false)
   const away = useStepsAside()
   const base = `/store/${store.slug}`
@@ -137,18 +143,19 @@ export function ShopHeader({ logoUrl, categories, quiet }: { logoUrl: string | n
       <Drawer id="shop-menu" open={open} label={`${store.name} menu`} onClose={() => setOpen(false)}>
         <nav aria-label="Shop menu" className="flex flex-1 flex-col gap-8">
           <ul role="list">
-            <li><Link to={`${base}/products`} aria-current={place.all ? 'page' : undefined} className={DRAWER_LINK}>All products</Link></li>
-            {categories.map((c) => (
-              <li key={c.name}>
-                <Link to={`${base}/products?category=${encodeURIComponent(c.name)}`} aria-current={place.category === c.name ? 'page' : undefined} className={DRAWER_LINK}>
-                  <span className="min-w-0 break-words">{c.name}</span>
-                  <span aria-hidden="true" className="font-sans text-sm tabular-nums text-text-secondary">{c.count}</span>
+            {[all, ...links].map((l) => (
+              <li key={l.to}>
+                <Link to={l.to} aria-current={l.here ? 'page' : undefined} className={DRAWER_LINK}>
+                  <span className="min-w-0 break-words">{l.title}</span>
+                  {l.count !== undefined && <span aria-hidden="true" className="font-sans text-sm tabular-nums text-text-secondary">{l.count}</span>}
                 </Link>
               </li>
             ))}
           </ul>
           <ul role="list" className="mt-auto flex flex-col">
             <li><Link to={`${base}/account`} className={DRAWER_SMALL_LINK}>Your orders</Link></li>
+            {/* A page that is in the menu above is not named twice. */}
+            {(store.pages ?? []).filter((p) => !store.menu?.some((l) => l.path === `/pages/${p.slug}`)).map((p) => <li key={p.slug}><Link to={`${base}/pages/${p.slug}`} className={DRAWER_SMALL_LINK}>{p.title}</Link></li>)}
             <li><Link to={`${base}/policies`} className={DRAWER_SMALL_LINK}>Shop policies</Link></li>
             <li><Link to="/shop" className={DRAWER_SMALL_LINK}>Browse shops</Link></li>
           </ul>

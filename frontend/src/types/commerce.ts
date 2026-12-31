@@ -10,6 +10,10 @@ export interface StoreProfile extends Store {
   cardPayments?: boolean
   /** False: only its own team sees it, and it takes no orders. */
   open?: boolean
+  /** The links the owner chose for the menu; null shows the categories. `path` follows the shop's own address. */
+  menu?: { title: string; path: string }[] | null
+  /** The pages the shop wrote. */
+  pages?: { slug: string; title: string }[]
   /** The store's published theme (Store Themes); null or absent means Zyro's default look. Never a draft. */
   theme?: PublishedTheme | null
 }

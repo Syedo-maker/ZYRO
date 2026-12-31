@@ -1,8 +1,13 @@
 import { env } from "../../config/env";
-import { prismaUnscoped } from "../../lib/prisma";
+import { prisma, prismaUnscoped } from "../../lib/prisma";
+import { tenantContext } from "../../lib/tenantContext";
 import { formatPrice } from "../../lib/currencies";
 import { logger } from "../../lib/logger";
-import { FOR_SALE, Product } from "../../models/Product.model";
+import { Collection } from "../../models/Collection.model";
+import { FOR_SALE, Product, sellablesOf } from "../../models/Product.model";
+import { Errors } from "../../errors/AppError";
+import { collectionService } from "../collections/collection.service";
+import { inventoryService } from "../inventory/inventory.service";
 import { directoryService } from "../stores/directory.service";
 
 /**
@@ -11,7 +16,9 @@ import { directoryService } from "../stores/directory.service";
  * - robots.txt: keeps private pages (dashboard, register, cart, checkout, accounts) out of search,
  *   and on anything but production keeps the whole site out, so a staging copy is never indexed.
  * - sitemap.xml: the platform's public pages, and every shop listed in the public directory (the
- *   owner's own choice, and enough products to be worth finding) with its products.
+ *   owner's own choice, and enough products to be worth finding) with its collections, pages and products.
+ * - product feed: a shop's whole catalogue in the format Google Merchant Center and Meta read, so its
+ *   products can show in Google Shopping and on Facebook and Instagram.
  * - preview: the page WhatsApp, Facebook and similar apps read when someone shares a shop or product
  *   link. They do not run JavaScript, so without this every shared link would show ZYRO's generic
  *   card instead of the shop's name, the product, its price and its photo. The web server sends only
@@ -27,6 +34,9 @@ const clamp = (text: string, max = 200) => {
 /** As the storefront shows a price (frontend/src/lib/format.ts): Rs 450, but Rs 99.50. */
 const shownPrice = (amount: number, currency: string) => (Number.isInteger(amount) ? formatPrice(amount, currency).replace(/\.00$/, "") : formatPrice(amount, currency));
 const absolute = (url: string | null | undefined) => (!url ? null : /^https?:\/\//.test(url) ? url : `${base()}${url.startsWith("/") ? "" : "/"}${url}`);
+
+/** A page's words without the marks for headings and lists. */
+const plainText = (body: string) => body.replace(/^(#+|-)\s+/gm, "");
 
 export function robotsTxt(): string {
   if (env.appEnv !== "production") {
@@ -77,6 +87,13 @@ export async function sitemapXml(): Promise<string> {
   }
 
   if (shops.length > 0) {
+    const ids = shops.map((s) => s.id);
+    const [pages, collections] = await Promise.all([
+      prismaUnscoped.storePage.findMany({ where: { tenantId: { in: ids }, visible: true }, select: { tenantId: true, slug: true, updatedAt: true } }),
+      Collection.find({ storeId: { $in: ids }, visible: true }).select("storeId updatedAt").lean<{ _id: unknown; storeId: string; updatedAt?: Date }[]>(),
+    ]);
+    for (const c of collections) urls.push({ loc: `${base()}/store/${slugOf.get(c.storeId)}/collections/${String(c._id)}`, lastmod: c.updatedAt });
+    for (const p of pages) urls.push({ loc: `${base()}/store/${slugOf.get(p.tenantId)}/pages/${p.slug}`, lastmod: p.updatedAt });
     const products = await Product.aggregate<{ _id: unknown; storeId: string; updatedAt?: Date }>([
       { $match: { storeId: { $in: shops.map((s) => s.id) }, ...FOR_SALE } },
       { $sort: { updatedAt: -1 } },
@@ -104,7 +121,7 @@ export function clearSitemapCache() {
 }
 
 /** By the shop's short name, or by its id as links were written before 2027. */
-const SHOP_PATH = /^\/store\/([a-z0-9-]{3,50})(?:\/products\/([a-f0-9]{24}))?\/?$/;
+const SHOP_PATH = /^\/store\/([a-z0-9-]{3,50})(?:\/(products|collections|pages)\/([a-z0-9-]{1,80}))?\/?$/;
 const PLATFORM = {
   title: "ZYRO: a free online shop with AI built in",
   description: "Open a free online shop and let AI write your product titles and descriptions from what shoppers are really searching for.",
@@ -117,24 +134,32 @@ export async function previewHtml(path: unknown): Promise<string> {
   let card = { ...PLATFORM, url: `${base()}/`, type: "website" };
   const match = SHOP_PATH.exec(p);
   if (match) {
-    const [, shop, productId] = match;
+    const [, shop, kind, id] = match;
     const select = { id: true, slug: true, name: true, description: true, logoUrl: true, currency: true, isOpen: true };
     const store = (await prismaUnscoped.tenant.findUnique({ where: { id: shop }, select })) ?? (await prismaUnscoped.tenant.findUnique({ where: { slug: shop }, select }));
     if (store) {
       card = { title: store.name, description: clamp(store.description || `Shop ${store.name} online on ZYRO.`), image: store.logoUrl ?? PLATFORM.image, url: `${base()}/store/${store.slug}`, type: "website" };
       // A closed shop shows its name, and nothing of what it sells.
-      if (productId && store.isOpen) {
-        const product = await Product.findOne({ storeId: store.id, _id: productId, ...FOR_SALE }).select({ title: 1, description: 1, images: 1, salePrice: 1 }).lean();
+      if (kind === "products" && /^[a-f0-9]{24}$/.test(id) && store.isOpen) {
+        const product = await Product.findOne({ storeId: store.id, _id: id, ...FOR_SALE }).select({ title: 1, description: 1, images: 1, salePrice: 1 }).lean();
         if (product) {
           const price = product.salePrice ? shownPrice(Number(product.salePrice.toString()), store.currency) : null;
           card = {
             title: `${product.title} | ${store.name}`,
             description: clamp(`${price ? `${price}. ` : ""}${product.description ?? ""}`) || `${product.title} at ${store.name}.`,
             image: product.images?.[0] ?? card.image,
-            url: `${base()}/store/${store.slug}/products/${productId}`,
+            url: `${base()}/store/${store.slug}/products/${id}`,
             type: "product",
           };
         }
+      }
+      if (kind === "collections" && store.isOpen) {
+        const c = (await collectionService.listPublic(store.id)).find((x) => x.id === id);
+        if (c) card = { title: `${c.title} | ${store.name}`, description: clamp(c.description || `${c.title} at ${store.name}.`), image: c.image ?? card.image, url: `${base()}/store/${store.slug}/collections/${id}`, type: "website" };
+      }
+      if (kind === "pages" && store.isOpen) {
+        const page = await prismaUnscoped.storePage.findFirst({ where: { tenantId: store.id, slug: id, visible: true } });
+        if (page) card = { ...card, title: `${page.title} | ${store.name}`, description: clamp(plainText(page.body)), url: `${base()}/store/${store.slug}/pages/${page.slug}` };
       }
     }
   }
@@ -161,5 +186,54 @@ export async function previewHtml(path: unknown): Promise<string> {
   </head>
   <body><p><a href="${escape(card.url)}">${escape(card.title)}</a></p></body>
 </html>
+`;
+}
+
+/** Enough for any shop on the plans today; the newest are kept. */
+const MAX_FEED = 5000;
+
+/**
+ * Every product for sale, each option on its own, as an RSS feed with Google's product fields. Google Merchant
+ * Center and Meta's catalogue both read it from its address, every day.
+ */
+export async function productFeed(slug: string): Promise<string> {
+  const store = await prismaUnscoped.tenant.findUnique({ where: { slug }, select: { id: true, slug: true, name: true, currency: true, isOpen: true, description: true } });
+  if (!store?.isOpen) throw Errors.notFound("Shop");
+  const products = await Product.find({ storeId: store.id, ...FOR_SALE }).sort({ createdAt: -1 }).limit(MAX_FEED);
+  const lines = products.flatMap((p) => sellablesOf(p).map((s) => ({ p, s })));
+  const stock = await tenantContext.run(store.id, async () => await inventoryService.getVariantTotals(prisma, store.id, lines.map((l) => l.s.variantId)));
+  const home = `${base()}/store/${store.slug}`;
+  const money = (n: number) => `${n.toFixed(2)} ${store.currency}`;
+  const items = lines.map(({ p, s }) => {
+    const image = absolute(s.image);
+    const fields: [string, string | null | false][] = [
+      ["g:id", s.variantId],
+      ["g:title", clamp(s.title, 150)],
+      ["g:description", clamp(p.description || p.title, 5000)],
+      ["g:link", `${home}/products/${s.productId}${s.variantTitle ? `?variant=${s.variantId}` : ""}`],
+      ["g:image_link", image],
+      ...p.images.filter((i) => i !== s.image).slice(0, 9).map((i): [string, string | null] => ["g:additional_image_link", absolute(i)]),
+      ["g:availability", (stock.get(s.variantId) ?? 0) > 0 ? "in_stock" : "out_of_stock"],
+      ["g:price", money(s.unitMrp)],
+      ["g:sale_price", s.unitPrice < s.unitMrp && money(s.unitPrice)],
+      ["g:condition", "new"],
+      ["g:brand", store.name],
+      ["g:mpn", s.sku],
+      // Most small shops' goods have no barcode of their own; without this line Google asks for one.
+      ["g:identifier_exists", !s.sku && "no"],
+      ["g:item_group_id", s.variantTitle && s.productId],
+      ["g:product_type", p.category],
+    ];
+    return `    <item>${fields.flatMap(([k, v]) => (v ? [`<${k}>${escape(v)}</${k}>`] : [])).join("")}</item>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0">
+  <channel>
+    <title>${escape(store.name)}</title>
+    <link>${escape(home)}</link>
+    <description>${escape(store.description || `Products from ${store.name}`)}</description>
+${items.join("\n")}
+  </channel>
+</rss>
 `;
 }

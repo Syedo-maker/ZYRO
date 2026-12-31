@@ -28,7 +28,7 @@ test('shopBack: only checkout, one order and a product opened from a list have a
 
 test('a product goes back to the list as the shopper left it, and has no back button when opened from a link', () => {
   assert.equal(shopBack!('/store/s1/products/p1'), null)
-  assert.deepEqual(shopBack!('/store/s1/products/p1', '?q=mug&page=2'), { to: '/store/s1/products?q=mug&page=2', label: 'Back to results' })
+  assert.deepEqual(shopBack!('/store/s1/products/p1', '/products?q=mug&page=2'), { to: '/store/s1/products?q=mug&page=2', label: 'Back to results' })
   assert.equal(shopBack!('/store/s1/products/p1', ''), null, 'the trail above the product already says All products')
 })
 

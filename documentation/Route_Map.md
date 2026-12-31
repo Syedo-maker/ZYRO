@@ -104,6 +104,9 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 | `/admin/settings/ways-to-pay` | Ways to pay | None: it is in the sidebar, where Home is too |
 | `/admin/settings/policies` | Policies | None: it is in the sidebar, where Home is too |
 | `/admin/theme` | Theme Studio | None: it is in the sidebar, where Home is too |
+| `/admin/pages` | Pages and menu | None: it is in the sidebar, where Home is too |
+| `/admin/pages/new` | Write a page | "Back to pages" (/admin/pages) |
+| `/admin/pages/:pageId` | One page | "Back to pages" (/admin/pages) |
 | `/admin/upgrade` | Upgrade to Pro | "Back to plan and billing" (/admin/billing) |
 
 ### Platform (platform admin)
@@ -133,6 +136,8 @@ When a page is added to `App.tsx`, the unit test fails until the page has a row 
 |---|---|---|
 | `/store/:storeId` | Shop home | None: the shop's home |
 | `/store/:storeId/products` | All products, a category or search | None: the shop's name in the header is the shop's home |
+| `/store/:storeId/collections/:collectionId` | A collection | None: the shop's name in the header is the shop's home |
+| `/store/:storeId/pages/:slug` | A page the shop wrote | None: the shop's name in the header is the shop's home |
 | `/store/:storeId/products/:productId` | Product | "Back to results" when it was opened from a search or a filtered list, with that list kept. None when opened from a link. |
 | `/store/:storeId/account` | Your orders | None: the shop's name in the header is the shop's home |
 | `/store/:storeId/account/login` | Shop sign-in | None: the shop's name in the header is the shop's home |

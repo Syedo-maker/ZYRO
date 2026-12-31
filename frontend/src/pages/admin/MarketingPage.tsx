@@ -9,6 +9,7 @@ import { offerText, runsText } from '../../lib/discounts'
 import { errorMessage } from '../../lib/ordersApi'
 import { discountsApi } from '../../lib/shopApi'
 import { CreateDiscountDialog, EditDiscountDialog } from './DiscountDialogs'
+import { ProductFeedPanel } from './ProductFeedPanel'
 import { MarketingInsights } from './MarketingInsights'
 import { storefrontApi } from '../../lib/storefrontApi'
 import type { DiscountCode, DiscountStatus } from '../../types/shop'
@@ -120,6 +121,7 @@ function MarketingContent() {
         </div>
       )}
 
+      <ProductFeedPanel slug={activeStore.slug} />
       <MarketingInsights storeId={activeStore.id} />
 
       {creating && (

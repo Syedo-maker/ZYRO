@@ -21,7 +21,7 @@ import { errorMessage } from '../../lib/ordersApi'
 import { ownStore } from '../../lib/navigation'
 import { ClosedShop } from './ClosedShop'
 import { FRAME } from '../../components/frame/frame'
-import { CategoryRow, ShopHeader } from '../../components/frame/ShopHeader'
+import { MenuRow, ShopHeader } from '../../components/frame/ShopHeader'
 import { ShopFooter } from '../../components/frame/ShopFooter'
 import { SkipLink } from '../../components/frame/SiteFrame'
 import { ZyroBar } from '../../components/frame/ZyroBar'
@@ -207,7 +207,7 @@ export function StorefrontLayout() {
           <SkipLink />
           {(!quiet || ownStore(stores, store.id)) && <ZyroBar storeId={store.id} closed={closed} />}
           <ShopHeader logoUrl={published?.theme.logoUrl ?? store.logoUrl ?? null} categories={categories} quiet={quiet} />
-          {!quiet && <CategoryRow categories={categories} />}
+          {!quiet && <MenuRow categories={categories} />}
           <main id="main" className={`${FRAME} flex-1 py-6 lg:py-8`}>
             <ShopWayBack trail={trail.path === location.pathname ? trail.steps : []} />
             {/* Only the page area waits while a page's code loads, so the header, menu and footer stay put. */}

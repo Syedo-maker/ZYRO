@@ -11,7 +11,7 @@ import { FooterGroup } from './SiteFooter'
  * owner's theme chooses how much of it: simple (the groups), detailed (the groups and the shop's own words)
  * or minimal (one line).
  */
-export function ShopFooter({ store, categories = [], look = 'simple' }: { store: { name: string; slug: string; description?: string | null; cardPayments?: boolean }; categories?: CategoryCount[]; look?: StoreTheme['footerStyle'] }) {
+export function ShopFooter({ store, categories = [], look = 'simple' }: { store: { name: string; slug: string; description?: string | null; cardPayments?: boolean; pages?: { slug: string; title: string }[] }; categories?: CategoryCount[]; look?: StoreTheme['footerStyle'] }) {
   const base = `/store/${store.slug}`
   const line = (
     <div className={`${FRAME} flex flex-wrap items-center gap-x-5 gap-y-1 py-4 text-xs text-text-secondary [&_a:hover]:text-text [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center`}>
@@ -41,6 +41,7 @@ export function ShopFooter({ store, categories = [], look = 'simple' }: { store:
         </FooterGroup>
         <FooterGroup heading="Help">
           <li><Link to={`${base}/account`}>Your orders</Link></li>
+          {(store.pages ?? []).map((p) => <li key={p.slug}><Link to={`${base}/pages/${p.slug}`}>{p.title}</Link></li>)}
           <li><Link to={`${base}/policies`}>Shop policies</Link></li>
         </FooterGroup>
       </div>

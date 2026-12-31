@@ -48,7 +48,9 @@ async function store(tag, name) {
   const { id, slug } = (await api('GET', '/users/me/stores', { token })).json[0]
   const product = (await api('POST', `/stores/${id}/products`, { token, body: { title: `Clay Cup ${tag}`, price: 450, stock: 10, category: 'kitchen' } })).json.id
   await api('PATCH', `/stores/${id}/payments/settings`, { token, body: { codEnabled: true } })
-  return { email, token, id, slug, product, name }
+  await api('POST', `/stores/${id}/site/pages`, { token, body: { title: 'x', body: 'A page the shop wrote.' } })
+  const collection = (await api('POST', `/stores/${id}/catalog/collections`, { token, body: { title: 'Cups', kind: 'chosen', productIds: [product] } })).json.id
+  return { email, token, id, slug, product, collection, name }
 }
 
 // ---- Set-up: store A with its Cashier, store B (the shop everyone browses), a shopper, a platform admin.
@@ -70,7 +72,7 @@ const ROLES = {
   cashier: { email: cashierEmail, home: `/pos/${A.id}` },
   admin: { email: adminEmail, home: '/admin/platform' },
 }
-const PARAMS = { storeId: B.id, productId: B.product, slug: 'x' }
+const PARAMS = { storeId: B.id, productId: B.product, collectionId: B.collection, slug: 'x' }
 
 /**
  * The address to open for a row as this role, and the link the table says should be there, or null

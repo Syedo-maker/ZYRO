@@ -228,8 +228,9 @@ Each phase ends with something you can open and try. Size compares the phases wi
 
 - Automatic discounts, free shipping, buy one get one, per-customer limits, start and end dates (done 2026-12-31: one discount per order, the best automatic one unless a code takes off more, online and at the register)
 - Email campaigns to customer groups, only to people who agreed, with unsubscribe (done 2027-01-01: 50, 500 or 1,000 emails a month by plan; each email shows the orders its readers placed in the week after)
-- Pages, menus and simpler theme editing with ready-made themes
-- SEO titles, redirects and product data for Google
+- Pages and menus (done 2027-01-01: the owner writes pages and picks the links under the header; left alone, the menu is the categories)
+- Simpler theme editing with ready-made themes
+- SEO titles and product data for Google (done 2027-01-01: each product's price, stock and stars for search results, collections and pages at their own address and in the sitemap, and a product link for Google Merchant Center and Meta). Addresses never change, so redirects are only needed when a shop brings its own domain: they move to phase 8 with it
 
 ### Phase 7: Register (medium)
 

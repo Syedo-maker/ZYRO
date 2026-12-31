@@ -1411,6 +1411,158 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
+  /stores/{storeId}/pages/{slug}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: slug, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [stores]
+      operationId: store_page_read
+      summary: One page the shop wrote
+      description: Public. Plain text, to be shown as text. A hidden page answers 404.
+      security: []
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [slug, title, body, updatedAt]
+                properties:
+                  slug: { type: string }
+                  title: { type: string }
+                  body: { type: string }
+                  updatedAt: { type: string, format: date-time }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/site/pages:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: site_pages_list
+      summary: The pages a shop wrote, hidden ones too
+      description: Owner-only, as is everything under `/site`.
+      responses:
+        "200":
+          description: The pages, by title
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: array, items: { $ref: "#/components/schemas/StorePage" } }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    post:
+      tags: [stores]
+      operationId: site_pages_create
+      summary: Write a page
+      description: Its address is made from the title and never changes. At most 50 pages.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StorePageInput" }
+      responses:
+        "201":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorePage" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /stores/{storeId}/site/pages/{pageId}:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+      - { name: pageId, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [stores]
+      operationId: site_page_get
+      summary: One page, to edit
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorePage" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    put:
+      tags: [stores]
+      operationId: site_page_update
+      summary: Change a page
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/StorePageInput" }
+      responses:
+        "200":
+          description: The page
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StorePage" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    delete:
+      tags: [stores]
+      operationId: site_page_delete
+      summary: Delete a page
+      responses:
+        "204": { description: Deleted }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+
+  /stores/{storeId}/site/menu:
+    parameters:
+      - $ref: "#/components/parameters/StoreId"
+    get:
+      tags: [stores]
+      operationId: site_menu_get
+      summary: The links the owner chose for the shop's menu
+      description: Empty when they chose none; the shop then shows its categories. A link to something deleted or hidden is left out.
+      responses:
+        "200":
+          description: The menu
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreMenu" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+    put:
+      tags: [stores]
+      operationId: site_menu_set
+      summary: Choose the shop's menu
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items]
+              properties:
+                items:
+                  type: array
+                  maxItems: 12
+                  items:
+                    type: object
+                    required: [type, id]
+                    properties:
+                      type: { type: string, enum: [category, collection, page] }
+                      id: { type: string }
+      responses:
+        "200":
+          description: The menu as saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/StoreMenu" }
+        "400": { $ref: "#/components/responses/ValidationError" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+
   /stores/{storeId}/staff:
     parameters:
       - $ref: "#/components/parameters/StoreId"
@@ -5360,7 +5512,7 @@ paths:
       summary: The sitemap
       description: |
         Public; served at /sitemap.xml by the web server. The platform's public pages, every shop listed in the
-        public directory, its policies page if it has one, and its products. Rebuilt at most once an hour.
+        public directory, its policies page if it has one, its collections, its own pages and its products. Rebuilt at most once an hour.
       security: []
       responses:
         "200":
@@ -5369,14 +5521,33 @@ paths:
             application/xml:
               schema: { type: string }
 
+  /seo/shops/{slug}/products.xml:
+    get:
+      tags: [platform]
+      operationId: seo_product_feed
+      summary: A shop's products for Google Shopping and Meta
+      description: |
+        Public. An RSS feed with Google's product fields, one item for each option that can be bought, at most 5,000
+        products. The owner gives its address to Google Merchant Center or to Meta's catalogue. A closed shop answers 404.
+      security: []
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: The feed
+          content:
+            application/xml:
+              schema: { type: string }
+        "404": { $ref: "#/components/responses/NotFound" }
+
   /seo/preview:
     get:
       tags: [platform]
       operationId: seo_preview
-      summary: The link-preview page for a shared shop or product address
+      summary: The link-preview page for a shared address of a shop
       description: |
-        Public. A small HTML page with the Open Graph tags (title, description, price, photo) of the shop or
-        product at `path`, for apps that do not run JavaScript. The web server sends only those apps here.
+        Public. A small HTML page with the Open Graph tags (title, description, price, photo) of the shop,
+        product, collection or page at `path`, for apps that do not run JavaScript. The web server sends only those apps here.
         An unknown or malformed path gets the platform's own card.
       security: []
       parameters:
@@ -8006,6 +8177,40 @@ components:
         storeName: { type: string }
         unsubscribed: { type: boolean }
 
+    StorePageInput:
+      type: object
+      required: [title, body]
+      properties:
+        title: { type: string, maxLength: 80 }
+        body: { type: string, maxLength: 20000 }
+        visible: { type: boolean, default: true }
+
+    StorePage:
+      type: object
+      required: [id, slug, title, body, visible, updatedAt]
+      properties:
+        id: { type: string }
+        slug: { type: string, description: "The last part of its address: /store/{shop}/pages/{slug}." }
+        title: { type: string }
+        body: { type: string }
+        visible: { type: boolean }
+        updatedAt: { type: string, format: date-time }
+
+    StoreMenu:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [type, id, title, path]
+            properties:
+              type: { type: string, enum: [category, collection, page] }
+              id: { type: string }
+              title: { type: string }
+              path: { type: string }
+
     StorePolicy:
       type: object
       required: [kind, body, updatedAt]
@@ -8577,6 +8782,24 @@ components:
         currency: { type: string, description: "The store's currency (ISO code), used to format prices." }
         open: { type: boolean, description: "Whether the shop takes orders. Only on the public profile (GET /stores/{storeId})." }
         cardPayments: { type: boolean, description: "Whether shoppers can pay by card (switched on for this platform, and Stripe is set up). Only on the public profile (GET /stores/{storeId})." }
+        menu:
+          type: [array, "null"]
+          description: "The links the owner chose for the shop's menu; null shows its categories. Only on the public profile."
+          items:
+            type: object
+            required: [title, path]
+            properties:
+              title: { type: string }
+              path: { type: string, description: "After the shop's own address, such as /collections/65f0c0ffee0000000000abcd." }
+        pages:
+          type: array
+          description: "The pages the shop wrote, for its footer. Only on the public profile."
+          items:
+            type: object
+            required: [slug, title]
+            properties:
+              slug: { type: string }
+              title: { type: string }
         description:
           type: [string, "null"]
           description: "One public line about the shop, written by its owner. Shown on the storefront and in the directory."

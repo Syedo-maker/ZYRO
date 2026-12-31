@@ -113,6 +113,9 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   { path: '/admin/settings/ways-to-pay', area: 'dashboard', title: 'Ways to pay', back: SIDEBAR },
   { path: '/admin/settings/policies', area: 'dashboard', title: 'Policies', back: SIDEBAR },
   { path: '/admin/theme', area: 'dashboard', title: 'Theme Studio', back: SIDEBAR },
+  { path: '/admin/pages', area: 'dashboard', title: 'Pages and menu', back: SIDEBAR },
+  { path: '/admin/pages/new', area: 'dashboard', title: 'Write a page', back: { kind: 'fixed', to: '/admin/pages', label: 'Back to pages' } },
+  { path: '/admin/pages/:pageId', area: 'dashboard', title: 'One page', back: { kind: 'fixed', to: '/admin/pages', label: 'Back to pages' } },
   { path: '/admin/upgrade', area: 'dashboard', title: 'Upgrade to Pro', back: { kind: 'fixed', to: '/admin/billing', label: 'Back to plan and billing' } },
   { path: '/admin/*', area: 'error', title: 'Dashboard page not found', back: { kind: 'dashboard-fallback' } },
 
@@ -135,6 +138,8 @@ export const ROUTE_MAP: readonly RouteEntry[] = [
   // ---- A shop
   { path: '/store/:storeId', area: 'shop', title: 'Shop home', back: { kind: 'none', why: 'the shop\'s home' } },
   { path: '/store/:storeId/products', area: 'shop', title: 'All products, a category or search', back: SHOP },
+  { path: '/store/:storeId/collections/:collectionId', area: 'shop', title: 'A collection', back: SHOP },
+  { path: '/store/:storeId/pages/:slug', area: 'shop', title: 'A page the shop wrote', back: SHOP },
   { path: '/store/:storeId/products/:productId', area: 'shop', title: 'Product', back: { kind: 'list' } },
   { path: '/store/:storeId/account', area: 'shop', title: 'Your orders', back: SHOP },
   { path: '/store/:storeId/account/login', area: 'shop', title: 'Shop sign-in', back: SHOP },
@@ -213,14 +218,14 @@ export function dashboardBack(pathname: string, storeHome: string | null): { to:
 
 /**
  * The back button on a shop page, from the table: "Back to cart" on checkout, "Back to your orders" on one
- * order, and on a product the search or filtered list it was opened from (`list` is that
- * list's ?query). Null everywhere else: the shop's name and menu are in the header.
+ * order, and on a product the search, filtered list or collection it was opened from (`list` is that
+ * list's address after the shop's own). Null everywhere else: the shop's name and menu are in the header.
  */
 export function shopBack(pathname: string, list?: string): { to: string; label: string } | null {
   const found = findRoute(pathname)
   if (!found || found.entry.area !== 'shop') return null
   const { back } = found.entry
   if (back.kind === 'fixed') return { to: fill(back.to, found.params), label: back.label }
-  if (back.kind === 'list' && list) return { to: `${fill('/store/:storeId/products', found.params)}${list}`, label: 'Back to results' }
+  if (back.kind === 'list' && list) return { to: `${fill('/store/:storeId', found.params)}${list}`, label: 'Back to results' }
   return null
 }

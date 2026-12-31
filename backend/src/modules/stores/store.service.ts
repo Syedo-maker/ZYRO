@@ -3,6 +3,8 @@ import { Errors } from "../../errors/AppError";
 import { planService } from "../billing/plan.service";
 import { FOR_SALE, Product } from "../../models/Product.model";
 import { MIN_PRODUCTS, NEW_STORE_BELOW } from "./directory.service";
+import { menuService } from "../site/menu.service";
+import { pageService } from "../site/page.service";
 import { themeService } from "../themes/theme.service";
 import { shopperCardsAvailable } from "../../lib/stripe";
 import type { TaxInput, UpdateBrandingInput, UpdateContactInput, UpdateCurrencyInput, UpdateDomainInput, UpdateTrendSharingInput } from "./store.validation";
@@ -33,9 +35,12 @@ export const storeService = {
     const tenant = (await prisma.tenant.findUnique({ where: { id: idOrSlug } })) ?? (await prisma.tenant.findUnique({ where: { slug: idOrSlug.toLowerCase() } }));
     if (!tenant) throw Errors.notFound("Store");
     // Store Themes: the published theme only (never the owner's draft), or null for the default look.
+    const [theme, menu, pages] = await Promise.all([themeService.publishedFor(tenant.id), menuService.shown(tenant.id, tenant.menu), pageService.links(tenant.id)]);
     return {
       ...toPublicProfile(tenant),
-      theme: await themeService.publishedFor(tenant.id),
+      theme,
+      menu,
+      pages,
       // The same rule as checkout's payment options. The storefront footer says "Secure checkout by
       // Stripe" only then.
       cardPayments: shopperCardsAvailable(),
