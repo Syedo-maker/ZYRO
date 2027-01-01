@@ -85,6 +85,11 @@ const lastResetToken = () => {
   const mail = [...sent].reverse().find((m) => m.to === ADMIN_EMAIL && /reset-password\?token=/.test(m.text));
   return mail?.text.match(/token=([A-Za-z0-9_-]+)/)?.[1] ?? "";
 };
+/** The admin's next reset link. Counting emails is not enough: sign-up sends one too ("confirm your email"). */
+const waitForResetToken = async (previous: string) => {
+  for (let i = 0; i < 100 && lastResetToken() === previous; i++) await new Promise((r) => setTimeout(r, 50));
+  return lastResetToken();
+};
 const waitForMail = async (count: number) => {
   for (let i = 0; i < 50 && sent.length < count; i++) await new Promise((r) => setTimeout(r, 50));
 };
@@ -313,8 +318,7 @@ describe("forgot password, for the admin", () => {
     const other = await request(app).post("/api/v1/auth/forgot-password").set("X-Forwarded-For", ip()).send({ email: `nobody-${suffix}@example.com` });
     expect(mine.status).toBe(202);
     expect(mine.body).toEqual(other.body);
-    await waitForMail(1);
-    expect(lastResetToken()).not.toBe("");
+    expect(await waitForResetToken("")).not.toBe("");
     expect((await events("admin.password_reset_requested")).length).toBeGreaterThanOrEqual(1);
   });
 
@@ -347,9 +351,10 @@ describe("forgot password, for the admin", () => {
   });
 
   it("refuses an expired link, even with a good code", async () => {
+    const previous = lastResetToken();
     await request(app).post("/api/v1/auth/forgot-password").set("X-Forwarded-For", ip()).send({ email: ADMIN_EMAIL });
-    await waitForMail(sent.filter((m) => /token=/.test(m.text)).length + 1);
-    const token = lastResetToken();
+    const token = await waitForResetToken(previous);
+    expect(token).not.toBe(previous);
     await db.passwordResetToken.updateMany({ where: { userId: adminId, usedAt: null }, data: { expiresAt: new Date(Date.now() - 1000) } });
     const late = await request(app).post("/api/v1/auth/reset-password").set("X-Forwarded-For", ip()).send({ token, password: "Another-Long-Passphrase-77", recoveryCode: recoveryCodes[4] });
     expect(late.status).toBe(400);
