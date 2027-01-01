@@ -96,6 +96,9 @@ const upload = await api('POST', `/stores/${storeId}/uploads/images`, { token, f
 check('a product image uploads to Blob Storage', upload.status === 201 && /\/public\/products\//.test(upload.json?.url ?? ''), upload.json?.url)
 const product = (await api('POST', `/stores/${storeId}/products`, { token, body: { title: 'Smoke Test Cup', price: 450, stock: 10, category: 'kitchen', images: [upload.json?.url] } })).json
 await api('PATCH', `/stores/${storeId}/payments/settings`, { token, body: { codEnabled: true, bankTransferEnabled: true, bankAccountName: 'Smoke', bankAccountNumber: 'PK00SMOKE0001', bankName: 'Test Bank' } })
+// A new shop starts closed, and takes no order until its owner opens it.
+const opened = await api('PUT', `/stores/${storeId}/open`, { token, body: { open: true } })
+check('the merchant opens the shop', opened.status === 200 && opened.json?.open === true, `${opened.status} ${opened.json?.detail ?? ''}`)
 
 // ---- 4. A shopper pays by bank transfer and sends in the receipt ----
 const guest = `guest-smoke-${suffix}`
