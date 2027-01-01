@@ -86,7 +86,7 @@ export async function findOwnDomain(): Promise<OwnDomain | null> {
       // Blocked storage: it is asked again next time.
     }
   }
-  const use = (answer: Answer): OwnDomain | null | Promise<never> => {
+  const settle = (answer: Answer): OwnDomain | null | Promise<never> => {
     if (answer === 'zyro') return null
     if (answer.live) return answer
     // The plan no longer includes a domain: the shop is at its ZYRO address.
@@ -98,7 +98,7 @@ export async function findOwnDomain(): Promise<OwnDomain | null> {
     write(JSON.stringify(answer))
     return answer
   })
-  if (!known) return use(await fresh)
+  if (!known) return settle(await fresh)
   fresh.then((answer) => JSON.stringify(answer) !== known && window.location.reload(), () => undefined)
-  return use(JSON.parse(known) as Answer)
+  return settle(JSON.parse(known) as Answer)
 }
