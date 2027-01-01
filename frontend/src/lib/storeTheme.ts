@@ -1,5 +1,3 @@
-import type { CSSProperties } from 'react'
-
 /**
  * A store's own theme on its storefront (Store Themes, 2026-11).
  *
@@ -69,7 +67,7 @@ export function safeTokens(tokens: unknown): ThemeTokens {
  * where they are declared rather than where they are used (the body font and the page colour scheme),
  * so the root has to name them itself for them to follow the theme.
  */
-export function themeStyle(tokens: ThemeTokens): CSSProperties {
+export function themeStyle(tokens: ThemeTokens): { colorScheme?: string; fontFamily?: string } & Record<`--${string}`, string> {
   const safe = safeTokens(tokens)
   const style: Record<string, string> = {}
   for (const [name, value] of Object.entries(safe)) {
@@ -77,7 +75,7 @@ export function themeStyle(tokens: ThemeTokens): CSSProperties {
     else style[name] = value
   }
   if (safe['--font-sans']) style.fontFamily = 'var(--font-sans)'
-  return style as CSSProperties
+  return style
 }
 
 /** Sections in the owner's order, hidden ones left out. A damaged list falls back to every section. */
